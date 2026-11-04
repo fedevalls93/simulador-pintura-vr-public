@@ -10,6 +10,12 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | `pistolas/` | `FichaPistola` | `hvlp_gravedad_1_3` |
 | `piezas/` | `FichaPieza` | `panel_plano` |
 | `evaluacion/` | `CriteriosEvaluacion` | `por_defecto` |
+| `criterios_evaluacion.tres` (fichero suelto) | `ConfiguracionEvaluacion` (evaluation/) | — |
+
+`criterios_evaluacion.tres` completa a `evaluacion/por_defecto.tres` con lo que solo usa la
+evaluación: pesos por zona, reparto de la técnica, penalización de defectos, niveles y
+recomendaciones. Los 5 pesos principales de la nota siguen en `evaluacion/por_defecto.tres`.
+Explicación completa en `docs/evaluacion.md`.
 
 El nombre del fichero (sin `.tres`) es el identificador y debe coincidir con su campo `id`.
 
@@ -47,3 +53,14 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 | por_defecto | descuelgue | húmedo > 2 × húmedo objetivo | CLAUDE.md |
 | por_defecto | "sin cubrir" | seco < 10 % del objetivo | provisional |
 | por_defecto | pesos de la nota (espesor, uniformidad, técnica, eficiencia, defectos) | 35 / 20 / 25 / 10 / 10 % | provisional |
+| criterios_evaluacion | peso de zonas (borde / general) y zonas críticas | 2 / 1; borde crítico | provisional |
+| criterios_evaluacion | uniformidad 0 cuando desviación / media llega a | 0,5 | provisional |
+| criterios_evaluacion | reparto de la técnica (distancia, velocidad, ángulo, solape, gatillo) | 30 / 25 / 15 / 20 / 10 % | provisional |
+| criterios_evaluacion | crédito por distancia aceptable (no óptima) | 50 % | provisional |
+| criterios_evaluacion | longitud mínima de una pasada | 15 cm | provisional |
+| criterios_evaluacion | área mínima de un defecto | 2 cm² | provisional |
+| criterios_evaluacion | penalización (descuelgue, exceso, falta, sin cubrir) | 0,5 / 0,2 / 0,2 / 0,4 | provisional |
+| criterios_evaluacion | parada que se señala como causa | 0,5 s | provisional |
+| criterios_evaluacion | pasadas sobre la misma zona = solape excesivo | 3 | provisional |
+| criterios_evaluacion | tope si un borde queda sin cubrir | > 5 % → nota máx. 4,5 | provisional |
+| criterios_evaluacion | niveles apto / bien / excelente | 5 / 7 / 9 | provisional |
