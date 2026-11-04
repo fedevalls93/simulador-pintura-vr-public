@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ConfiguracionSesion" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/configuracion_sesion.gd" id="1_sesion"]
+
+[resource]
+script = ExtResource("1_sesion")
+id = "por_defecto"
+pistola_id = "hvlp_gravedad_1_3"
+; Provisional (no son valores de pintura): ajustables por Fede.
+segundos_cuenta_atras = 3.0
+; 0 = sin límite de tiempo.
+duracion_maxima_s = 0.0
+segundos_max_espera_evaluacion = 15.0
+segundos_alternar_vista = 4.0
+; Altura del centro de la pieza sobre el suelo (m).
+altura_soporte_min_m = 0.8
+altura_soporte_max_m = 1.7
+altura_soporte_defecto_m = 1.2
+paso_altura_m = 0.05
+ruta_historial = "user://historial/intentos.json"
+max_intentos_historial = 1000

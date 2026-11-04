@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Chapa de aluminio desnuda (aspecto de la pieza antes de pintar).
+; paint/ sustituye el material de la superficie 0 por el de la pintura.
+[resource]
+resource_name = "chapa_aluminio"
+albedo_color = Color(0.77, 0.79, 0.81, 1)
+metallic = 0.85
+metallic_specular = 0.5
+roughness = 0.38

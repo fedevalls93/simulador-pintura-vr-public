@@ -8,8 +8,11 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 |---|---|---|
 | `productos/` | `FichaProducto` | `imprimacion_epoxi`, `acabado_poliuretano` |
 | `pistolas/` | `FichaPistola` | `hvlp_gravedad_1_3` |
-| `piezas/` | `FichaPieza` | `panel_plano` |
+| `piezas/` | `FichaPieza` | `panel_plano`, `panel_carenado`, `panel_remachado` |
 | `evaluacion/` | `CriteriosEvaluacion` | `por_defecto` |
+| `sesion/` | `ConfiguracionSesion` | `por_defecto` (cuenta atrás, caballete, historial) |
+
+Cómo añadir una pieza nueva solo con una ficha: ver `pieces/README.md`.
 
 El nombre del fichero (sin `.tres`) es el identificador y debe coincidir con su campo `id`.
 
@@ -47,3 +50,9 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 | por_defecto | descuelgue | húmedo > 2 × húmedo objetivo | CLAUDE.md |
 | por_defecto | "sin cubrir" | seco < 10 % del objetivo | provisional |
 | por_defecto | pesos de la nota (espesor, uniformidad, técnica, eficiencia, defectos) | 35 / 20 / 25 / 10 / 10 % | provisional |
+| piezas (las tres) | peso de cada zona: general / bordes / nervio / remaches | 1 / 1,5 / 1,5 / 2 | provisional |
+| piezas (las tres) | anchura de la zona "bordes" | 3 cm (2,5 cm arriba y abajo en el panel remachado) | provisional |
+| piezas (las tres) | consejos de cada zona (texto para el alumno) | ver fichas | provisional |
+| piezas (las tres) | altura de trabajo del centro de la pieza | 1,2 m | provisional |
+| sesion/por_defecto | cuenta atrás / espera máx. evaluación / alternancia acabado–espesor | 3 s / 15 s / 4 s | provisional |
+| sesion/por_defecto | rango de altura del caballete | 0,8–1,7 m (pasos de 5 cm) | provisional |

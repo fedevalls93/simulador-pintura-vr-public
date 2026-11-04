@@ -21,6 +21,7 @@ config/features=PackedStringArray("4.5", "Forward Plus")
 [autoload]
 
 EventBus="*res://core/event_bus.gd"
+GestorSesion="*res://core/gestor_sesion.gd"
 
 [display]
 

@@ -1,0 +1,250 @@
+class_name PantallaResultados
+extends VBoxContainer
+## Resultados en VR: nota, métricas clave con semáforo, recomendaciones y el
+## mapa de espesor sobre la propia pieza (alternando con el acabado).
+## Interfaz pública prevista en ui/README.md: mostrar(resultado).
+
+const MAX_RECOMENDACIONES := 3
+## Colores de la leyenda: los que se acuerden con evaluation/ para el mapa de calor
+## (de momento la convención habitual azul–verde–rojo).
+const COLOR_LEYENDA_FALTA := Color(0.15, 0.4, 0.95)
+const COLOR_LEYENDA_BIEN := Color(0.25, 0.8, 0.3)
+const COLOR_LEYENDA_SOBRA := Color(0.95, 0.25, 0.2)
+
+var nota: Label = null
+var boton_acabado: Button = null
+var boton_espesor: Button = null
+var boton_repetir: Button = null
+var recomendaciones: PackedStringArray = PackedStringArray()
+
+var _menu: MenuSesion = null
+var _cuerpo: Control = null
+
+
+func _init(menu: MenuSesion = null) -> void:
+	_menu = menu
+	add_theme_constant_override("separation", 14)
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_cuerpo = VBoxContainer.new()
+	_cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(_cuerpo)
+	add_child(_crear_pie())
+	GestorSesion.vista_pieza_cambiada.connect(_al_cambiar_vista)
+	mostrar(GestorSesion.ultimo_resultado)
+
+
+## Rellena la pantalla con un resultado (null = no hubo evaluación).
+func mostrar(resultado: ResultadoEvaluacion) -> void:
+	for hijo in _cuerpo.get_children():
+		_cuerpo.remove_child(hijo)
+		hijo.queue_free()
+	if resultado == null:
+		_mostrar_sin_resultado()
+	else:
+		_mostrar_resultado(resultado)
+	_al_cambiar_vista(GestorSesion.vista_pieza)
+
+
+func _mostrar_sin_resultado() -> void:
+	nota = null
+	_cuerpo.add_child(ComponentesUI.etiqueta("RESULTADOS", "Rotulo"))
+	_cuerpo.add_child(ComponentesUI.etiqueta("No hay nota para este intento", "Titulo"))
+	_cuerpo.add_child(ComponentesUI.etiqueta(
+		"El módulo de evaluación no ha respondido a tiempo. El intento queda en el historial sin nota. Puedes repetir o volver al menú.",
+		"Subtitulo", true))
+	boton_espesor.disabled = true
+
+
+func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
+	var pieza := GestorSesion.pieza
+	var producto := GestorSesion.producto
+	var criterios := Fichas.criterios(pieza.criterios_evaluacion_id) if pieza != null else null
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 20)
+	fila.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_cuerpo.add_child(fila)
+
+	# Columna 1: nota y apartados.
+	var columna_nota := VBoxContainer.new()
+	columna_nota.custom_minimum_size.x = 250.0
+	columna_nota.add_theme_constant_override("separation", 4)
+	columna_nota.add_child(ComponentesUI.etiqueta("NOTA · %s" % String(GestorSesion.modo).to_upper(), "Rotulo"))
+	var fila_nota := HBoxContainer.new()
+	fila_nota.add_theme_constant_override("separation", 6)
+	var fraccion := r.nota / r.nota_maxima if r.nota_maxima > 0.0 else 0.0
+	nota = ComponentesUI.etiqueta(FormatoUI.decimal(r.nota, 1), "Enorme")
+	nota.add_theme_font_size_override("font_size", 112)
+	nota.add_theme_color_override("font_color", color_nota(fraccion))
+	fila_nota.add_child(nota)
+	var maximo := ComponentesUI.etiqueta("/ %s" % FormatoUI.decimal(r.nota_maxima, 0), "Subtitulo")
+	maximo.size_flags_vertical = Control.SIZE_SHRINK_END
+	maximo.add_theme_color_override("font_color", TemaIndustrial.TEXTO_SECUNDARIO)
+	fila_nota.add_child(maximo)
+	columna_nota.add_child(fila_nota)
+	for clave in ["espesor", "uniformidad", "tecnica", "eficiencia", "defectos"]:
+		var barra := ComponentesUI.BarraParcial.new(_nombre_apartado(clave))
+		var valor := float(r.puntuaciones_parciales.get(clave, 0.0))
+		barra.mostrar(valor, color_nota(valor))
+		columna_nota.add_child(barra)
+	columna_nota.add_child(ComponentesUI.expansor())
+	columna_nota.add_child(ComponentesUI.etiqueta("ESPESOR EN LA PIEZA", "Rotulo"))
+	var leyenda := HBoxContainer.new()
+	leyenda.add_theme_constant_override("separation", 8)
+	for par in [[COLOR_LEYENDA_FALTA, "falta"], [COLOR_LEYENDA_BIEN, "bien"], [COLOR_LEYENDA_SOBRA, "sobra"]]:
+		leyenda.add_child(ComponentesUI.muestra_color(par[0], 18.0))
+		leyenda.add_child(ComponentesUI.etiqueta(par[1], "Secundario"))
+	columna_nota.add_child(leyenda)
+	var tarjeta_nota := ComponentesUI.tarjeta(columna_nota)
+	tarjeta_nota.theme_type_variation = "TarjetaCompacta"
+	fila.add_child(tarjeta_nota)
+
+	# Columna 2: métricas clave, leyenda del mapa y consejos.
+	var derecha := VBoxContainer.new()
+	derecha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	derecha.add_theme_constant_override("separation", 10)
+	var rejilla := GridContainer.new()
+	rejilla.columns = 4
+	rejilla.add_theme_constant_override("h_separation", 10)
+	rejilla.add_theme_constant_override("v_separation", 8)
+	for indicador in _indicadores(r, criterios, pieza, producto):
+		indicador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rejilla.add_child(indicador)
+	derecha.add_child(rejilla)
+	var consejos := VBoxContainer.new()
+	consejos.add_theme_constant_override("separation", 8)
+	consejos.add_child(ComponentesUI.etiqueta("PARA MEJORAR", "Rotulo"))
+	recomendaciones = Recomendaciones.principales(r, criterios, pieza, producto, MAX_RECOMENDACIONES)
+	for k in recomendaciones.size():
+		var linea := HBoxContainer.new()
+		linea.add_theme_constant_override("separation", 12)
+		var numero := ComponentesUI.etiqueta(str(k + 1), "Subtitulo")
+		numero.add_theme_color_override("font_color", TemaIndustrial.ACENTO)
+		numero.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		linea.add_child(numero)
+		var texto := ComponentesUI.etiqueta(recomendaciones[k], "Secundario", true)
+		texto.add_theme_color_override("font_color", TemaIndustrial.TEXTO)
+		texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		linea.add_child(texto)
+		consejos.add_child(linea)
+	# Con desplazamiento: un consejo muy largo no empuja los botones fuera del panel.
+	var desplazable := ScrollContainer.new()
+	desplazable.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	desplazable.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	consejos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	desplazable.add_child(consejos)
+	var tarjeta := ComponentesUI.tarjeta(desplazable)
+	tarjeta.theme_type_variation = "TarjetaCompacta"
+	tarjeta.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	derecha.add_child(tarjeta)
+	fila.add_child(derecha)
+	boton_espesor.disabled = r.mapa_calor == null
+
+
+func _indicadores(r: ResultadoEvaluacion, c: CriteriosEvaluacion, pieza: FichaPieza, producto: FichaProducto) -> Array[ComponentesUI.Indicador]:
+	var lista: Array[ComponentesUI.Indicador] = []
+	var espesor := ComponentesUI.Indicador.new("Espesor medio", 30, true)
+	if pieza != null and producto != null:
+		var minimo := pieza.minimo_seco_um(producto)
+		var maximo := pieza.maximo_seco_um(producto)
+		espesor.mostrar("%s µm" % FormatoUI.decimal(r.espesor_medio_um, 1),
+			MonitorEnVivo.clasificar(r.espesor_medio_um, minimo, maximo, minimo, maximo),
+			FormatoUI.rango(minimo, maximo, 0, "µm"))
+	else:
+		espesor.mostrar(FormatoUI.micras(r.espesor_medio_um))
+	lista.append(espesor)
+	var tolerancia := ComponentesUI.Indicador.new("En tolerancia", 30, true)
+	tolerancia.mostrar(FormatoUI.porcentaje(r.porcentaje_en_tolerancia), MonitorEnVivo.SIN_DATO,
+		"± %s" % FormatoUI.micras(r.espesor_desviacion_um))
+	lista.append(tolerancia)
+	var cobertura := ComponentesUI.Indicador.new("Sin cubrir", 30, true)
+	cobertura.mostrar(FormatoUI.porcentaje(r.porcentaje_sin_cubrir, 1), MonitorEnVivo.SIN_DATO,
+		"exceso %s" % FormatoUI.porcentaje(r.porcentaje_sobrecargado, 1))
+	lista.append(cobertura)
+	var distancia := ComponentesUI.Indicador.new("Distancia media", 30, true)
+	var velocidad := ComponentesUI.Indicador.new("Velocidad media", 30, true)
+	var angulo := ComponentesUI.Indicador.new("Ángulo medio", 30, true)
+	if c != null:
+		distancia.mostrar(FormatoUI.centimetros(r.distancia_media_m),
+			MonitorEnVivo.clasificar(r.distancia_media_m, c.distancia_optima_min_m, c.distancia_optima_max_m, c.distancia_aceptable_min_m, c.distancia_aceptable_max_m),
+			"± %s" % FormatoUI.centimetros(r.distancia_desviacion_m))
+		velocidad.mostrar(FormatoUI.velocidad(r.velocidad_media_m_s),
+			MonitorEnVivo.clasificar(r.velocidad_media_m_s, c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s, c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s),
+			FormatoUI.rango(c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s, 1, "m/s"))
+		angulo.mostrar(FormatoUI.grados(r.angulo_medio_grados),
+			MonitorEnVivo.clasificar(r.angulo_medio_grados, 0.0, c.angulo_maximo_grados, 0.0, c.angulo_maximo_grados),
+			"máximo %s" % FormatoUI.grados(c.angulo_maximo_grados))
+	else:
+		distancia.mostrar(FormatoUI.centimetros(r.distancia_media_m))
+		velocidad.mostrar(FormatoUI.velocidad(r.velocidad_media_m_s))
+		angulo.mostrar(FormatoUI.grados(r.angulo_medio_grados))
+	lista.append_array([distancia, velocidad, angulo])
+	var eficiencia := ComponentesUI.Indicador.new("Eficiencia", 30, true)
+	eficiencia.mostrar(FormatoUI.porcentaje(r.eficiencia_transferencia * 100.0), MonitorEnVivo.SIN_DATO,
+		"gastado %s" % FormatoUI.mililitros(r.pintura_emitida_ml))
+	lista.append(eficiencia)
+	var gatillo := ComponentesUI.Indicador.new("Gatillo en pieza", 30, true)
+	var veces := r.arranques_sobre_pieza + r.paradas_sobre_pieza
+	gatillo.mostrar(str(veces), MonitorEnVivo.OPTIMO if veces == 0 else MonitorEnVivo.FUERA,
+		"%d inicio · %d final" % [r.arranques_sobre_pieza, r.paradas_sobre_pieza])
+	lista.append(gatillo)
+	return lista
+
+
+func _crear_pie() -> Control:
+	var pie := HBoxContainer.new()
+	pie.add_theme_constant_override("separation", 12)
+	var grupo := ButtonGroup.new()
+	boton_acabado = ComponentesUI.boton("Acabado", "Opcion")
+	boton_acabado.toggle_mode = true
+	boton_acabado.button_group = grupo
+	boton_acabado.custom_minimum_size.x = 170.0
+	boton_acabado.pressed.connect(func() -> void: GestorSesion.establecer_vista_pieza(GestorSesion.VISTA_ACABADO, true))
+	boton_espesor = ComponentesUI.boton("Espesor", "Opcion")
+	boton_espesor.toggle_mode = true
+	boton_espesor.button_group = grupo
+	boton_espesor.custom_minimum_size.x = 170.0
+	boton_espesor.pressed.connect(func() -> void: GestorSesion.establecer_vista_pieza(GestorSesion.VISTA_ESPESOR, true))
+	pie.add_child(boton_acabado)
+	pie.add_child(boton_espesor)
+	pie.add_child(ComponentesUI.expansor())
+	var otro := ComponentesUI.boton("Otro alumno")
+	otro.pressed.connect(func() -> void: GestorSesion.cambiar_alumno())
+	var cambiar := ComponentesUI.boton("Cambiar pieza")
+	cambiar.pressed.connect(_cambiar_pieza)
+	boton_repetir = ComponentesUI.boton("Repetir", "BotonPrimario")
+	boton_repetir.custom_minimum_size.x = 210.0
+	boton_repetir.pressed.connect(func() -> void: GestorSesion.repetir())
+	pie.add_child(otro)
+	pie.add_child(cambiar)
+	pie.add_child(boton_repetir)
+	return pie
+
+
+func _cambiar_pieza() -> void:
+	if _menu != null:
+		_menu.paso = MenuSesion.PASO_PIEZA
+	GestorSesion.volver_al_menu()
+
+
+func _al_cambiar_vista(vista: StringName) -> void:
+	boton_acabado.set_pressed_no_signal(vista == GestorSesion.VISTA_ACABADO)
+	boton_espesor.set_pressed_no_signal(vista == GestorSesion.VISTA_ESPESOR)
+
+
+## Color de la nota según la fracción conseguida (0–1).
+static func color_nota(fraccion: float) -> Color:
+	if fraccion >= 0.7:
+		return TemaIndustrial.BIEN
+	if fraccion >= 0.5:
+		return TemaIndustrial.AVISO
+	return TemaIndustrial.MAL
+
+
+static func _nombre_apartado(clave: String) -> String:
+	match clave:
+		"tecnica":
+			return "Técnica"
+		"eficiencia":
+			return "Eficiencia"
+		_:
+			return clave.capitalize()

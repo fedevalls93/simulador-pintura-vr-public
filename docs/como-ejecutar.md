@@ -53,6 +53,25 @@ doble clic para abrirlo.
   cabina, pieza ni pistola.
 - Para cerrar: botón **■ (Detener)** o **⌘ + .**
 
+## 5 bis. Probar los menús, las piezas y el panel del profesor (sin gafas)
+
+Mientras la escena principal no tenga todavía cabina, rig y pistola, hay una escena de prueba
+con todo lo de los menús:
+
+1. En el panel **Sistema de archivos** de Godot (abajo a la izquierda) abre
+   `ui/demo/prueba_flujo.tscn` con doble clic.
+2. Pulsa **F6** (o el botón **▶ Ejecutar escena actual**, arriba a la derecha).
+3. Se abren dos ventanas: la de la cabina (pieza en el caballete y panel de menú) y la del
+   **profesor**. **F2** oculta o muestra la del profesor.
+4. Maneja el panel con el ratón: escribe un nombre (con el teclado del ordenador o el de la
+   pantalla), elige pieza, producto y modo y pulsa **Empezar**.
+5. En esta escena la pistola y la nota son **simuladas** (una pistola que barre la pieza sola y
+   un resultado inventado): sirven para ver que los menús, las ayudas y el panel del profesor
+   funcionan, no para evaluar nada.
+
+El historial de intentos se guarda en la carpeta de datos del usuario (botón **Carpeta de
+datos** de la ventana del profesor), en `historial/intentos.json`.
+
 ## 6. Pasar los tests en cualquier momento
 
 En el Terminal, dentro de la carpeta del proyecto:

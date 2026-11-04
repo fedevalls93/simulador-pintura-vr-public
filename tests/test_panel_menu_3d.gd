@@ -1,0 +1,101 @@
+extends GutTest
+## Paneles de menú en 3D: cálculo del rayo y clic simulado (igual en VR y escritorio).
+
+var _panel: PanelMenu3D
+var _boton: Button
+
+
+func before_each() -> void:
+	_panel = PanelMenu3D.new()
+	_panel.tamano_m = Vector2(0.8, 0.5)
+	_panel.resolucion_px = Vector2i(800, 500)
+	var raiz := Control.new()
+	_boton = Button.new()
+	_boton.text = "Pulsar"
+	_boton.position = Vector2(500, 300)
+	_boton.size = Vector2(200, 100)
+	raiz.add_child(_boton)
+	_panel.establecer_contenido(raiz)
+	add_child_autofree(_panel)
+	_panel.position = Vector3(0.0, 1.5, -1.0)
+
+
+## Punto global del panel que corresponde a un píxel de su interfaz.
+func _punto_de_pixel(pixel: Vector2) -> Vector3:
+	var local := Vector3(
+		(pixel.x / _panel.resolucion_px.x - 0.5) * _panel.tamano_m.x,
+		(0.5 - pixel.y / _panel.resolucion_px.y) * _panel.tamano_m.y, 0.0)
+	return _panel.global_transform * local
+
+
+func test_rayo_al_centro() -> void:
+	var corte := _panel.interseccion_rayo(Vector3(0.0, 1.5, 0.0), Vector3.FORWARD)
+	assert_false(corte.is_empty())
+	assert_almost_eq(float(corte["distancia"]), 1.0, 0.0001)
+	assert_almost_eq((corte["pixel"] as Vector2).x, 400.0, 0.01)
+	assert_almost_eq((corte["pixel"] as Vector2).y, 250.0, 0.01)
+
+
+func test_esquina_superior_izquierda_es_el_pixel_cero() -> void:
+	var corte := _panel.interseccion_rayo(Vector3(-0.399, 1.749, 0.0), Vector3.FORWARD)
+	assert_false(corte.is_empty())
+	assert_almost_eq((corte["pixel"] as Vector2).x, 1.0, 0.1)
+	assert_almost_eq((corte["pixel"] as Vector2).y, 1.0, 0.1)
+
+
+func test_rayo_que_no_corta() -> void:
+	assert_true(_panel.interseccion_rayo(Vector3(1.0, 1.5, 0.0), Vector3.FORWARD).is_empty(), "por fuera")
+	assert_true(_panel.interseccion_rayo(Vector3(0.0, 1.5, 0.0), Vector3.BACK).is_empty(), "hacia atrás")
+	assert_true(_panel.interseccion_rayo(Vector3(0.0, 1.5, -2.0), Vector3.BACK).is_empty(), "por la espalda del panel")
+
+
+func test_panel_girado() -> void:
+	_panel.rotation = Vector3(0.0, deg_to_rad(90.0), 0.0)
+	# Girado 90° mira hacia +X: hay que llegarle desde +X.
+	var corte := _panel.interseccion_rayo(Vector3(1.0, 1.5, -1.0), Vector3.LEFT)
+	assert_false(corte.is_empty())
+	assert_almost_eq((corte["pixel"] as Vector2).x, 400.0, 0.01)
+
+
+func test_el_puntero_elige_el_panel_mas_cercano() -> void:
+	var delante := PanelMenu3D.new()
+	add_child_autofree(delante)
+	delante.position = Vector3(0.0, 1.5, -0.5)
+	var encontrado := PunteroMenu.buscar_panel(get_tree(), Vector3(0.0, 1.5, 0.0), Vector3.FORWARD)
+	assert_eq(encontrado.get("panel"), delante)
+	delante.interactivo = false
+	encontrado = PunteroMenu.buscar_panel(get_tree(), Vector3(0.0, 1.5, 0.0), Vector3.FORWARD)
+	assert_eq(encontrado.get("panel"), _panel)
+
+
+func test_clic_con_el_rayo_pulsa_el_boton() -> void:
+	await wait_process_frames(2)
+	watch_signals(_boton)
+	var objetivo := _punto_de_pixel(_boton.get_global_rect().get_center())
+	var origen := objetivo + Vector3(0.0, 0.0, 1.0)
+	var puntero := PunteroMenu.new()
+	var impacto := puntero.actualizar(get_tree(), origen, (objetivo - origen).normalized())
+	assert_eq(impacto.get("panel"), _panel)
+	assert_true(puntero.pulsar(true))
+	assert_true(puntero.pulsar(false))
+	await wait_process_frames(1)
+	assert_signal_emitted(_boton, "pressed", "el clic llega al botón dentro del SubViewport")
+
+
+func test_clic_fuera_del_boton_no_lo_pulsa() -> void:
+	await wait_process_frames(2)
+	watch_signals(_boton)
+	var objetivo := _punto_de_pixel(Vector2(100, 100))
+	var origen := objetivo + Vector3(0.0, 0.0, 1.0)
+	var puntero := PunteroMenu.new()
+	puntero.actualizar(get_tree(), origen, Vector3.FORWARD)
+	puntero.pulsar(true)
+	puntero.pulsar(false)
+	await wait_process_frames(1)
+	assert_signal_not_emitted(_boton, "pressed")
+
+
+func test_sin_panel_no_hay_pulsacion() -> void:
+	var puntero := PunteroMenu.new()
+	puntero.actualizar(get_tree(), Vector3(5.0, 5.0, 5.0), Vector3.UP)
+	assert_false(puntero.pulsar(true))

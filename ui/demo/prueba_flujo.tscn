@@ -1,0 +1,75 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="PackedScene" path="res://pieces/puesto_pieza.tscn" id="1_puesto"]
+[ext_resource type="PackedScene" path="res://ui/interfaz_sesion.tscn" id="2_interfaz"]
+[ext_resource type="Script" path="res://ui/demo/telemetria_simulada.gd" id="3_telemetria"]
+[ext_resource type="Script" path="res://ui/demo/evaluador_simulado.gd" id="4_evaluador"]
+
+; Escena de prueba de los menús en modo escritorio (F6 en el editor con esta
+; escena abierta). Cabina provisional: suelo y fondo neutros; la cabina de
+; verdad es booth/. Simula la pistola y la evaluación (ver ui/demo/).
+
+[sub_resource type="ProceduralSkyMaterial" id="cielo_material"]
+sky_top_color = Color(0.32, 0.34, 0.36, 1)
+sky_horizon_color = Color(0.5, 0.52, 0.54, 1)
+ground_bottom_color = Color(0.12, 0.12, 0.12, 1)
+ground_horizon_color = Color(0.4, 0.4, 0.4, 1)
+
+[sub_resource type="Sky" id="cielo"]
+sky_material = SubResource("cielo_material")
+
+[sub_resource type="Environment" id="entorno"]
+background_mode = 2
+sky = SubResource("cielo")
+ambient_light_source = 3
+ambient_light_energy = 0.8
+reflected_light_source = 2
+tonemap_mode = 2
+
+[sub_resource type="PlaneMesh" id="suelo_malla"]
+size = Vector2(6, 6)
+
+[sub_resource type="StandardMaterial3D" id="suelo_material"]
+albedo_color = Color(0.36, 0.37, 0.38, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="fondo_malla"]
+size = Vector3(6, 3, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="fondo_material"]
+albedo_color = Color(0.5, 0.52, 0.53, 1)
+roughness = 0.85
+
+[node name="PruebaFlujo" type="Node3D"]
+
+[node name="Entorno" type="WorldEnvironment" parent="."]
+environment = SubResource("entorno")
+
+[node name="Luz" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 0, 3, 2)
+light_energy = 1.1
+shadow_enabled = true
+
+[node name="Suelo" type="MeshInstance3D" parent="."]
+mesh = SubResource("suelo_malla")
+surface_material_override/0 = SubResource("suelo_material")
+
+[node name="Fondo" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -1.2)
+mesh = SubResource("fondo_malla")
+surface_material_override/0 = SubResource("fondo_material")
+
+[node name="PuestoPieza" parent="." instance=ExtResource("1_puesto")]
+
+[node name="InterfazSesion" parent="." instance=ExtResource("2_interfaz")]
+
+[node name="CamaraEscritorio" type="Camera3D" parent="."]
+transform = Transform3D(0.99906635, -0.009122036, 0.042228848, 0, 0.9774549, 0.21114427, -0.043202862, -0.21094714, 0.9765423, -0.3, 1.62, 1.95)
+current = true
+fov = 60.0
+
+[node name="TelemetriaSimulada" type="Node" parent="."]
+script = ExtResource("3_telemetria")
+
+[node name="EvaluadorSimulado" type="Node" parent="."]
+script = ExtResource("4_evaluador")
