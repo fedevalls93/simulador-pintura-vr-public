@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cc6px12231b7x"
+path="res://.godot/imported/descuelgue.glsl-401eeda92d46c52bac67ffc6a522fbe8.res"
+
+[deps]
+
+source_file="res://paint/shaders/descuelgue.glsl"
+dest_files=["res://.godot/imported/descuelgue.glsl-401eeda92d46c52bac67ffc6a522fbe8.res"]
+
+[params]
+
