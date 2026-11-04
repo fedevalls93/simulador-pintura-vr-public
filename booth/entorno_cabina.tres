@@ -1,0 +1,22 @@
+[gd_resource type="Environment" format=3]
+
+; Entorno de la cabina: interior cerrado, sin cielo.
+; - Fondo casi negro (no se ve: la cabina lo tapa todo).
+; - Luz ambiente suave del color de las paredes, solo como base: la iluminación
+;   indirecta real sale del horneado (LightmapGI) y los reflejos de la sonda.
+; - Reflejos del cielo desactivados: los pone la ReflectionProbe de la cabina.
+; - Tonemap AgX: colores neutros, para no falsear el color de la pintura.
+; - Glow apagado aquí; lo enciende Cabina si el preset de calidad lo permite.
+
+[resource]
+background_mode = 1
+background_color = Color(0.04, 0.04, 0.045, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.86, 0.87, 0.88, 1)
+ambient_light_energy = 0.3
+reflected_light_source = 1
+tonemap_mode = 4
+glow_enabled = false
+glow_intensity = 0.3
+glow_bloom = 0.0
+glow_hdr_threshold = 1.5

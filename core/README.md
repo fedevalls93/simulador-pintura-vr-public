@@ -15,7 +15,11 @@ los demás.
 | `tipos/ficha_pieza.gd` | `FichaPieza`: pieza a pintar y su especificación. |
 | `tipos/criterios_evaluacion.gd` | `CriteriosEvaluacion`: rangos de técnica, defectos y pesos de la nota. |
 | `tipos/resultado_evaluacion.gd` | `ResultadoEvaluacion`: nota, métricas y defectos de una práctica. |
+| `tipos/preset_calidad.gd` | `PresetCalidad`: preset de calidad gráfica de una plataforma. |
 | `fichas.gd` | `Fichas`: carga las fichas de `data/` por identificador. |
+| `calidad/calidad.gd` | Autoload `Calidad`: elige el preset de la plataforma y lo aplica. |
+| `calidad/monitor_rendimiento.gd` | `MonitorRendimiento`: FPS y tiempo de frame en pantalla (F3) y en consola. |
+| `calidad/estadisticas_frame.gd` | `EstadisticasFrame`: cálculo de FPS, tiempo medio y peor frame. |
 | `principal.tscn` / `.gd` | Escena de arranque: detecta si hay gafas o modo escritorio. |
 
 ## Interfaz pública
@@ -31,6 +35,19 @@ los demás.
 | `telemetria_pistola_actualizada(telemetria)` | gun | paint, evaluation |
 | `pintura_aplicada(telemetria, volumen_emitido_ml, volumen_depositado_ml)` | paint | evaluation |
 | `evaluacion_lista(resultado)` | evaluation | ui |
+
+### Calidad gráfica (autoload `Calidad`)
+
+- Al arrancar elige `pico_standalone` en Android y `pc_alta` en el resto
+  (`data/calidad/`). Para forzar otro: arrancar con `-- --calidad=<id>`.
+- Aplica él mismo: MSAA, nivel de detalle, atlas y filtro de sombras, frecuencia de la
+  física y, con gafas, foveado y frecuencia de refresco.
+- Señal `preset_aplicado(preset: PresetCalidad)`: cada módulo ajusta lo suyo
+  (booth/: sombras y glow).
+- `Calidad.preset_actual`, `Calidad.aplicar(preset)`.
+- `Calidad.resolucion_mapa_pintura(ficha_pieza) -> int`: resolución del mapa de espesor
+  para esa pieza en esta plataforma (para paint/).
+- `Calidad.mostrar_monitor(bool)`, `Calidad.monitor_visible()`; tecla **F3**.
 
 ### Métodos
 

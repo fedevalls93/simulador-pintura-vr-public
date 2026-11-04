@@ -16,3 +16,5 @@ Tests actuales:
 | `test_event_bus.gd` | Que `EventBus` está registrado y declara todas las señales acordadas. |
 | `test_fichas_por_defecto.gd` | Que todas las fichas de `data/` cargan y son coherentes. |
 | `test_tipos.gd` | Cálculos y serialización a JSON de los tipos de `core/tipos/`. |
+| `test_calidad.gd` | Presets de calidad, elección por plataforma, autoload `Calidad` y monitor de rendimiento. |
+| `test_cabina.gd` | Cabina: medidas, preparación para el horneado, reflejos, puntos de pieza/alumno y calidad. |

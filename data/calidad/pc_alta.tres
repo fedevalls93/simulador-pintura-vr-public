@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="PresetCalidad" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/preset_calidad.gd" id="1_calidad"]
+
+; Preset "PC alta": PC Windows con RTX 5070 y Pico 4 Enterprise por cable.
+; Se elige solo cuando el simulador NO corre en Android.
+; Los valores de rendimiento se ajustarán al probar con gafas: PENDIENTE VALIDAR (gafas).
+
+[resource]
+script = ExtResource("1_calidad")
+id = "pc_alta"
+nombre = "PC alta"
+; Lado máximo del mapa de espesor (texels). Cada pieza pide el suyo en su ficha.
+resolucion_mapa_pintura_max = 4096
+sombras_activadas = true
+tamano_atlas_sombras = 4096
+; 3 = alta.
+calidad_filtro_sombras = 3
+; 2 = MSAA 4×.
+msaa_3d = 2
+umbral_detalle_px = 1.0
+glow_activado = true
+; Pico 4 por streaming admite 72 o 90 Hz. PENDIENTE VALIDAR (gafas).
+frecuencia_objetivo_hz = 90.0
+frecuencia_fisica_hz = 90
+; El foveado del PC lo gestiona el programa de streaming, no el simulador.
+foveacion_nivel = 0
+foveacion_dinamica = false
+; En el PC el monitor sale en la ventana del escritorio (F3 lo oculta).
+monitor_visible = true
+monitor_intervalo_consola_s = 0.0
