@@ -1,0 +1,65 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://xr/rig_alumno.gd" id="1_rig"]
+[ext_resource type="Script" path="res://xr/control_escritorio.gd" id="2_escritorio"]
+
+[sub_resource type="SphereMesh" id="Malla_marcador"]
+radius = 0.025
+height = 0.05
+radial_segments = 16
+rings = 8
+
+[sub_resource type="StandardMaterial3D" id="Mat_marcador"]
+albedo_color = Color(0.3, 0.6, 0.9, 1)
+roughness = 0.6
+
+[node name="Rig" type="Node3D"]
+script = ExtResource("1_rig")
+
+[node name="OrigenXR" type="XROrigin3D" parent="."]
+current = true
+
+[node name="CamaraXR" type="XRCamera3D" parent="OrigenXR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+near = 0.02
+
+[node name="ManoDerecha" type="XRController3D" parent="OrigenXR"]
+tracker = &"right_hand"
+pose = &"aim"
+
+[node name="AnclajeHerramienta" type="Node3D" parent="OrigenXR/ManoDerecha"]
+
+[node name="Marcador" type="MeshInstance3D" parent="OrigenXR/ManoDerecha"]
+mesh = SubResource("Malla_marcador")
+surface_material_override/0 = SubResource("Mat_marcador")
+
+[node name="ManoIzquierda" type="XRController3D" parent="OrigenXR"]
+tracker = &"left_hand"
+pose = &"aim"
+
+[node name="AnclajeHerramienta" type="Node3D" parent="OrigenXR/ManoIzquierda"]
+
+[node name="Marcador" type="MeshInstance3D" parent="OrigenXR/ManoIzquierda"]
+mesh = SubResource("Malla_marcador")
+surface_material_override/0 = SubResource("Mat_marcador")
+
+[node name="Escritorio" type="Node3D" parent="."]
+script = ExtResource("2_escritorio")
+
+[node name="Camara" type="Camera3D" parent="Escritorio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+near = 0.02
+fov = 70.0
+
+[node name="AnclajeHerramienta" type="Node3D" parent="Escritorio"]
+
+[node name="Hud" type="CanvasLayer" parent="Escritorio"]
+
+[node name="Texto" type="Label" parent="Escritorio/Hud"]
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 900.0
+offset_bottom = 200.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 15

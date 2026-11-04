@@ -1,0 +1,106 @@
+[gd_scene load_steps=12 format=3]
+
+; Geometría provisional de la pistola (solo mallas, sin lógica).
+; Se sustituirá por el modelo definitivo (.glb). Ejes: -Z hacia delante
+; (hacia donde pulveriza), +Y hacia arriba. Origen = donde la mano agarra.
+; La punta de la boquilla está en (0, 0.02, -0.145): debe coincidir con el
+; marcador PuntaBoquilla de gun/pistola.tscn.
+
+[sub_resource type="StandardMaterial3D" id="Mat_metal"]
+albedo_color = Color(0.72, 0.73, 0.75, 1)
+metallic = 0.8
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Mat_plastico"]
+albedo_color = Color(0.88, 0.88, 0.86, 1)
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="Mat_oscuro"]
+albedo_color = Color(0.12, 0.12, 0.13, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="Malla_cuerpo"]
+size = Vector3(0.032, 0.04, 0.15)
+
+[sub_resource type="BoxMesh" id="Malla_empunadura"]
+size = Vector3(0.028, 0.1, 0.035)
+
+[sub_resource type="BoxMesh" id="Malla_gatillo"]
+size = Vector3(0.008, 0.06, 0.01)
+
+[sub_resource type="CylinderMesh" id="Malla_boquilla"]
+top_radius = 0.012
+bottom_radius = 0.014
+height = 0.03
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="Malla_cuello"]
+top_radius = 0.008
+bottom_radius = 0.008
+height = 0.03
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="Malla_deposito"]
+top_radius = 0.042
+bottom_radius = 0.032
+height = 0.1
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="Malla_tapa"]
+top_radius = 0.044
+bottom_radius = 0.044
+height = 0.008
+radial_segments = 24
+
+[sub_resource type="CylinderMesh" id="Malla_regulador"]
+top_radius = 0.008
+bottom_radius = 0.008
+height = 0.02
+radial_segments = 12
+
+[node name="ModeloProvisional" type="Node3D"]
+
+[node name="Cuerpo" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, -0.04)
+mesh = SubResource("Malla_cuerpo")
+surface_material_override/0 = SubResource("Mat_metal")
+
+[node name="Empunadura" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.04, 0.02)
+mesh = SubResource("Malla_empunadura")
+surface_material_override/0 = SubResource("Mat_metal")
+
+[node name="Gatillo" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.015, -0.02)
+mesh = SubResource("Malla_gatillo")
+surface_material_override/0 = SubResource("Mat_oscuro")
+
+[node name="Boquilla" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.02, -0.13)
+mesh = SubResource("Malla_boquilla")
+surface_material_override/0 = SubResource("Mat_metal")
+
+[node name="CuelloDeposito" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.055, -0.07)
+mesh = SubResource("Malla_cuello")
+surface_material_override/0 = SubResource("Mat_metal")
+
+[node name="Deposito" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, -0.07)
+mesh = SubResource("Malla_deposito")
+surface_material_override/0 = SubResource("Mat_plastico")
+
+[node name="TapaDeposito" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.174, -0.07)
+mesh = SubResource("Malla_tapa")
+surface_material_override/0 = SubResource("Mat_oscuro")
+
+[node name="ReguladorCaudal" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.02, 0.045)
+mesh = SubResource("Malla_regulador")
+surface_material_override/0 = SubResource("Mat_oscuro")
+
+[node name="ReguladorAbanico" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0.02)
+mesh = SubResource("Malla_regulador")
+surface_material_override/0 = SubResource("Mat_oscuro")

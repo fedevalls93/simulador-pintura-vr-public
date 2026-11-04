@@ -25,6 +25,12 @@ Tests actuales:
 | `test_monitor_y_recomendaciones.gd` | Indicadores en directo, recomendaciones y formato de números en español. |
 | `test_calidad.gd` | Presets de calidad, elección por plataforma, autoload `Calidad` y monitor de rendimiento. |
 | `test_cabina.gd` | Cabina: medidas, preparación para el horneado, reflejos, puntos de pieza/alumno y calidad. |
+| `test_rampa_gatillo.gd` | La rampa que convierte el clic en gatillo analógico (xr/). |
+| `test_calculador_velocidad.gd` | El cálculo de la velocidad de la boquilla y su suavizado (gun/). |
+| `test_grabacion_telemetria.gd` | La grabación de la telemetría de una sesión y su CSV (gun/). |
+| `test_calculos_pistola.gd` | Caudal, abanico, ángulo, vibración, reguladores y gatillo del mando (gun/, xr/). |
+| `test_pistola.gd` | La escena de la pistola: telemetría por EventBus, gatillo, reguladores, rayo y grabación por sesión. |
+| `test_rig_escritorio.gd` | El rig sin gafas: modo escritorio, clic con rampa, teclas y rueda. |
 
 GUT hace fallar un test si aparece un error (`push_error`) o un aviso del motor que el
 test no espera; los avisos esperados se declaran con `assert_engine_error` / `assert_push_error`.
