@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FichaProducto" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_producto.gd" id="1_producto"]
+
+[resource]
+script = ExtResource("1_producto")
+id = "acabado_poliuretano"
+nombre = "Acabado poliuretano"
+tipo = "acabado"
+color = Color(0.92, 0.92, 0.9, 1)
+; PENDIENTE VALIDAR (Fede): valor provisional, no viene de CLAUDE.md.
+solidos_volumen_pct = 45.0
+; PENDIENTE VALIDAR (Fede): espesor seco objetivo 60 µm.
+espesor_seco_objetivo_um = 60.0
+; PENDIENTE VALIDAR (Fede): tolerancia 50–75 µm.
+espesor_seco_min_um = 50.0
+espesor_seco_max_um = 75.0

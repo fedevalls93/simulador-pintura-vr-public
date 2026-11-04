@@ -1,0 +1,7 @@
+# Finales de línea LF en todo el repositorio (los scripts .sh no funcionan con CRLF).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.glb binary
+*.hdr binary
+*.exr binary

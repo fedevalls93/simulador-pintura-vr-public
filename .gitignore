@@ -23,3 +23,11 @@ mono_crash.*.json
 *.exe
 # Uncomment if your project does not version PCK files as runtime dependencies.
 # *.pck
+
+# Simulador de pintura VR
+# Godot descargado por tools/instalar_dependencias.sh
+tools/bin/
+# GUT se descarga con tools/instalar_dependencias.sh (ver docs/dependencias.md)
+addons/gut/
+# Ficheros de sistema de Mac
+.DS_Store

@@ -1,0 +1,41 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+;
+; Escala del mundo: 1 unidad de Godot = 1 metro (valor nativo de Godot y de
+; OpenXR; XROrigin3D.world_scale se deja en 1.0). Ver core/README.md.
+
+config_version=5
+
+[application]
+
+config/name="Simulador de pintura VR — IES Vall d'Alba"
+config/description="Simulador de pintura con pistola aerográfica en realidad virtual para FP aeronáutica."
+run/main_scene="res://core/principal.tscn"
+config/features=PackedStringArray("4.5", "Forward Plus")
+
+[autoload]
+
+EventBus="*res://core/event_bus.gd"
+
+[display]
+
+window/vsync/vsync_mode=0
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/msaa_3d.mobile=1
+
+[xr]
+
+openxr/enabled=true
+openxr/startup_alert=false
+shaders/enabled=true

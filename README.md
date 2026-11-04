@@ -1,2 +1,9 @@
 # simulador-pintura-vr
-simulador vr para pintura
+
+Simulador de pintura con pistola aerográfica en realidad virtual para la formación de
+alumnado de FP aeronáutica (IES Vall d'Alba). Godot 4 + OpenXR, para Pico 4 Enterprise.
+
+- Especificación del proyecto: [CLAUDE.md](CLAUDE.md)
+- Cómo abrirlo y ejecutarlo en el Mac: [docs/como-ejecutar.md](docs/como-ejecutar.md)
+- Comprobación completa (importación + tests en headless): `tools/check.sh`
+- Valores técnicos y los pendientes de validar: [data/README.md](data/README.md)

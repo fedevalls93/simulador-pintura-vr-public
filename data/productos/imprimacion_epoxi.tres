@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FichaProducto" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_producto.gd" id="1_producto"]
+
+[resource]
+script = ExtResource("1_producto")
+id = "imprimacion_epoxi"
+nombre = "Imprimación epoxi"
+tipo = "imprimacion"
+; Color aproximado de imprimación epoxi aeronáutica (amarillo verdoso).
+color = Color(0.78, 0.8, 0.35, 1)
+; PENDIENTE VALIDAR (Fede): valor provisional, no viene de CLAUDE.md.
+solidos_volumen_pct = 35.0
+; PENDIENTE VALIDAR (Fede): espesor seco objetivo 20 µm.
+espesor_seco_objetivo_um = 20.0
+; PENDIENTE VALIDAR (Fede): tolerancia 15–25 µm.
+espesor_seco_min_um = 15.0
+espesor_seco_max_um = 25.0

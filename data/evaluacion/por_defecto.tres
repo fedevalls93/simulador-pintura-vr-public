@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="CriteriosEvaluacion" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/criterios_evaluacion.gd" id="1_criterios"]
+
+[resource]
+script = ExtResource("1_criterios")
+id = "por_defecto"
+nombre = "Criterios por defecto"
+; PENDIENTE VALIDAR (Fede): distancia óptima 15–20 cm.
+distancia_optima_min_m = 0.15
+distancia_optima_max_m = 0.2
+; PENDIENTE VALIDAR (Fede): distancia aceptable 12–25 cm.
+distancia_aceptable_min_m = 0.12
+distancia_aceptable_max_m = 0.25
+; PENDIENTE VALIDAR (Fede): velocidad de pasada óptima 0,3–0,6 m/s.
+velocidad_optima_min_m_s = 0.3
+velocidad_optima_max_m_s = 0.6
+; PENDIENTE VALIDAR (Fede): solape entre pasadas 50 %.
+solape_objetivo_pct = 50.0
+; PENDIENTE VALIDAR (Fede): valor provisional, no viene de CLAUDE.md.
+solape_tolerancia_pct = 15.0
+; PENDIENTE VALIDAR (Fede): perpendicular ±10°.
+angulo_maximo_grados = 10.0
+; PENDIENTE VALIDAR (Fede): descuelgue si el húmedo supera ~2× el objetivo.
+factor_descuelgue = 2.0
+; PENDIENTE VALIDAR (Fede): valor provisional, no viene de CLAUDE.md.
+fraccion_sin_cubrir = 0.1
+nota_maxima = 10.0
+; PENDIENTE VALIDAR (Fede): pesos provisionales, no vienen de CLAUDE.md.
+peso_espesor = 0.35
+peso_uniformidad = 0.2
+peso_tecnica = 0.25
+peso_eficiencia = 0.1
+peso_defectos = 0.1
