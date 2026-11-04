@@ -23,6 +23,8 @@ Tests actuales:
 | `test_panel_menu_3d.gd` | Paneles 3D: cálculo del rayo y clic simulado que llega a los botones. |
 | `test_flujo_menus.gd` | Recorre los menús reales de principio a fin (nombre → resultados → repetir). |
 | `test_monitor_y_recomendaciones.gd` | Indicadores en directo, recomendaciones y formato de números en español. |
+| `test_calidad.gd` | Presets de calidad, elección por plataforma, autoload `Calidad` y monitor de rendimiento. |
+| `test_cabina.gd` | Cabina: medidas, preparación para el horneado, reflejos, puntos de pieza/alumno y calidad. |
 
 GUT hace fallar un test si aparece un error (`push_error`) o un aviso del motor que el
 test no espera; los avisos esperados se declaran con `assert_engine_error` / `assert_push_error`.

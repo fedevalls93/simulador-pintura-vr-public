@@ -31,3 +31,10 @@ tools/bin/
 addons/gut/
 # Ficheros de sistema de Mac
 .DS_Store
+
+# Plugin OpenXR Vendors (lo descarga export/instalar_openxr_vendors.sh; ver docs/dependencias.md)
+addons/godotopenxrvendors/
+# Plantilla de compilación Android (la instala export/exportar_android.sh)
+android/
+# Ejecutables exportados (APK y versión Windows)
+export/build/

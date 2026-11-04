@@ -5,7 +5,8 @@ Todo lo que el proyecto necesita y no está escrito por nosotros.
 ## Godot 4 (motor)
 
 - **Para qué:** es el motor del simulador.
-- **Versión:** la última 4.x estable.
+- **Versión:** la última 4.x estable (ahora **4.7**). Mínimo 4.6, porque lo exige el
+  plugin OpenXR Vendors 5.x.
 - **Cómo instalarlo en el Mac:** ver `docs/como-ejecutar.md`.
 - **Para los scripts automáticos:** `tools/instalar_dependencias.sh` lo descarga en
   `tools/bin/` desde github.com/godotengine/godot si no encuentra otro Godot
@@ -22,7 +23,41 @@ Todo lo que el proyecto necesita y no está escrito por nosotros.
 - **Cómo se instala:** `tools/instalar_dependencias.sh` (o directamente `tools/check.sh`)
   descarga la última versión en `addons/gut/`. Esa carpeta **no se sube al repositorio**
   (está en `.gitignore`): cada equipo la descarga la primera vez.
-  Para fijar una versión: `GUT_VERSION=v9.5.0 tools/instalar_dependencias.sh`.
+  Para fijar una versión: `GUT_VERSION=v9.7.1 tools/instalar_dependencias.sh`.
+  Con Godot 4.7 hace falta GUT 9.7 o posterior (GUT 9.5 falla al arrancar).
+
+## Godot OpenXR Vendors (plugin oficial para las Pico)
+
+- **Para qué:** el APK necesita el cargador OpenXR de Pico para funcionar en las gafas.
+  Lo da este plugin (y el preset de exportación `Android Pico 4` lo activa).
+- **Licencia:** MIT. Web: github.com/GodotVR/godot_openxr_vendors
+- **Versión:** 5.1.0 (fijada en `export/instalar_openxr_vendors.sh`). La 5.x necesita
+  Godot 4.6 o posterior.
+- **Cómo se instala:** `export/instalar_openxr_vendors.sh` (también lo llaman
+  `export/preparar_mac.sh` y `export/exportar_android.sh`). Va a
+  `addons/godotopenxrvendors/`, que **no se sube al repositorio** (~85 MB).
+- Aviso conocido sin importancia: con Godot 4.7 escribe
+  `WARNING: Property not found: 'xr/openxr/extensions/hand_tracking'` al abrir el
+  proyecto (el plugin pregunta por un ajuste que esta versión de Godot ya no tiene).
+
+## Para exportar (solo en el Mac)
+
+Todo lo instala `export/preparar_mac.sh`; detalle en `docs/instalacion-mac.md`.
+
+- **Homebrew:** instalador de programas para Mac (brew.sh). Se usa para instalar los dos
+  siguientes.
+- **Java 17 (Temurin):** Godot lo necesita para compilar el APK (Gradle). Paquete
+  `temurin@17` de Homebrew.
+- **Herramientas y SDK de Android (Google):** `android-commandlinetools` de Homebrew,
+  más los paquetes `platform-tools` (incluye `adb`), `build-tools`, `platforms` y `ndk`
+  en las versiones que pide cada versión de Godot (el script las lee de sus plantillas).
+- **Plantillas de exportación de Godot** (~1,2 GB): `export/instalar_plantillas.sh` o
+  *Editor → Gestionar plantillas de exportación*.
+- **Gradle:** lo descarga solo la primera exportación del APK.
+
+## Para usar las gafas en el PC
+
+Ver `docs/instalacion-pc.md`: controlador NVIDIA, PICO Business Streaming y SteamVR.
 
 ## Tipografía Barlow y Barlow Condensed (menús)
 
@@ -37,6 +72,5 @@ Todo lo que el proyecto necesita y no está escrito por nosotros.
 
 ## Pendientes (se añadirán en sus tareas)
 
-- **Godot OpenXR Vendors** (plugin oficial): necesario para el APK de las Pico.
 - **GPU Texture Painter** (MIT, github.com/maantho/gpu-texture-painter): se evaluará
   como base del sistema de pintura.

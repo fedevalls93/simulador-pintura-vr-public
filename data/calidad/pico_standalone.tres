@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="PresetCalidad" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/preset_calidad.gd" id="1_calidad"]
+
+; Preset "Pico standalone": APK Android dentro de las gafas (chip XR2 Gen 1).
+; Se elige solo cuando el simulador corre en Android.
+; Los valores de rendimiento se ajustarán al probar con gafas: PENDIENTE VALIDAR (gafas).
+
+[resource]
+script = ExtResource("1_calidad")
+id = "pico_standalone"
+nombre = "Pico standalone"
+; Lado máximo del mapa de espesor (texels). Cada pieza pide el suyo en su ficha.
+resolucion_mapa_pintura_max = 1024
+; Sin sombras en tiempo real: la cabina ya lleva las sombras horneadas.
+sombras_activadas = false
+tamano_atlas_sombras = 0
+calidad_filtro_sombras = 0
+; 1 = MSAA 2× (en el chip de las gafas el MSAA es barato; probar 4× = 2).
+msaa_3d = 1
+; Simplifica antes las mallas lejanas.
+umbral_detalle_px = 2.0
+; Sin post-procesado pesado en Android.
+glow_activado = false
+frecuencia_objetivo_hz = 72.0
+frecuencia_fisica_hz = 72
+; 2 = foveado medio; dinámico: la gafa lo sube si va justa de GPU.
+foveacion_nivel = 2
+foveacion_dinamica = true
+; Dentro de las gafas no hay pantalla de escritorio: FPS por "adb logcat" cada 5 s.
+monitor_visible = false
+monitor_intervalo_consola_s = 5.0

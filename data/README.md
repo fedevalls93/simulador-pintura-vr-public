@@ -11,6 +11,7 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | `piezas/` | `FichaPieza` | `panel_plano`, `panel_carenado`, `panel_remachado` |
 | `evaluacion/` | `CriteriosEvaluacion` | `por_defecto` |
 | `sesion/` | `ConfiguracionSesion` | `por_defecto` (cuenta atrás, caballete, historial) |
+| `calidad/` | `PresetCalidad` | `pc_alta`, `pico_standalone` |
 
 Cómo añadir una pieza nueva solo con una ficha: ver `pieces/README.md`.
 
@@ -25,6 +26,10 @@ Las líneas que empiezan por `;` son comentarios.
 **Importante:** si se guarda una ficha desde el editor de Godot, Godot borra los
 comentarios `;` (y con ellos las marcas "PENDIENTE VALIDAR"). Por eso mejor editarlas
 con un editor de texto. Después, `tools/check.sh` comprueba que siguen siendo coherentes.
+
+Los presets de `calidad/` no son valores de pintura sino de rendimiento (sombras, MSAA,
+foveado, frecuencia, resolución máxima del mapa de pintura); se ajustarán al probar con
+las gafas (`docs/pruebas-pendientes-gafas.md`).
 
 ## Valores pendientes de validar por Fede
 
