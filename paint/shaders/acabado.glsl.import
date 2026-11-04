@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://c57p5rwa5jr2c"
+path="res://.godot/imported/acabado.glsl-df62112c9a54bcf6a2c7bf1115708867.res"
+
+[deps]
+
+source_file="res://paint/shaders/acabado.glsl"
+dest_files=["res://.godot/imported/acabado.glsl-df62112c9a54bcf6a2c7bf1115708867.res"]
+
+[params]
+

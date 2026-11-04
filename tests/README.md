@@ -31,6 +31,12 @@ Tests actuales:
 | `test_calculos_pistola.gd` | Caudal, abanico, ángulo, vibración, reguladores y gatillo del mando (gun/, xr/). |
 | `test_pistola.gd` | La escena de la pistola: telemetría por EventBus, gatillo, reguladores, rayo y grabación por sesión. |
 | `test_rig_escritorio.gd` | El rig sin gafas: modo escritorio, clic con rampa, teclas y rueda. |
+| `paint/test_modelo_pulverizacion.gd` | Modelo de depósito con valores conocidos: tasa en el centro, simetría, integral = eficiencia, coseno, 1/z², subpasos. |
+| `paint/test_mapa_geometria.gd` | Horneado de la malla en espacio UV: posiciones, normales, áreas, relleno. |
+| `paint/test_superficie_pintable.gd` | Pieza completa (motor de CPU): 1 s parado a 15 cm, pasada a 0,45 m/s, overspray, reinicio, guardar/cargar, datos para evaluation/, descuelgues, bus de eventos. |
+| `paint/test_motor_gpu.gd` | El motor de GPU da lo mismo que el de CPU. Necesita GPU: en headless queda pendiente (ver `paint/README.md`). |
+
+`paint/ayudas_pintura.gd` no es un test: son utilidades compartidas por los de paint/.
 
 GUT hace fallar un test si aparece un error (`push_error`) o un aviso del motor que el
 test no espera; los avisos esperados se declaran con `assert_engine_error` / `assert_push_error`.

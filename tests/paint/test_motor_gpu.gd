@@ -1,0 +1,109 @@
+extends GutTest
+## El motor de GPU da los mismos resultados que el de CPU (la referencia).
+##
+## En headless (tools/check.sh) no hay GPU y estos tests quedan "pendientes".
+## Para ejecutarlos hace falta una GPU con Vulkan (o lavapipe en Linux):
+##   tools/bin/godot --path . --xr-mode off -s res://addons/gut/gut_cmdln.gd \
+##       -gdir=res://tests/paint -gselect=test_motor_gpu -gexit
+## (ver paint/README.md).
+
+const Ayudas := preload("res://tests/paint/ayudas_pintura.gd")
+const LADO := 65
+const CENTRO := Vector3(0, 0, Ayudas.DISTANCIA_M)
+
+
+func _hay_gpu() -> bool:
+	if MotorPinturaGPU.disponible():
+		return true
+	pending("Sin GPU (headless): el motor de GPU no se puede probar aquí.")
+	return false
+
+
+func _crear(cpu: bool) -> SuperficiePintable:
+	var malla := MeshInstance3D.new()
+	malla.mesh = Ayudas.malla_panel()
+	var superficie := SuperficiePintable.new()
+	superficie.escuchar_bus = false
+	superficie.forzar_cpu = cpu
+	superficie.ajustes = Ayudas.ajustes()
+	malla.add_child(superficie)
+	add_child_autofree(malla)
+	assert_true(superficie.inicializar(Ayudas.pieza(LADO), Ayudas.producto(), Ayudas.pistola()))
+	return superficie
+
+
+func _esperar_contabilidad(superficie: SuperficiePintable) -> void:
+	for i in 30:
+		if superficie.contabilidad()["depositos_pendientes"] == 0:
+			return
+		await wait_process_frames(1)
+
+
+func _assert_arrays_parecidos(gpu: PackedFloat32Array, cpu: PackedFloat32Array, tolerancia_relativa: float,
+		tolerancia_absoluta: float, que: String) -> void:
+	assert_eq(gpu.size(), cpu.size(), que + ": tamaño")
+	var peor := 0.0
+	var peor_i := -1
+	for i in mini(gpu.size(), cpu.size()):
+		var error := absf(gpu[i] - cpu[i]) - tolerancia_relativa * absf(cpu[i])
+		if error > peor:
+			peor = error
+			peor_i = i
+	if peor > tolerancia_absoluta:
+		fail_test("%s: texel %d GPU = %f, CPU = %f" % [que, peor_i, gpu[peor_i], cpu[peor_i]])
+	else:
+		pass_test(que)
+
+
+func test_deposito_igual_en_gpu_y_cpu() -> void:
+	if not _hay_gpu():
+		return
+	var gpu := _crear(false)
+	var cpu := _crear(true)
+	assert_true(gpu.usa_gpu())
+	for superficie in [gpu, cpu]:
+		Ayudas.pulverizar_quieta(superficie, CENTRO, 0.5)
+		Ayudas.pasada(superficie, Vector3(-0.45, 0.05, 0.15), Vector3(0.45, -0.05, 0.15), 0.6)
+	await _esperar_contabilidad(gpu)
+	_assert_arrays_parecidos(gpu.obtener_mapa_espesor().get_data().to_float32_array(),
+			cpu.obtener_mapa_espesor().get_data().to_float32_array(), 1e-3, 1e-3, "espesor")
+	var c_gpu := gpu.contabilidad()
+	var c_cpu := cpu.contabilidad()
+	assert_eq(c_gpu["depositos_pendientes"], 0)
+	assert_almost_eq(c_gpu["pintura_emitida_ml"], c_cpu["pintura_emitida_ml"], 1e-9)
+	assert_almost_eq(c_gpu["pintura_depositada_ml"], c_cpu["pintura_depositada_ml"],
+			c_cpu["pintura_depositada_ml"] * 1e-3)
+
+
+func test_acabado_igual_en_gpu_y_cpu() -> void:
+	if not _hay_gpu():
+		return
+	var gpu := _crear(false)
+	var cpu := _crear(true)
+	for superficie in [gpu, cpu]:
+		# 3 s parado: hay descuelgue.
+		Ayudas.pulverizar_quieta(superficie, CENTRO, 3.0, 30.0)
+		superficie._motor.actualizar_acabado(4.0)
+	var visual_gpu: PackedFloat32Array = gpu._motor.espesor_visual()
+	var visual_cpu: PackedFloat32Array = (cpu._motor as MotorPinturaCPU).espesor_visual()
+	_assert_arrays_parecidos(visual_gpu, visual_cpu, 1e-3, 1e-2, "espesor visual con descuelgues")
+	# La textura de acabado es de media precisión (RGBA16F): tolerancia mayor.
+	_assert_arrays_parecidos(gpu._motor.datos_acabado(), (cpu._motor as MotorPinturaCPU).datos_acabado(),
+			2e-3, 2e-2, "textura de acabado")
+
+
+func test_reiniciar_y_cargar_en_gpu() -> void:
+	if not _hay_gpu():
+		return
+	var gpu := _crear(false)
+	Ayudas.pulverizar_quieta(gpu, CENTRO, 0.3)
+	await _esperar_contabilidad(gpu)
+	var antes := gpu.obtener_mapa_espesor().get_data().to_float32_array()
+	var ruta := "user://test_estado_pintura_gpu.bin"
+	assert_eq(gpu.guardar_estado(ruta), OK)
+	gpu.reiniciar()
+	var limpio := gpu.obtener_mapa_espesor().get_data().to_float32_array()
+	assert_eq(limpio.count(0.0), limpio.size(), "mapa a cero tras reiniciar")
+	assert_eq(gpu.cargar_estado(ruta), OK)
+	assert_eq(gpu.obtener_mapa_espesor().get_data().to_float32_array(), antes)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(ruta))
