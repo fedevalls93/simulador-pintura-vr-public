@@ -53,6 +53,32 @@ doble clic para abrirlo.
   cabina, pieza ni pistola.
 - Para cerrar: botón **■ (Detener)** o **⌘ + .**
 
+## 5 bis. Probar la pistola sin gafas (escena de prueba)
+
+Mientras la escena principal no tenga todo montado, la pistola se prueba en una escena aparte:
+
+1. En el panel **Sistema de archivos** (abajo a la izquierda) abre `xr/demo/` y haz doble clic en
+   **demo_rig_pistola.tscn**.
+2. Pulsa **F6** (*Ejecutar escena actual*; en el Mac puede ser **⌘ + R**).
+3. Sale un panel gris y la pistola delante. Los controles aparecen escritos arriba a la izquierda:
+
+   | Control | Acción |
+   |---|---|
+   | Botón derecho + mover ratón | Mirar alrededor |
+   | W A S D | Moverse (Q / E: bajar / subir; Mayús: más rápido) |
+   | Rueda del ratón | Alejar / acercar la pistola |
+   | Clic izquierdo | Gatillo (Mayús + clic: medio gatillo) |
+   | 1 / 2 | Cerrar / abrir caudal |
+   | 3 / 4 | Cerrar / abrir abanico |
+   | R | Girar el abanico (horizontal / vertical) |
+   | C | Mostrar / ocultar el cono de pulverización |
+   | H | Ocultar la ayuda |
+   | G | Guardar la telemetría en un CSV (la pestaña **Salida** dice dónde) |
+
+   En el Mac con trackpad, el "botón derecho" es el clic con dos dedos (mantenido).
+4. Arriba a la izquierda se ven la distancia a la pieza, el ángulo, la velocidad, el gatillo y el caudal.
+   Todavía **no se pinta**: eso llega con el sistema de pintura (paint/).
+
 ## 6. Pasar los tests en cualquier momento
 
 En el Terminal, dentro de la carpeta del proyecto:
