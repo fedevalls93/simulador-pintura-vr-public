@@ -1,15 +1,42 @@
-[gd_resource type="Resource" script_class="FichaPieza" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FichaPieza" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://core/tipos/ficha_pieza.gd" id="1_pieza"]
+[ext_resource type="Script" path="res://core/tipos/zona_evaluacion.gd" id="2_zona"]
+
+; Zonas en UV. En esta pieza 1 unidad UV = 0,64 m (lado_uv_m): la chapa ocupa
+; u 0,03125–0,96875 y v 0,1875–0,8125. Una franja de 3 cm = 0,046875 en UV.
+
+[sub_resource type="Resource" id="zona_general"]
+script = ExtResource("2_zona")
+id = "general"
+nombre = "Toda la chapa"
+tipo = "general"
+; PENDIENTE VALIDAR (Fede): peso de cada zona en la nota de espesor (provisional).
+peso = 1.0
+critica = false
+regiones_uv = Array[Rect2]([Rect2(0.03125, 0.1875, 0.9375, 0.625)])
+consejo = "Pasadas rectas y paralelas, a velocidad constante y con un 50 % de solape."
+
+[sub_resource type="Resource" id="zona_bordes"]
+script = ExtResource("2_zona")
+id = "bordes"
+nombre = "Bordes (franja de 3 cm)"
+tipo = "borde"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+regiones_uv = Array[Rect2]([Rect2(0.03125, 0.1875, 0.9375, 0.046875), Rect2(0.03125, 0.765625, 0.9375, 0.046875), Rect2(0.03125, 0.1875, 0.046875, 0.625), Rect2(0.921875, 0.1875, 0.046875, 0.625)])
+consejo = "Empieza y termina cada pasada fuera de la chapa: si aprietas o sueltas el gatillo sobre el borde, ahí se queda corta o se acumula la pintura."
 
 [resource]
 script = ExtResource("1_pieza")
 id = "panel_plano"
-nombre = "Panel plano"
-descripcion = "Panel plano de 1 × 0,5 m para practicar pasadas rectas y solape."
+nombre = "Panel plano de calibración"
+descripcion = "Chapa plana de 60 × 40 cm. Sirve para calibrar la técnica: distancia, velocidad, ángulo y solape entre pasadas rectas."
 origen = "procedural"
 generador = "panel_plano"
-dimensiones_m = Vector3(1, 0.5, 0.002)
+; Caja envolvente (m): la comprueban los tests contra la malla generada.
+dimensiones_m = Vector3(0.6, 0.4, 0.002)
 resolucion_mapa_espesor = 1024
 producto_id = "imprimacion_epoxi"
 criterios_evaluacion_id = "por_defecto"
@@ -17,3 +44,14 @@ criterios_evaluacion_id = "por_defecto"
 espesor_seco_objetivo_um = 0.0
 espesor_seco_min_um = 0.0
 espesor_seco_max_um = 0.0
+; Medidas en metros. Ver pieces/README.md (generador panel_plano).
+parametros_generador = {
+"alto_m": 0.4,
+"ancho_m": 0.6,
+"espesor_chapa_m": 0.002,
+"lado_uv_m": 0.64
+}
+; Provisional: altura cómoda del centro de la pieza (m); el alumno la ajusta en el menú.
+altura_trabajo_m = 1.2
+productos_permitidos = PackedStringArray("imprimacion_epoxi", "acabado_poliuretano")
+zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes")])

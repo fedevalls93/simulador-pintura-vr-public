@@ -24,6 +24,17 @@ Todo lo que el proyecto necesita y no está escrito por nosotros.
   (está en `.gitignore`): cada equipo la descarga la primera vez.
   Para fijar una versión: `GUT_VERSION=v9.5.0 tools/instalar_dependencias.sh`.
 
+## Tipografía Barlow y Barlow Condensed (menús)
+
+- **Para qué:** letra de todos los menús (VR y ventana del profesor). Diseñada a partir de
+  la rotulación de carreteras: muy legible a distancia y con aspecto industrial.
+- **Licencia:** SIL Open Font License 1.1 (libre, se puede distribuir con el programa).
+  Copia de la licencia en `ui/estilo/fuentes/OFL.txt`. Autores: The Barlow Project (github.com/jpt/barlow).
+- **Cómo se instala:** ya está dentro del repositorio (`ui/estilo/fuentes/*.woff2`, juego de
+  caracteres latino, unos 22 KB cada una). No hay que hacer nada.
+- **De dónde salen:** paquetes `@fontsource/barlow` y `@fontsource/barlow-condensed` 5.3.0
+  del registro npm (son las mismas fuentes de Google Fonts en formato WOFF2).
+
 ## Pendientes (se añadirán en sus tareas)
 
 - **Godot OpenXR Vendors** (plugin oficial): necesario para el APK de las Pico.

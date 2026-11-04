@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="FichaPieza" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_pieza.gd" id="1_pieza"]
+[ext_resource type="Script" path="res://core/tipos/zona_evaluacion.gd" id="2_zona"]
+
+; Zonas en UV. En esta pieza 1 unidad UV = 0,74 m (lado_uv_m): la chapa ocupa
+; u 0,027027–0,972973 y v 0,162162–0,837838. Una franja de 3 cm = 0,040541 en UV.
+
+[sub_resource type="Resource" id="zona_general"]
+script = ExtResource("2_zona")
+id = "general"
+nombre = "Toda la chapa"
+tipo = "general"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.0
+critica = false
+regiones_uv = Array[Rect2]([Rect2(0.027027, 0.162162, 0.945946, 0.675676)])
+consejo = "Sigue la curva con la muñeca: la pistola debe quedar siempre perpendicular a la superficie y a la misma distancia, también en los extremos."
+
+[sub_resource type="Resource" id="zona_bordes"]
+script = ExtResource("2_zona")
+id = "bordes"
+nombre = "Bordes (franja de 3 cm)"
+tipo = "borde"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+regiones_uv = Array[Rect2]([Rect2(0.027027, 0.162162, 0.945946, 0.040541), Rect2(0.027027, 0.797297, 0.945946, 0.040541), Rect2(0.027027, 0.162162, 0.040541, 0.675676), Rect2(0.932432, 0.162162, 0.040541, 0.675676)])
+consejo = "En los extremos la chapa se aleja de ti: acompaña la curva para no pintar en ángulo ni de lejos, y sal de la pieza antes de soltar el gatillo."
+
+[resource]
+script = ExtResource("1_pieza")
+id = "panel_carenado"
+nombre = "Panel curvo de carenado"
+descripcion = "Chapa de doble curvatura suave, como un carenado. Obliga a seguir la superficie con la pistola para no perder distancia ni ángulo."
+origen = "procedural"
+generador = "panel_curvo"
+; Caja envolvente (m): la comprueban los tests contra la malla generada.
+dimensiones_m = Vector3(0.69, 0.499, 0.068)
+resolucion_mapa_espesor = 1024
+producto_id = "acabado_poliuretano"
+criterios_evaluacion_id = "por_defecto"
+; 0 = usar los espesores de la ficha del producto.
+espesor_seco_objetivo_um = 0.0
+espesor_seco_min_um = 0.0
+espesor_seco_max_um = 0.0
+; Medidas en metros (ancho y alto medidos sobre la chapa). Ver pieces/README.md (generador panel_curvo).
+parametros_generador = {
+"alto_m": 0.5,
+"ancho_m": 0.7,
+"espesor_chapa_m": 0.0016,
+"lado_uv_m": 0.74,
+"radio_horizontal_m": 1.2,
+"radio_vertical_m": 2.0
+}
+; Provisional: altura cómoda del centro de la pieza (m); el alumno la ajusta en el menú.
+altura_trabajo_m = 1.2
+productos_permitidos = PackedStringArray("acabado_poliuretano", "imprimacion_epoxi")
+zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes")])

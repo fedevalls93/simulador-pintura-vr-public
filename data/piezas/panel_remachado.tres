@@ -1,0 +1,89 @@
+[gd_resource type="Resource" script_class="FichaPieza" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_pieza.gd" id="1_pieza"]
+[ext_resource type="Script" path="res://core/tipos/zona_evaluacion.gd" id="2_zona"]
+
+; Zonas en UV. En esta pieza 1 unidad UV = 0,58 m (lado_uv_m). La chapa desarrollada
+; (pestaña + plegado + alma + plegado + pestaña) mide 0,5325 × 0,5 m y ocupa
+; u 0,0409–0,9591 y v 0,0690–0,9310. Remaches en u = 0,7101.
+; Si se cambian las medidas, hay que recalcular estas regiones: los tests avisan
+; si los remaches quedan fuera de su zona.
+
+[sub_resource type="Resource" id="zona_general"]
+script = ExtResource("2_zona")
+id = "general"
+nombre = "Toda la chapa"
+tipo = "general"
+; PENDIENTE VALIDAR (Fede): pesos de las zonas (provisionales).
+peso = 1.0
+critica = false
+regiones_uv = Array[Rect2]([Rect2(0.04091, 0.068966, 0.918181, 0.862069)])
+consejo = "Pinta primero bordes, pestañas y remaches, y después el alma con pasadas verticales u horizontales completas."
+
+[sub_resource type="Resource" id="zona_bordes"]
+script = ExtResource("2_zona")
+id = "bordes"
+nombre = "Bordes, pestañas y radios de plegado"
+tipo = "borde"
+peso = 1.5
+critica = true
+regiones_uv = Array[Rect2]([Rect2(0.04091, 0.068966, 0.918181, 0.043103), Rect2(0.04091, 0.887931, 0.918181, 0.043103), Rect2(0.04091, 0.068966, 0.093836, 0.862069), Rect2(0.865255, 0.068966, 0.093836, 0.862069)])
+consejo = "Las pestañas y los radios de plegado se pintan primero, girando la pistola para quedar perpendicular a ellos. Empieza y acaba fuera de la pieza."
+
+[sub_resource type="Resource" id="zona_pliegue"]
+script = ExtResource("2_zona")
+id = "pliegue"
+nombre = "Nervio de rigidez"
+tipo = "pliegue"
+peso = 1.5
+critica = true
+regiones_uv = Array[Rect2]([Rect2(0.289918, 0.068966, 0.10982, 0.862069)])
+consejo = "En el nervio cambia la orientación de la chapa: las caras laterales reciben menos pintura. Haz una pasada a lo largo del nervio sin detenerte."
+
+[sub_resource type="Resource" id="zona_remaches"]
+script = ExtResource("2_zona")
+id = "remaches"
+nombre = "Hilera de remaches"
+tipo = "remaches"
+peso = 2.0
+critica = true
+regiones_uv = Array[Rect2]([Rect2(0.68422, 0.094828, 0.051724, 0.810345)])
+consejo = "Alrededor de las cabezas de los remaches la pintura se acumula o deja sombras: una pasada continua a lo largo de la hilera, sin pararte encima y sin acercarte."
+
+[resource]
+script = ExtResource("1_pieza")
+id = "panel_remachado"
+nombre = "Panel con pestañas, nervio y remaches"
+descripcion = "Chapa aeronáutica de 45 × 50 cm con pestañas plegadas en los laterales, un nervio de rigidez y una hilera de 12 remaches. Exige pintar bien bordes, radios y remaches."
+origen = "procedural"
+generador = "panel_perfilado"
+; Caja envolvente (m): la comprueban los tests contra la malla generada.
+dimensiones_m = Vector3(0.452, 0.5, 0.049)
+resolucion_mapa_espesor = 1024
+producto_id = "imprimacion_epoxi"
+criterios_evaluacion_id = "por_defecto"
+; 0 = usar los espesores de la ficha del producto.
+espesor_seco_objetivo_um = 0.0
+espesor_seco_min_um = 0.0
+espesor_seco_max_um = 0.0
+; Medidas en metros. Ver pieces/README.md (generador panel_perfilado).
+parametros_generador = {
+"alto_m": 0.5,
+"altura_pestana_m": 0.035,
+"ancho_alma_m": 0.44,
+"espesor_chapa_m": 0.0016,
+"lado_uv_m": 0.58,
+"nervio_altura_m": 0.008,
+"nervio_ancho_m": 0.04,
+"nervio_x_m": -0.09,
+"radio_plegado_m": 0.006,
+"remache_altura_m": 0.0022,
+"remache_diametro_m": 0.0064,
+"remaches_margen_m": 0.03,
+"remaches_numero": 12,
+"remaches_x_m": 0.12
+}
+; Provisional: altura cómoda del centro de la pieza (m); el alumno la ajusta en el menú.
+altura_trabajo_m = 1.2
+productos_permitidos = PackedStringArray("imprimacion_epoxi", "acabado_poliuretano")
+zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes"), SubResource("zona_pliegue"), SubResource("zona_remaches")])
