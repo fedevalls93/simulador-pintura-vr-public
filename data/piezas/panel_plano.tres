@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FichaPieza" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_pieza.gd" id="1_pieza"]
+
+[resource]
+script = ExtResource("1_pieza")
+id = "panel_plano"
+nombre = "Panel plano"
+descripcion = "Panel plano de 1 × 0,5 m para practicar pasadas rectas y solape."
+origen = "procedural"
+generador = "panel_plano"
+dimensiones_m = Vector3(1, 0.5, 0.002)
+resolucion_mapa_espesor = 1024
+producto_id = "imprimacion_epoxi"
+criterios_evaluacion_id = "por_defecto"
+; 0 = usar los espesores de la ficha del producto.
+espesor_seco_objetivo_um = 0.0
+espesor_seco_min_um = 0.0
+espesor_seco_max_um = 0.0
