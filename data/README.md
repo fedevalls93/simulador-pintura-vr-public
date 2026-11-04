@@ -12,8 +12,14 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | `evaluacion/` | `CriteriosEvaluacion` | `por_defecto` |
 | `sesion/` | `ConfiguracionSesion` | `por_defecto` (cuenta atrás, caballete, historial) |
 | `calidad/` | `PresetCalidad` | `pc_alta`, `pico_standalone` |
+| `criterios_evaluacion.tres` (fichero suelto) | `ConfiguracionEvaluacion` (evaluation/) | — |
 
 Cómo añadir una pieza nueva solo con una ficha: ver `pieces/README.md`.
+
+`criterios_evaluacion.tres` completa a `evaluacion/por_defecto.tres` con lo que solo usa la
+evaluación: pesos por zona, reparto de la técnica, penalización de defectos, niveles y
+recomendaciones. Los 5 pesos principales de la nota siguen en `evaluacion/por_defecto.tres`.
+Explicación completa en `docs/evaluacion.md`.
 
 El nombre del fichero (sin `.tres`) es el identificador y debe coincidir con su campo `id`.
 
@@ -61,3 +67,14 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 | piezas (las tres) | altura de trabajo del centro de la pieza | 1,2 m | provisional |
 | sesion/por_defecto | cuenta atrás / espera máx. evaluación / alternancia acabado–espesor | 3 s / 15 s / 4 s | provisional |
 | sesion/por_defecto | rango de altura del caballete | 0,8–1,7 m (pasos de 5 cm) | provisional |
+| criterios_evaluacion | peso de zonas (borde / general) y zonas críticas | 2 / 1; borde crítico | provisional |
+| criterios_evaluacion | uniformidad 0 cuando desviación / media llega a | 0,5 | provisional |
+| criterios_evaluacion | reparto de la técnica (distancia, velocidad, ángulo, solape, gatillo) | 30 / 25 / 15 / 20 / 10 % | provisional |
+| criterios_evaluacion | crédito por distancia aceptable (no óptima) | 50 % | provisional |
+| criterios_evaluacion | longitud mínima de una pasada | 15 cm | provisional |
+| criterios_evaluacion | área mínima de un defecto | 2 cm² | provisional |
+| criterios_evaluacion | penalización (descuelgue, exceso, falta, sin cubrir) | 0,5 / 0,2 / 0,2 / 0,4 | provisional |
+| criterios_evaluacion | parada que se señala como causa | 0,5 s | provisional |
+| criterios_evaluacion | pasadas sobre la misma zona = solape excesivo | 3 | provisional |
+| criterios_evaluacion | tope si un borde queda sin cubrir | > 5 % → nota máx. 4,5 | provisional |
+| criterios_evaluacion | niveles apto / bien / excelente | 5 / 7 / 9 | provisional |

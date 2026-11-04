@@ -9,6 +9,7 @@ el simulador. No contiene código.
 | `instalacion-mac.md` | Preparar el Mac, generar el APK e instalarlo en las Pico (y qué hacer si no las detecta). |
 | `instalacion-pc.md` | Ejecutar la versión Windows en el PC del centro con las Pico por cable. |
 | `dependencias.md` | Qué programas y plugins usa el proyecto, por qué y cómo se instalan. |
+| `evaluacion.md` | Qué mide el simulador, cómo calcula la nota y dónde están los informes de cada alumno. |
 | `pruebas-pendientes-gafas.md` | Lo que solo se puede comprobar con las gafas puestas. |
 
 Los valores técnicos pendientes de validar están en `data/README.md`.

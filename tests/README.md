@@ -35,8 +35,16 @@ Tests actuales:
 | `paint/test_mapa_geometria.gd` | Horneado de la malla en espacio UV: posiciones, normales, áreas, relleno. |
 | `paint/test_superficie_pintable.gd` | Pieza completa (motor de CPU): 1 s parado a 15 cm, pasada a 0,45 m/s, overspray, reinicio, guardar/cargar, datos para evaluation/, descuelgues, bus de eventos. |
 | `paint/test_motor_gpu.gd` | El motor de GPU da lo mismo que el de CPU. Necesita GPU: en headless queda pendiente (ver `paint/README.md`). |
+| `evaluacion/test_evaluacion_espesor.gd` | Métricas de espesor por zona con un mapa de manchas conocidas. |
+| `evaluacion/test_evaluacion_tecnica.gd` | Distancia, velocidad, ángulo, pasadas, solape y gatillo con telemetría fabricada. |
+| `evaluacion/test_evaluacion_defectos.gd` | Que cada defecto fabricado se detecta, en su zona y con la causa correcta. |
+| `evaluacion/test_evaluacion_nota.gd` | Nota ponderada, niveles, tope por borde sin cubrir y recomendaciones. |
+| `evaluacion/test_evaluacion_informe.gd` | Informe JSON + CSV + PNG, histórico de intentos y colores del mapa de calor. |
+| `evaluacion/test_evaluacion_registro.gd` | `RegistroSesion` con `EventBus` y la ficha `data/criterios_evaluacion.tres`. |
 
 `paint/ayudas_pintura.gd` no es un test: son utilidades compartidas por los de paint/.
+`evaluacion/fabrica_sesiones.gd` no es un test: fabrica las fichas, mapas y telemetría
+sintéticos que usan los tests de evaluación.
 
 GUT hace fallar un test si aparece un error (`push_error`) o un aviso del motor que el
 test no espera; los avisos esperados se declaran con `assert_engine_error` / `assert_push_error`.
