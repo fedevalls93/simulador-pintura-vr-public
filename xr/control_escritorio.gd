@@ -11,7 +11,7 @@ extends Node3D
 ##   Mayús + clic izquierdo ......... medio gatillo
 ##   1 / 2 .......................... cerrar / abrir caudal
 ##   3 / 4 .......................... cerrar / abrir abanico
-##   R .............................. girar el abanico 90° (horizontal / vertical)
+##   R .............................. girar la pistola 90° sobre su eje (abanico vertical / horizontal)
 ##   C .............................. mostrar / ocultar el cono
 ##   H .............................. mostrar / ocultar esta ayuda
 ##
@@ -29,7 +29,13 @@ signal visualizacion_cono_alternada
 @export var inclinacion_maxima_grados: float = 80.0
 
 @export_group("Pistola")
-## Distancia inicial de la cámara a la pistola, a lo largo del rayo del ratón (m).
+## true: la pistola apunta siempre hacia donde mira la cámara y el ratón la mueve
+## por un plano paralelo a la vista. Mirando la pieza de frente queda
+## perpendicular a ella y a distancia constante, como la mueve un pintor.
+## false: la pistola apunta por el rayo del ratón (se inclina hacia los bordes).
+@export var pistola_paralela_a_la_vista: bool = true
+## Distancia inicial de la cámara a la pistola (m): la profundidad del plano por
+## el que se mueve (o, sin pistola_paralela_a_la_vista, a lo largo del rayo del ratón).
 @export var distancia_herramienta_m: float = 0.45
 @export var distancia_minima_m: float = 0.15
 @export var distancia_maxima_m: float = 2.5
@@ -225,19 +231,43 @@ func _cambiar_distancia(incremento_m: float) -> void:
 	distancia_herramienta_m = clampf(distancia_herramienta_m + incremento_m, distancia_minima_m, distancia_maxima_m)
 
 
-## Coloca el anclaje sobre el rayo que sale de la cámara por el cursor,
-## apuntando en la dirección de ese rayo.
+## Coloca el anclaje sobre el rayo que sale de la cámara por el cursor. Apunta
+## hacia donde mira la cámara (o por el rayo, sin pistola_paralela_a_la_vista).
 func _actualizar_anclaje() -> void:
 	if not _activo:
 		return
 	var origen := _camara.project_ray_origin(_posicion_raton)
 	var direccion := _camara.project_ray_normal(_posicion_raton)
 	var base_camara := _camara.global_transform.basis.orthonormalized()
-	var base := Basis.looking_at(direccion, base_camara.y)
+	var delante := -base_camara.z
+	var base := Basis.looking_at(delante if pistola_paralela_a_la_vista else direccion, base_camara.y)
 	if _abanico_girado:
 		base = base * Basis(Vector3.BACK, PI * 0.5)
-	var posicion := origen + direccion * distancia_herramienta_m + base_camara * desplazamiento_herramienta
+	var avance := distancia_herramienta_m
+	if pistola_paralela_a_la_vista:
+		# Punto del rayo del ratón en el plano a esa profundidad.
+		avance /= maxf(direccion.dot(delante), 0.1)
+	var posicion := origen + direccion * avance + base_camara * desplazamiento_herramienta
 	_anclaje.global_transform = Transform3D(base, posicion)
+
+
+## Coloca la cámara en "posicion" (global) mirando en "direccion" y la pistola a
+## "distancia_herramienta" de ella. Lo usa el rig (encuadrar_escritorio).
+func encuadrar(posicion: Vector3, direccion: Vector3, distancia_herramienta: float) -> void:
+	if direccion.is_zero_approx():
+		return
+	_camara.global_position = posicion
+	_camara.look_at(posicion + direccion, Vector3.UP)
+	_guinada_rad = _camara.rotation.y
+	_inclinacion_rad = _camara.rotation.x
+	distancia_herramienta_m = clampf(distancia_herramienta, distancia_minima_m, distancia_maxima_m)
+	_posicion_raton = get_viewport().get_visible_rect().size * 0.5
+	_actualizar_anclaje()
+
+
+## Cámara de escritorio (para quien necesite saber qué se ve, p. ej. capturas).
+func obtener_camara() -> Camera3D:
+	return _camara
 
 
 func _al_recibir_telemetria(telemetria: TelemetriaPistola) -> void:

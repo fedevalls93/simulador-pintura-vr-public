@@ -26,7 +26,8 @@ const AJUSTE_ABANICO := &"abanico"
 @export var ficha_pistola: FichaPistola
 ## Carrera del gatillo, rangos de los reguladores, vibración y alcance del rayo.
 @export var ajustes: AjustesPistola
-## Capas de física en las que están las piezas pintables (convención: capa 2).
+## Capas de física en las que están las piezas pintables: la capa 2, "piezas"
+## (nombre en project.godot; pieces/ pone ahí la colisión de cada pieza).
 @export_flags_3d_physics var capas_piezas: int = 2
 ## Mostrar el cono de pulverización (modo de aprendizaje).
 @export var mostrar_cono: bool = true:
@@ -131,6 +132,12 @@ func establecer_cono_visible(visible_: bool) -> void:
 
 func alternar_cono() -> void:
 	establecer_cono_visible(not mostrar_cono)
+
+
+## Posición de la punta de la boquilla en coordenadas de la pistola (m): cuánto
+## sobresale del punto por donde se sujeta.
+func posicion_boquilla_local() -> Vector3:
+	return _punta.position
 
 
 ## Olvida las posiciones anteriores para el cálculo de velocidad. Llamarlo

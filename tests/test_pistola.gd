@@ -92,7 +92,8 @@ func test_posicion_y_ejes_salen_de_la_punta_de_la_boquilla() -> void:
 	var punta := (_pistola.get_node("PuntaBoquilla") as Node3D).global_position
 	assert_almost_eq(m.posicion_boquilla_m.distance_to(punta), 0.0, 0.00001)
 	assert_almost_eq(m.direccion.distance_to(Vector3.FORWARD), 0.0, 0.00001)
-	assert_almost_eq(m.eje_abanico.distance_to(Vector3.RIGHT), 0.0, 0.00001)
+	assert_almost_eq(m.eje_abanico.distance_to(Vector3.UP), 0.0, 0.00001,
+			"con la pistola derecha el abanico sale vertical (pasadas horizontales)")
 	# Girada 90° a la izquierda, pulveriza hacia -X.
 	_pistola.rotate_y(PI * 0.5)
 	m = _pistola.procesar_muestra(DT)

@@ -26,7 +26,11 @@ No calcula la pintura depositada (eso es paint/) ni usa partículas físicas.
 1. Sustituir el nodo `Modelo` de `pistola.tscn` por el `.glb` definitivo (origen = donde agarra la mano,
    −Z hacia delante, +Y hacia arriba).
 2. Mover el marcador `PuntaBoquilla` a la punta de la boquilla. Convención: **−Z = eje de
-   pulverización, +X = eje mayor del abanico**.
+   pulverización, +X = eje mayor del abanico**. El marcador está girado 90° sobre su eje
+   (como el casquillo de aire de una pistola real) para que, con la pistola derecha, el
+   abanico salga **vertical**: lo normal para pasadas horizontales. Girando la pistola
+   (o con la tecla R en escritorio) el abanico gira con ella; paint/ y evaluation/ usan
+   siempre el eje real que va en la telemetría.
 
 La lógica no depende de nada más del modelo.
 

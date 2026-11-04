@@ -8,6 +8,9 @@ extends Node3D
 ## "PosicionMenu" y "PosicionPintando" en el editor.
 ## - Escritorio (sin gafas): crea un PunteroRaton (el ratón maneja el panel).
 ## - VR: quien monta el rig añade un PunteroMando a un mando con crear_puntero_mando().
+## - Si las gafas se desconectan, quien monta el rig llama a usar_raton(true).
+## - Los punteros avisan con apuntando_a_panel_cambiado: quien monta la escena lo
+##   usa para que el clic sobre un panel no dispare la pistola.
 ## - F2 enseña u oculta la ventana del profesor.
 
 ## Crear la ventana del profesor (nunca en Android).
@@ -28,10 +31,7 @@ func _ready() -> void:
 	menu = MenuSesion.new()
 	menu.name = "MenuSesion"
 	panel.establecer_contenido(menu)
-	if not es_vr():
-		puntero_raton = PunteroRaton.new()
-		puntero_raton.name = "PunteroRaton"
-		add_child(puntero_raton)
+	usar_raton(not es_vr())
 	if mostrar_panel_profesor and not OS.has_feature("android") and DisplayServer.get_name() != "headless":
 		panel_profesor = PanelProfesor.new()
 		panel_profesor.name = "PanelProfesor"
@@ -44,6 +44,19 @@ func _ready() -> void:
 static func es_vr() -> bool:
 	var interfaz := XRServer.find_interface("OpenXR")
 	return interfaz != null and interfaz.is_initialized()
+
+
+## Activa (o quita) el manejo de los paneles con el ratón (modo escritorio).
+## Devuelve el puntero (null si se quita).
+func usar_raton(activo: bool) -> PunteroRaton:
+	if activo and puntero_raton == null:
+		puntero_raton = PunteroRaton.new()
+		puntero_raton.name = "PunteroRaton"
+		add_child(puntero_raton)
+	elif not activo and puntero_raton != null:
+		puntero_raton.queue_free()
+		puntero_raton = null
+	return puntero_raton
 
 
 ## Crea un rayo de menú y lo cuelga de un mando (XRController3D).

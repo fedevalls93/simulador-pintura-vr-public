@@ -7,6 +7,12 @@ extends Node3D
 ## apunta a un panel, para no molestar mientras se pinta.
 ## Pulsar: cualquiera de las acciones de `acciones_pulsar` del mando, o
 ## establecer_pulsado() desde otro script.
+## La señal apuntando_a_panel_cambiado avisa cuando el rayo entra o sale de un
+## panel: si este mando es el de la pistola, core/principal bloquea el gatillo
+## mientras tanto para que el clic del menú no pinte.
+
+## El rayo empieza (true) o deja (false) de apuntar a un panel de menú.
+signal apuntando_a_panel_cambiado(apuntando: bool)
 
 ## Acciones del mapa de OpenXR que cuentan como "clic".
 @export var acciones_pulsar: PackedStringArray = PackedStringArray(["trigger_click", "select_button"])
@@ -18,6 +24,7 @@ var puntero := PunteroMenu.new()
 
 var _rayo: MeshInstance3D = null
 var _punto: MeshInstance3D = null
+var _apuntando := false
 
 
 func _ready() -> void:
@@ -35,6 +42,9 @@ func _process(_delta: float) -> void:
 	var visible_rayo := not impacto.is_empty()
 	_rayo.visible = visible_rayo
 	_punto.visible = visible_rayo
+	if visible_rayo != _apuntando:
+		_apuntando = visible_rayo
+		apuntando_a_panel_cambiado.emit(_apuntando)
 	if visible_rayo:
 		var largo := float(impacto["distancia"])
 		_rayo.scale = Vector3(1.0, 1.0, largo)
@@ -44,6 +54,10 @@ func _process(_delta: float) -> void:
 
 func establecer_pulsado(pulsado: bool) -> void:
 	puntero.pulsar(pulsado)
+
+
+func apunta_a_panel() -> bool:
+	return _apuntando
 
 
 func _al_pulsar_boton(nombre: String, pulsado: bool) -> void:

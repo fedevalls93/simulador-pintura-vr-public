@@ -4,12 +4,15 @@ extends Node3D
 ## visualización (mapa de calor, zonas críticas). La crea CatalogoPiezas.crear().
 ##
 ## Interfaz para otros módulos:
-##   - Está en el grupo "pieza" (el rayo de gun/ choca con su StaticBody3D, capa 1).
+##   - Está en el grupo "pieza". Su StaticBody3D está en la capa de física 2,
+##     "piezas" (project.godot): es con la que choca el rayo de medida de gun/.
 ##   - obtener_malla(): el MeshInstance3D; la superficie 0 es la cara pintable.
 ##   - Si existe la clase global SuperficiePintable (paint/), se le añade como
 ##     hija de la malla al entrar en escena.
 
 const GRUPO := &"pieza"
+## Capa de física de las piezas (número de capa, 1–32). Se llama "piezas" en project.godot.
+const CAPA_FISICA_PIEZAS := 2
 const SHADER_SUPERPOSICION := preload("res://pieces/materiales/superposicion.gdshader")
 const MATERIAL_CHAPA := preload("res://pieces/materiales/chapa_aluminio.tres")
 
@@ -41,6 +44,10 @@ func configurar(ficha_pieza: FichaPieza, malla: ArrayMesh, metros_uv: float, anc
 
 	var cuerpo := StaticBody3D.new()
 	cuerpo.name = "Cuerpo"
+	# Solo en la capa "piezas" y sin detectar nada: es un blanco para el rayo de gun/.
+	cuerpo.collision_layer = 0
+	cuerpo.set_collision_layer_value(CAPA_FISICA_PIEZAS, true)
+	cuerpo.collision_mask = 0
 	var colision := CollisionShape3D.new()
 	colision.name = "Colision"
 	colision.shape = malla.create_trimesh_shape()

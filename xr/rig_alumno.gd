@@ -59,6 +59,7 @@ const MANO_IZQUIERDA := &"izquierda"
 var _interfaz_xr: XRInterface = null
 var _es_vr: bool = false
 var _herramienta: Node3D = null
+var _gatillo_bloqueado: bool = false
 
 
 func _ready() -> void:
@@ -100,8 +101,10 @@ func sujetar_herramienta(herramienta: Node3D) -> void:
 	_recolocar_herramienta()
 
 
-## Recorrido del gatillo: 0 = suelto, 1 = a fondo.
+## Recorrido del gatillo: 0 = suelto, 1 = a fondo. Vale 0 mientras esté bloqueado.
 func obtener_apertura_gatillo() -> float:
+	if _gatillo_bloqueado:
+		return 0.0
 	if not _es_vr:
 		return _escritorio.obtener_apertura_gatillo()
 	var mando := _mando_pistola()
@@ -109,6 +112,36 @@ func obtener_apertura_gatillo() -> float:
 		# Sin seguimiento la pistola se queda congelada: mejor no pintar.
 		return 0.0
 	return remapear_gatillo(mando.get_float(&"trigger"), zona_muerta_gatillo, valor_gatillo_a_fondo)
+
+
+## Bloquea el gatillo (la pistola no pinta) mientras el puntero de menú de la mano
+## de la pistola (o el ratón) apunta a un panel: ese clic es para el menú. Lo
+## conecta quien monta la escena (core/principal) con las señales de ui/.
+func establecer_gatillo_bloqueado(bloqueado: bool) -> void:
+	_gatillo_bloqueado = bloqueado
+
+
+func gatillo_bloqueado() -> bool:
+	return _gatillo_bloqueado
+
+
+## Sin gafas: pone la cámara de escritorio en "posicion" (global) mirando en
+## "direccion", con la pistola a "distancia_herramienta_m" de la cámara (la
+## profundidad del plano por el que la mueve el ratón). Con gafas no hace nada.
+func encuadrar_escritorio(posicion: Vector3, direccion: Vector3, distancia_herramienta_m: float) -> void:
+	if not _es_vr:
+		_escritorio.encuadrar(posicion, direccion, distancia_herramienta_m)
+
+
+## Cámara de escritorio (null con gafas).
+func obtener_camara_escritorio() -> Camera3D:
+	return null if _es_vr else _escritorio.obtener_camara()
+
+
+## Mando de una mano (MANO_DERECHA o MANO_IZQUIERDA), p. ej. para colgarle el
+## rayo de los menús. Solo tiene sentido con gafas.
+func obtener_mando(mano: String) -> XRController3D:
+	return _mando_izquierdo if mano == MANO_IZQUIERDA else _mando_derecho
 
 
 ## Vibración del mando de la pistola. amplitud 0–1; hay que llamarla en cada

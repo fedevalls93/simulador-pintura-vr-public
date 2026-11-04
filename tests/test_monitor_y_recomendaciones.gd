@@ -149,3 +149,12 @@ func test_formato_espanol() -> void:
 	assert_eq(FormatoUI.reloj(75.9), "01:15")
 	assert_eq(FormatoUI.rango(15.0, 25.0, 0, "µm"), "15–25 µm")
 	assert_eq(FormatoUI.fecha_corta("2026-11-04T10:15:30"), "04/11 10:15")
+
+
+func test_leyenda_de_resultados_con_los_colores_del_mapa_de_calor() -> void:
+	# La leyenda de la pantalla de resultados debe coincidir con lo que pinta
+	# evaluation/ sobre la pieza: falta (bajo), bien (objetivo) y sobra (alto).
+	var u := {"objetivo": 20.0, "minimo": 15.0, "maximo": 25.0, "sin_cubrir": 2.0, "descuelgue": 40.0}
+	assert_eq(PantallaResultados.COLOR_LEYENDA_BIEN.to_html(false), MapaCalor.color_de(20.0, u).to_html(false))
+	assert_eq(PantallaResultados.COLOR_LEYENDA_FALTA.to_html(false), (MapaCalor.BANDAS[1][1] as Color).to_html(false))
+	assert_eq(PantallaResultados.COLOR_LEYENDA_SOBRA.to_html(false), (MapaCalor.BANDAS[3][2] as Color).to_html(false))

@@ -1,9 +1,33 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://core/principal.gd" id="1_principal"]
+[ext_resource type="PackedScene" path="res://booth/cabina.tscn" id="2_cabina"]
+[ext_resource type="PackedScene" path="res://pieces/puesto_pieza.tscn" id="3_puesto"]
+[ext_resource type="PackedScene" path="res://ui/interfaz_sesion.tscn" id="4_interfaz"]
+[ext_resource type="PackedScene" path="res://xr/rig.tscn" id="5_rig"]
+[ext_resource type="PackedScene" path="res://gun/pistola.tscn" id="6_pistola"]
+[ext_resource type="Script" path="res://evaluation/registro_sesion.gd" id="7_registro"]
+
+; Escena principal. Las posiciones de PuestoPieza, InterfazSesion y Rig se
+; recalculan al arrancar con los puntos de la cabina (Cabina.obtener_punto_pieza
+; y obtener_punto_alumno); las de aquí son las mismas para la cabina provisional,
+; para que la escena se vea montada al abrirla en el editor.
 
 [node name="Principal" type="Node3D"]
 script = ExtResource("1_principal")
 
-[node name="CamaraEscritorio" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+[node name="Cabina" parent="." instance=ExtResource("2_cabina")]
+
+[node name="PuestoPieza" parent="." instance=ExtResource("3_puesto")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1, 0, 0)
+
+[node name="InterfazSesion" parent="." instance=ExtResource("4_interfaz")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1, 0, 0)
+
+[node name="Rig" parent="." instance=ExtResource("5_rig")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 0.1, 0, 0)
+
+[node name="Pistola" parent="." instance=ExtResource("6_pistola")]
+
+[node name="RegistroSesion" type="Node" parent="."]
+script = ExtResource("7_registro")

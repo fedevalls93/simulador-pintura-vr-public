@@ -30,6 +30,12 @@ window/vsync/vsync_mode=0
 ; Android: horizontal (obligatorio en las gafas; el APK no rota).
 window/handheld/orientation=0
 
+[layer_names]
+
+; Capa 2 de física: las piezas que se pintan. El rayo de medida de la pistola
+; (gun/) solo choca con esta capa; pieces/ pone en ella la colisión de cada pieza.
+3d_physics/layer_2="piezas"
+
 [rendering]
 
 ; Calidad gráfica: los presets están en data/calidad/ y los aplica el autoload

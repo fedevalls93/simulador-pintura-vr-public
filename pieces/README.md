@@ -26,7 +26,8 @@ Solo una **forma** nueva de pieza necesita un generador nuevo (un script).
   uniforme**: 1 unidad UV = `lado_uv_m` metros en U y en V. La pieza queda centrada en el cuadrado UV.
 - **Superficie 1** = trasera y cantos de la chapa (UV = (-1, -1): no se pinta).
 - UV (0, 0) es la esquina superior izquierda vista de frente (convención de Godot).
-- Colisión: `StaticBody3D` con la forma exacta de la malla (capa 1), para el rayo de gun/.
+- Colisión: `StaticBody3D` con la forma exacta de la malla en la **capa de física 2, "piezas"**
+  (`PiezaMontada.CAPA_FISICA_PIEZAS`), que es la única con la que choca el rayo de medida de gun/.
 
 ## Generadores (`generadores/generador_<nombre>.gd`)
 
