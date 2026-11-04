@@ -4,7 +4,7 @@ extends Resource
 ## carrera del gatillo, rangos de los reguladores de caudal y abanico,
 ## vibración y alcance del rayo de medida.
 ##
-## Valores en res://gun/ajustes_pistola_por_defecto.tres (marcados
+## Valores en res://data/ajustes_pistola/por_defecto.tres (marcados
 ## "PENDIENTE VALIDAR (Fede)"). Ver gun/README.md para la propuesta de
 ## pasar los campos técnicos a FichaPistola (core/).
 

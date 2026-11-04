@@ -7,15 +7,17 @@ extends RefCounted
 ## cuentan los instantes en que sale pintura y la pistola apunta a la pieza.
 ##
 ## Solape entre dos pasadas paralelas consecutivas:
-##   solape = 1 − separación / anchura del abanico
-## (50 % = cada pasada cubre la mitad de la anterior). Se supone que el eje
-## largo del abanico va perpendicular a la pasada, que es la técnica correcta:
-## la telemetría no dice cómo está girada la pistola sobre su eje.
+##   solape = 1 − separación / anchura de la franja
+## (50 % = cada pasada cubre la mitad de la anterior). La anchura de la franja sale
+## del abanico real de la telemetría (eje_abanico, anchura_abanico_m y
+## alto_abanico_m): es lo que mide el abanico en la superficie, en la dirección
+## perpendicular al avance. Con el abanico girado (eje largo a lo largo de la
+## pasada) la franja es estrecha y el solape baja.
 
 
 ## Duración (s) que representa cada muestra: hasta la siguiente, con un tope
 ## para que un hueco en la telemetría no cuente como tiempo pintando.
-static func duraciones(muestras: Array[TelemetriaPistola], config: ConfiguracionEvaluacion) -> PackedFloat32Array:
+static func duraciones(muestras: Array[TelemetriaPistola], criterios: CriteriosEvaluacion) -> PackedFloat32Array:
 	var dts := PackedFloat32Array()
 	var n := muestras.size()
 	dts.resize(n)
@@ -25,7 +27,7 @@ static func duraciones(muestras: Array[TelemetriaPistola], config: Configuracion
 			dt = muestras[i + 1].tiempo_s - muestras[i].tiempo_s
 		elif n > 1:
 			dt = muestras[i].tiempo_s - muestras[i - 1].tiempo_s
-		dts[i] = clampf(dt, 0.0, config.intervalo_maximo_muestra_s)
+		dts[i] = clampf(dt, 0.0, criterios.intervalo_maximo_muestra_s)
 	return dts
 
 
@@ -36,7 +38,7 @@ static func duraciones(muestras: Array[TelemetriaPistola], config: Configuracion
 ##   "pasada_de_muestra": PackedInt32Array (índice de pasada de cada muestra o −1)
 ##   "eventos_gatillo": Array[Dictionary] {tipo: "arranque"/"parada", indice, tiempo_s, sobre_pieza}
 static func calcular(muestras: Array[TelemetriaPistola], dts: PackedFloat32Array,
-		criterios: CriteriosEvaluacion, config: ConfiguracionEvaluacion, pistola: FichaPistola) -> Dictionary:
+		criterios: CriteriosEvaluacion, pistola: FichaPistola) -> Dictionary:
 	var resumen := {}
 	var dist := _Estadistica.new()
 	var vel := _Estadistica.new()
@@ -107,11 +109,11 @@ static func calcular(muestras: Array[TelemetriaPistola], dts: PackedFloat32Array
 	var pasada_de_muestra := PackedInt32Array()
 	pasada_de_muestra.resize(muestras.size())
 	pasada_de_muestra.fill(-1)
-	var pasadas := _detectar_pasadas(muestras, dts, config, pistola)
+	var pasadas := _detectar_pasadas(muestras, dts, criterios, pistola)
 	for k in pasadas.size():
 		for i: int in pasadas[k]["indices"]:
 			pasada_de_muestra[i] = k
-	var solapes := _calcular_solapes(pasadas, config)
+	var solapes := _calcular_solapes(pasadas, criterios)
 	resumen["num_pasadas"] = pasadas.size()
 	resumen["pares_solape"] = int(solapes.peso)
 	resumen["solape_medio_pct"] = solapes.media()
@@ -153,34 +155,34 @@ static func _eventos_gatillo(muestras: Array[TelemetriaPistola]) -> Array[Dictio
 ## pistola se mueve en una dirección. Un giro mayor que angulo_cambio_pasada_grados
 ## (p. ej. el zigzag sin soltar el gatillo) o soltar el gatillo empieza otra pasada.
 static func _detectar_pasadas(muestras: Array[TelemetriaPistola], dts: PackedFloat32Array,
-		config: ConfiguracionEvaluacion, pistola: FichaPistola) -> Array[Dictionary]:
+		criterios: CriteriosEvaluacion, pistola: FichaPistola) -> Array[Dictionary]:
 	var pasadas: Array[Dictionary] = []
 	var actual := PackedInt32Array()
 	var desplazamiento := Vector3.ZERO
-	var coseno_cambio := cos(deg_to_rad(config.angulo_cambio_pasada_grados))
+	var coseno_cambio := cos(deg_to_rad(criterios.angulo_cambio_pasada_grados))
 	for i in muestras.size():
 		var m := muestras[i]
-		var hueco := i > 0 and m.tiempo_s - muestras[i - 1].tiempo_s > config.intervalo_maximo_muestra_s
+		var hueco := i > 0 and m.tiempo_s - muestras[i - 1].tiempo_s > criterios.intervalo_maximo_muestra_s
 		if not m.gatillo_pulsado or hueco:
-			_cerrar_pasada(actual, muestras, dts, config, pistola, pasadas)
+			_cerrar_pasada(actual, muestras, dts, criterios, pistola, pasadas)
 			actual = PackedInt32Array()
 			desplazamiento = Vector3.ZERO
 			if not m.gatillo_pulsado:
 				continue
 		var v := m.velocidad_m_s
-		if v.length() >= config.velocidad_minima_direccion_m_s:
+		if v.length() >= criterios.velocidad_minima_direccion_m_s:
 			if desplazamiento != Vector3.ZERO and v.normalized().dot(desplazamiento.normalized()) < coseno_cambio:
-				_cerrar_pasada(actual, muestras, dts, config, pistola, pasadas)
+				_cerrar_pasada(actual, muestras, dts, criterios, pistola, pasadas)
 				actual = PackedInt32Array()
 				desplazamiento = Vector3.ZERO
 			desplazamiento += v * maxf(dts[i], 0.001)
 		actual.append(i)
-	_cerrar_pasada(actual, muestras, dts, config, pistola, pasadas)
+	_cerrar_pasada(actual, muestras, dts, criterios, pistola, pasadas)
 	return pasadas
 
 
 static func _cerrar_pasada(indices: PackedInt32Array, muestras: Array[TelemetriaPistola], dts: PackedFloat32Array,
-		config: ConfiguracionEvaluacion, pistola: FichaPistola, pasadas: Array[Dictionary]) -> void:
+		criterios: CriteriosEvaluacion, pistola: FichaPistola, pasadas: Array[Dictionary]) -> void:
 	var sobre_pieza := PackedInt32Array()
 	for i: int in indices:
 		if muestras[i].apunta_a_pieza:
@@ -190,11 +192,13 @@ static func _cerrar_pasada(indices: PackedInt32Array, muestras: Array[Telemetria
 	var inicio := muestras[sobre_pieza[0]].punto_impacto_m
 	var fin := muestras[sobre_pieza[sobre_pieza.size() - 1]].punto_impacto_m
 	var longitud := inicio.distance_to(fin)
-	if longitud < config.longitud_minima_pasada_m:
+	if longitud < criterios.longitud_minima_pasada_m:
 		return
+	var direccion := (fin - inicio).normalized()
 	var dist := _Estadistica.new()
 	var vel := _Estadistica.new()
 	var ang := _Estadistica.new()
+	var franja := _Estadistica.new()
 	var centro := Vector3.ZERO
 	var normal := Vector3.ZERO
 	for i: int in sobre_pieza:
@@ -203,6 +207,7 @@ static func _cerrar_pasada(indices: PackedInt32Array, muestras: Array[Telemetria
 		dist.anadir(m.distancia_superficie_m, peso)
 		vel.anadir(m.rapidez_m_s(), peso)
 		ang.anadir(absf(m.angulo_normal_grados), peso)
+		franja.anadir(anchura_franja_m(m, direccion, pistola), peso)
 		centro += m.punto_impacto_m
 		normal += m.normal_superficie if m.normal_superficie != Vector3.ZERO else -m.direccion
 	centro /= float(sobre_pieza.size())
@@ -213,21 +218,47 @@ static func _cerrar_pasada(indices: PackedInt32Array, muestras: Array[Telemetria
 		"distancia_media_m": dist.media(),
 		"velocidad_media_m_s": vel.media(),
 		"angulo_medio_grados": ang.media(),
-		"anchura_abanico_m": pistola.anchura_abanico_a(dist.media()) if pistola != null else 0.0,
+		"anchura_abanico_m": franja.media(),
 		"indices": indices,
 		"_inicio": inicio,
 		"_fin": fin,
 		"_centro": centro,
-		"_direccion": (fin - inicio).normalized(),
+		"_direccion": direccion,
 		"_normal": normal.normalized(),
 	})
 
 
+## Anchura (m) de la franja que pinta la muestra m en una pasada que avanza en
+## "direccion_pasada": lo que mide el abanico (una elipse que crece en línea recta
+## con la distancia) en la dirección de la superficie perpendicular al avance.
+## Usa el eje y las medidas reales del abanico de la telemetría. Si la muestra no
+## las trae (anchura 0), usa la ficha de la pistola con el eje largo perpendicular
+## a la pasada.
+static func anchura_franja_m(m: TelemetriaPistola, direccion_pasada: Vector3, pistola: FichaPistola) -> float:
+	if pistola == null or pistola.distancia_referencia_m <= 0.0:
+		return 0.0
+	if m.anchura_abanico_m <= 0.0 or m.eje_abanico.is_zero_approx():
+		return pistola.anchura_abanico_a(m.distancia_superficie_m)
+	var escala := m.distancia_superficie_m / pistola.distancia_referencia_m
+	var normal := m.normal_superficie if m.normal_superficie != Vector3.ZERO else -m.direccion
+	var lateral := normal.cross(direccion_pasada)
+	if lateral.length_squared() < 1e-8:
+		return m.anchura_abanico_m * escala
+	lateral = lateral.normalized()
+	var eje_mayor := m.eje_abanico.normalized()
+	var eje_menor := m.direccion.cross(eje_mayor).normalized()
+	var a := m.anchura_abanico_m * 0.5 * escala
+	var b := m.alto_abanico_m * 0.5 * escala
+	var en_mayor := a * eje_mayor.dot(lateral)
+	var en_menor := b * eje_menor.dot(lateral)
+	return 2.0 * sqrt(en_mayor * en_mayor + en_menor * en_menor)
+
+
 ## Solape de cada pasada con la anterior, si son paralelas y coinciden a lo largo.
 ## Lo apunta en la pasada ("solape_anterior_pct") y devuelve la estadística.
-static func _calcular_solapes(pasadas: Array[Dictionary], config: ConfiguracionEvaluacion) -> _Estadistica:
+static func _calcular_solapes(pasadas: Array[Dictionary], criterios: CriteriosEvaluacion) -> _Estadistica:
 	var est := _Estadistica.new()
-	var coseno_paralelas := cos(deg_to_rad(config.angulo_maximo_pasadas_paralelas_grados))
+	var coseno_paralelas := cos(deg_to_rad(criterios.angulo_maximo_pasadas_paralelas_grados))
 	for k in range(1, pasadas.size()):
 		var previa := pasadas[k - 1]
 		var actual := pasadas[k]

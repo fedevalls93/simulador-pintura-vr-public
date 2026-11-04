@@ -6,9 +6,11 @@ extends RefCounted
 ## Una mancha es un grupo de texels vecinos de la misma categoría
 ## (MetricasEspesor) con un área mínima. Para su causa se usan las muestras de
 ## telemetría cuyo punto de impacto cae a menos de medio abanico de la mancha,
-## ponderadas por tiempo y por la gaussiana del abanico.
+## ponderadas por tiempo y por la gaussiana del abanico. El punto de impacto se
+## pasa a UV con la proyección del mapa (MapaEspesor.proyectar), que vale para
+## cualquier forma de pieza.
 
-const TIPOS := ["descuelgue", "exceso_espesor", "falta_espesor", "sin_cubrir"]
+const TIPOS := CriteriosEvaluacion.TIPOS_DEFECTO
 const NOMBRES := {
 	"descuelgue": "Descuelgue",
 	"exceso_espesor": "Exceso de espesor",
@@ -21,18 +23,18 @@ const FRACCION_PASADA_ENCIMA := 0.1
 
 
 ## Lista de defectos. Cada uno tiene las claves de ResultadoEvaluacion.anadir_defecto
-## (tipo, causa, posicion_uv, severidad) y además: descripcion, zona, area_cm2,
-## area_pct, espesor_medio_um, espesor_extremo_um, momento_s (−1 si no se sabe) y
-## penalizacion (lo que resta de la puntuación de defectos).
-static func detectar(mapa: MapaEspesorEvaluacion, seco: PackedFloat32Array, categorias: PackedByteArray,
-		umbrales: Dictionary, sesion: DatosSesionEvaluacion, dts: PackedFloat32Array, tecnica: Dictionary,
-		config: ConfiguracionEvaluacion) -> Array[Dictionary]:
-	var texels_pieza := 0
-	for c: int in categorias:
-		if c != MetricasEspesor.FUERA:
-			texels_pieza += 1
-	var area_texel_cm2 := mapa.area_texel_m2() * 10000.0
-	var minimo_texels := maxi(1, ceili(config.area_minima_defecto_cm2 / area_texel_cm2)) if area_texel_cm2 > 0.0 else 1
+## (tipo, causa, posicion_uv, severidad) y además: descripcion, zona (nombre),
+## zona_id, area_cm2, area_pct, espesor_medio_um, espesor_extremo_um, momento_s
+## (−1 si no se sabe) y penalizacion (lo que resta de la puntuación de defectos).
+static func detectar(mapa: MapaEspesor, zonas: ZonasMapa, seco: PackedFloat32Array, categorias: PackedByteArray,
+		umbrales: Dictionary, sesion: DatosSesionEvaluacion, dts: PackedFloat32Array,
+		tecnica: Dictionary) -> Array[Dictionary]:
+	var criterios := sesion.criterios
+	var area_pieza_cm2 := 0.0
+	for i in mapa.num_texels():
+		if categorias[i] != MetricasEspesor.FUERA:
+			area_pieza_cm2 += mapa.area_m2[i] * 10000.0
+	var uv_muestras := _proyectar_muestras(mapa, sesion.muestras)
 	var busquedas := [
 		["descuelgue", [MetricasEspesor.DESCUELGUE], -1],
 		["exceso_espesor", [MetricasEspesor.SOBRECARGADO, MetricasEspesor.DESCUELGUE], MetricasEspesor.DESCUELGUE],
@@ -42,25 +44,39 @@ static func detectar(mapa: MapaEspesorEvaluacion, seco: PackedFloat32Array, cate
 	var defectos: Array[Dictionary] = []
 	for busqueda: Array in busquedas:
 		var tipo: String = busqueda[0]
-		var componentes := _componentes(mapa, seco, categorias, busqueda[1], busqueda[2])
+		var componentes := _componentes(mapa, zonas, seco, categorias, busqueda[1], busqueda[2])
 		var del_tipo: Array[Dictionary] = []
 		for comp: Dictionary in componentes:
-			if int(comp["n"]) < minimo_texels:
+			if float(comp["area_cm2"]) < criterios.area_minima_defecto_cm2:
 				continue
 			# Si dentro hay una mancha grave que ya se cuenta (descuelgue o sin cubrir), no se repite.
-			if int(comp["n_interior"]) >= minimo_texels:
+			if float(comp["area_interior_cm2"]) >= criterios.area_minima_defecto_cm2:
 				continue
-			del_tipo.append(_describir(tipo, comp, mapa, umbrales, sesion, dts, tecnica, config,
-					area_texel_cm2, texels_pieza))
+			del_tipo.append(_describir(tipo, comp, mapa, zonas, umbrales, sesion, dts, tecnica,
+					uv_muestras, area_pieza_cm2))
 		del_tipo.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["severidad"] > b["severidad"])
-		defectos.append_array(del_tipo.slice(0, config.maximo_defectos_por_tipo))
+		defectos.append_array(del_tipo.slice(0, criterios.maximo_defectos_por_tipo))
 	return defectos
 
 
+## UV del punto de impacto de cada muestra que apunta a la pieza (UV_INVALIDA si
+## no apunta o no se puede proyectar). Se calcula una sola vez para todas las manchas.
+static func _proyectar_muestras(mapa: MapaEspesor, muestras: Array[TelemetriaPistola]) -> PackedVector2Array:
+	var uvs := PackedVector2Array()
+	uvs.resize(muestras.size())
+	uvs.fill(MapaEspesor.UV_INVALIDA)
+	if not mapa.tiene_proyeccion():
+		return uvs
+	for i in muestras.size():
+		if muestras[i].apunta_a_pieza:
+			uvs[i] = mapa.proyectar(muestras[i].punto_impacto_m)
+	return uvs
+
+
 ## Grupos de texels vecinos (4-vecindad) cuya categoría está en "categorias_buscadas".
-## "interior": categoría de la que se cuenta cuántos texels hay dentro (−1 = ninguna).
+## "interior": categoría de la que se mide cuánta área hay dentro (−1 = ninguna).
 @warning_ignore("integer_division")
-static func _componentes(mapa: MapaEspesorEvaluacion, seco: PackedFloat32Array, categorias: PackedByteArray,
+static func _componentes(mapa: MapaEspesor, zonas: ZonasMapa, seco: PackedFloat32Array, categorias: PackedByteArray,
 		categorias_buscadas: Array, interior: int) -> Array[Dictionary]:
 	var buscada := PackedByteArray()
 	buscada.resize(256)
@@ -76,7 +92,8 @@ static func _componentes(mapa: MapaEspesorEvaluacion, seco: PackedFloat32Array, 
 		if visitado[inicio] == 1 or buscada[categorias[inicio]] == 0:
 			continue
 		var n := 0
-		var n_interior := 0
+		var area := 0.0
+		var area_interior := 0.0
 		var suma_x := 0.0
 		var suma_y := 0.0
 		var suma_seco := 0.0
@@ -95,20 +112,22 @@ static func _componentes(mapa: MapaEspesorEvaluacion, seco: PackedFloat32Array, 
 			pila.remove_at(pila.size() - 1)
 			var x := i % mapa.ancho
 			var y := i / mapa.ancho
+			var a := float(mapa.area_m2[i])
 			n += 1
+			area += a
 			if categorias[i] == interior:
-				n_interior += 1
+				area_interior += a
 			suma_x += x
 			suma_y += y
-			suma_seco += seco[i]
+			suma_seco += seco[i] * a
 			maximo = maxf(maximo, seco[i])
 			minimo = minf(minimo, seco[i])
 			x_min = mini(x_min, x)
 			x_max = maxi(x_max, x)
 			y_min = mini(y_min, y)
 			y_max = maxi(y_max, y)
-			var zona := mapa.zona_de(i)
-			por_zona[zona] = int(por_zona.get(zona, 0)) + 1
+			var zona := zonas.zona_de(i)
+			por_zona[zona] = float(por_zona.get(zona, 0.0)) + a
 			if x > 0:
 				_visitar(i - 1, visitado, buscada, categorias, pila)
 			if x < mapa.ancho - 1:
@@ -118,17 +137,18 @@ static func _componentes(mapa: MapaEspesorEvaluacion, seco: PackedFloat32Array, 
 			if y < mapa.alto - 1:
 				_visitar(i + mapa.ancho, visitado, buscada, categorias, pila)
 		var zona_mayor := 0
-		var cuenta_mayor := -1
+		var area_mayor := -1.0
 		for zona: int in por_zona:
-			if int(por_zona[zona]) > cuenta_mayor:
-				cuenta_mayor = por_zona[zona]
+			if float(por_zona[zona]) > area_mayor:
+				area_mayor = por_zona[zona]
 				zona_mayor = zona
 		componentes.append({
 			"n": n,
-			"n_interior": n_interior,
+			"area_cm2": area * 10000.0,
+			"area_interior_cm2": area_interior * 10000.0,
 			"centro": Vector2(suma_x / n, suma_y / n),
 			"caja": Rect2i(x_min, y_min, x_max - x_min + 1, y_max - y_min + 1),
-			"medio": suma_seco / n,
+			"medio": suma_seco / area if area > 0.0 else 0.0,
 			"maximo": maximo,
 			"minimo": minimo,
 			"zona": zona_mayor,
@@ -145,14 +165,16 @@ static func _visitar(vecino: int, visitado: PackedByteArray, buscada: PackedByte
 		pila.append(vecino)
 
 
-static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesorEvaluacion, umbrales: Dictionary,
+static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesor, zonas: ZonasMapa, umbrales: Dictionary,
 		sesion: DatosSesionEvaluacion, dts: PackedFloat32Array, tecnica: Dictionary,
-		config: ConfiguracionEvaluacion, area_texel_cm2: float, texels_pieza: int) -> Dictionary:
-	var n: int = comp["n"]
-	var area_pct := 100.0 * n / float(maxi(texels_pieza, 1))
-	var nombre_zona := mapa.nombre_zona(int(comp["zona"]))
+		uv_muestras: PackedVector2Array, area_pieza_cm2: float) -> Dictionary:
+	var criterios := sesion.criterios
+	var area_cm2: float = comp["area_cm2"]
+	var area_pct := 100.0 * area_cm2 / area_pieza_cm2 if area_pieza_cm2 > 0.0 else 0.0
+	var zona := int(comp["zona"])
+	var nombre_zona := zonas.nombre(zona)
 	var centro: Vector2 = comp["centro"]
-	var influencia := _influencia(comp, mapa, sesion, dts, tecnica, config)
+	var influencia := _influencia(comp, mapa, sesion, dts, tecnica, uv_muestras)
 	var intensidad := 1.0
 	var extremo: float = comp["maximo"]
 	match tipo:
@@ -167,10 +189,9 @@ static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesorEvaluaci
 			intensidad = clampf((float(umbrales["minimo"]) - float(comp["medio"])) / rango, 0.0, 1.0) if rango > 0.0 else 1.0
 		"sin_cubrir":
 			extremo = comp["minimo"]
-	var por_area := clampf(area_pct / config.area_severidad_maxima_pct, 0.0, 1.0)
+	var por_area := clampf(area_pct / criterios.area_severidad_maxima_pct, 0.0, 1.0)
 	var severidad := clampf(0.5 * (por_area + intensidad), 0.0, 1.0)
-	var causa := _causa(tipo, influencia, sesion.criterios, config, config.es_zona_critica(nombre_zona), tecnica)
-	var area_cm2 := n * area_texel_cm2
+	var causa := _causa(tipo, influencia, criterios, zonas.es_critica(zona), tecnica)
 	var detalle := "%s cm²" % FormatoEs.num(area_cm2, 1)
 	if tipo == "descuelgue" or tipo == "exceso_espesor":
 		detalle += ", hasta %s" % FormatoEs.um(extremo)
@@ -179,22 +200,24 @@ static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesorEvaluaci
 	return {
 		"tipo": tipo,
 		"causa": causa,
-		"descripcion": "%s en zona %s (%s): %s" % [NOMBRES[tipo], nombre_zona, detalle, causa],
+		"descripcion": "%s en %s (%s): %s" % [NOMBRES[tipo], nombre_zona.to_lower(), detalle, causa],
 		"posicion_uv": Vector2((centro.x + 0.5) / mapa.ancho, (centro.y + 0.5) / mapa.alto),
 		"severidad": severidad,
 		"zona": nombre_zona,
+		"zona_id": zonas.id(zona),
 		"area_cm2": area_cm2,
 		"area_pct": area_pct,
 		"espesor_medio_um": float(comp["medio"]),
 		"espesor_extremo_um": extremo,
 		"momento_s": influencia["momento_s"],
-		"penalizacion": config.penalizacion(tipo) * severidad * config.peso_zona(nombre_zona),
+		"penalizacion": criterios.penalizacion(tipo) * severidad * zonas.peso(zona),
 	}
 
 
 ## Qué hizo la pistola encima de la mancha.
-static func _influencia(comp: Dictionary, mapa: MapaEspesorEvaluacion, sesion: DatosSesionEvaluacion,
-		dts: PackedFloat32Array, tecnica: Dictionary, config: ConfiguracionEvaluacion) -> Dictionary:
+static func _influencia(comp: Dictionary, mapa: MapaEspesor, sesion: DatosSesionEvaluacion,
+		dts: PackedFloat32Array, tecnica: Dictionary, uv_muestras: PackedVector2Array) -> Dictionary:
+	var criterios := sesion.criterios
 	var caja: Rect2i = comp["caja"]
 	var u_min := caja.position.x / float(mapa.ancho)
 	var u_max := caja.end.x / float(mapa.ancho)
@@ -206,9 +229,9 @@ static func _influencia(comp: Dictionary, mapa: MapaEspesorEvaluacion, sesion: D
 	var r := {
 		"tiempo_s": 0.0, "peso": 0.0, "distancia_m": 0.0, "velocidad_m_s": 0.0, "angulo_grados": 0.0,
 		"momento_s": -1.0, "sin_gatillo_s": 0.0, "parada_s": 0.0, "parada_distancia_m": 0.0,
-		"pasadas_encima": 0, "arranques_encima": 0, "paradas_encima": 0, "telemetria": mapa.mundo_a_uv.is_valid(),
+		"pasadas_encima": 0, "arranques_encima": 0, "paradas_encima": 0, "telemetria": mapa.tiene_proyeccion(),
 	}
-	if not mapa.mundo_a_uv.is_valid():
+	if not mapa.tiene_proyeccion():
 		return r
 	var cerca := PackedByteArray()
 	cerca.resize(muestras.size())
@@ -223,13 +246,13 @@ static func _influencia(comp: Dictionary, mapa: MapaEspesorEvaluacion, sesion: D
 		var m := muestras[i]
 		if not m.apunta_a_pieza:
 			continue
-		var uv := mapa.proyectar(m.punto_impacto_m)
-		if uv == MapaEspesorEvaluacion.UV_INVALIDA:
+		var uv := uv_muestras[i]
+		if uv == MapaEspesor.UV_INVALIDA:
 			continue
 		var du := maxf(maxf(u_min - uv.x, uv.x - u_max), 0.0) * mapa.tamano_m.x
 		var dv := maxf(maxf(v_min - uv.y, uv.y - v_max), 0.0) * mapa.tamano_m.y
 		var radio := sqrt(du * du + dv * dv)
-		var semieje := pistola.anchura_abanico_a(m.distancia_superficie_m) / 2.0
+		var semieje := _semieje_abanico_m(m, pistola)
 		if radio > semieje:
 			continue
 		cerca[i] = 1
@@ -257,7 +280,7 @@ static func _influencia(comp: Dictionary, mapa: MapaEspesorEvaluacion, sesion: D
 			acum[2] += peso * m.rapidez_m_s()
 			acum[3] += peso * absf(m.angulo_normal_grados)
 		# Parada: muestras seguidas casi quietas encima de la mancha.
-		if m.rapidez_m_s() < config.velocidad_parada_m_s:
+		if m.rapidez_m_s() < criterios.velocidad_parada_m_s:
 			if anterior_parado != i - 1:
 				racha = 0.0
 				suma_d_racha = 0.0
@@ -299,8 +322,16 @@ static func _influencia(comp: Dictionary, mapa: MapaEspesorEvaluacion, sesion: D
 	return r
 
 
+## Semieje mayor del abanico (m) a la distancia de la muestra: el abanico real de
+## la telemetría (con el regulador aplicado) o, si no lo trae, el de la ficha.
+static func _semieje_abanico_m(m: TelemetriaPistola, pistola: FichaPistola) -> float:
+	if m.anchura_abanico_m > 0.0 and pistola.distancia_referencia_m > 0.0:
+		return m.anchura_abanico_m * m.distancia_superficie_m / pistola.distancia_referencia_m / 2.0
+	return pistola.anchura_abanico_a(m.distancia_superficie_m) / 2.0
+
+
 ## Texto con la causa probable, para el alumno.
-static func _causa(tipo: String, inf: Dictionary, criterios: CriteriosEvaluacion, config: ConfiguracionEvaluacion,
+static func _causa(tipo: String, inf: Dictionary, criterios: CriteriosEvaluacion,
 		zona_critica: bool, tecnica: Dictionary) -> String:
 	if not bool(inf["telemetria"]):
 		return "sin datos de la pistola para saber la causa"
@@ -310,7 +341,7 @@ static func _causa(tipo: String, inf: Dictionary, criterios: CriteriosEvaluacion
 	var hay_pintura := float(inf["tiempo_s"]) > 0.0
 	var causas := PackedStringArray()
 	if tipo == "descuelgue" or tipo == "exceso_espesor":
-		if float(inf["parada_s"]) >= config.tiempo_parada_causa_s:
+		if float(inf["parada_s"]) >= criterios.tiempo_parada_causa_s:
 			causas.append("te paraste %s a %s" % [FormatoEs.segundos(float(inf["parada_s"])), FormatoEs.cm(float(inf["parada_distancia_m"]))])
 		var problemas := PackedStringArray()
 		if d < criterios.distancia_optima_min_m:
@@ -322,7 +353,7 @@ static func _causa(tipo: String, inf: Dictionary, criterios: CriteriosEvaluacion
 			if not problemas.is_empty():
 				texto += " (%s)" % " y ".join(problemas)
 			causas.append(texto)
-		if int(inf["pasadas_encima"]) >= config.pasadas_excesivas:
+		if int(inf["pasadas_encima"]) >= criterios.pasadas_excesivas:
 			causas.append("%d pasadas sobre la misma zona (demasiado solape)" % int(inf["pasadas_encima"]))
 		var gatillo := int(inf["arranques_encima"]) + int(inf["paradas_encima"])
 		if gatillo > 0:

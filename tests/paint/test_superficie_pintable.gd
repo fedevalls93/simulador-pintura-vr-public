@@ -87,8 +87,9 @@ func test_toda_la_pintura_cae_en_la_pieza_salvo_la_eficiencia() -> void:
 	assert_almost_eq(cuentas["eficiencia_transferencia"], 0.65, 0.65 * 0.02)
 	assert_almost_eq(cuentas["overspray_ml"], cuentas["pintura_emitida_ml"] - cuentas["pintura_depositada_ml"], 1e-6)
 	# La contabilidad coincide con el volumen que hay en el mapa (la fuente de verdad).
-	var datos := _superficie.obtener_datos_espesor(32)
-	assert_almost_eq(datos.volumen_humedo_ml(), cuentas["pintura_depositada_ml"], cuentas["pintura_depositada_ml"] * 1e-3)
+	var mapa := _superficie.obtener_mapa(32)
+	assert_almost_eq(mapa.volumen_humedo_ml(), cuentas["pintura_depositada_ml"], cuentas["pintura_depositada_ml"] * 1e-3)
+	assert_almost_eq(mapa.volumen_emitido_ml, cuentas["pintura_emitida_ml"], 1e-9, "el mapa lleva la pintura emitida")
 
 
 func test_apuntando_al_borde_la_mitad_es_overspray() -> void:
@@ -148,11 +149,11 @@ func test_cargar_estado_de_otra_resolucion_falla() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ruta))
 
 
-func test_datos_reducidos_para_evaluacion() -> void:
+func test_mapa_reducido_para_evaluacion() -> void:
 	_crear()
 	Ayudas.pulverizar_quieta(_superficie, CENTRO, 0.5)
 	var completo := _superficie.obtener_mapa_espesor()
-	var reducido := _superficie.obtener_datos_espesor(16)
+	var reducido := _superficie.obtener_mapa(16)
 	assert_lte(maxi(reducido.ancho, reducido.alto), 16)
 	assert_almost_eq(reducido.area_total_m2(), 0.5, 1e-4)
 	var areas := _superficie.obtener_mapa_area().get_data().to_float32_array()
@@ -165,9 +166,24 @@ func test_datos_reducidos_para_evaluacion() -> void:
 	assert_almost_eq(reducido.espesor_humedo_medio_um(), volumen / 0.5, volumen * 1e-3)
 	var centro := reducido.indice(reducido.ancho / 2, reducido.alto / 2)
 	assert_true(reducido.pertenece_a_pieza(centro))
-	assert_almost_eq(reducido.espesor_seco_um(centro), reducido.espesor_humedo_um[centro] * 0.35, 1e-4)
+	assert_almost_eq(reducido.espesor_seco_um(centro), reducido.humedo_um[centro] * 0.35, 1e-4)
 	var imagen := reducido.imagen_espesor_humedo()
 	assert_eq(imagen.get_size(), Vector2i(reducido.ancho, reducido.alto))
+	# Panel de 1 × 0,5 m con UV completas: el cuadrado UV mide 1 × 0,5 m.
+	assert_almost_eq(reducido.tamano_m, Vector2(1.0, 0.5), Vector2.ONE * 1e-4)
+	assert_true(reducido.validar().is_empty(), " ".join(reducido.validar()))
+	# Cada celda sabe dónde está en la pieza: un punto del panel se proyecta a su UV.
+	var uv := reducido.proyectar(Vector3(0.25, -0.125, 0.0))
+	assert_almost_eq(uv, Vector2(0.75, 0.75), Vector2.ONE * (1.0 / 16.0))
+	assert_eq(reducido.proyectar(Vector3(0.0, 0.0, 0.5)), MapaEspesor.UV_INVALIDA, "lejos de la pieza no hay UV")
+
+
+func test_mapa_completo_coincide_con_el_motor() -> void:
+	_crear()
+	Ayudas.pulverizar_quieta(_superficie, CENTRO, 0.2)
+	var mapa := _superficie.obtener_mapa()
+	assert_eq(Vector2i(mapa.ancho, mapa.alto), _superficie.resolucion())
+	assert_eq(mapa.humedo_um, _espesor())
 
 
 func test_descuelgue_hacia_abajo() -> void:
@@ -198,7 +214,7 @@ func test_aspecto_humedo_se_pierde_con_el_tiempo() -> void:
 
 func test_pone_el_material_de_acabado() -> void:
 	_crear()
-	var material := _malla.material_override as ShaderMaterial
+	var material := _malla.get_surface_override_material(0) as ShaderMaterial
 	assert_not_null(material)
 	assert_eq(material.shader, SuperficiePintable.SHADER_ACABADO)
 	assert_eq(material.get_shader_parameter("textura_acabado"), _superficie.obtener_textura_acabado())
@@ -219,6 +235,48 @@ func test_funciona_con_el_bus_de_eventos() -> void:
 	EventBus.sesion_terminada.emit("prueba", &"completada")
 	EventBus.telemetria_pistola_actualizada.emit(Ayudas.telemetria(4 / 90.0, CENTRO))
 	assert_signal_emit_count(EventBus, "pintura_aplicada", 2, "tras terminar la sesión no se pinta")
+	# El mapa se publica en el frame siguiente, a la resolución de evaluación.
+	assert_signal_not_emitted(EventBus, "mapa_espesor_listo")
+	await wait_process_frames(3)
+	assert_signal_emitted(EventBus, "mapa_espesor_listo")
+	var publicado: Array = get_signal_parameters(EventBus, "mapa_espesor_listo")
+	assert_eq(publicado[0], "prueba")
+	var mapa := publicado[1] as MapaEspesor
+	assert_not_null(mapa)
+	assert_almost_eq(mapa.volumen_emitido_ml, 2 * 200.0 / 60.0 / 90.0, 1e-6)
+
+
+func test_cancelada_no_publica_el_mapa() -> void:
+	_crear(33, true)
+	watch_signals(EventBus)
+	EventBus.sesion_iniciada.emit("prueba", Ayudas.pieza(33), Ayudas.producto(), Ayudas.pistola())
+	EventBus.sesion_terminada.emit("prueba", &"cancelada")
+	await wait_process_frames(3)
+	assert_signal_not_emitted(EventBus, "mapa_espesor_listo")
+
+
+func test_material_solo_en_la_cara_pintable() -> void:
+	# Malla con dos superficies como las de pieces/: la 1 tiene UV = (-1, -1).
+	var malla := Ayudas.malla_panel()
+	var arrays := malla.surface_get_arrays(0)
+	var uvs := PackedVector2Array()
+	uvs.resize((arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array).size())
+	uvs.fill(Vector2(-1, -1))
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var trasera := StandardMaterial3D.new()
+	_malla = MeshInstance3D.new()
+	_malla.mesh = malla
+	_malla.set_surface_override_material(1, trasera)
+	_superficie = SuperficiePintable.new()
+	_superficie.escuchar_bus = false
+	_superficie.forzar_cpu = true
+	_superficie.ajustes = Ayudas.ajustes()
+	_malla.add_child(_superficie)
+	add_child_autofree(_malla)
+	assert_true(_superficie.inicializar(Ayudas.pieza(LADO), Ayudas.producto(), Ayudas.pistola()))
+	assert_is(_malla.get_surface_override_material(0), ShaderMaterial, "la cara pintable lleva el acabado")
+	assert_same(_malla.get_surface_override_material(1), trasera, "la trasera conserva su material")
 
 
 func test_fichas_incorrectas() -> void:

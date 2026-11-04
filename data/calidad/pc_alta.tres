@@ -11,7 +11,9 @@ script = ExtResource("1_calidad")
 id = "pc_alta"
 nombre = "PC alta"
 ; Lado máximo del mapa de espesor (texels). Cada pieza pide el suyo en su ficha.
-resolucion_mapa_pintura_max = 4096
+; 2048 × 2048 = 16 MB por mapa en GPU; preparar la pieza al empezar tarda unos 3,5 s.
+; PENDIENTE VALIDAR (gafas).
+resolucion_mapa_pintura_max = 2048
 sombras_activadas = true
 tamano_atlas_sombras = 4096
 ; 3 = alta.

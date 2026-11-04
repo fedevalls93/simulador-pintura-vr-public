@@ -1,10 +1,10 @@
 extends GutTest
 ## Grabación de la telemetría de una sesión (gun/grabacion_telemetria.gd)
-## y serialización de la muestra ampliada.
+## y serialización de cada muestra con el eje y las medidas del abanico.
 
 
-func _muestra(t: float, x: float, pulsado: bool) -> TelemetriaPistolaAmpliada:
-	var m := TelemetriaPistolaAmpliada.new()
+func _muestra(t: float, x: float, pulsado: bool) -> TelemetriaPistola:
+	var m := TelemetriaPistola.new()
 	m.tiempo_s = t
 	m.posicion_boquilla_m = Vector3(x, 1.5, -0.5)
 	m.direccion = Vector3.FORWARD
@@ -99,7 +99,7 @@ func test_guardar_csv() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ruta))
 
 
-func test_muestra_ampliada_se_serializa_con_sus_campos() -> void:
+func test_muestra_se_serializa_con_el_abanico_y_los_reguladores() -> void:
 	var datos: Variant = JSON.parse_string(JSON.stringify(_muestra(1.0, 0.1, true).a_diccionario()))
 	assert_true(datos is Dictionary)
 	assert_eq(datos["eje_abanico"].size(), 3)

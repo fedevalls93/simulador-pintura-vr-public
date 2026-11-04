@@ -6,8 +6,8 @@ extends GutTest
 const Fabrica := preload("res://tests/evaluacion/fabrica_sesiones.gd")
 
 
-func _evaluar(mapa: MapaEspesorEvaluacion, muestras: Array[TelemetriaPistola]) -> ResultadoEvaluacionCompleto:
-	var resultado := Evaluador.evaluar(Fabrica.sesion(muestras), mapa, Fabrica.config())
+func _evaluar(mapa: MapaEspesor, muestras: Array[TelemetriaPistola]) -> ResultadoEvaluacionCompleto:
+	var resultado := Evaluador.evaluar(Fabrica.sesion(muestras), mapa)
 	assert_not_null(resultado, "la evaluación debe dar resultado")
 	return resultado
 
@@ -40,14 +40,15 @@ func test_descuelgue_por_parada() -> void:
 	if descuelgues.is_empty():
 		return
 	var d := descuelgues[0]
-	assert_eq(d["zona"], "general")
+	assert_eq(d["zona_id"], "general")
+	assert_eq(d["zona"], "Toda la chapa", "el nombre de la zona sale de la ficha de la pieza")
 	assert_string_contains(d["causa"], "te paraste 1,5 s a 12 cm")
 	assert_almost_eq((d["posicion_uv"] as Vector2).x, 0.5, 0.02)
 	assert_almost_eq((d["posicion_uv"] as Vector2).y, 0.5, 0.04)
 	assert_almost_eq(float(d["area_cm2"]), 16.0, 0.01)
 	assert_almost_eq(float(d["espesor_extremo_um"]), 50.0, 0.01)
 	assert_gt(float(d["severidad"]), 0.0)
-	assert_string_contains(d["descripcion"], "Descuelgue en zona general")
+	assert_string_contains(d["descripcion"], "Descuelgue en toda la chapa")
 
 
 func test_descuelgue_por_pasada_lenta_y_cerca() -> void:
@@ -101,12 +102,12 @@ func test_borde_sin_cubrir_limita_la_nota() -> void:
 	assert_eq(sin_cubrir.size(), 1, "debe detectar el borde sin cubrir: %s" % str(r.defectos))
 	if sin_cubrir.is_empty():
 		return
-	assert_eq(sin_cubrir[0]["zona"], "borde")
+	assert_eq(sin_cubrir[0]["zona_id"], "borde")
 	assert_string_contains(sin_cubrir[0]["causa"], "alarga las pasadas hasta salir de la pieza")
 	# 150 de 864 texels del borde sin cubrir (17 %) > 5 %: la nota se limita.
-	assert_lte(r.nota, Fabrica.config().nota_tope_zona_critica)
+	assert_lte(r.nota, Fabrica.criterios().nota_tope_zona_critica)
 	assert_eq(r.nivel, "no apto")
-	assert_string_contains(r.motivo_tope_nota, "borde")
+	assert_string_contains(r.motivo_tope_nota, "«Borde»", "nombra la zona crítica de la ficha")
 	assert_gt(r.paradas_sobre_pieza + r.arranques_sobre_pieza, 0, "las pasadas arrancan encima de la pieza")
 
 
@@ -122,7 +123,7 @@ func test_hueco_entre_pasadas() -> void:
 	assert_eq(sin_cubrir.size(), 1, "debe detectar el hueco: %s" % str(r.defectos))
 	if sin_cubrir.is_empty():
 		return
-	assert_eq(sin_cubrir[0]["zona"], "general")
+	assert_eq(sin_cubrir[0]["zona_id"], "general")
 	assert_string_contains(sin_cubrir[0]["causa"], "hueco entre pasadas")
 
 

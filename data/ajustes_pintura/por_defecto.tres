@@ -5,18 +5,13 @@
 [resource]
 script = ExtResource("1_ajustes")
 ; --- Resolución del mapa de espesor ---
-; Tope en PC: 2048 × 2048 texels = 16 MB por mapa en GPU.
-resolucion_maxima_pc = 2048
-; En las Pico standalone, mitad de lado (cuarta parte de texels) que en PC.
-factor_resolucion_movil = 0.5
-resolucion_maxima_movil = 1024
+; La pide la ficha de la pieza y la limita el preset de calidad (data/calidad/).
 ; Sin GPU (tests, renderer Compatibility) el cálculo es en CPU: resolución baja.
 resolucion_maxima_cpu = 256
 margen_texels = 2
 canal_uv = 0
 ; --- Modelo de depósito ---
-; PENDIENTE VALIDAR (Fede): abanico vertical para pasadas horizontales.
-abanico_vertical = true
+; (La orientación y el tamaño del abanico vienen de la pistola: su eje real y el regulador.)
 ; PENDIENTE VALIDAR (Fede): la pintura se difumina en el último 30 % del semieje
 ; del abanico (Fede: ¿el borde del abanico real es nítido o difuso?).
 suavizado_borde_abanico = 0.3

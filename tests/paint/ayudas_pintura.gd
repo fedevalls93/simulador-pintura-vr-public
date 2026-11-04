@@ -97,12 +97,19 @@ static func texel_de(x: float, y: float, lado: int) -> int:
 	return ty * lado + tx
 
 
+## Muestra de la pistola de prueba con el abanico abierto del todo y su eje mayor
+## en vertical (pistola "derecha", para pasadas horizontales) salvo que se diga otro.
 static func telemetria(tiempo_s: float, boquilla: Vector3, direccion: Vector3 = Vector3.FORWARD,
-		pulsado: bool = true, caudal_ml_min: float = 200.0) -> TelemetriaPistola:
+		pulsado: bool = true, caudal_ml_min: float = 200.0, eje_abanico: Vector3 = Vector3.UP) -> TelemetriaPistola:
 	var t := TelemetriaPistola.new()
 	t.tiempo_s = tiempo_s
 	t.posicion_boquilla_m = boquilla
 	t.direccion = direccion.normalized()
+	t.eje_abanico = eje_abanico
+	t.anchura_abanico_m = pistola().anchura_abanico_m
+	t.alto_abanico_m = pistola().anchura_abanico_m * pistola().relacion_aspecto_abanico
+	t.regulacion_abanico = 1.0
+	t.regulacion_caudal = 1.0
 	t.gatillo_pulsado = pulsado
 	t.apertura_gatillo = 1.0 if pulsado else 0.0
 	t.caudal_ml_min = caudal_ml_min if pulsado else 0.0

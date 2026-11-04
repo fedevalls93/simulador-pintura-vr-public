@@ -25,11 +25,19 @@ extends RefCounted
 ##     eficiencia(z) = clamp(eficiencia_base · exp(-perdida · (z - z_ref)), 0, 1).
 ## (1 ml/s repartido sobre 1 m² son 1 µm/s: por eso no hacen falta más factores.)
 
+## El abanico de cada instante sale de la telemetría de la pistola: su eje mayor
+## (eje_abanico, que dice si va en horizontal o en vertical) y sus medidas con el
+## regulador de abanico aplicado (anchura_abanico_m y alto_abanico_m). Si una
+## muestra no trae medidas, se usan las de la ficha de la pistola.
+
 ## Floats por subpaso en el formato que usan los motores (3 × vec4 en GPU):
-##   [px, py, pz, dt_s,  dx, dy, dz, caudal_ml_min,  ux, uy, uz, 0]
-## p = boquilla (m), d = eje (unitario), u = eje mayor del abanico (unitario, ⟂ d).
+##   [px, py, pz, dt_s,  dx, dy, dz, caudal_ml_min,  ux, uy, uz, aspecto]
+## p = boquilla (m), d = eje (unitario), u = eje mayor del abanico (⟂ d) multiplicado
+## por el semieje mayor a la distancia de referencia (m); aspecto = semieje menor /
+## semieje mayor. Así cada subpaso lleva el abanico real (orientación y regulador).
 const FLOATS_POR_SUBPASO := 12
 
+## Semieje mayor y relación de aspecto de la ficha (si la telemetría no trae el abanico).
 var semieje_ref_m: float
 var distancia_ref_m: float
 var radio_boquilla_m: float
@@ -38,7 +46,6 @@ var sigma_relativa: float
 var eficiencia_base: float
 var perdida_eficiencia_por_m: float
 var distancia_maxima_m: float
-var abanico_vertical: bool
 var fraccion_paso_subpaso: float
 var subpasos_maximos: int
 var intervalo_maximo_s: float
@@ -64,7 +71,6 @@ static func crear(pistola: FichaPistola, ajustes: AjustesPintura) -> ModeloPulve
 	modelo.eficiencia_base = pistola.eficiencia_transferencia_base
 	modelo.perdida_eficiencia_por_m = ajustes.perdida_eficiencia_por_m
 	modelo.distancia_maxima_m = ajustes.distancia_maxima_m
-	modelo.abanico_vertical = ajustes.abanico_vertical
 	modelo.fraccion_paso_subpaso = ajustes.fraccion_paso_subpaso
 	modelo.subpasos_maximos = ajustes.subpasos_maximos
 	modelo.intervalo_maximo_s = ajustes.intervalo_maximo_s
@@ -98,16 +104,18 @@ static func masa_radial(inicio: float, fin: float) -> float:
 	return suma * h / 3.0
 
 
-## Semieje mayor del abanico (m) a la distancia z (m).
-func semieje_mayor_m(z: float) -> float:
-	var cono := semieje_ref_m * z / distancia_ref_m
+## Semieje mayor del abanico (m) a la distancia z (m). semieje_ref: semieje a la
+## distancia de referencia (≤ 0 = el de la ficha).
+func semieje_mayor_m(z: float, semieje_ref: float = -1.0) -> float:
+	var cono := (semieje_ref if semieje_ref > 0.0 else semieje_ref_m) * z / distancia_ref_m
 	return sqrt(cono * cono + radio_boquilla_m * radio_boquilla_m)
 
 
 ## Desviaciones típicas (m) de la gaussiana a la distancia z: (eje mayor, eje menor).
-func sigmas_m(z: float) -> Vector2:
-	var sigma_mayor := sigma_relativa * semieje_mayor_m(z)
-	return Vector2(sigma_mayor, sigma_mayor * relacion_aspecto)
+## semieje_ref y aspecto ≤ 0 = los de la ficha.
+func sigmas_m(z: float, semieje_ref: float = -1.0, aspecto: float = -1.0) -> Vector2:
+	var sigma_mayor := sigma_relativa * semieje_mayor_m(z, semieje_ref)
+	return Vector2(sigma_mayor, sigma_mayor * (aspecto if aspecto > 0.0 else relacion_aspecto))
 
 
 ## Fracción de la pintura emitida que llega a la pieza a la distancia z (0–1).
@@ -115,23 +123,34 @@ func eficiencia_a(z: float) -> float:
 	return clampf(eficiencia_base * exp(-perdida_eficiencia_por_m * (z - distancia_ref_m)), 0.0, 1.0)
 
 
-## Eje mayor del abanico para un eje de pistola dado (unitario y perpendicular a él).
-## La telemetría no trae el giro de la pistola sobre su eje: se supone que la
-## pistola va "derecha" (su arriba es el arriba del mundo).
-func eje_mayor_para(direccion: Vector3) -> Vector3:
+## Eje mayor del abanico (unitario y perpendicular al eje de la pistola): el de la
+## telemetría (eje_abanico) sin la parte que vaya a lo largo de "direccion". Solo si
+## viene vacío o paralelo al eje (datos incompletos) se toma una perpendicular cualquiera.
+static func eje_mayor_de(eje_abanico: Vector3, direccion: Vector3) -> Vector3:
 	var d := direccion.normalized()
-	var arriba := Vector3.UP - d * d.dot(Vector3.UP)
-	if arriba.length_squared() < 1e-6:
-		# Pistola apuntando en vertical: el "arriba" de la pistola es -Z del mundo.
-		arriba = Vector3.FORWARD - d * d.dot(Vector3.FORWARD)
-	arriba = arriba.normalized()
-	return arriba if abanico_vertical else d.cross(arriba).normalized()
+	var u := eje_abanico - d * d.dot(eje_abanico)
+	if u.length_squared() < 1e-8:
+		u = Vector3.UP - d * d.dot(Vector3.UP)
+		if u.length_squared() < 1e-8:
+			u = Vector3.RIGHT - d * d.dot(Vector3.RIGHT)
+	return u.normalized()
+
+
+## Abanico de una muestra: (semieje mayor a la distancia de referencia en m,
+## relación de aspecto). Los de la telemetría, con el regulador de abanico aplicado,
+## o los de la ficha si la muestra no los trae.
+func abanico_de(telemetria: TelemetriaPistola) -> Vector2:
+	if telemetria.anchura_abanico_m > 0.0 and telemetria.alto_abanico_m > 0.0:
+		return Vector2(telemetria.anchura_abanico_m * 0.5,
+				minf(telemetria.alto_abanico_m / telemetria.anchura_abanico_m, 1.0))
+	return Vector2(semieje_ref_m, relacion_aspecto)
 
 
 ## Tasa de crecimiento del espesor húmedo (µm/s) en un punto de la superficie.
 ## punto y normal de la superficie; boquilla, eje (unitario) y eje mayor (unitario ⟂ eje).
+## semieje_ref (m, a la distancia de referencia) y aspecto: el abanico (≤ 0 = el de la ficha).
 func tasa_um_s(punto: Vector3, normal: Vector3, boquilla: Vector3, eje: Vector3,
-		eje_mayor: Vector3, caudal_ml_min: float) -> float:
+		eje_mayor: Vector3, caudal_ml_min: float, semieje_ref: float = -1.0, aspecto: float = -1.0) -> float:
 	var r := punto - boquilla
 	var z := r.dot(eje)
 	if z <= 1e-4 or z > distancia_maxima_m:
@@ -141,7 +160,7 @@ func tasa_um_s(punto: Vector3, normal: Vector3, boquilla: Vector3, eje: Vector3,
 		return 0.0
 	var x := r.dot(eje_mayor)
 	var y := r.dot(eje.cross(eje_mayor))
-	var sigmas := sigmas_m(z)
+	var sigmas := sigmas_m(z, semieje_ref, aspecto)
 	var m2 := (x * x) / (sigmas.x * sigmas.x) + (y * y) / (sigmas.y * sigmas.y)
 	if m2 > corte_mahalanobis2:
 		return 0.0
@@ -156,7 +175,7 @@ static func caudal_de(telemetria: TelemetriaPistola) -> float:
 
 
 ## Divide el intervalo entre dos muestras de telemetría en subpasos.
-## La pose se interpola linealmente y el caudal también (regla del trapecio).
+## La pose, el abanico y el caudal se interpolan linealmente (regla del trapecio).
 ## Devuelve un array vacío si no sale pintura en todo el intervalo.
 func subpasos(anterior: TelemetriaPistola, actual: TelemetriaPistola) -> PackedFloat32Array:
 	var resultado := PackedFloat32Array()
@@ -169,12 +188,20 @@ func subpasos(anterior: TelemetriaPistola, actual: TelemetriaPistola) -> PackedF
 		return resultado
 	var dir_a := anterior.direccion.normalized()
 	var dir_b := actual.direccion.normalized()
+	var abanico_a := abanico_de(anterior)
+	var abanico_b := abanico_de(actual)
+	# El abanico es simétrico: u y −u son el mismo; se alinean para interpolar.
+	var eje_abanico_a := anterior.eje_abanico
+	var eje_abanico_b := actual.eje_abanico
+	if eje_abanico_a.dot(eje_abanico_b) < 0.0:
+		eje_abanico_b = -eje_abanico_b
 	# Distancia típica a la superficie para dimensionar los subpasos.
 	var z := actual.distancia_superficie_m if actual.apunta_a_pieza else distancia_ref_m
 	z = clampf(z, 0.01, distancia_maxima_m)
 	var recorrido := anterior.posicion_boquilla_m.distance_to(actual.posicion_boquilla_m) \
 			+ dir_a.angle_to(dir_b) * z
-	var paso := fraccion_paso_subpaso * sigmas_m(z).y
+	var sigma_menor := minf(sigmas_m(z, abanico_a.x, abanico_a.y).y, sigmas_m(z, abanico_b.x, abanico_b.y).y)
+	var paso := fraccion_paso_subpaso * sigma_menor
 	var n := clampi(ceili(recorrido / paso), 1, subpasos_maximos)
 	resultado.resize(n * FLOATS_POR_SUBPASO)
 	for i in n:
@@ -183,7 +210,8 @@ func subpasos(anterior: TelemetriaPistola, actual: TelemetriaPistola) -> PackedF
 		var d := dir_a.lerp(dir_b, f).normalized()
 		if d.length_squared() < 0.5:
 			d = dir_b
-		var u := eje_mayor_para(d)
+		var abanico := abanico_a.lerp(abanico_b, f)
+		var u := eje_mayor_de(eje_abanico_a.lerp(eje_abanico_b, f), d) * abanico.x
 		var b := i * FLOATS_POR_SUBPASO
 		resultado[b] = p.x
 		resultado[b + 1] = p.y
@@ -196,7 +224,7 @@ func subpasos(anterior: TelemetriaPistola, actual: TelemetriaPistola) -> PackedF
 		resultado[b + 8] = u.x
 		resultado[b + 9] = u.y
 		resultado[b + 10] = u.z
-		resultado[b + 11] = 0.0
+		resultado[b + 11] = abanico.y
 	return resultado
 
 
@@ -215,14 +243,15 @@ static func volumen_emitido_ml(subpasos_: PackedFloat32Array) -> float:
 
 
 ## Parámetros fijos del modelo para el shader de GPU (16 floats, 4 × vec4):
-##   p0 = (semieje_ref, distancia_ref, radio_boquilla, relacion_aspecto)
+##   p0 = (0, distancia_ref, radio_boquilla, 0)
 ##   p1 = (sigma_relativa, corte_mahalanobis², normalizacion_recorte, eficiencia_base)
 ##   p2 = (perdida_por_m, distancia_maxima, —, —)
 ##   p3 = (—, —, inicio_borde, fin_borde)
-## Los huecos (—) los rellena MotorPinturaGPU con datos de cada frame.
+## Los huecos (—) los rellena MotorPinturaGPU con datos de cada frame. Las medidas
+## del abanico no van aquí: viajan en cada subpaso (ver FLOATS_POR_SUBPASO).
 func parametros_gpu() -> PackedFloat32Array:
 	return PackedFloat32Array([
-		semieje_ref_m, distancia_ref_m, radio_boquilla_m, relacion_aspecto,
+		0.0, distancia_ref_m, radio_boquilla_m, 0.0,
 		sigma_relativa, corte_mahalanobis2, normalizacion_recorte, eficiencia_base,
 		perdida_eficiencia_por_m, distancia_maxima_m, 0.0, 0.0,
 		0.0, 0.0, inicio_borde, fin_borde,

@@ -34,8 +34,9 @@ extends ResultadoEvaluacion
 ## % por encima del umbral de descuelgue (incluido en porcentaje_sobrecargado).
 @export var porcentaje_descuelgue: float = 0.0
 @export var porcentaje_en_tolerancia_ponderado: float = 0.0
-## Una entrada por zona: nombre, peso, critica, area_pct, medio_um, desviacion_um,
-## minimo_um, maximo_um, en_tolerancia_pct, sin_cubrir_pct, bajo_pct, sobrecargado_pct.
+## Una entrada por zona de la ficha de la pieza: id, nombre, tipo, peso, critica,
+## area_pct, medio_um, desviacion_um, minimo_um, maximo_um, en_tolerancia_pct,
+## sin_cubrir_pct, bajo_pct, sobrecargado_pct.
 @export var zonas: Array[Dictionary] = []
 
 @export_group("Técnica: extra")
@@ -50,13 +51,14 @@ extends ResultadoEvaluacion
 ## velocidad_media_m_s, angulo_medio_grados, anchura_abanico_m, solape_anterior_pct.
 @export var pasadas: Array[Dictionary] = []
 
-@export_group("Recomendaciones")
-## Frases para el alumno, de la más a la menos importante.
-@export var recomendaciones: PackedStringArray = PackedStringArray()
-
-## Espesor seco por texel (µm) y mapa del que sale; para dibujar el PNG. No van al JSON.
+## Espesor seco por texel (µm), mapa del que sale y zona de cada texel; para dibujar
+## el PNG. No van al JSON.
 var espesor_seco_um: PackedFloat32Array = PackedFloat32Array()
-var mapa: MapaEspesorEvaluacion = null
+var mapa: MapaEspesor = null
+var zonas_mapa: ZonasMapa = null
+## Imagen del informe: el mapa de calor con su leyenda y los defectos numerados.
+## (mapa_calor, el heredado, es la versión en UV que se pinta sobre la pieza.)
+var imagen_informe: Image = null
 
 
 func a_diccionario() -> Dictionary:
@@ -80,5 +82,4 @@ func a_diccionario() -> Dictionary:
 	datos["tecnica"] = tecnica.duplicate(true)
 	datos["puntuaciones_tecnica"] = puntuaciones_tecnica.duplicate()
 	datos["pasadas"] = pasadas.duplicate(true)
-	datos["recomendaciones"] = Array(recomendaciones)
 	return datos

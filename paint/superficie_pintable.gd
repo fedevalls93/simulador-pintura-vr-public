@@ -7,9 +7,13 @@ extends Node
 ## mapa de espesor (en GPU si se puede) y pone a la malla el material de acabado.
 ##
 ## Escucha en EventBus: sesion_iniciada, telemetria_pistola_actualizada, sesion_terminada.
-## Emite en EventBus: pintura_aplicada(telemetria, volumen_emitido_ml, volumen_depositado_ml).
-## En GPU el volumen depositado se conoce 2–3 frames después de la muestra, así
-## que pintura_aplicada llega con ese retraso (con la telemetría de su muestra).
+## Emite en EventBus:
+##   pintura_aplicada(telemetria, volumen_emitido_ml, volumen_depositado_ml).
+##     En GPU el volumen depositado se conoce 2–3 frames después de la muestra, así
+##     que llega con ese retraso (con la telemetría de su muestra).
+##   mapa_espesor_listo(id_sesion, mapa) al completarse la práctica: el MapaEspesor
+##     a la resolución de evaluación (CriteriosEvaluacion.resolucion_mapa_evaluacion).
+##     Se publica en el frame siguiente, para que el menú ya muestre "evaluando".
 ##
 ## Uso sin bus (tests, demo):
 ##     superficie.inicializar(ficha_pieza, producto, pistola)
@@ -53,6 +57,7 @@ var _acabado_pendiente := false
 var _emitida_ml := 0.0
 var _depositada_ml := 0.0
 var _generacion := 0
+var _criterios: CriteriosEvaluacion
 
 
 func _ready() -> void:
@@ -103,6 +108,7 @@ func inicializar(ficha_pieza_: FichaPieza, producto_: FichaProducto, pistola_: F
 	ficha_pieza = ficha_pieza_
 	producto = producto_
 	pistola = pistola_
+	_criterios = Fichas.criterios(ficha_pieza.criterios_evaluacion_id)
 	_malla_instancia = malla_instancia if malla_instancia != null else get_node_or_null(malla) as MeshInstance3D
 	if _malla_instancia == null or _malla_instancia.mesh == null:
 		push_error("SuperficiePintable: no hay MeshInstance3D con malla que pintar.")
@@ -212,12 +218,17 @@ func obtener_mapa_area() -> Image:
 			_geometria.areas().to_byte_array())
 
 
-## Mapa de espesor agrupado en celdas de como mucho lado_maximo por lado, para evaluation/.
-func obtener_datos_espesor(lado_maximo: int = 128) -> DatosEspesor:
+## Mapa de espesor de la práctica (MapaEspesor, la única fuente de verdad) agrupado
+## en bloques para que su lado no pase de lado_maximo (0 = resolución completa):
+## espesor húmedo, área y punto de la pieza de cada texel, y la pintura emitida.
+## Lectura síncrona (en GPU espera a la tarjeta): usarla al terminar, no cada frame.
+func obtener_mapa(lado_maximo: int = 0) -> MapaEspesor:
 	if _motor == null:
 		return null
-	return DatosEspesor.desde_mapa(_motor.leer_espesor(), _geometria.areas(),
+	var mapa := MapaEspesor.desde_texels(_motor.leer_espesor(), _geometria.posicion_area,
 			_geometria.ancho, _geometria.alto, lado_maximo, producto.solidos_volumen_pct / 100.0)
+	mapa.volumen_emitido_ml = _emitida_ml
+	return mapa
 
 
 ## Espesor húmedo (µm) en GPU, textura de un canal de coma flotante (usar filter_nearest).
@@ -296,9 +307,20 @@ func _al_iniciar_sesion(_id_sesion: String, ficha_pieza_: FichaPieza, producto_:
 	inicializar(ficha_pieza_, producto_, pistola_)
 
 
-func _al_terminar_sesion(_id_sesion: String, _motivo: StringName) -> void:
+func _al_terminar_sesion(id_sesion: String, motivo: StringName) -> void:
 	_activa = false
 	_anterior = null
+	if motivo == &"completada" and _motor != null:
+		_publicar_mapa(id_sesion)
+
+
+## Lee el mapa en el frame siguiente (el menú ya enseña "evaluando") y lo publica.
+func _publicar_mapa(id_sesion: String) -> void:
+	await get_tree().process_frame
+	if _motor == null:
+		return
+	var lado := _criterios.resolucion_mapa_evaluacion if _criterios != null else 0
+	EventBus.mapa_espesor_listo.emit(id_sesion, obtener_mapa(lado))
 
 
 func _al_contabilizar(depositado_ml: float, telemetria: TelemetriaPistola, emitido_ml: float, generacion: int) -> void:
@@ -310,7 +332,7 @@ func _al_contabilizar(depositado_ml: float, telemetria: TelemetriaPistola, emiti
 
 
 func _crear_motor(gpu: bool) -> MotorPintura:
-	var lado := ajustes.resolucion_mapa(ficha_pieza, gpu)
+	var lado := ajustes.resolucion_mapa(ficha_pieza, gpu, _maximo_plataforma())
 	_geometria = MapaGeometria.new()
 	if not _geometria.hornear(_malla_instancia.mesh, _malla_instancia.global_transform,
 			lado, lado, ajustes.canal_uv, ajustes.margen_texels):
@@ -325,10 +347,9 @@ func _crear_motor(gpu: bool) -> MotorPintura:
 
 
 func _configurar_motor() -> void:
-	var criterios := Fichas.criterios(ficha_pieza.criterios_evaluacion_id)
-	if criterios != null:
+	if _criterios != null:
 		var humedo_objetivo := producto.seco_a_humedo_um(ficha_pieza.objetivo_seco_um(producto))
-		_motor.umbral_descuelgue_um = criterios.factor_descuelgue * humedo_objetivo
+		_motor.umbral_descuelgue_um = _criterios.factor_descuelgue * humedo_objetivo
 	else:
 		push_warning("SuperficiePintable: sin criterios de evaluación no se dibujan descuelgues.")
 		_motor.umbral_descuelgue_um = 0.0
@@ -370,7 +391,18 @@ func _crear_material() -> void:
 	}
 	for nombre: String in parametros:
 		_material.set_shader_parameter(nombre, parametros[nombre])
-	_malla_instancia.material_override = _material
+	# Solo en las superficies con UV pintables: el resto (trasera y cantos de las
+	# piezas de pieces/) conserva su material.
+	for superficie: int in _geometria.superficies_pintables:
+		_malla_instancia.set_surface_override_material(superficie, _material)
+
+
+## Tope de resolución del preset de calidad de la plataforma (autoload Calidad de core/).
+func _maximo_plataforma() -> int:
+	var calidad := get_node_or_null(^"/root/Calidad")
+	if calidad != null and calidad.has_method(&"resolucion_mapa_pintura"):
+		return int(calidad.call(&"resolucion_mapa_pintura", ficha_pieza))
+	return ficha_pieza.resolucion_mapa_espesor
 
 
 func _reiniciar_contabilidad() -> void:

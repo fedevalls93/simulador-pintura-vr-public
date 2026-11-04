@@ -1,6 +1,6 @@
 extends GutTest
-## RegistroSesion escucha EventBus, acumula la sesión y publica el resultado.
-## También comprueba que la ficha data/criterios_evaluacion.tres es coherente.
+## RegistroSesion escucha EventBus, acumula la sesión, evalúa al llegar el mapa
+## de paint/ y publica el resultado.
 
 const Fabrica := preload("res://tests/evaluacion/fabrica_sesiones.gd")
 
@@ -56,7 +56,7 @@ func test_acumula_la_sesion() -> void:
 func test_evalua_y_publica_en_el_bus() -> void:
 	_jugar_sesion(&"completada")
 	_registro.alumno = "Alumno de Prueba"
-	var resultado := _registro.evaluar(Fabrica.mapa_uniforme(20.0), Fabrica.config())
+	var resultado := _registro.evaluar(Fabrica.mapa_uniforme(20.0))
 	assert_not_null(resultado)
 	assert_same(_recibido, resultado, "debe emitir EventBus.evaluacion_lista")
 	assert_eq(resultado.alumno, "Alumno de Prueba")
@@ -65,23 +65,39 @@ func test_evalua_y_publica_en_el_bus() -> void:
 
 func test_sesion_cancelada_no_se_evalua() -> void:
 	_jugar_sesion(&"cancelada")
-	assert_null(_registro.evaluar(Fabrica.mapa_uniforme(20.0), Fabrica.config()))
+	assert_null(_registro.evaluar(Fabrica.mapa_uniforme(20.0)))
 	assert_null(_recibido)
 
 
-func test_ficha_de_configuracion_es_coherente() -> void:
-	var config := ConfiguracionEvaluacion.cargar_por_defecto()
-	assert_not_null(config, "data/criterios_evaluacion.tres debe cargar")
-	if config == null:
+func test_evalua_sola_al_llegar_el_mapa_de_paint() -> void:
+	_jugar_sesion(&"completada")
+	_registro.alumno = "Alumno de Prueba"
+	_bus.emit_signal(&"mapa_espesor_listo", "otra_sesion", Fabrica.mapa_uniforme(20.0))
+	assert_null(_recibido, "el mapa de otra sesión no se evalúa")
+	_bus.emit_signal(&"mapa_espesor_listo", "s1", Fabrica.mapa_uniforme(20.0))
+	assert_not_null(_recibido, "evalúa con el mapa de su sesión y publica el resultado")
+	if _recibido != null:
+		assert_eq(_recibido.id_sesion, "s1")
+
+
+func test_guarda_el_informe_y_anota_sus_rutas() -> void:
+	_registro.exportar_informe = true
+	_jugar_sesion(&"completada")
+	_registro.alumno = "Alumno de Prueba"
+	var resultado := _registro.evaluar(Fabrica.mapa_uniforme(20.0))
+	assert_not_null(resultado)
+	if resultado == null:
 		return
-	assert_eq(config.id, "criterios_evaluacion", "el id debe coincidir con el nombre del fichero")
-	var errores := config.validar()
-	assert_true(errores.is_empty(), " ".join(errores))
-	var criterios := Fichas.criterios("por_defecto")
-	if criterios != null:
-		assert_true(config.umbral_excelente <= criterios.nota_maxima, "los niveles deben caber en la nota máxima")
-		assert_true(config.nota_tope_zona_critica <= criterios.nota_maxima)
+	assert_true(resultado.rutas_informe.has("json"), "el resultado dice dónde está el informe")
+	assert_true(FileAccess.file_exists(resultado.rutas_informe["json"]))
+	assert_true(FileAccess.file_exists(resultado.rutas_informe["png"]))
+	_borrar(ProjectSettings.globalize_path(String(resultado.rutas_informe["json"]).get_base_dir()))
 
 
-func test_configuracion_vacia_no_valida() -> void:
-	assert_false(ConfiguracionEvaluacion.new().validar().is_empty())
+func _borrar(ruta: String) -> void:
+	var dir := DirAccess.open(ruta)
+	if dir == null:
+		return
+	for fichero in dir.get_files():
+		dir.remove(fichero)
+	DirAccess.remove_absolute(ruta)

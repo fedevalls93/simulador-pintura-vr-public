@@ -4,7 +4,7 @@ extends GutTest
 
 const Fabrica := preload("res://tests/evaluacion/fabrica_sesiones.gd")
 
-var _mapa: MapaEspesorEvaluacion
+var _mapa: MapaEspesor
 var _metricas: Dictionary
 var _umbrales: Dictionary
 var _categorias: PackedByteArray
@@ -25,7 +25,7 @@ func before_each() -> void:
 	_umbrales = MetricasEspesor.umbrales(Fabrica.pieza(), producto, Fabrica.criterios())
 	var seco := MetricasEspesor.espesor_seco(_mapa, producto)
 	_categorias = MetricasEspesor.clasificar(_mapa, seco, _umbrales)
-	_metricas = MetricasEspesor.calcular(_mapa, seco, _categorias, Fabrica.config())
+	_metricas = MetricasEspesor.calcular(_mapa, seco, _categorias, Fabrica.zonas(_mapa))
 
 
 func test_umbrales_salen_de_las_fichas() -> void:
@@ -70,14 +70,15 @@ func test_metricas_por_zona() -> void:
 	var borde: Dictionary = {}
 	var general: Dictionary = {}
 	for zona: Dictionary in zonas:
-		if zona["nombre"] == "borde":
+		if zona["id"] == "borde":
 			borde = zona
-		elif zona["nombre"] == "general":
+		elif zona["id"] == "general":
 			general = zona
 	# Borde de 3 texels: 100 × 50 − 94 × 44 = 864 texels.
 	assert_eq(int(borde["texels"]), 864)
-	assert_true(bool(borde["critica"]), "el borde es zona crítica")
-	assert_almost_eq(float(borde["peso"]), 2.0, 0.001)
+	assert_true(bool(borde["critica"]), "el borde es zona crítica (lo dice la ficha de la pieza)")
+	assert_almost_eq(float(borde["peso"]), 2.0, 0.001, "peso de la zona en la ficha de la pieza")
+	assert_eq(borde["nombre"], "Borde")
 	assert_almost_eq(float(borde["en_tolerancia_pct"]), 100.0, 0.001, "las manchas están fuera del borde")
 	assert_eq(int(general["texels"]), 4136)
 	assert_almost_eq(float(general["en_tolerancia_pct"]), 100.0 * (4136 - 275) / 4136.0, 0.001)
@@ -101,13 +102,49 @@ func test_un_fallo_en_el_borde_pesa_mas() -> void:
 
 func test_texels_fuera_de_la_pieza_no_cuentan() -> void:
 	var mapa := Fabrica.mapa_uniforme(20.0)
-	mapa.pintar_zona(MapaEspesorEvaluacion.SIN_PIEZA, Vector2i(0, 0), Vector2i(50, 50))
+	for y in 50:
+		for x in 50:
+			mapa.area_m2[y * 100 + x] = 0.0  # hueco del atlas UV: no es de la pieza
 	Fabrica.rellenar(mapa, Rect2i(0, 0, 50, 50), 0.0)  # sin pintar, pero fuera de la pieza
 	var seco := MetricasEspesor.espesor_seco(mapa, Fabrica.producto())
 	var u := MetricasEspesor.umbrales(Fabrica.pieza(), Fabrica.producto(), Fabrica.criterios())
-	var m := MetricasEspesor.calcular(mapa, seco, MetricasEspesor.clasificar(mapa, seco, u), Fabrica.config())
+	var m := MetricasEspesor.calcular(mapa, seco, MetricasEspesor.clasificar(mapa, seco, u), Fabrica.zonas(mapa))
 	assert_eq(int(m["total"]["texels"]), 2500)
 	assert_almost_eq(float(m["total"]["sin_cubrir_pct"]), 0.0, 0.001)
+
+
+func test_los_texels_pesan_lo_que_mide_su_superficie() -> void:
+	# Mitad izquierda sin cubrir, pero sus texels miden la mitad que los demás:
+	# por área es un tercio de la pieza, no la mitad.
+	var mapa := Fabrica.mapa_uniforme(20.0)
+	for y in 50:
+		for x in 50:
+			mapa.area_m2[y * 100 + x] *= 0.5
+	Fabrica.rellenar(mapa, Rect2i(0, 0, 50, 50), 0.0)
+	var seco := MetricasEspesor.espesor_seco(mapa, Fabrica.producto())
+	var u := MetricasEspesor.umbrales(Fabrica.pieza(), Fabrica.producto(), Fabrica.criterios())
+	var m := MetricasEspesor.calcular(mapa, seco, MetricasEspesor.clasificar(mapa, seco, u), Fabrica.zonas(mapa))
+	assert_almost_eq(float(m["total"]["sin_cubrir_pct"]), 100.0 / 3.0, 0.001)
+	assert_almost_eq(float(m["total"]["medio_um"]), 20.0 * 2.0 / 3.0, 0.001)
+
+
+func test_zonas_de_la_ficha_mandan_las_ultimas() -> void:
+	# "general" cubre todo y "borde" (después en la lista) se queda con su franja.
+	var mapa := Fabrica.mapa_uniforme(20.0)
+	var zonas := Fabrica.zonas(mapa)
+	assert_eq(zonas.num_zonas(), 2, "sin zona 'resto': la general lo cubre todo")
+	assert_eq(zonas.id(zonas.zona_de(0)), "borde", "esquina")
+	assert_eq(zonas.id(zonas.zona_de(25 * 100 + 50)), "general", "centro")
+
+
+func test_texels_sin_zona_van_al_resto() -> void:
+	var mapa := Fabrica.mapa_uniforme(20.0)
+	var pieza := Fabrica.pieza()
+	pieza.zonas = [pieza.zonas[1]] as Array[ZonaEvaluacion]  # solo el borde
+	var zonas := ZonasMapa.desde_pieza(pieza, mapa)
+	assert_eq(zonas.num_zonas(), 2)
+	assert_eq(zonas.id(zonas.zona_de(25 * 100 + 50)), ZonasMapa.ID_RESTO)
+	assert_false(zonas.es_critica(zonas.zona_de(25 * 100 + 50)))
 
 
 func test_volumen_depositado_del_mapa() -> void:
@@ -116,23 +153,14 @@ func test_volumen_depositado_del_mapa() -> void:
 	assert_almost_eq(MetricasEspesor.volumen_humedo_ml(mapa), 20.0, 0.001)
 
 
-func test_mapa_desde_imagen() -> void:
-	var imagen := Image.create(4, 2, false, Image.FORMAT_RF)
-	imagen.fill(Color(40.0, 0, 0))
-	var mapa := MapaEspesorEvaluacion.desde_imagen(imagen, Vector2(0.4, 0.2))
-	assert_eq(mapa.humedo_um.size(), 8)
-	assert_almost_eq(mapa.humedo_um[7], 40.0, 0.001)
-	assert_true(mapa.validar().is_empty())
-
-
 func test_mapa_incoherente_no_valida() -> void:
-	var mapa := MapaEspesorEvaluacion.crear(10, 10, Vector2.ZERO)
+	var mapa := MapaEspesor.crear(10, 10, Vector2.ZERO, 0.5)
 	mapa.humedo_um.resize(5)
 	assert_eq(mapa.validar().size(), 2, "faltan valores y el tamaño real")
 
 
-func _ponderado(mapa: MapaEspesorEvaluacion) -> float:
+func _ponderado(mapa: MapaEspesor) -> float:
 	var seco := MetricasEspesor.espesor_seco(mapa, Fabrica.producto())
 	var u := MetricasEspesor.umbrales(Fabrica.pieza(), Fabrica.producto(), Fabrica.criterios())
-	var m := MetricasEspesor.calcular(mapa, seco, MetricasEspesor.clasificar(mapa, seco, u), Fabrica.config())
+	var m := MetricasEspesor.calcular(mapa, seco, MetricasEspesor.clasificar(mapa, seco, u), Fabrica.zonas(mapa))
 	return float(m["ponderado"]["en_tolerancia_pct"])

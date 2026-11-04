@@ -76,13 +76,39 @@ func test_detras_de_la_boquilla_y_demasiado_lejos_no_hay_pintura() -> void:
 	assert_eq(_modelo.tasa_um_s(Vector3.ZERO, Vector3.BACK, Vector3(0, 0, 1.5), _eje, _eje_mayor, 200.0), 0.0)
 
 
-func test_eje_mayor_del_abanico() -> void:
-	assert_almost_eq(_modelo.eje_mayor_para(Vector3.FORWARD), Vector3.UP, Vector3.ONE * 1e-6)
-	var hacia_abajo := _modelo.eje_mayor_para(Vector3.DOWN)
-	assert_almost_eq(hacia_abajo.length(), 1.0, 1e-6)
-	assert_almost_eq(hacia_abajo.dot(Vector3.DOWN), 0.0, 1e-6)
-	_modelo.abanico_vertical = false
-	assert_almost_eq(absf(_modelo.eje_mayor_para(Vector3.FORWARD).x), 1.0, 1e-6)
+func test_eje_mayor_del_abanico_sale_de_la_telemetria() -> void:
+	assert_almost_eq(ModeloPulverizacion.eje_mayor_de(Vector3.UP, Vector3.FORWARD), Vector3.UP, Vector3.ONE * 1e-6)
+	assert_almost_eq(ModeloPulverizacion.eje_mayor_de(Vector3.RIGHT, Vector3.FORWARD), Vector3.RIGHT, Vector3.ONE * 1e-6,
+			"pistola girada: abanico horizontal")
+	# Un eje algo inclinado hacia el eje de la pistola se corrige para que sea perpendicular.
+	var corregido := ModeloPulverizacion.eje_mayor_de(Vector3(0, 1, -0.2), Vector3.FORWARD)
+	assert_almost_eq(corregido, Vector3.UP, Vector3.ONE * 1e-6)
+	# Con datos incompletos (eje nulo) se toma una perpendicular cualquiera.
+	var sin_datos := ModeloPulverizacion.eje_mayor_de(Vector3.ZERO, Vector3.DOWN)
+	assert_almost_eq(sin_datos.length(), 1.0, 1e-6)
+	assert_almost_eq(sin_datos.dot(Vector3.DOWN), 0.0, 1e-6)
+
+
+func test_subpasos_llevan_el_abanico_real() -> void:
+	# Abanico horizontal y cerrado a la mitad con el regulador.
+	var a := Ayudas.telemetria(1.0, _boquilla, _eje, true, 200.0, Vector3.RIGHT)
+	var b := Ayudas.telemetria(1.0 + 1.0 / 90.0, _boquilla, _eje, true, 200.0, Vector3.RIGHT)
+	for m in [a, b]:
+		m.anchura_abanico_m = 0.11
+		m.alto_abanico_m = 0.055
+	var subpasos := _modelo.subpasos(a, b)
+	var eje_mayor := Vector3(subpasos[8], subpasos[9], subpasos[10])
+	assert_almost_eq(eje_mayor.normalized(), Vector3.RIGHT, Vector3.ONE * 1e-6, "orientación de la telemetría")
+	assert_almost_eq(eje_mayor.length(), 0.055, 1e-6, "semieje mayor con el regulador")
+	assert_almost_eq(subpasos[11], 0.5, 1e-6, "relación de aspecto 0,055 / 0,11")
+
+
+func test_abanico_cerrado_concentra_la_pintura() -> void:
+	# Con el regulador de abanico a la mitad la misma pintura cae en menos sitio.
+	var abierto := _modelo.tasa_um_s(Vector3.ZERO, Vector3.BACK, _boquilla, _eje, _eje_mayor, 200.0)
+	var cerrado := _modelo.tasa_um_s(Vector3.ZERO, Vector3.BACK, _boquilla, _eje, _eje_mayor, 200.0,
+			_modelo.semieje_ref_m * 0.5, minf(_modelo.relacion_aspecto * 2.0, 1.0))
+	assert_gt(cerrado, abierto * 1.5)
 
 
 func test_subpasos_reparten_el_intervalo() -> void:

@@ -5,15 +5,11 @@ extends Resource
 ## Las fichas de core/ (pistola, producto, pieza, criterios) definen la técnica
 ## y el producto. Aquí van los ajustes propios de paint/: resolución por
 ## plataforma, detalles del modelo de depósito y aspecto del acabado.
-## Valores reales en res://paint/datos/ajustes_por_defecto.tres.
+## Valores reales en res://data/ajustes_pintura/por_defecto.tres.
 
 @export_group("Resolución del mapa de espesor")
-## Lado máximo del mapa en PC (texels). El lado pedido está en la ficha de la pieza.
-@export var resolucion_maxima_pc: int = 0
-## En Android (Pico standalone) el lado de la ficha se multiplica por este factor…
-@export var factor_resolucion_movil: float = 0.0
-## …y nunca pasa de este máximo (texels).
-@export var resolucion_maxima_movil: int = 0
+## El lado del mapa lo pide la ficha de la pieza y lo limita el preset de calidad
+## de la plataforma (autoload Calidad, data/calidad/). Aquí solo el tope sin GPU:
 ## Lado máximo si no hay GPU utilizable (cálculo en CPU, lento; tests y renderer Compatibility).
 @export var resolucion_maxima_cpu: int = 0
 ## Texels de relleno alrededor de cada isla UV para que no se vean costuras.
@@ -22,9 +18,8 @@ extends Resource
 @export_enum("UV", "UV2") var canal_uv: int = 0
 
 @export_group("Modelo de depósito")
-## true: el eje mayor del abanico va "hacia arriba" de la pistola (abanico vertical,
-## para pasadas horizontales). false: abanico horizontal.
-@export var abanico_vertical: bool = true
+## (La orientación y las medidas del abanico no se ajustan aquí: vienen en la
+## telemetría de la pistola, con su eje real y el regulador de abanico.)
 ## Fracción del semieje del abanico (0–1) en la que la pintura cae suavemente a cero
 ## en el borde. 0 = borde en escalón (poco realista y con dientes de sierra en el render).
 @export var suavizado_borde_abanico: float = 0.0
@@ -103,21 +98,21 @@ extends Resource
 ## Veces por segundo que se recalcula la textura de acabado (oreo, descuelgues, relieve).
 @export var frecuencia_acabado_hz: float = 0.0
 
-const RUTA_POR_DEFECTO := "res://paint/datos/ajustes_por_defecto.tres"
+const RUTA_POR_DEFECTO := "res://data/ajustes_pintura/por_defecto.tres"
 
 
 static func por_defecto() -> AjustesPintura:
 	return load(RUTA_POR_DEFECTO) as AjustesPintura
 
 
-## Lado del mapa de espesor (texels) para esta pieza en la plataforma actual.
-func resolucion_mapa(ficha_pieza: FichaPieza, usa_gpu: bool) -> int:
+## Lado del mapa de espesor (texels) para esta pieza. maximo_plataforma: tope del
+## preset de calidad de la plataforma (Calidad.resolucion_mapa_pintura); sin GPU
+## manda resolucion_maxima_cpu.
+func resolucion_mapa(ficha_pieza: FichaPieza, usa_gpu: bool, maximo_plataforma: int) -> int:
 	var lado := ficha_pieza.resolucion_mapa_espesor
 	if not usa_gpu:
 		return clampi(lado, 1, resolucion_maxima_cpu)
-	if OS.has_feature("mobile"):
-		return clampi(roundi(lado * factor_resolucion_movil), 1, resolucion_maxima_movil)
-	return clampi(lado, 1, resolucion_maxima_pc)
+	return clampi(lado, 1, maxi(maximo_plataforma, 1))
 
 
 func tiempo_oreo_s(producto: FichaProducto) -> float:
@@ -139,10 +134,8 @@ func clearcoat_seco(producto: FichaProducto) -> float:
 ## Lista de problemas de coherencia (vacía si los ajustes son correctos).
 func validar() -> PackedStringArray:
 	var errores := PackedStringArray()
-	if resolucion_maxima_pc <= 0 or resolucion_maxima_movil <= 0 or resolucion_maxima_cpu <= 0:
-		errores.append("Las resoluciones máximas deben ser mayores que 0.")
-	if factor_resolucion_movil <= 0.0 or factor_resolucion_movil > 1.0:
-		errores.append("El factor de resolución en Android debe estar en (0, 1].")
+	if resolucion_maxima_cpu <= 0:
+		errores.append("La resolución máxima sin GPU debe ser mayor que 0.")
 	if margen_texels < 0:
 		errores.append("El margen de texels no puede ser negativo.")
 	if suavizado_borde_abanico < 0.0 or suavizado_borde_abanico > 1.0:

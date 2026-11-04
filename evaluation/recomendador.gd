@@ -9,8 +9,8 @@ extends RefCounted
 const MENSAJE_SIN_FALLOS := "¡Buen trabajo! Mantén la misma técnica: distancia, velocidad y solape constantes."
 
 
-static func recomendar(r: ResultadoEvaluacionCompleto, defectos: Array[Dictionary], criterios: CriteriosEvaluacion,
-		config: ConfiguracionEvaluacion) -> PackedStringArray:
+static func recomendar(r: ResultadoEvaluacionCompleto, defectos: Array[Dictionary],
+		criterios: CriteriosEvaluacion) -> PackedStringArray:
 	var candidatas: Array[Dictionary] = []
 	var pesos := criterios.pesos_normalizados()
 	var nota_max := criterios.nota_maxima
@@ -19,7 +19,7 @@ static func recomendar(r: ResultadoEvaluacionCompleto, defectos: Array[Dictionar
 		return nota_max * float(pesos.get(clave, 0.0)) * (1.0 - float(parciales.get(clave, 1.0)))
 
 	# Técnica: una candidata por cada parte.
-	var pesos_tec := Calificador.pesos_tecnica_usados(r.puntuaciones_tecnica, config)
+	var pesos_tec := Calificador.pesos_tecnica_usados(r.puntuaciones_tecnica, criterios)
 	for parte: String in r.puntuaciones_tecnica:
 		var coste := nota_max * float(pesos.get("tecnica", 0.0)) * float(pesos_tec.get(parte, 0.0)) \
 				* (1.0 - float(r.puntuaciones_tecnica[parte]))
@@ -40,9 +40,9 @@ static func recomendar(r: ResultadoEvaluacionCompleto, defectos: Array[Dictionar
 	candidatas.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["coste"] > b["coste"])
 	var frases := PackedStringArray()
 	for candidata: Dictionary in candidatas:
-		if frases.size() >= config.numero_recomendaciones:
+		if frases.size() >= criterios.numero_recomendaciones:
 			break
-		if float(candidata["coste"]) < config.perdida_minima_recomendacion:
+		if float(candidata["coste"]) < criterios.perdida_minima_recomendacion:
 			break
 		frases.append(candidata["texto"])
 	if frases.is_empty():
@@ -106,7 +106,7 @@ static func _texto_espesor(r: ResultadoEvaluacionCompleto) -> String:
 			if float(zona["sin_cubrir_pct"]) > peor_pct:
 				peor_pct = zona["sin_cubrir_pct"]
 				peor = zona["nombre"]
-		var donde := " (sobre todo en la zona %s)" % peor if r.zonas.size() > 1 and not peor.is_empty() else ""
+		var donde := " (sobre todo en %s)" % peor.to_lower() if r.zonas.size() > 1 and not peor.is_empty() else ""
 		return "Cubre toda la superficie: el %s de la pieza quedó sin pintar%s." % [FormatoEs.pct(sin), donde]
 	if bajo >= sobre and bajo > 0.0:
 		return "Te falta espesor en el %s de la pieza (media %s; %s): da más solape o pasa algo más despacio." % [
@@ -118,15 +118,15 @@ static func _texto_espesor(r: ResultadoEvaluacionCompleto) -> String:
 
 
 static func _texto_defecto(defecto: Dictionary) -> String:
-	var zona: String = defecto["zona"]
+	var zona: String = String(defecto["zona"]).to_lower()
 	var causa: String = defecto["causa"]
 	match String(defecto["tipo"]):
 		"descuelgue":
-			return "Evita el descuelgue de la zona %s: %s." % [zona, causa]
+			return "Evita el descuelgue en %s: %s." % [zona, causa]
 		"exceso_espesor":
-			return "Evita cargar de más la zona %s: %s." % [zona, causa]
+			return "Evita cargar de más %s: %s." % [zona, causa]
 		"falta_espesor":
-			return "Da más espesor a la zona %s: %s." % [zona, causa]
+			return "Da más espesor a %s: %s." % [zona, causa]
 		"sin_cubrir":
-			return "No dejes zonas sin cubrir (zona %s): %s." % [zona, causa]
+			return "No dejes zonas sin cubrir (%s): %s." % [zona, causa]
 	return ""

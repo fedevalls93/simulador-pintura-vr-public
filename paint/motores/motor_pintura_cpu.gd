@@ -53,6 +53,8 @@ func depositar(subpasos: PackedFloat32Array, tiempo_s: float, al_terminar: Calla
 	var boquillas := PackedVector3Array()
 	var ejes := PackedVector3Array()
 	var ejes_mayores := PackedVector3Array()
+	var semiejes := PackedFloat32Array()
+	var aspectos := PackedFloat32Array()
 	var caudales := PackedFloat32Array()
 	var dts := PackedFloat32Array()
 	for s in n_sub:
@@ -61,13 +63,17 @@ func depositar(subpasos: PackedFloat32Array, tiempo_s: float, al_terminar: Calla
 		dts.append(subpasos[b + 3])
 		ejes.append(Vector3(subpasos[b + 4], subpasos[b + 5], subpasos[b + 6]))
 		caudales.append(subpasos[b + 7])
-		ejes_mayores.append(Vector3(subpasos[b + 8], subpasos[b + 9], subpasos[b + 10]))
+		# Eje mayor × semieje de referencia (ver ModeloPulverizacion.FLOATS_POR_SUBPASO).
+		var eje_mayor := Vector3(subpasos[b + 8], subpasos[b + 9], subpasos[b + 10])
+		semiejes.append(eje_mayor.length())
+		ejes_mayores.append(eje_mayor.normalized())
+		aspectos.append(subpasos[b + 11])
 	var volumen_ml := 0.0
 	for k in _indices.size():
 		var incremento := 0.0
 		for s in n_sub:
 			incremento += modelo.tasa_um_s(_posiciones[k], _normales[k], boquillas[s], ejes[s],
-					ejes_mayores[s], caudales[s]) * dts[s]
+					ejes_mayores[s], caudales[s], semiejes[s], aspectos[s]) * dts[s]
 		if incremento > 0.0:
 			var i := _indices[k]
 			_espesor[i] += incremento

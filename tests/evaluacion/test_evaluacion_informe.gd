@@ -21,7 +21,7 @@ func _resultado() -> ResultadoEvaluacionCompleto:
 	var sesion := Fabrica.sesion(Fabrica.zigzag(Fabrica.alturas_buenas()))
 	sesion.alumno = "María José Núñez"
 	sesion.intento = 0
-	return Evaluador.evaluar(sesion, mapa, Fabrica.config())
+	return Evaluador.evaluar(sesion, mapa)
 
 
 func test_exporta_json_csv_png_e_historial() -> void:
@@ -102,10 +102,31 @@ func test_colores_del_mapa_de_calor() -> void:
 	assert_gt(descuelgue.r, descuelgue.b, "descuelgue: rojo")
 
 
-func test_mapa_de_calor_pinta_cada_zona_con_su_color() -> void:
+func test_mapa_de_calor_sobre_la_pieza_en_uv() -> void:
 	var r := _resultado()
 	assert_not_null(r.mapa_calor)
-	var imagen := r.mapa_calor
+	var uv := r.mapa_calor
+	assert_eq(uv.get_size(), Vector2i(100, 50), "un píxel por texel del mapa, en el espacio UV de la pieza")
+	var mancha := uv.get_pixel(42, 22)
+	var bien := uv.get_pixel(80, 40)
+	assert_gt(mancha.r, mancha.b + 0.2, "la mancha de 50 µm se ve roja")
+	assert_almost_eq(bien.r, bien.b, 0.05, "lo que está a 20 µm se ve neutro")
+	assert_almost_eq(bien.a, 1.0, 0.001, "opaco sobre la pieza")
+
+
+func test_mapa_de_calor_transparente_fuera_de_la_pieza() -> void:
+	var mapa := Fabrica.mapa_uniforme(20.0)
+	for i in 100:
+		mapa.area_m2[i] = 0.0  # primeras dos filas: hueco del atlas UV
+	var r := Evaluador.evaluar(Fabrica.sesion(Fabrica.zigzag(Fabrica.alturas_buenas())), mapa)
+	assert_almost_eq(r.mapa_calor.get_pixel(10, 0).a, 0.0, 0.001)
+	assert_almost_eq(r.mapa_calor.get_pixel(10, 10).a, 1.0, 0.001)
+
+
+func test_imagen_del_informe_pinta_cada_zona_con_su_color() -> void:
+	var r := _resultado()
+	assert_not_null(r.imagen_informe)
+	var imagen := r.imagen_informe
 	# El mapa empieza en (MARGEN, MARGEN + alto del título) y mide 512 × 256 (panel de 1 × 0,5 m).
 	var origen := Vector2i(MapaCalor.MARGEN, MapaCalor.MARGEN + 7 * MapaCalor.ESCALA_TEXTO + MapaCalor.MARGEN)
 	var en_descuelgue := imagen.get_pixelv(origen + Vector2i(roundi(41.5 * 5.12), roundi(22.5 * 5.12)))

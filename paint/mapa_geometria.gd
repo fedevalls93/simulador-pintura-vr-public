@@ -20,6 +20,9 @@ var alto: int = 0
 var posicion_area := PackedFloat32Array()
 ## 4 floats por texel: normal global (x, y, z) y 1 si el texel tiene geometría, 0 si está vacío.
 var normal_valido := PackedFloat32Array()
+## Superficies de la malla con UV pintables (las que tienen triángulos con área en UV).
+## Las de UV negativas o degeneradas (trasera y cantos de pieces/) no están.
+var superficies_pintables := PackedInt32Array()
 
 
 ## Rasteriza todas las superficies de la malla. Devuelve false si no hay nada que pintar.
@@ -36,8 +39,12 @@ func hornear(malla: Mesh, transformacion: Transform3D, ancho_: int, alto_: int,
 		return false
 	var base_normal := transformacion.basis.inverse().transposed()
 	var triangulos: Array[Dictionary] = []
+	superficies_pintables = PackedInt32Array()
 	for superficie in malla.get_surface_count():
-		triangulos.append_array(_triangulos_de(malla, superficie, transformacion, base_normal, canal_uv))
+		var de_superficie := _triangulos_de(malla, superficie, transformacion, base_normal, canal_uv)
+		if de_superficie.any(_tiene_area_uv):
+			superficies_pintables.append(superficie)
+			triangulos.append_array(de_superficie)
 	if triangulos.is_empty():
 		push_error("MapaGeometria: la malla no tiene triángulos con coordenadas UV.")
 		return false
@@ -161,6 +168,11 @@ func _triangulos_de(malla: Mesh, superficie: int, transformacion: Transform3D,
 			"n": [na, nb, nc],
 		})
 	return resultado
+
+
+func _tiene_area_uv(tri: Dictionary) -> bool:
+	var t0: Vector2 = tri["t"][0]
+	return absf((tri["t"][1] - t0).cross(tri["t"][2] - t0)) >= 1e-12
 
 
 ## Rellena los texels de un triángulo.

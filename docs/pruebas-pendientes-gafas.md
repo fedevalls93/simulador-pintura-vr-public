@@ -96,7 +96,7 @@ Con la tecla **G** del teclado del PC se guarda la telemetría en un CSV (la con
   cierran/abren el abanico (el cono se estrecha). Pulsar el joystick de la mano de la pistola
   oculta/muestra el cono.
 - [ ] **Vibración:** el mando vibra al apretar el gatillo, más cuanto más se aprieta. Decir si la
-  intensidad es cómoda (se cambia en `gun/ajustes_pistola_por_defecto.tres`,
+  intensidad es cómoda (se cambia en `data/ajustes_pistola/por_defecto.tres`,
   `amplitud_vibracion_maxima`) y si se nota "a tirones".
 - [ ] **Cono:** se ve igual en los dos ojos, llega hasta el panel y no molesta.
 - [ ] **Mano izquierda:** en `xr/demo/demo_rig_pistola.tscn` seleccionar el nodo `Rig` y poner
@@ -123,8 +123,8 @@ comprobado que funciona en Forward+ y en Mobile; falta en el hardware real:
 - [ ] **Pico standalone (APK, renderer Mobile):** cuando exista la exportación Android,
   comprobar que la pieza se pinta (motor de GPU con mapa de 512 × 512 para el panel) y
   que la tasa de frames se mantiene. Si va justo, bajar `factor_resolucion_movil` o
-  `frecuencia_acabado_hz` en `paint/datos/ajustes_por_defecto.tres`.
-- [ ] **Aspecto con las gafas puestas** (ajustes visuales de `paint/datos/ajustes_por_defecto.tres`):
+  `frecuencia_acabado_hz` en `data/ajustes_pintura/por_defecto.tres`.
+- [ ] **Aspecto con las gafas puestas** (ajustes visuales de `data/ajustes_pintura/por_defecto.tres`):
   - ¿Se distingue bien el metal desnudo, la película fina (mate, con poros) y la correcta?
   - ¿El brillo húmedo y el tiempo que tarda en apagarse (`tiempo_oreo_*`) se parecen a la realidad?
   - ¿La piel de naranja y el relieve de las pasadas (`exageracion_relieve`,

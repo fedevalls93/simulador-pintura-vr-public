@@ -52,10 +52,10 @@ static func exportar(r: ResultadoEvaluacionCompleto, carpeta_raiz: String = "use
 	if error == OK:
 		error = _escribir(rutas["csv"], BOM + a_csv(r))
 	if error == OK:
-		if r.mapa_calor == null and r.mapa != null:
-			r.mapa_calor = MapaCalor.generar(r.mapa, r.espesor_seco_um, umbrales_de(r), r.defectos)
-		if r.mapa_calor != null:
-			error = r.mapa_calor.save_png(rutas["png"])
+		if r.imagen_informe == null and r.mapa != null:
+			r.imagen_informe = MapaCalor.generar(r.mapa, r.espesor_seco_um, umbrales_de(r), r.defectos)
+		if r.imagen_informe != null:
+			error = r.imagen_informe.save_png(rutas["png"])
 		else:
 			rutas.erase("png")
 	if error == OK:
@@ -173,6 +173,7 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 	_fila(filas, "espesor", "descuelgue", r.porcentaje_descuelgue, "%")
 	for zona: Dictionary in r.zonas:
 		var apartado := "zona %s%s" % [zona["nombre"], " (crítica)" if bool(zona["critica"]) else ""]
+		_fila(filas, apartado, "id", zona.get("id", ""))
 		_fila(filas, apartado, "peso", zona["peso"])
 		_fila(filas, apartado, "área", zona["area_pct"], "%")
 		_fila(filas, apartado, "medio", zona["medio_um"], "µm")

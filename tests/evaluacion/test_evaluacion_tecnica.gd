@@ -6,9 +6,9 @@ const Fabrica := preload("res://tests/evaluacion/fabrica_sesiones.gd")
 
 
 func _tecnica(muestras: Array[TelemetriaPistola]) -> Dictionary:
-	var config := Fabrica.config()
-	var dts := MetricasTecnica.duraciones(muestras, config)
-	return MetricasTecnica.calcular(muestras, dts, Fabrica.criterios(), config, Fabrica.pistola())
+	var criterios := Fabrica.criterios()
+	var dts := MetricasTecnica.duraciones(muestras, criterios)
+	return MetricasTecnica.calcular(muestras, dts, criterios, Fabrica.pistola())
 
 
 func test_buena_tecnica() -> void:
@@ -68,6 +68,31 @@ func test_solape_insuficiente_y_excesivo() -> void:
 	assert_almost_eq(float(mucho["solape_medio_pct"]), 80.0, 1.0)
 
 
+func test_solape_con_el_eje_real_del_abanico() -> void:
+	# Mismas pasadas que la buena técnica (separación = media anchura de abanico),
+	# pero con la pistola girada: el eje largo del abanico va a lo largo de la
+	# pasada y la franja que pinta es estrecha (el alto del abanico), así que
+	# las pasadas ya no se solapan.
+	var muestras := Fabrica.zigzag(Fabrica.alturas_buenas())
+	for m in muestras:
+		m.eje_abanico = Vector3.RIGHT
+	var girado: Dictionary = _tecnica(muestras)["resumen"]
+	assert_almost_eq(float(girado["solape_medio_pct"]), 0.0, 1.0)
+	var franja: float = (_tecnica(muestras)["pasadas"] as Array)[0]["anchura_abanico_m"]
+	var alto := Fabrica.pistola().anchura_abanico_m * Fabrica.pistola().relacion_aspecto_abanico
+	assert_almost_eq(franja, alto * 0.175 / 0.15, 0.001, "la franja mide el alto del abanico a 17,5 cm")
+
+
+func test_solape_con_el_abanico_cerrado_por_el_regulador() -> void:
+	# Abanico vertical pero cerrado a la mitad: la franja mide la mitad.
+	var w := Fabrica.anchura_abanico(0.175)
+	var muestras := Fabrica.zigzag(Fabrica.alturas(0.45, w / 4.0, 4))
+	for m in muestras:
+		m.anchura_abanico_m = Fabrica.pistola().anchura_abanico_m * 0.5
+	var r: Dictionary = _tecnica(muestras)["resumen"]
+	assert_almost_eq(float(r["solape_medio_pct"]), 50.0, 1.0, "separación de un cuarto de abanico abierto = 50 % del cerrado")
+
+
 func test_arranques_y_paradas_encima_de_la_pieza() -> void:
 	# Gatillo apretado en x = 0,3 y soltado en x = 0,8 (siempre encima de la pieza).
 	var muestras := Fabrica.zigzag(Fabrica.alturas_buenas(), {"gatillo_on": 0.3, "gatillo_off": 0.8})
@@ -108,8 +133,8 @@ func test_hueco_en_la_telemetria_no_cuenta_como_tiempo() -> void:
 	var muestras: Array[TelemetriaPistola] = []
 	muestras.append(Fabrica.muestra(0.0, 0.5, 0.25, 0.175, Vector3(0.45, 0, 0), true))
 	muestras.append(Fabrica.muestra(10.0, 0.5, 0.25, 0.175, Vector3(0.45, 0, 0), true))
-	var dts := MetricasTecnica.duraciones(muestras, Fabrica.config())
-	assert_almost_eq(dts[0], Fabrica.config().intervalo_maximo_muestra_s, 0.0001)
+	var dts := MetricasTecnica.duraciones(muestras, Fabrica.criterios())
+	assert_almost_eq(dts[0], Fabrica.criterios().intervalo_maximo_muestra_s, 0.0001)
 
 
 func test_sin_telemetria_no_falla() -> void:

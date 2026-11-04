@@ -11,7 +11,9 @@ script = ExtResource("1_calidad")
 id = "pico_standalone"
 nombre = "Pico standalone"
 ; Lado máximo del mapa de espesor (texels). Cada pieza pide el suyo en su ficha.
-resolucion_mapa_pintura_max = 1024
+; En las Pico, la mitad de lado (la cuarta parte de texels) que las piezas actuales
+; piden en PC: el depósito en GPU es un hilo por texel. PENDIENTE VALIDAR (gafas).
+resolucion_mapa_pintura_max = 512
 ; Sin sombras en tiempo real: la cabina ya lleva las sombras horneadas.
 sombras_activadas = false
 tamano_atlas_sombras = 0

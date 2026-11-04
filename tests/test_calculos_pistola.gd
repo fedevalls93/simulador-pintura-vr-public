@@ -22,7 +22,7 @@ func _ajustes() -> AjustesPistola:
 
 
 func test_ajustes_por_defecto_cargan_y_son_coherentes() -> void:
-	var ajustes := load("res://gun/ajustes_pistola_por_defecto.tres") as AjustesPistola
+	var ajustes := load("res://data/ajustes_pistola/por_defecto.tres") as AjustesPistola
 	assert_not_null(ajustes)
 	if ajustes != null:
 		var errores := ajustes.validar()

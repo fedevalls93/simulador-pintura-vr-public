@@ -34,7 +34,7 @@ const AJUSTE_ABANICO := &"abanico"
 ## Ventana de tiempo para calcular la velocidad (s). Ver CalculadorVelocidad.
 @export var ventana_velocidad_s: float = 0.05
 
-const _RUTA_AJUSTES_POR_DEFECTO := "res://gun/ajustes_pistola_por_defecto.tres"
+const _RUTA_AJUSTES_POR_DEFECTO := "res://data/ajustes_pistola/por_defecto.tres"
 
 @onready var _punta: Marker3D = $PuntaBoquilla
 @onready var _cono: ConoPulverizacion = $PuntaBoquilla/Cono
@@ -47,7 +47,7 @@ var _grabando: bool = false
 var _pulsado_anterior: bool = false
 var _regulacion_caudal: float = 1.0
 var _regulacion_abanico: float = 1.0
-var _ultima: TelemetriaPistolaAmpliada = null
+var _ultima: TelemetriaPistola = null
 
 
 func _ready() -> void:
@@ -151,18 +151,18 @@ func esta_grabando() -> bool:
 
 
 ## Última muestra publicada (null si aún no hay ninguna).
-func obtener_ultima_telemetria() -> TelemetriaPistolaAmpliada:
+func obtener_ultima_telemetria() -> TelemetriaPistola:
 	return _ultima
 
 
 ## Calcula, publica y graba la muestra de este frame. Se llama sola en cada
 ## frame de física; es pública para poder probarla en los tests.
-func procesar_muestra(delta: float) -> TelemetriaPistolaAmpliada:
+func procesar_muestra(delta: float) -> TelemetriaPistola:
 	_tiempo_s += delta
 	var apertura := _leer_apertura()
 	var base := _punta.global_transform.basis.orthonormalized()
 
-	var m := TelemetriaPistolaAmpliada.new()
+	var m := TelemetriaPistola.new()
 	m.tiempo_s = _tiempo_s
 	m.posicion_boquilla_m = _punta.global_position
 	m.direccion = -base.z
@@ -221,7 +221,7 @@ func _leer_apertura() -> float:
 
 
 ## Un único rayo por el eje de la boquilla contra las capas de piezas.
-func _medir_superficie(m: TelemetriaPistolaAmpliada) -> void:
+func _medir_superficie(m: TelemetriaPistola) -> void:
 	if not is_inside_tree():
 		return
 	var espacio := get_world_3d().direct_space_state
@@ -244,7 +244,7 @@ func _vibrar(apertura: float) -> void:
 		_fuente.call(&"vibrar", CalculosPistola.amplitud_vibracion(ajustes, apertura))
 
 
-func _actualizar_cono(m: TelemetriaPistolaAmpliada) -> void:
+func _actualizar_cono(m: TelemetriaPistola) -> void:
 	if not mostrar_cono or ficha_pistola == null or ficha_pistola.distancia_referencia_m <= 0.0:
 		return
 	# Semiejes por metro de distancia (el abanico crece en línea recta).

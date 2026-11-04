@@ -131,7 +131,7 @@ func test_sin_respuesta_de_evaluacion() -> void:
 	GestorSesion.avanzar(10.0)
 	GestorSesion.terminar_sesion()
 	GestorSesion.avanzar(2000.0)
-	assert_engine_error("no ha respondido")
+	assert_push_warning("no ha respondido")
 	var resultados := _pantalla() as PantallaResultados
 	assert_not_null(resultados)
 	assert_null(resultados.nota, "pantalla de resultados sin nota")

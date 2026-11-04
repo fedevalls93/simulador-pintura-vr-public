@@ -75,6 +75,26 @@ func test_deposito_igual_en_gpu_y_cpu() -> void:
 			c_cpu["pintura_depositada_ml"] * 1e-3)
 
 
+func test_abanico_girado_y_cerrado_igual_en_gpu_y_cpu() -> void:
+	# Abanico horizontal y cerrado al 60 % con el regulador: el shader debe leer el
+	# eje y el tamaño del abanico de cada subpaso, igual que el motor de CPU.
+	if not _hay_gpu():
+		return
+	var gpu := _crear(false)
+	var cpu := _crear(true)
+	for superficie: SuperficiePintable in [gpu, cpu]:
+		for i in 46:
+			var t := Ayudas.telemetria(i / 90.0, CENTRO + Vector3(0.0, -0.2 + i * 0.4 / 45.0, 0.0),
+					Vector3.FORWARD, true, 200.0, Vector3.RIGHT)
+			t.anchura_abanico_m = 0.22 * 0.6
+			t.alto_abanico_m = minf(0.055, t.anchura_abanico_m)
+			t.velocidad_m_s = Vector3(0.0, 0.4 * 90.0 / 45.0, 0.0)
+			superficie.depositar(t)
+	await _esperar_contabilidad(gpu)
+	_assert_arrays_parecidos(gpu.obtener_mapa_espesor().get_data().to_float32_array(),
+			cpu.obtener_mapa_espesor().get_data().to_float32_array(), 1e-3, 1e-3, "espesor con abanico girado")
+
+
 func test_acabado_igual_en_gpu_y_cpu() -> void:
 	if not _hay_gpu():
 		return

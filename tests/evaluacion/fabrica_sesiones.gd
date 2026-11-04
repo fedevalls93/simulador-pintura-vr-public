@@ -6,8 +6,9 @@ extends RefCounted
 ## Escenario: panel plano de 1 × 0,5 m en el plano z = 0, normal +Z.
 ##   x de 0 a 1 m, y de 0 a 0,5 m. UV: u = x, v = 1 − 2y (v crece hacia abajo).
 ##   Mapa de 100 × 50 texels: cada texel es 1 cm × 1 cm.
-##   Borde de 3 cm (zona "borde", índice 1); el resto es "general" (índice 0).
-## La pistola está en z = distancia, apuntando a −Z.
+##   Zonas de la ficha: "general" (todo el panel) y "borde" (franja de 3 cm,
+##   peso 2 y crítica), que va después y por eso manda donde se solapan.
+## La pistola está en z = distancia, apuntando a −Z, con el abanico en vertical.
 
 const HZ := 90.0
 const ANCHO_PANEL := 1.0
@@ -37,6 +38,22 @@ static func pieza() -> FichaPieza:
 	p.resolucion_mapa_espesor = 100
 	p.producto_id = "producto_prueba"
 	p.criterios_evaluacion_id = "por_defecto"
+	var general := ZonaEvaluacion.new()
+	general.id = "general"
+	general.nombre = "Toda la chapa"
+	general.tipo = "general"
+	general.peso = 1.0
+	general.regiones_uv = [Rect2(0.0, 0.0, 1.0, 1.0)] as Array[Rect2]
+	var borde := ZonaEvaluacion.new()
+	borde.id = "borde"
+	borde.nombre = "Borde"
+	borde.tipo = "borde"
+	borde.peso = 2.0
+	borde.critica = true
+	# 3 cm: 0,03 en u (1 m) y 0,06 en v (0,5 m).
+	borde.regiones_uv = [Rect2(0.0, 0.0, 1.0, 0.06), Rect2(0.0, 0.94, 1.0, 0.06),
+			Rect2(0.0, 0.0, 0.03, 1.0), Rect2(0.97, 0.0, 0.03, 1.0)] as Array[Rect2]
+	p.zonas = [general, borde] as Array[ZonaEvaluacion]
 	return p
 
 
@@ -55,7 +72,8 @@ static func pistola() -> FichaPistola:
 	return p
 
 
-## Los valores de CLAUDE.md.
+## Los valores de CLAUDE.md y, para el resto, los de data/evaluacion/por_defecto.tres
+## en el momento de escribir los tests (copiados para que Fede pueda cambiar aquel).
 static func criterios() -> CriteriosEvaluacion:
 	var c := CriteriosEvaluacion.new()
 	c.id = "criterios_prueba"
@@ -76,14 +94,6 @@ static func criterios() -> CriteriosEvaluacion:
 	c.peso_tecnica = 0.25
 	c.peso_eficiencia = 0.1
 	c.peso_defectos = 0.1
-	return c
-
-
-static func config() -> ConfiguracionEvaluacion:
-	var c := ConfiguracionEvaluacion.new()
-	c.id = "config_prueba"
-	c.pesos_zonas = {"general": 1.0, "borde": 2.0}
-	c.zonas_criticas = PackedStringArray(["borde"])
 	c.coeficiente_variacion_maximo = 0.5
 	c.peso_tecnica_distancia = 0.3
 	c.peso_tecnica_velocidad = 0.25
@@ -111,6 +121,7 @@ static func config() -> ConfiguracionEvaluacion:
 	c.umbral_excelente = 9.0
 	c.numero_recomendaciones = 3
 	c.perdida_minima_recomendacion = 0.1
+	c.resolucion_mapa_evaluacion = 256
 	c.carpeta_informes = "user://informes_prueba"
 	return c
 
@@ -133,16 +144,20 @@ static func sesion(muestras: Array[TelemetriaPistola]) -> DatosSesionEvaluacion:
 # --- Mapas de espesor ---------------------------------------------------------
 
 ## Panel con todo el espesor seco a "seco_um".
-static func mapa_uniforme(seco_um: float) -> MapaEspesorEvaluacion:
-	var mapa := MapaEspesorEvaluacion.crear(100, 50, Vector2(ANCHO_PANEL, ALTO_PANEL))
+static func mapa_uniforme(seco_um: float) -> MapaEspesor:
+	var mapa := MapaEspesor.crear(100, 50, Vector2(ANCHO_PANEL, ALTO_PANEL), producto().solidos_volumen_pct / 100.0)
 	mapa.configurar_plano(Vector3(0.0, ALTO_PANEL, 0.0), Vector3(ANCHO_PANEL, 0.0, 0.0), Vector3(0.0, -ALTO_PANEL, 0.0))
-	mapa.marcar_borde(0.03)
 	rellenar(mapa, Rect2i(0, 0, 100, 50), seco_um)
 	return mapa
 
 
+## Zonas de la ficha de prueba sobre un mapa.
+static func zonas(mapa: MapaEspesor) -> ZonasMapa:
+	return ZonasMapa.desde_pieza(pieza(), mapa)
+
+
 ## Pone espesor seco "seco_um" (µm) en un rectángulo de texels.
-static func rellenar(mapa: MapaEspesorEvaluacion, rect: Rect2i, seco_um: float) -> void:
+static func rellenar(mapa: MapaEspesor, rect: Rect2i, seco_um: float) -> void:
 	var humedo := producto().seco_a_humedo_um(seco_um)
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
@@ -178,6 +193,12 @@ static func muestra(t: float, x: float, y: float, distancia: float, velocidad: V
 	m.angulo_normal_grados = angulo_grados
 	m.punto_impacto_m = Vector3(x, y, 0.0)
 	m.normal_superficie = Vector3(0, 0, 1)
+	# Abanico abierto del todo y en vertical: técnica correcta para pasadas horizontales.
+	m.eje_abanico = Vector3.UP
+	m.anchura_abanico_m = pistola().anchura_abanico_m
+	m.alto_abanico_m = pistola().anchura_abanico_m * pistola().relacion_aspecto_abanico
+	m.regulacion_caudal = 1.0
+	m.regulacion_abanico = 1.0
 	return m
 
 

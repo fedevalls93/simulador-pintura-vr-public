@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://gun/pistola.gd" id="1_pistola"]
 [ext_resource type="Resource" path="res://data/pistolas/hvlp_gravedad_1_3.tres" id="2_ficha"]
-[ext_resource type="Resource" path="res://gun/ajustes_pistola_por_defecto.tres" id="3_ajustes"]
+[ext_resource type="Resource" path="res://data/ajustes_pistola/por_defecto.tres" id="3_ajustes"]
 [ext_resource type="PackedScene" path="res://gun/modelo_provisional.tscn" id="4_modelo"]
 [ext_resource type="Script" path="res://gun/cono_pulverizacion.gd" id="5_cono"]
 

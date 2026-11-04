@@ -1,20 +1,21 @@
 class_name RegistroSesion
 extends Node
-## Nodo que escucha EventBus durante una práctica y guarda todo lo necesario
-## para evaluarla: fichas, telemetría y pintura emitida.
+## Nodo que escucha EventBus durante una práctica, guarda lo necesario para
+## evaluarla (fichas, telemetría y pintura emitida) y la evalúa sola cuando paint/
+## publica el mapa de espesor (EventBus.mapa_espesor_listo).
 ##
-## Uso previsto (lo hará core/ cuando exista GestorSesion):
-##   1. Añadir un RegistroSesion a la escena principal.
-##   2. registro.alumno = "Nombre Apellido" (antes de empezar la práctica).
-##   3. Al terminar la sesión, pedir a paint/ su mapa, copiarlo en un
-##      MapaEspesorEvaluacion y llamar a registro.evaluar(mapa).
-## evaluar() calcula el resultado, guarda el informe (si exportar_informe) y lo
-## publica con EventBus.evaluacion_lista.
+## Uso: se pone un RegistroSesion en la escena principal y no hay que hacer nada
+## más. Al evaluar calcula el resultado, guarda el informe (si exportar_informe),
+## anota sus rutas en resultado.rutas_informe y lo publica con
+## EventBus.evaluacion_lista.
+##
+## El nombre del alumno sale del autoload GestorSesion (core/); si no está (tests),
+## del campo `alumno`.
 
 ## Guardar JSON + CSV + PNG y el histórico al evaluar.
 @export var exportar_informe: bool = true
 
-## Alumno de la práctica actual (lo pone la UI antes de empezar).
+## Alumno de la práctica si no hay GestorSesion (vacío = el de GestorSesion).
 var alumno: String = ""
 ## Intento: 0 = el siguiente del histórico del alumno.
 var intento: int = 0
@@ -38,6 +39,7 @@ func _ready() -> void:
 	_bus.connect(&"sesion_terminada", _on_sesion_terminada)
 	_bus.connect(&"telemetria_pistola_actualizada", _on_telemetria)
 	_bus.connect(&"pintura_aplicada", _on_pintura_aplicada)
+	_bus.connect(&"mapa_espesor_listo", _on_mapa_espesor_listo)
 
 
 ## Datos acumulados de la sesión actual o de la última (null si no hubo ninguna).
@@ -51,24 +53,33 @@ func esta_grabando() -> bool:
 
 ## Evalúa la sesión con su mapa de espesor. Devuelve null si no hay sesión, si
 ## se canceló o si faltan datos.
-func evaluar(mapa: MapaEspesorEvaluacion, config: ConfiguracionEvaluacion = null) -> ResultadoEvaluacionCompleto:
+func evaluar(mapa: MapaEspesor) -> ResultadoEvaluacionCompleto:
 	if _datos == null:
 		push_warning("RegistroSesion: no hay ninguna sesión que evaluar.")
 		return null
 	if _motivo_fin == &"cancelada":
 		return null
-	if config == null:
-		config = ConfiguracionEvaluacion.cargar_por_defecto()
-	_datos.alumno = alumno
+	_datos.alumno = _nombre_alumno()
 	_datos.intento = intento
-	var resultado := Evaluador.evaluar(_datos, mapa, config)
+	var resultado := Evaluador.evaluar(_datos, mapa)
 	if resultado == null:
 		return null
 	if exportar_informe:
-		ultimo_informe = ExportadorInforme.exportar(resultado, config.carpeta_informes)
+		ultimo_informe = ExportadorInforme.exportar(resultado, _datos.criterios.carpeta_informes)
+		if int(ultimo_informe.get("error", OK)) == OK:
+			resultado.rutas_informe = ultimo_informe.duplicate()
 	if _bus != null:
 		_bus.emit_signal(&"evaluacion_lista", resultado)
 	return resultado
+
+
+func _nombre_alumno() -> String:
+	if not alumno.is_empty():
+		return alumno
+	var gestor := get_node_or_null(^"/root/GestorSesion")
+	if gestor != null:
+		return str(gestor.get(&"alumno"))
+	return ""
 
 
 func _on_sesion_iniciada(id_sesion: String, ficha_pieza: FichaPieza, ficha_producto: FichaProducto,
@@ -102,3 +113,9 @@ func _on_pintura_aplicada(_telemetria: TelemetriaPistola, volumen_emitido_ml: fl
 		return
 	_datos.volumen_emitido_ml = maxf(_datos.volumen_emitido_ml, 0.0) + volumen_emitido_ml
 	_datos.volumen_depositado_ml = maxf(_datos.volumen_depositado_ml, 0.0) + volumen_depositado_ml
+
+
+func _on_mapa_espesor_listo(id_sesion: String, mapa: MapaEspesor) -> void:
+	if _datos == null or id_sesion != _datos.id_sesion or _grabando:
+		return
+	evaluar(mapa)

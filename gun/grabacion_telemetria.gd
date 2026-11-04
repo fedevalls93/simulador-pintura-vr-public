@@ -43,8 +43,7 @@ var regulaciones_caudal := PackedFloat32Array()
 var regulaciones_abanico := PackedFloat32Array()
 
 
-## Añade una muestra. Acepta TelemetriaPistola; si es la ampliada, guarda
-## también eje y medidas del abanico y reguladores.
+## Añade una muestra (también eje y medidas del abanico y reguladores).
 func anadir(muestra: TelemetriaPistola) -> void:
 	tiempos_s.append(muestra.tiempo_s)
 	posiciones_m.append(muestra.posicion_boquilla_m)
@@ -58,19 +57,11 @@ func anadir(muestra: TelemetriaPistola) -> void:
 	angulos_normal_grados.append(muestra.angulo_normal_grados)
 	puntos_impacto_m.append(muestra.punto_impacto_m)
 	normales_superficie.append(muestra.normal_superficie)
-	var ampliada := muestra as TelemetriaPistolaAmpliada
-	if ampliada != null:
-		ejes_abanico.append(ampliada.eje_abanico)
-		anchuras_abanico_m.append(ampliada.anchura_abanico_m)
-		altos_abanico_m.append(ampliada.alto_abanico_m)
-		regulaciones_caudal.append(ampliada.regulacion_caudal)
-		regulaciones_abanico.append(ampliada.regulacion_abanico)
-	else:
-		ejes_abanico.append(Vector3.ZERO)
-		anchuras_abanico_m.append(0.0)
-		altos_abanico_m.append(0.0)
-		regulaciones_caudal.append(0.0)
-		regulaciones_abanico.append(0.0)
+	ejes_abanico.append(muestra.eje_abanico)
+	anchuras_abanico_m.append(muestra.anchura_abanico_m)
+	altos_abanico_m.append(muestra.alto_abanico_m)
+	regulaciones_caudal.append(muestra.regulacion_caudal)
+	regulaciones_abanico.append(muestra.regulacion_abanico)
 
 
 ## Número de muestras grabadas.
@@ -90,10 +81,10 @@ func duracion_s() -> float:
 
 
 ## Reconstruye la muestra número i (0 = la primera). null si no existe.
-func muestra(i: int) -> TelemetriaPistolaAmpliada:
+func muestra(i: int) -> TelemetriaPistola:
 	if i < 0 or i >= tamano():
 		return null
-	var m := TelemetriaPistolaAmpliada.new()
+	var m := TelemetriaPistola.new()
 	m.tiempo_s = tiempos_s[i]
 	m.posicion_boquilla_m = posiciones_m[i]
 	m.direccion = direcciones[i]

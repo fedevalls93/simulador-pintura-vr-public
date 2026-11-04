@@ -24,7 +24,8 @@ layout(r32f, set = 0, binding = 2) uniform restrict image2D espesor;
 layout(r32f, set = 0, binding = 3) uniform restrict writeonly image2D ultimo_deposito;
 
 // Subpasos: 3 vec4 cada uno (ver ModeloPulverizacion.FLOATS_POR_SUBPASO):
-//   (boquilla.xyz, dt_s), (eje.xyz, caudal_ml_min), (eje_mayor.xyz, 0)
+//   (boquilla.xyz, dt_s), (eje.xyz, caudal_ml_min), (eje_mayor.xyz × semieje_ref_m, aspecto)
+// El abanico de cada subpaso (orientación y regulador) viene de la telemetría.
 layout(std430, set = 0, binding = 4) restrict readonly buffer Subpasos {
 	vec4 datos[];
 } subpasos;
@@ -36,7 +37,7 @@ layout(std430, set = 1, binding = 0) restrict buffer Contador {
 } contador;
 
 layout(push_constant, std430) uniform Parametros {
-	vec4 p0; // semieje_ref_m, distancia_ref_m, radio_boquilla_m, relacion_aspecto
+	vec4 p0; // 0, distancia_ref_m, radio_boquilla_m, 0 (el abanico va en cada subpaso)
 	vec4 p1; // sigma_relativa, corte_mahalanobis2, normalizacion_recorte, eficiencia_base
 	vec4 p2; // perdida_eficiencia_por_m, distancia_maxima_m, numero_subpasos, tiempo_s
 	vec4 p3; // incremento_minimo_humedo_um, unidades_por_ml, inicio_borde, fin_borde
@@ -55,7 +56,8 @@ float ventana_borde(float rho) {
 }
 
 // Tasa de crecimiento del espesor húmedo (µm/s). Ver ModeloPulverizacion.tasa_um_s.
-float tasa_um_s(vec3 punto, vec3 normal, vec3 boquilla, vec3 eje, vec3 eje_mayor, float caudal_ml_min) {
+float tasa_um_s(vec3 punto, vec3 normal, vec3 boquilla, vec3 eje, vec3 eje_mayor, float caudal_ml_min,
+		float semieje_ref, float aspecto) {
 	vec3 r = punto - boquilla;
 	float z = dot(r, eje);
 	if (z <= 1e-4 || z > pc.p2.y) {
@@ -67,10 +69,10 @@ float tasa_um_s(vec3 punto, vec3 normal, vec3 boquilla, vec3 eje, vec3 eje_mayor
 	}
 	float x = dot(r, eje_mayor);
 	float y = dot(r, cross(eje, eje_mayor));
-	float cono = pc.p0.x * z / pc.p0.y;
+	float cono = semieje_ref * z / pc.p0.y;
 	float semieje = sqrt(cono * cono + pc.p0.z * pc.p0.z);
 	float sigma_mayor = pc.p1.x * semieje;
-	float sigma_menor = sigma_mayor * pc.p0.w;
+	float sigma_menor = sigma_mayor * aspecto;
 	float m2 = (x * x) / (sigma_mayor * sigma_mayor) + (y * y) / (sigma_menor * sigma_menor);
 	if (m2 > pc.p1.y) {
 		return 0.0;
@@ -97,7 +99,9 @@ void main() {
 				vec4 a = subpasos.datos[3 * i];
 				vec4 b = subpasos.datos[3 * i + 1];
 				vec4 c = subpasos.datos[3 * i + 2];
-				incremento += tasa_um_s(p4.xyz, n4.xyz, a.xyz, b.xyz, c.xyz, b.w) * a.w;
+				float semieje_ref = length(c.xyz);
+				vec3 eje_mayor = c.xyz / max(semieje_ref, 1e-9);
+				incremento += tasa_um_s(p4.xyz, n4.xyz, a.xyz, b.xyz, eje_mayor, b.w, semieje_ref, c.w) * a.w;
 			}
 			if (incremento > 0.0) {
 				float h = imageLoad(espesor, texel).r + incremento;

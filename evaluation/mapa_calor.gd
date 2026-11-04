@@ -1,6 +1,7 @@
 class_name MapaCalor
 extends RefCounted
-## Imagen del mapa de espesor seco con su leyenda en µm, para el informe PNG.
+## Mapa de calor del espesor seco: en UV para pintarlo sobre la pieza
+## (generar_uv) y con su leyenda en µm para el informe PNG (generar).
 ##
 ## Escala divergente: azules = falta pintura, gris claro = en tolerancia,
 ## rojos = sobra pintura. La barra de la leyenda tiene un tramo de la misma
@@ -73,10 +74,26 @@ const FUENTE := {
 }
 
 
-## Imagen RGB8 del mapa con leyenda. "defectos": la lista del resultado (se
-## numeran en el mismo orden).
+## Imagen RGBA8 del mapa en el espacio UV de la pieza, a la resolución del mapa
+## (un píxel por texel) y transparente fuera de la pieza. Es la que pieces/ pinta
+## encima de la pieza en la vista "espesor" (ResultadoEvaluacion.mapa_calor).
+static func generar_uv(mapa: MapaEspesor, seco: PackedFloat32Array, umbrales: Dictionary) -> Image:
+	var limites := _limites(umbrales)
+	var objetivo := float(umbrales["objetivo"])
+	var imagen := Image.create(mapa.ancho, mapa.alto, false, Image.FORMAT_RGBA8)
+	imagen.fill(Color(0, 0, 0, 0))
+	for y in mapa.alto:
+		for x in mapa.ancho:
+			var i := y * mapa.ancho + x
+			if mapa.pertenece_a_pieza(i):
+				imagen.set_pixel(x, y, _color(seco[i], limites, objetivo))
+	return imagen
+
+
+## Imagen RGB8 del mapa con leyenda, para el informe PNG. "defectos": la lista
+## del resultado (se numeran en el mismo orden).
 @warning_ignore("integer_division")
-static func generar(mapa: MapaEspesorEvaluacion, seco: PackedFloat32Array, umbrales: Dictionary,
+static func generar(mapa: MapaEspesor, seco: PackedFloat32Array, umbrales: Dictionary,
 		defectos: Array[Dictionary] = []) -> Image:
 	var limites := _limites(umbrales)
 	# Tamaño del mapa en la imagen, respetando las proporciones reales de la pieza.
@@ -138,14 +155,14 @@ static func _color(s: float, limites: PackedFloat32Array, objetivo: float) -> Co
 
 
 @warning_ignore("integer_division")
-static func _dibujar_mapa(imagen: Image, mapa: MapaEspesorEvaluacion, seco: PackedFloat32Array,
+static func _dibujar_mapa(imagen: Image, mapa: MapaEspesor, seco: PackedFloat32Array,
 		limites: PackedFloat32Array, objetivo: float, origen: Vector2i, tamano: Vector2i) -> void:
 	for py in tamano.y:
 		var y := mini(py * mapa.alto / tamano.y, mapa.alto - 1)
 		for px in tamano.x:
 			var x := mini(px * mapa.ancho / tamano.x, mapa.ancho - 1)
 			var i := y * mapa.ancho + x
-			if mapa.zona_de(i) == MapaEspesorEvaluacion.SIN_PIEZA:
+			if not mapa.pertenece_a_pieza(i):
 				continue
 			imagen.set_pixel(origen.x + px, origen.y + py, _color(seco[i], limites, objetivo))
 	_rectangulo(imagen, origen - Vector2i.ONE, tamano + Vector2i(2, 2), MARCO)

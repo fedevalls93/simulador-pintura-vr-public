@@ -7,7 +7,8 @@ extends Resource
 ## Espesores siempre en película seca (µm).
 
 ## Versión del formato del informe; subirla si cambian los campos.
-const VERSION_FORMATO := 1
+## 2: zonas de la ficha de la pieza (con id y nombre) y criterios en un solo fichero.
+const VERSION_FORMATO := 2
 
 @export_group("Identificación")
 @export var id_sesion: String = ""
@@ -61,8 +62,17 @@ const VERSION_FORMATO := 1
 ##   "severidad": float   (0–1)
 @export var defectos: Array[Dictionary] = []
 
-## Mapa de calor del espesor para el informe PNG. No se guarda en el JSON.
+@export_group("Recomendaciones")
+## Frases para el alumno, de la más a la menos importante.
+@export var recomendaciones: PackedStringArray = PackedStringArray()
+
+## Mapa de calor del espesor seco en el espacio UV de la pieza (el mismo encuadre
+## que el mapa de espesor; transparente fuera de la pieza). pieces/ lo pinta sobre
+## la propia pieza en la vista "espesor". No se guarda en el JSON.
 var mapa_calor: Image = null
+## Rutas del informe exportado: "json", "csv", "png" e "historial". Vacío si no se
+## ha exportado. No se guarda en el JSON.
+var rutas_informe: Dictionary = {}
 
 
 ## Añade un defecto con el formato acordado.
@@ -114,4 +124,5 @@ func a_diccionario() -> Dictionary:
 		"pintura_depositada_ml": pintura_depositada_ml,
 		"eficiencia_transferencia": eficiencia_transferencia,
 		"defectos": lista_defectos,
+		"recomendaciones": Array(recomendaciones),
 	}

@@ -255,13 +255,9 @@ func _actualizar_texto() -> void:
 		lineas.append("Gatillo: %d %%   Caudal: %s ml/min%s" % [
 				roundi(t.apertura_gatillo * 100.0), _coma(t.caudal_ml_min, 0),
 				"   (sale pintura)" if t.gatillo_pulsado else ""])
-		var reg_caudal: Variant = t.get(&"regulacion_caudal")
-		var reg_abanico: Variant = t.get(&"regulacion_abanico")
-		var anchura: Variant = t.get(&"anchura_abanico_m")
-		if reg_caudal != null and reg_abanico != null and anchura != null:
-			lineas.append("Regulador caudal: %d %%   Regulador abanico: %d %% (%s cm)   Abanico %s" % [
-					roundi(float(reg_caudal) * 100.0), roundi(float(reg_abanico) * 100.0),
-					_coma(float(anchura) * 100.0, 1), "vertical" if _abanico_girado else "horizontal"])
+		lineas.append("Regulador caudal: %d %%   Regulador abanico: %d %% (%s cm)   Abanico %s" % [
+				roundi(t.regulacion_caudal * 100.0), roundi(t.regulacion_abanico * 100.0),
+				_coma(t.anchura_abanico_m * 100.0, 1), _orientacion_abanico(t.eje_abanico)])
 	lineas.append("Distancia cámara–pistola: %s m" % _coma(distancia_herramienta_m, 2))
 	if _ayuda_visible:
 		lineas.append("")
@@ -269,6 +265,11 @@ func _actualizar_texto() -> void:
 		lineas.append("Rueda: alejar/acercar pistola · Clic izq.: gatillo · Mayús+clic: medio gatillo")
 		lineas.append("1/2: caudal −/+ · 3/4: abanico −/+ · R: girar abanico · C: cono · H: ocultar ayuda")
 	_texto.text = "\n".join(lineas)
+
+
+## "horizontal" si el eje mayor del abanico va más tumbado que de pie.
+static func _orientacion_abanico(eje: Vector3) -> String:
+	return "vertical" if absf(eje.y) > Vector2(eje.x, eje.z).length() else "horizontal"
 
 
 ## Número con coma decimal (estilo español).

@@ -5,91 +5,95 @@ extends RefCounted
 ## en headless.
 ##
 ## Uso:
-##   var resultado := Evaluador.evaluar(sesion, mapa)          # config por defecto
-##   var resultado := Evaluador.evaluar(sesion, mapa, config)  # config propia
+##   var resultado := Evaluador.evaluar(sesion, mapa)
+## Los criterios son los de la sesión (sesion.criterios, de data/evaluacion/) y
+## las zonas, las de la ficha de la pieza (sesion.pieza.zonas).
 
 
 ## Problemas que impiden evaluar (vacío = se puede evaluar).
-static func validar_entrada(sesion: DatosSesionEvaluacion, mapa: MapaEspesorEvaluacion,
-		config: ConfiguracionEvaluacion) -> PackedStringArray:
+static func validar_entrada(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> PackedStringArray:
 	var errores := PackedStringArray()
 	if sesion == null:
 		errores.append("Faltan los datos de la sesión.")
 	else:
 		errores.append_array(sesion.validar())
+		if sesion.criterios != null:
+			errores.append_array(sesion.criterios.validar())
 	if mapa == null:
 		errores.append("Falta el mapa de espesor.")
 	else:
 		errores.append_array(mapa.validar())
-	if config == null:
-		errores.append("Falta la configuración de la evaluación (data/criterios_evaluacion.tres).")
-	else:
-		errores.append_array(config.validar())
 	return errores
 
 
 ## Devuelve null (y avisa por consola) si faltan datos.
-static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesorEvaluacion,
-		config: ConfiguracionEvaluacion = null) -> ResultadoEvaluacionCompleto:
-	if config == null:
-		config = ConfiguracionEvaluacion.cargar_por_defecto()
-	var errores := validar_entrada(sesion, mapa, config)
+static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> ResultadoEvaluacionCompleto:
+	var errores := validar_entrada(sesion, mapa)
 	if not errores.is_empty():
 		push_error("Evaluador: no se puede evaluar: %s" % " ".join(errores))
 		return null
+	var criterios := sesion.criterios
 
 	var r := ResultadoEvaluacionCompleto.new()
-	_identificacion(r, sesion, config)
+	_identificacion(r, sesion)
 
-	# 1. Resultado: mapa de espesor.
-	var umbrales := MetricasEspesor.umbrales(sesion.pieza, sesion.producto, sesion.criterios)
+	# 1. Resultado: mapa de espesor, por zonas de la ficha de la pieza.
+	var zonas := ZonasMapa.desde_pieza(sesion.pieza, mapa)
+	var umbrales := MetricasEspesor.umbrales(sesion.pieza, sesion.producto, criterios)
 	var seco := MetricasEspesor.espesor_seco(mapa, sesion.producto)
 	var categorias := MetricasEspesor.clasificar(mapa, seco, umbrales)
-	var espesor := MetricasEspesor.calcular(mapa, seco, categorias, config)
+	var espesor := MetricasEspesor.calcular(mapa, seco, categorias, zonas)
 	_volcar_espesor(r, espesor, umbrales)
 	r.espesor_seco_um = seco
 	r.mapa = mapa
+	r.zonas_mapa = zonas
 
 	# 2. Técnica: telemetría.
-	var dts := MetricasTecnica.duraciones(sesion.muestras, config)
-	var tecnica := MetricasTecnica.calcular(sesion.muestras, dts, sesion.criterios, config, sesion.pistola)
+	var dts := MetricasTecnica.duraciones(sesion.muestras, criterios)
+	var tecnica := MetricasTecnica.calcular(sesion.muestras, dts, criterios, sesion.pistola)
 	_volcar_tecnica(r, tecnica)
 
-	# 3. Consumo y eficiencia de transferencia.
+	# 3. Consumo y eficiencia de transferencia. Lo depositado sale del mapa; lo
+	# emitido, de paint/ (en el mapa) o, si no lo trae, de la telemetría.
 	var resumen: Dictionary = tecnica["resumen"]
-	r.pintura_emitida_ml = sesion.volumen_emitido_ml if sesion.volumen_emitido_ml >= 0.0 else float(resumen["volumen_emitido_ml"])
+	if mapa.volumen_emitido_ml >= 0.0:
+		r.pintura_emitida_ml = mapa.volumen_emitido_ml
+	elif sesion.volumen_emitido_ml >= 0.0:
+		r.pintura_emitida_ml = sesion.volumen_emitido_ml
+	else:
+		r.pintura_emitida_ml = float(resumen["volumen_emitido_ml"])
 	r.pintura_depositada_ml = MetricasEspesor.volumen_humedo_ml(mapa)
 	r.eficiencia_transferencia = clampf(r.pintura_depositada_ml / r.pintura_emitida_ml, 0.0, 1.0) if r.pintura_emitida_ml > 0.0 else 0.0
 
 	# 4. Defectos con su causa probable.
-	var defectos := DetectorDefectos.detectar(mapa, seco, categorias, umbrales, sesion, dts, tecnica, config)
+	var defectos := DetectorDefectos.detectar(mapa, zonas, seco, categorias, umbrales, sesion, dts, tecnica)
 	for defecto: Dictionary in defectos:
 		r.anadir_defecto(defecto["tipo"], defecto["causa"], defecto["posicion_uv"], defecto["severidad"])
 		var guardado: Dictionary = r.defectos[r.defectos.size() - 1]
-		for clave: String in ["descripcion", "zona", "area_cm2", "area_pct", "espesor_medio_um",
+		for clave: String in ["descripcion", "zona", "zona_id", "area_cm2", "area_pct", "espesor_medio_um",
 				"espesor_extremo_um", "momento_s", "penalizacion"]:
 			guardado[clave] = defecto[clave]
 
 	# 5. Nota y nivel.
-	r.puntuaciones_tecnica = Calificador.puntuaciones_tecnica(resumen, tecnica["pasadas"], sesion.criterios, config)
+	r.puntuaciones_tecnica = Calificador.puntuaciones_tecnica(resumen, tecnica["pasadas"], criterios)
 	var calificacion := Calificador.calificar(espesor, r.puntuaciones_tecnica, r.eficiencia_transferencia,
-			r.defectos, sesion, config)
+			r.defectos, sesion)
 	r.puntuaciones_parciales = calificacion["parciales"]
 	r.nota = calificacion["nota"]
-	r.nota_maxima = sesion.criterios.nota_maxima
+	r.nota_maxima = criterios.nota_maxima
 	r.nivel = calificacion["nivel"]
 	r.motivo_tope_nota = calificacion["motivo_tope"]
 
 	# 6. Recomendaciones.
-	r.recomendaciones = Recomendador.recomendar(r, r.defectos, sesion.criterios, config)
+	r.recomendaciones = Recomendador.recomendar(r, r.defectos, criterios)
 
-	# 7. Mapa de calor para la UI y el informe PNG.
-	r.mapa_calor = MapaCalor.generar(mapa, seco, umbrales, r.defectos)
+	# 7. Mapa de calor: en UV para verlo sobre la pieza y con leyenda para el informe.
+	r.mapa_calor = MapaCalor.generar_uv(mapa, seco, umbrales)
+	r.imagen_informe = MapaCalor.generar(mapa, seco, umbrales, r.defectos)
 	return r
 
 
-static func _identificacion(r: ResultadoEvaluacionCompleto, sesion: DatosSesionEvaluacion,
-		config: ConfiguracionEvaluacion) -> void:
+static func _identificacion(r: ResultadoEvaluacionCompleto, sesion: DatosSesionEvaluacion) -> void:
 	r.id_sesion = sesion.id_sesion
 	r.fecha_iso = sesion.fecha_iso if not sesion.fecha_iso.is_empty() else Time.get_datetime_string_from_system()
 	r.alumno = sesion.alumno
@@ -99,7 +103,7 @@ static func _identificacion(r: ResultadoEvaluacionCompleto, sesion: DatosSesionE
 	r.producto_id = sesion.producto.id
 	r.producto_nombre = sesion.producto.nombre
 	r.pistola_id = sesion.pistola.id
-	r.criterios_id = "%s + %s" % [sesion.criterios.id, config.id]
+	r.criterios_id = sesion.criterios.id
 	if sesion.muestras.size() > 1:
 		r.duracion_s = sesion.muestras[sesion.muestras.size() - 1].tiempo_s - sesion.muestras[0].tiempo_s
 
@@ -124,7 +128,9 @@ static func _volcar_espesor(r: ResultadoEvaluacionCompleto, espesor: Dictionary,
 	var zonas: Array[Dictionary] = []
 	for zona: Dictionary in espesor["zonas"]:
 		zonas.append({
+			"id": zona["id"],
 			"nombre": zona["nombre"],
+			"tipo": zona["tipo"],
 			"peso": zona["peso"],
 			"critica": zona["critica"],
 			"area_pct": zona["area_pct"],
