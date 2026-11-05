@@ -172,8 +172,12 @@ func seleccionar_producto(producto_id: String) -> bool:
 	return true
 
 
+## Solo en el menú o en resultados: con la práctica en marcha el modo no cambia (si
+## no, un examen podría pasar a aprendizaje y recuperar las ayudas).
 func establecer_modo(nuevo_modo: StringName) -> bool:
 	if nuevo_modo != MODO_APRENDIZAJE and nuevo_modo != MODO_EXAMEN and nuevo_modo != MODO_TUTORIAL:
+		return false
+	if estado != ESTADO_MENU and estado != ESTADO_RESULTADOS:
 		return false
 	modo = nuevo_modo
 	configuracion_cambiada.emit()

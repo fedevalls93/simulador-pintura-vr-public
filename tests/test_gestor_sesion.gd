@@ -112,6 +112,17 @@ func test_modo_y_ayudas() -> void:
 	assert_false(_gestor.establecer_modo(&"otro"))
 
 
+func test_el_modo_no_cambia_con_la_practica_en_marcha() -> void:
+	assert_true(_gestor.establecer_modo(GestorSesion.MODO_EXAMEN))
+	for estado: StringName in [GestorSesion.ESTADO_CUENTA_ATRAS, GestorSesion.ESTADO_PINTANDO,
+			GestorSesion.ESTADO_EVALUANDO, GestorSesion.ESTADO_RECUPERANDO]:
+		_gestor.estado = estado
+		assert_false(_gestor.establecer_modo(GestorSesion.MODO_APRENDIZAJE), "en %s no se cambia el modo" % estado)
+		assert_eq(_gestor.modo, GestorSesion.MODO_EXAMEN)
+	_gestor.estado = GestorSesion.ESTADO_RESULTADOS
+	assert_true(_gestor.establecer_modo(GestorSesion.MODO_APRENDIZAJE), "en resultados sí")
+
+
 func test_altura_limitada_por_la_configuracion() -> void:
 	watch_signals(_gestor)
 	assert_eq(_gestor.establecer_altura_soporte(3.0), _config.altura_soporte_max_m)

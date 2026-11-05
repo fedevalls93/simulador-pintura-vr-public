@@ -60,6 +60,9 @@ yes 2>/dev/null | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
 echo "== 4/4 Plugin Godot OpenXR Vendors"
 "$RAIZ/export/instalar_openxr_vendors.sh"
 
+# Si Godot ya se había abierto, sus ajustes no tienen estas rutas: se ponen aquí.
+fijar_rutas_android_en_godot "$GODOT_BIN"
+
 echo
 echo "MAC PREPARADO. Copia estas dos rutas en Godot (Editor → Configuración del editor →"
 echo "Exportar → Android), como explica docs/instalacion-mac.md, paso 4:"
