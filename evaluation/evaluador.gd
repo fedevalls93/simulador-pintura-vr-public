@@ -160,7 +160,7 @@ static func _volcar_tecnica(r: ResultadoEvaluacionCompleto, tecnica: Dictionary)
 	for clave: String in ["tiempo_pulverizando_s", "tiempo_sobre_pieza_s", "distancia_pct_optimo",
 			"distancia_pct_aceptable", "velocidad_pct_optimo", "angulo_desviacion_grados",
 			"angulo_pct_correcto", "solape_desviacion_pct", "solape_pct_correcto", "num_pasadas",
-			"pares_solape", "arranques_total", "paradas_total"]:
+			"num_manos", "pares_solape", "arranques_total", "paradas_total"]:
 		detalle[clave] = s[clave]
 	r.tecnica = detalle
 	var pasadas: Array[Dictionary] = []
@@ -173,7 +173,9 @@ static func _volcar_tecnica(r: ResultadoEvaluacionCompleto, tecnica: Dictionary)
 			"velocidad_media_m_s": pasada["velocidad_media_m_s"],
 			"angulo_medio_grados": pasada["angulo_medio_grados"],
 			"anchura_abanico_m": pasada["anchura_abanico_m"],
-			# −1 = no se pudo comparar con la anterior (primera pasada, cruzada o sin coincidir).
+			"mano": pasada.get("mano", 1),
+			# −1 = no se pudo comparar con la anterior (primera pasada de la mano, cruzada o
+			# sin coincidir).
 			"solape_anterior_pct": pasada.get("solape_anterior_pct", -1.0),
 		})
 	r.pasadas = pasadas

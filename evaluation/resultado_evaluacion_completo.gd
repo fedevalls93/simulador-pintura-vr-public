@@ -43,13 +43,14 @@ extends ResultadoEvaluacion
 @export_group("Técnica: extra")
 ## Detalle: tiempo_pulverizando_s, distancia_pct_optimo, distancia_pct_aceptable,
 ## velocidad_pct_optimo, angulo_desviacion_grados, angulo_pct_correcto,
-## solape_desviacion_pct, solape_pct_correcto, num_pasadas, pares_solape,
+## solape_desviacion_pct, solape_pct_correcto, num_pasadas, num_manos, pares_solape,
 ## arranques_total, paradas_total.
 @export var tecnica: Dictionary = {}
 ## Puntuación 0–1 de cada parte de la técnica (distancia, velocidad, angulo, solape, gatillo).
 @export var puntuaciones_tecnica: Dictionary = {}
 ## Una entrada por pasada: inicio_s, fin_s, longitud_m, distancia_media_m,
-## velocidad_media_m_s, angulo_medio_grados, anchura_abanico_m, solape_anterior_pct.
+## velocidad_media_m_s, angulo_medio_grados, anchura_abanico_m, mano (1, 2…) y
+## solape_anterior_pct (con la pasada anterior de la misma mano; −1 = sin comparar).
 @export var pasadas: Array[Dictionary] = []
 
 ## Espesor seco por texel (µm) y mapa del que sale; para dibujar el PNG. No van al JSON.

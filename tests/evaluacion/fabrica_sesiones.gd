@@ -106,6 +106,8 @@ static func criterios() -> CriteriosEvaluacion:
 	c.angulo_cambio_pasada_grados = 60.0
 	c.longitud_minima_pasada_m = 0.15
 	c.angulo_maximo_pasadas_paralelas_grados = 30.0
+	c.pausa_nueva_mano_s = 20.0
+	c.retroceso_nueva_mano_franjas = 1.0
 	c.area_minima_defecto_cm2 = 2.0
 	c.area_severidad_maxima_pct = 5.0
 	c.maximo_defectos_por_tipo = 5

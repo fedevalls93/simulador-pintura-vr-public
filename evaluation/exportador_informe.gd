@@ -218,6 +218,7 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 	_fila(filas, "técnica", "ángulo desviación", t.get("angulo_desviacion_grados", 0.0), "grados")
 	_fila(filas, "técnica", "tiempo con ángulo correcto", t.get("angulo_pct_correcto", 0.0), "%")
 	_fila(filas, "técnica", "pasadas", t.get("num_pasadas", 0))
+	_fila(filas, "técnica", "manos", t.get("num_manos", 0))
 	_fila(filas, "técnica", "solape medio", r.solape_medio_pct, "%")
 	_fila(filas, "técnica", "solape desviación", t.get("solape_desviacion_pct", 0.0), "%")
 	_fila(filas, "técnica", "solapes correctos", t.get("solape_pct_correcto", 0.0), "%")
@@ -228,8 +229,8 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 	for k in r.pasadas.size():
 		var p: Dictionary = r.pasadas[k]
 		var solape: float = p["solape_anterior_pct"]
-		_fila(filas, "pasada %d" % (k + 1), "resumen", "%s–%s s; %s; a %s; %s; %s; solape %s" % [
-			FormatoEs.num(float(p["inicio_s"]), 1), FormatoEs.num(float(p["fin_s"]), 1),
+		_fila(filas, "pasada %d" % (k + 1), "resumen", "mano %d; %s–%s s; %s; a %s; %s; %s; solape %s" % [
+			int(p.get("mano", 1)), FormatoEs.num(float(p["inicio_s"]), 1), FormatoEs.num(float(p["fin_s"]), 1),
 			FormatoEs.cm(float(p["longitud_m"])), FormatoEs.cm(float(p["distancia_media_m"])),
 			FormatoEs.m_s(float(p["velocidad_media_m_s"])), FormatoEs.grados(float(p["angulo_medio_grados"])),
 			FormatoEs.pct(solape) if solape >= 0.0 else "—"])

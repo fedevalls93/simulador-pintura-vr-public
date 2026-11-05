@@ -104,6 +104,7 @@ func test_un_historial_antiguo_gana_la_columna_del_modo() -> void:
 	fichero.close()
 	var sesion := Fabrica.sesion(Fabrica.zigzag(Fabrica.alturas_buenas()))
 	sesion.alumno = "Alumno Antiguo"
+	sesion.intento = 0
 	sesion.modo = "aprendizaje"
 	ExportadorInforme.exportar(Evaluador.evaluar(sesion, Fabrica.mapa_uniforme(20.0)), _carpeta)
 	var historial := ExportadorInforme.leer_historial(_carpeta, "Alumno Antiguo")

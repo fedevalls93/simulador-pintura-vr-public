@@ -69,6 +69,12 @@ angulo_cambio_pasada_grados = 60.0
 ; PENDIENTE VALIDAR (Fede): una pasada recorre al menos 15 cm de pieza.
 longitud_minima_pasada_m = 0.15
 angulo_maximo_pasadas_paralelas_grados = 30.0
+; PENDIENTE VALIDAR (Fede): manos. Una pasada empieza otra mano si llega tras 20 s sin
+; pintar (lo mismo que usa paint/ en separacion_manos_s) o si vuelve atrás más de una
+; franja (el alumno sube otra vez al principio de la pieza). El solape solo se mide
+; entre pasadas de la misma mano.
+pausa_nueva_mano_s = 20.0
+retroceso_nueva_mano_franjas = 1.0
 ; PENDIENTE VALIDAR (Fede): si una zona crítica queda más de un 5 % sin cubrir, nota máxima 4,5.
 aplicar_tope_zona_critica = true
 porcentaje_sin_cubrir_zona_critica = 5.0

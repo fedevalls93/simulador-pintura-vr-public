@@ -133,7 +133,7 @@ func obtener_regulacion_abanico() -> float:
 func establecer_cono_visible(visible_: bool) -> void:
 	mostrar_cono = visible_ and _ayudas_permitidas
 	if _cono != null:
-		_cono.visible = visible_
+		_cono.visible = mostrar_cono
 	visualizacion_cono_cambiada.emit(mostrar_cono)
 
 
