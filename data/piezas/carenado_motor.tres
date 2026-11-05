@@ -1,0 +1,117 @@
+[gd_resource type="Resource" script_class="FichaPieza" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_pieza.gd" id="1_pieza"]
+[ext_resource type="Script" path="res://core/tipos/zona_evaluacion.gd" id="2_zona"]
+
+; U recorre el meridiano: labio interior y labio de s = 0 a 0,109084 m; cuerpo hasta 0,866895 m.
+; V es el arco desde el borde superior (bisagra, t = 0) al inferior (cierres, t = 0,8 m).
+; Zonas en UV: uv = (posición en la chapa desarrollada + margen) / lado_uv_m, con
+; lado_uv_m = 0,91 m y la chapa desarrollada de 0,866895 × 0,8 m: ocupa u 0,023684–0,976316 y v 0,06044–0,93956.
+; Cada zona lleva al lado sus medidas en metros (s desde el borde izquierdo, t desde
+; el superior, sobre la chapa). Si se cambian las medidas de la pieza hay que
+; recalcularlas: los tests avisan si los remaches o los bordes quedan fuera de su zona.
+
+[sub_resource type="Resource" id="zona_general"]
+script = ExtResource("2_zona")
+id = "general"
+nombre = "Todo el capó"
+tipo = "general"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.0
+critica = false
+; s 0–0,866895, t 0–0,8
+regiones_uv = Array[Rect2]([Rect2(0.023684, 0.060439, 0.952632, 0.879122)])
+consejo = "Pasadas a lo largo del capó siguiendo la curva con la muñeca: perpendicular a la chapa y a distancia constante también cerca de la bisagra y de los cierres."
+
+[sub_resource type="Resource" id="zona_bordes"]
+script = ExtResource("2_zona")
+id = "bordes"
+nombre = "Bordes de acceso (2,5 cm)"
+tipo = "borde"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+; franjas de 2,5 cm en los cuatro bordes
+regiones_uv = Array[Rect2]([Rect2(0.023684, 0.060439, 0.952632, 0.027474), Rect2(0.023684, 0.912087, 0.952632, 0.027474), Rect2(0.023684, 0.060439, 0.027473, 0.879122), Rect2(0.948843, 0.060439, 0.027473, 0.879122)])
+consejo = "Los bordes por los que se abre el capó se pintan primero y sin cargar: si se acumula pintura, el capó roza al cerrar. Empieza y acaba cada pasada fuera de la pieza."
+
+[sub_resource type="Resource" id="zona_labio"]
+script = ExtResource("2_zona")
+id = "labio"
+nombre = "Labio de la toma de aire"
+tipo = "pliegue"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 2.0
+critica = true
+; s 0–0,129084 (labio interior, labio y 2 cm del cuerpo)
+regiones_uv = Array[Rect2]([Rect2(0.023684, 0.060439, 0.141851, 0.879122)])
+consejo = "El labio da la vuelta hacia dentro: gira la pistola para seguirlo y haz una pasada a lo largo de él antes de pintar el cuerpo. En la parte que mira hacia atrás es fácil quedarse corto."
+
+[sub_resource type="Resource" id="zona_bisagra"]
+script = ExtResource("2_zona")
+id = "bisagra"
+nombre = "Bisagra de piano"
+tipo = "otra"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+; s 0,109084–0,866895, t 0–0,025
+regiones_uv = Array[Rect2]([Rect2(0.143556, 0.060439, 0.83276, 0.027474)])
+consejo = "Una pasada continua a lo largo de la bisagra, sin pararte: los nudillos acumulan pintura y la bisagra se agarrota."
+
+[sub_resource type="Resource" id="zona_cierres"]
+script = ExtResource("2_zona")
+id = "cierres"
+nombre = "Línea de cierres"
+tipo = "remaches"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+; s 0,159084–0,816895, t 0,76–0,8 (cierres en t = 0,78)
+regiones_uv = Array[Rect2]([Rect2(0.198501, 0.895604, 0.72287, 0.043957)])
+consejo = "Alrededor de las cabezas de los cierres no cargues: tienen que poder girarse después de pintar."
+
+[resource]
+script = ExtResource("1_pieza")
+id = "carenado_motor"
+nombre = "Capó de motor"
+descripcion = "Capó lateral del motor de una avioneta, con forma de revolución y el labio de la toma de aire enrollado hacia dentro. Los bordes de acceso llevan la bisagra de piano (arriba) y cinco cierres rápidos (abajo). Obliga a girar la pistola en el labio y a cubrir bien los bordes sin cargarlos."
+origen = "procedural"
+generador = "carenado_motor"
+; Caja envolvente (m): la comprueban los tests contra la malla generada.
+dimensiones_m = Vector3(0.772, 0.687809, 0.325115)
+resolucion_mapa_espesor = 1024
+; Pieza exterior: acabado de poliuretano.
+producto_id = "acabado_poliuretano"
+criterios_evaluacion_id = "por_defecto"
+; 0 = usar los espesores de la ficha del producto.
+espesor_seco_objetivo_um = 0.0
+espesor_seco_min_um = 0.0
+espesor_seco_max_um = 0.0
+; Medidas en metros. Ver pieces/README.md (generador carenado_motor).
+; PENDIENTE VALIDAR (Fede): medidas de una pieza típica de avioneta o regional.
+parametros_generador = {
+"alto_m": 0.8,
+"bisagra_hueco_m": 0.004,
+"bisagra_margen_m": 0.0055,
+"bisagra_nudillo_diametro_m": 0.009,
+"bisagra_nudillo_largo_m": 0.03,
+"cierre_altura_m": 0.0015,
+"cierre_diametro_m": 0.012,
+"cierres_margen_extremos_m": 0.08,
+"cierres_margen_m": 0.02,
+"cierres_numero": 5,
+"espesor_chapa_m": 0.0012,
+"labio_interior_m": 0.04,
+"lado_uv_m": 0.91,
+"longitud_m": 0.75,
+"posicion_radio_maximo": 0.4,
+"radio_delantero_m": 0.36,
+"radio_labio_m": 0.022,
+"radio_maximo_m": 0.42,
+"radio_trasero_m": 0.4
+}
+; PENDIENTE VALIDAR (Fede): altura del centro del capó en el caballete.
+altura_trabajo_m = 1.2
+productos_permitidos = PackedStringArray("acabado_poliuretano", "imprimacion_epoxi")
+zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes"), SubResource("zona_labio"), SubResource("zona_bisagra"), SubResource("zona_cierres")])
