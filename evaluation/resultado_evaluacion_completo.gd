@@ -11,6 +11,9 @@ extends ResultadoEvaluacion
 @export_group("Alumno")
 @export var alumno: String = ""
 @export var intento: int = 0
+## Modo de la práctica: "aprendizaje" (con ayudas), "examen" (sin ayudas) o
+## "tutorial". Vacío = desconocido.
+@export var modo: String = ""
 @export var pieza_nombre: String = ""
 @export var producto_nombre: String = ""
 @export var criterios_id: String = ""
@@ -40,13 +43,14 @@ extends ResultadoEvaluacion
 @export_group("Técnica: extra")
 ## Detalle: tiempo_pulverizando_s, distancia_pct_optimo, distancia_pct_aceptable,
 ## velocidad_pct_optimo, angulo_desviacion_grados, angulo_pct_correcto,
-## solape_desviacion_pct, solape_pct_correcto, num_pasadas, pares_solape,
+## solape_desviacion_pct, solape_pct_correcto, num_pasadas, num_manos, pares_solape,
 ## arranques_total, paradas_total.
 @export var tecnica: Dictionary = {}
 ## Puntuación 0–1 de cada parte de la técnica (distancia, velocidad, angulo, solape, gatillo).
 @export var puntuaciones_tecnica: Dictionary = {}
 ## Una entrada por pasada: inicio_s, fin_s, longitud_m, distancia_media_m,
-## velocidad_media_m_s, angulo_medio_grados, anchura_abanico_m, solape_anterior_pct.
+## velocidad_media_m_s, angulo_medio_grados, anchura_abanico_m, mano (1, 2…) y
+## solape_anterior_pct (con la pasada anterior de la misma mano; −1 = sin comparar).
 @export var pasadas: Array[Dictionary] = []
 
 ## Espesor seco por texel (µm) y mapa del que sale; para dibujar el PNG. No van al JSON.
@@ -61,6 +65,7 @@ func a_diccionario() -> Dictionary:
 	var datos: Dictionary = super()
 	datos["alumno"] = alumno
 	datos["intento"] = intento
+	datos["modo"] = modo
 	datos["pieza_nombre"] = pieza_nombre
 	datos["producto_nombre"] = producto_nombre
 	datos["criterios_id"] = criterios_id

@@ -1,8 +1,17 @@
 class_name PuestoPieza
 extends Node3D
-## Puesto de trabajo: el caballete y la pieza que hay montada en él.
+## Puesto de trabajo: la pieza montada en su soporte.
 ##
 ## Se coloca en la cabina con el origen en el suelo; la pieza mira hacia +Z.
+## El soporte depende de la pieza (PiezaMontada.soporte), como en el taller:
+##   - caballete: brazo que la sujeta por detrás, por su cara trasera o por un útil
+##     de montaje con la forma interior de la pieza (capó, borde de ataque,
+##     compuerta). El caballete se coloca en el punto de sujeción de la pieza y su
+##     brazo se alarga para que la columna quede detrás de ella;
+##   - soporte giratorio (SoporteGiratorio): secciones de fuselaje;
+##   - colgador (ColgadorPieza): superficies de mando colgadas de sus herrajes.
+## La parte más adelantada del centro de la pieza queda siempre cerca del plano
+## z = 0 del puesto, donde la esperan la cámara de escritorio y la pistola.
 ## Funciona solo: escucha el EventBus y, si existe, el autoload GestorSesion.
 ##
 ## Escucha:
@@ -13,7 +22,8 @@ extends Node3D
 ##
 ## Interfaz pública (también en pieces/README.md):
 ##   montar_pieza(ficha), establecer_altura(m), establecer_vista(vista),
-##   mostrar_mapa_calor(imagen), mostrar_zonas(modo), obtener_pieza()
+##   mostrar_mapa_calor(imagen), mostrar_zonas(modo), obtener_pieza(),
+##   tipo_soporte(), obtener_soporte()
 
 ## Se ha montado una pieza nueva en el caballete.
 signal pieza_cambiada(pieza: PiezaMontada)
@@ -26,6 +36,9 @@ const VISTA_ESPESOR := &"espesor"
 const ZONAS_NINGUNA := &"ninguna"
 ## Resolución de la imagen de zonas críticas (texels por lado).
 const LADO_IMAGEN_ZONAS := 512
+## Brazo del caballete: largo mínimo y holgura detrás de la pieza (m).
+const BRAZO_MINIMO_M := 0.3
+const HOLGURA_BRAZO_M := 0.12
 
 ## Límites mecánicos del caballete (m). El rango que se ofrece al alumno está
 ## en la configuración de sesión (data/sesion/), siempre dentro de este.
@@ -39,6 +52,7 @@ var vista: StringName = VISTA_ACABADO
 
 var _pieza: PiezaMontada = null
 var _caballete: Caballete = null
+var _soporte: SoportePieza = null
 var _mapa_calor: Texture2D = null
 var _modo_zonas: StringName = ZONAS_NINGUNA
 var _cache_zonas: Dictionary = {}
@@ -65,6 +79,24 @@ func obtener_pieza() -> PiezaMontada:
 	return _pieza
 
 
+## Soporte en el que está la pieza (PiezaGenerada.SOPORTE_*). Sin pieza, el caballete.
+func tipo_soporte() -> StringName:
+	return _pieza.soporte if _pieza != null else PiezaGenerada.SOPORTE_CABALLETE
+
+
+## Nodo del soporte que se ve: el caballete o el soporte de la pieza.
+func obtener_soporte() -> Node3D:
+	if tipo_soporte() == PiezaGenerada.SOPORTE_CABALLETE:
+		return _caballete
+	return _soporte
+
+
+## Largo del brazo del caballete para que la columna quede detrás de la pieza.
+static func brazo_caballete_para(pieza: PiezaMontada) -> float:
+	var fondo := pieza.sujecion_m.z - pieza.obtener_malla().mesh.get_aabb().position.z
+	return maxf(BRAZO_MINIMO_M, fondo + HOLGURA_BRAZO_M)
+
+
 ## Construye y monta la pieza de la ficha (sustituye a la anterior).
 func montar_pieza(ficha: FichaPieza) -> PiezaMontada:
 	if _pieza != null:
@@ -74,10 +106,12 @@ func montar_pieza(ficha: FichaPieza) -> PiezaMontada:
 	_mapa_calor = null
 	_cache_zonas.clear()
 	if ficha == null:
+		_actualizar_soporte()
 		return null
 	_pieza = CatalogoPiezas.crear(ficha)
 	if _pieza == null:
 		push_error("PuestoPieza: no se pudo construir la pieza '%s'." % ficha.id)
+		_actualizar_soporte()
 		return null
 	add_child(_pieza)
 	_colocar_pieza()
@@ -121,6 +155,42 @@ func mostrar_zonas(modo: StringName) -> void:
 func _colocar_pieza() -> void:
 	if _pieza != null:
 		_pieza.position = Vector3(0.0, altura_m, 0.0) - _pieza.anclaje_m
+	_actualizar_soporte()
+
+
+## Enseña el soporte que corresponde a la pieza y lo ajusta a su posición.
+func _actualizar_soporte() -> void:
+	var tipo := tipo_soporte()
+	if _caballete != null:
+		_caballete.visible = tipo == PiezaGenerada.SOPORTE_CABALLETE
+		if _caballete.visible and _pieza != null:
+			# El caballete se pone bajo el punto de sujeción, a su altura.
+			var sujecion := _pieza.transform * _pieza.sujecion_m
+			_caballete.position = Vector3(sujecion.x, 0.0, sujecion.z)
+			_caballete.establecer_altura(sujecion.y)
+			var brazo := brazo_caballete_para(_pieza)
+			if not is_equal_approx(_caballete.distancia_brazo_m, brazo):
+				_caballete.distancia_brazo_m = brazo
+	if _soporte != null and (_pieza == null or _soporte.tipo() != tipo):
+		remove_child(_soporte)
+		_soporte.queue_free()
+		_soporte = null
+	if _pieza == null or tipo == PiezaGenerada.SOPORTE_CABALLETE:
+		return
+	if _soporte == null:
+		match tipo:
+			PiezaGenerada.SOPORTE_GIRATORIO:
+				_soporte = SoporteGiratorio.new()
+			PiezaGenerada.SOPORTE_COLGADOR:
+				_soporte = ColgadorPieza.new()
+			_:
+				push_error("PuestoPieza: soporte desconocido '%s'; se usa el caballete." % tipo)
+				if _caballete != null:
+					_caballete.visible = true
+				return
+		_soporte.name = "Soporte"
+		add_child(_soporte)
+	_soporte.ajustar(_pieza)
 
 
 func _actualizar_superposicion() -> void:

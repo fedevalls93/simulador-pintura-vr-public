@@ -24,7 +24,13 @@ los demás.
 | `calidad/calidad.gd` | Autoload `Calidad`: elige el preset de la plataforma y lo aplica. |
 | `calidad/monitor_rendimiento.gd` | `MonitorRendimiento`: FPS y tiempo de frame en pantalla (F3) y en consola. |
 | `calidad/estadisticas_frame.gd` | `EstadisticasFrame`: cálculo de FPS, tiempo medio y peor frame. |
-| `principal.tscn` / `.gd` | Escena principal: monta cabina, caballete, menús, rig con la pistola y evaluación, y los conecta. |
+| `rendimiento/rendimiento.gd` | Autoload `Rendimiento`: presupuesto de frame, contador de tirones, coste por sistema (ver `docs/rendimiento.md`). |
+| `rendimiento/tarea_segundo_plano.gd` | `TareaSegundoPlano`: trabajo en otro hilo con aviso en el principal; carriles en orden. |
+| `rendimiento/trabajo_repartido.gd` | `TrabajoRepartido`: trabajo del hilo principal repartido entre frames con presupuesto en ms. |
+| `robustez/guardado_intento.gd` | `GuardadoIntento`: guardado automático del intento y recuperación al reiniciar. |
+| `robustez/escritura_segura.gd` | `EscrituraSegura`: ficheros que no se rompen con un corte de luz. |
+| `robustez/codec_telemetria.gd` | `CodecTelemetria`: telemetría compacta para guardarla y repetirla. |
+| `principal.tscn` / `.gd` | Escena principal: monta cabina, caballete, menús, rig con la pistola, evaluación y tutorial, y los conecta. |
 
 ## Interfaz pública
 
@@ -36,10 +42,11 @@ los demás.
 | `sesion_terminada(id_sesion, motivo)` | core | paint, evaluation, ui |
 | `pieza_seleccionada(ficha_pieza)` | ui | core, pieces |
 | `gatillo_cambiado(pulsado, telemetria)` | gun | evaluation, ui |
-| `telemetria_pistola_actualizada(telemetria)` | gun | paint, evaluation |
+| `telemetria_pistola_actualizada(telemetria)` | gun | paint, evaluation, audio, replay, tutorial |
 | `pintura_aplicada(telemetria, volumen_emitido_ml, volumen_depositado_ml)` | paint | evaluation, ui |
 | `mapa_espesor_listo(id_sesion, mapa)` | paint (al completarse la práctica) | evaluation |
 | `evaluacion_lista(resultado)` | evaluation | core, ui, pieces |
+| `boton_pulsado(texto, ventana_profesor)` | ui (también en tutorial/ y replay/, con los botones de ui/) | audio |
 
 ### Tipos compartidos que viajan por el bus
 
@@ -76,11 +83,17 @@ los demás.
 
 ### `GestorSesion` (autoload)
 
-Fases: `menu` → `cuenta_atras` → `pintando` → `evaluando` → `resultados` (constantes `ESTADO_*`).
+Fases: `menu` → `cuenta_atras` → `pintando` → `evaluando` → `resultados`, y `recuperando` al
+recuperar un intento interrumpido (constantes `ESTADO_*`).
+
+- Nuevo: `siguiente_alumno()` / `practica_rapida_lista()` / `salir_de_practica_rapida()`,
+  `pausar(id, texto)` / `reanudar(id)` / `en_pausa()`, `forzar_menu()`, `ofrecer_recuperacion()` /
+  `recuperar_intento(continuar)` / `descartar_intento_recuperable()`, `esperar_guardados()`.
+  Señales `pausa_cambiada`, `recuperacion_*`. El historial se guarda en segundo plano.
 
 - Preparar: `establecer_alumno(nombre)`, la pieza llega por `EventBus.pieza_seleccionada`
   (pone el producto recomendado y la altura de trabajo de la ficha), `seleccionar_producto(id)`,
-  `establecer_modo(&"aprendizaje" | &"examen")`, `establecer_altura_soporte(m)` /
+  `establecer_modo(&"aprendizaje" | &"examen" | &"tutorial")` (`MODO_TUTORIAL`: lo pone tutorial/), `establecer_altura_soporte(m)` /
   `ajustar_altura_soporte(pasos)`, `requisitos_pendientes()`.
 - Práctica: `iniciar_sesion(pieza_id = "")` (cuenta atrás y después `EventBus.sesion_iniciada`),
   `terminar_sesion(&"completada" | &"cancelada")` (emite `EventBus.sesion_terminada`),
@@ -98,7 +111,8 @@ Fases: `menu` → `cuenta_atras` → `pintando` → `evaluando` → `resultados`
 ### Escena principal (`principal.tscn`)
 
 Monta `booth/cabina.tscn`, `pieces/puesto_pieza.tscn`, `ui/interfaz_sesion.tscn`,
-`xr/rig.tscn`, `gun/pistola.tscn` y un `RegistroSesion` (evaluation/). Al arrancar
+`xr/rig.tscn`, `gun/pistola.tscn`, un `RegistroSesion` (evaluation/) y un
+`ControladorTutorial` (tutorial/, nodo `Tutorial`). Al arrancar
 (`principal.gd`):
 
 - Coloca el caballete y los menús en `Cabina.obtener_punto_pieza()` y el rig en
@@ -107,7 +121,7 @@ Monta `booth/cabina.tscn`, `pieces/puesto_pieza.tscn`, `ui/interfaz_sesion.tscn`
 - Con gafas, cuelga un rayo de menú (`PunteroMando`) de cada mando.
 - **Clic sobre el menú:** mientras el ratón, o el rayo del mando de la pistola, apunta a un
   panel, bloquea el gatillo (`RigAlumno.establecer_gatillo_bloqueado`): ese clic es del menú.
-- El cono de pulverización solo se ve en modo aprendizaje.
+- El cono de pulverización solo se ve con ayudas (aprendizaje y tutorial), nunca en examen.
 - Sin gafas, encuadra la cámara mirando la pieza de frente, con el menú a la vista, y deja la
   pistola a `distancia_inicial_boquilla_m` (17 cm) de la pieza.
 - Si se desconectan las gafas, pasa el manejo del menú al ratón.

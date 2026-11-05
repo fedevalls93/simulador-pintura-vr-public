@@ -1,0 +1,103 @@
+[gd_resource type="Resource" script_class="FichaPieza" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_pieza.gd" id="1_pieza"]
+[ext_resource type="Script" path="res://core/tipos/zona_evaluacion.gd" id="2_zona"]
+
+; Media sección de 180°: t = 0 en la cumbrera, t = 2,356194 m en la quilla (π · 0,75).
+; Ventanilla de 23 × 33 cm centrada en s = 0,5 y t = 1,047198 (10° sobre el eje).
+; Zonas en UV: uv = (posición en la chapa desarrollada + margen) / lado_uv_m, con
+; lado_uv_m = 2,4 m y la chapa desarrollada de 1 × 2,356194 m: ocupa u 0,291667–0,708333 y v 0,009126–0,990874.
+; Cada zona lleva al lado sus medidas en metros (s desde el borde izquierdo, t desde
+; el superior, sobre la chapa). Si se cambian las medidas de la pieza hay que
+; recalcularlas: los tests avisan si los remaches o los bordes quedan fuera de su zona.
+
+[sub_resource type="Resource" id="zona_general"]
+script = ExtResource("2_zona")
+id = "general"
+nombre = "Todo el revestimiento"
+tipo = "general"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.0
+critica = false
+; s 0–1, t 0–2,356194
+regiones_uv = Array[Rect2]([Rect2(0.291666, 0.009126, 0.416668, 0.981748)])
+consejo = "Pasadas horizontales a lo largo del fuselaje, girando la muñeca para seguir la curva: la pistola siempre perpendicular al revestimiento y a la misma distancia, también arriba y abajo."
+
+[sub_resource type="Resource" id="zona_bordes"]
+script = ExtResource("2_zona")
+id = "bordes"
+nombre = "Extremos del tramo y líneas de empalme (3 cm)"
+tipo = "borde"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+; franjas de 3 cm: extremos s 0–0,03 y 0,97–1; empalmes t 0–0,03 (cumbrera) y 2,326194–2,356194 (quilla)
+regiones_uv = Array[Rect2]([Rect2(0.291666, 0.009126, 0.416668, 0.012501), Rect2(0.291666, 0.978373, 0.416668, 0.012501), Rect2(0.291666, 0.009126, 0.012501, 0.981748), Rect2(0.695833, 0.009126, 0.012501, 0.981748)])
+consejo = "En los extremos sal del tramo antes de soltar el gatillo. En la cumbrera y la quilla empalma con la otra mitad: no cargues la línea de empalme ni la dejes seca."
+
+[sub_resource type="Resource" id="zona_cuadernas"]
+script = ExtResource("2_zona")
+id = "cuadernas"
+nombre = "Remaches de las cuadernas"
+tipo = "remaches"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 2.0
+critica = true
+; franjas de 3 cm centradas en s = 0,25 y s = 0,75 (cuadernas a ±0,25 m del centro)
+regiones_uv = Array[Rect2]([Rect2(0.389583, 0.009126, 0.012501, 0.981748), Rect2(0.597916, 0.009126, 0.012501, 0.981748)])
+consejo = "Las filas de remaches siguen la curva de arriba abajo: cúbrelas con las pasadas normales y, si hace falta, una pasada vertical continua sobre cada cuaderna, sin pararte encima."
+
+[sub_resource type="Resource" id="zona_ventanilla"]
+script = ExtResource("2_zona")
+id = "ventanilla"
+nombre = "Contorno de la ventanilla"
+tipo = "borde"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+; marco de 4 cm alrededor de la ventanilla: s 0,345–0,655, t 0,842198–1,252198
+regiones_uv = Array[Rect2]([Rect2(0.435416, 0.360041, 0.129168, 0.170835)])
+consejo = "Pinta hasta el papel de enmascarar con pasadas que crucen la ventanilla de lado a lado; no te pares junto al papel, que ahí se acumula la pintura y descuelga."
+
+[resource]
+script = ExtResource("1_pieza")
+id = "seccion_fuselaje"
+nombre = "Sección de fuselaje"
+descripcion = "Tramo de fuselaje de 1,5 m de diámetro y 1 m de largo en un soporte giratorio. Se pinta la mitad que mira hacia ti, de la cumbrera a la quilla: hay que seguir la curva sin perder distancia ni ángulo, cubrir las filas de remaches de las dos cuadernas y llegar justo hasta la ventanilla enmascarada."
+origen = "procedural"
+generador = "seccion_fuselaje"
+; Caja envolvente (m): la comprueban los tests contra la malla generada.
+dimensiones_m = Vector3(1.0, 1.50299, 1.50299)
+resolucion_mapa_espesor = 2048
+; Revestimiento exterior: acabado de poliuretano (sobre imprimación ya aplicada).
+producto_id = "acabado_poliuretano"
+criterios_evaluacion_id = "por_defecto"
+; 0 = usar los espesores de la ficha del producto.
+espesor_seco_objetivo_um = 0.0
+espesor_seco_min_um = 0.0
+espesor_seco_max_um = 0.0
+; Medidas en metros. Ver pieces/README.md (generador seccion_fuselaje).
+; PENDIENTE VALIDAR (Fede): medidas de una pieza típica de avioneta o regional.
+parametros_generador = {
+"arco_pintable_grados": 180.0,
+"cuadernas_x_m": [-0.25, 0.25],
+"diametro_m": 1.5,
+"espesor_chapa_m": 0.0016,
+"lado_uv_m": 2.4,
+"largo_m": 1.0,
+"paso_fino_m": 0.01,
+"paso_malla_m": 0.025,
+"remache_altura_m": 0.0014,
+"remache_diametro_m": 0.0064,
+"remache_paso_m": 0.025,
+"ventanilla_alto_m": 0.33,
+"ventanilla_ancho_m": 0.23,
+"ventanilla_angulo_grados": 10.0,
+"ventanilla_marco_m": 0.04,
+"ventanilla_radio_esquina_m": 0.08,
+"ventanilla_x_m": 0.0
+}
+; PENDIENTE VALIDAR (Fede): altura del eje en el soporte giratorio (cumbrera a 1,9 m, quilla a 0,4 m).
+altura_trabajo_m = 1.15
+productos_permitidos = PackedStringArray("acabado_poliuretano", "imprimacion_epoxi")
+zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes"), SubResource("zona_cuadernas"), SubResource("zona_ventanilla")])

@@ -13,6 +13,8 @@ extends Node
 ##   pintura_aplicada                     -> paint/
 ##   mapa_espesor_listo                   -> paint/
 ##   evaluacion_lista                     -> evaluation/
+##   boton_pulsado                        -> ui/ (y las pantallas de tutorial/ y replay/,
+##                                           que usan los botones de ui/)
 
 ## Empieza una práctica. Con estas tres fichas cada módulo se configura solo.
 signal sesion_iniciada(id_sesion: String, ficha_pieza: FichaPieza, ficha_producto: FichaProducto, ficha_pistola: FichaPistola)
@@ -42,3 +44,9 @@ signal mapa_espesor_listo(id_sesion: String, mapa: MapaEspesor)
 
 ## evaluation/ ha terminado de calcular la nota y las métricas.
 signal evaluacion_lista(resultado: ResultadoEvaluacion)
+
+## Se ha pulsado un botón de la interfaz (lo emite ComponentesUI de ui/).
+## texto: el del botón (para diagnóstico). ventana_profesor: true si el botón está
+## en la ventana del profesor (monitor del PC), que el alumno no debe oír.
+## audio/ la usa para el clic de los menús.
+signal boton_pulsado(texto: String, ventana_profesor: bool)

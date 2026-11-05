@@ -33,12 +33,16 @@ func _nuevo_gestor() -> Node:
 
 
 func before_each() -> void:
+	TareaSegundoPlano.esperar_todas()
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
 	_config = _nueva_configuracion()
 	_gestor = _nuevo_gestor()
 
 
 func after_each() -> void:
+	# El historial se guarda en segundo plano: que no quede ninguna escritura
+	# pendiente que lo vuelva a crear después de borrarlo.
+	TareaSegundoPlano.esperar_todas()
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
 
 
@@ -106,6 +110,17 @@ func test_modo_y_ayudas() -> void:
 	assert_true(_gestor.establecer_modo(&"examen"))
 	assert_false(_gestor.ayudas_visuales_activas())
 	assert_false(_gestor.establecer_modo(&"otro"))
+
+
+func test_el_modo_no_cambia_con_la_practica_en_marcha() -> void:
+	assert_true(_gestor.establecer_modo(GestorSesion.MODO_EXAMEN))
+	for estado: StringName in [GestorSesion.ESTADO_CUENTA_ATRAS, GestorSesion.ESTADO_PINTANDO,
+			GestorSesion.ESTADO_EVALUANDO, GestorSesion.ESTADO_RECUPERANDO]:
+		_gestor.estado = estado
+		assert_false(_gestor.establecer_modo(GestorSesion.MODO_APRENDIZAJE), "en %s no se cambia el modo" % estado)
+		assert_eq(_gestor.modo, GestorSesion.MODO_EXAMEN)
+	_gestor.estado = GestorSesion.ESTADO_RESULTADOS
+	assert_true(_gestor.establecer_modo(GestorSesion.MODO_APRENDIZAJE), "en resultados sí")
 
 
 func test_altura_limitada_por_la_configuracion() -> void:
@@ -184,6 +199,8 @@ func test_historial_se_guarda_y_se_vuelve_a_cargar() -> void:
 	_preparar()
 	_pintar_y_terminar()
 	EventBus.evaluacion_lista.emit(_resultado(_gestor.id_sesion, 6.0))
+	# Se guarda en segundo plano: se espera a que esté en el disco.
+	_gestor.esperar_guardados()
 	assert_true(FileAccess.file_exists(RUTA_HISTORIAL))
 	var otro := _nuevo_gestor()
 	assert_eq(otro.historial.size(), 1)

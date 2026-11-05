@@ -1,0 +1,568 @@
+# Manual del profesor
+
+Cómo usar el simulador de pintura en clase: preparar una práctica, llevar el registro de
+los alumnos, leer la nota y el informe, usar el panel del profesor y cambiar los valores
+técnicos sin tocar el código.
+
+> **Antes de nada.** Casi todos los valores técnicos (espesores, distancias, pesos de la
+> nota…) son **provisionales** hasta que los revises en
+> [valores-pendientes-validar.md](valores-pendientes-validar.md). Mientras tanto, usa la
+> nota del simulador como **dato orientativo** (evaluación formativa), no como nota oficial.
+> Además, el simulador solo se ha probado sin gafas: lo que haya que comprobar con ellas
+> está en [../pruebas-pendientes-gafas.md](../pruebas-pendientes-gafas.md).
+
+---
+
+## Índice
+
+1. [Qué hace el simulador y qué no](#1-qué-hace-el-simulador-y-qué-no)
+2. [Preparar una práctica](#2-preparar-una-práctica)
+3. [Desarrollo de una práctica, pantalla a pantalla](#3-desarrollo-de-una-práctica-pantalla-a-pantalla)
+4. [Gestionar a los alumnos](#4-gestionar-a-los-alumnos)
+5. [El panel del profesor](#5-el-panel-del-profesor)
+6. [Leer el resultado, la nota y el informe](#6-leer-el-resultado-la-nota-y-el-informe)
+7. [Cambiar valores técnicos en `data/` sin tocar el código](#7-cambiar-valores-técnicos-en-data-sin-tocar-el-código)
+8. [Problemas frecuentes](#8-problemas-frecuentes)
+9. [Lo que todavía no hace](#9-lo-que-todavía-no-hace)
+
+---
+
+## 1. Qué hace el simulador y qué no
+
+- El alumno pinta una pieza en una cabina virtual con una pistola HVLP de gravedad. Al
+  terminar, el simulador **mide** lo que ha hecho y le pone una nota de 0 a 10.
+- Todo sale del **mapa de espesor**: el simulador sabe cuántas micras de pintura hay en
+  cada punto de la pieza (en cuadraditos de unos 2,5 mm para evaluar). Lo que se ve, los
+  defectos y la nota salen de ahí.
+- Además graba la **técnica**: distancia, velocidad, ángulo, solape entre pasadas y dónde
+  se aprieta y se suelta el gatillo.
+- **No** sustituye a la práctica con pistola real: no hay presión de aire, viscosidad,
+  mezcla de componentes ni tiempos de secado entre manos. Sirve para entrenar y medir la
+  **técnica de aplicación**.
+- En el PC trabaja **un alumno a la vez**. La segunda gafa, con el simulador instalado
+  dentro (APK), sirve para practicar sin PC (ver [apartado 4.6](#46-la-segunda-gafa-apk)).
+
+## 2. Preparar una práctica
+
+### 2.1 Elegir qué van a hacer
+
+Hay tres fichas de práctica, de menos a más difícil:
+
+| Ficha | Pieza | Producto | Qué se trabaja |
+|---|---|---|---|
+| [1](ficha-1-panel-plano.md) | Panel plano de calibración (60 × 40 cm) | Imprimación epoxi, 20 µm | Distancia, velocidad, ángulo, solape y gatillo fuera de la pieza. |
+| [2](ficha-2-panel-carenado.md) | Panel curvo de carenado (70 × 50 cm) | Acabado poliuretano, 60 µm | Seguir una superficie curva y dar varias manos sin descolgar. |
+| [3](ficha-3-panel-remachado.md) | Panel con pestañas, nervio y remaches (45 × 50 cm) | Imprimación epoxi, 20 µm | Orden de pintado y zonas críticas: bordes, pestañas, nervio y remaches. |
+
+Cada ficha trae objetivos, criterios de superación y preguntas de reflexión. La
+[guía rápida del alumno](guia-rapida-alumno.md) cabe en una página: conviene imprimirla y
+dejarla junto al PC.
+
+### 2.2 Elegir el modo
+
+Al empezar cada intento se elige un modo. **La nota se calcula igual en los dos**; solo
+cambian las ayudas.
+
+| | Aprendizaje | Examen |
+|---|---|---|
+| Zonas críticas marcadas en color en la pieza | Sí (rellenas en la cuenta atrás, solo el contorno al pintar) | No |
+| Distancia, velocidad y ángulo en directo en el panel del alumno | Sí, con semáforo | No |
+| Cono de pulverización visible | Sí (el joystick lo apaga y lo enciende) | No, y no se puede encender |
+| Guías del tutorial sobre la pieza (anillo de distancia, línea de la siguiente pasada) | Sí (se pueden quitar en `data/tutorial/`) | No |
+| Sin gafas: distancia, ángulo y velocidad en el texto de la pantalla | Sí | No |
+| El modo queda en el historial y en los ficheros del informe | Sí | Sí |
+
+En examen el alumno **no puede volver a encender ninguna ayuda**: ni el cono con el
+joystick (o la tecla C sin gafas), ni las medidas en pantalla. Al volver al menú o a los
+resultados las ayudas vuelven a estar disponibles.
+
+Además del aprendizaje y el examen está el **tutorial para principiantes** (botón
+**Tutorial** en la pantalla del nombre): cuatro pasos guiados que se superan uno a uno.
+Ver [../tutorial.md](../tutorial.md).
+
+Propuesta de uso: 2–3 intentos en aprendizaje y uno final en examen.
+
+### 2.3 Cuánto dura
+
+Con los valores actuales, pintar el panel plano entero lleva **menos de un minuto**. Con
+los menús y la lectura de resultados, cada intento ocupa unos **3–5 minutos**. Un alumno
+que hace 3 intentos de aprendizaje y uno de examen necesita unos **15–20 minutos** de PC.
+
+Como solo pinta uno a la vez, organiza la sesión en rotación: mientras uno pinta, el
+resto puede mirar el panel del profesor (aprenden mucho viendo los errores de otros),
+contestar las preguntas de reflexión de la ficha o practicar con la segunda gafa.
+
+### 2.4 Antes de que llegue el grupo
+
+1. **Gafas cargadas** y espuma facial limpia (límpiala también entre alumnos).
+2. **Cable USB-C de datos** conectado a un puerto USB 3 del PC (el azul o marcado "SS").
+3. En el PC, abre **PICO Business Streaming**; en las gafas, **Business Streaming** →
+   conexión **USB**. Debe verse SteamVR dentro de las gafas.
+4. Abre **SimuladorPinturaVR.exe** (acceso directo del Escritorio). Detalle y solución de
+   problemas en [../instalacion-pc.md](../instalacion-pc.md).
+5. Comprueba que aparece la **ventana del profesor** en el monitor del PC. Si no la ves,
+   pulsa **F2** con la ventana del simulador seleccionada.
+6. Deja libre el espacio alrededor del alumno (como mínimo, lo que alcanzan sus brazos
+   estirados) y revisa el **límite de seguridad** de las gafas.
+
+## 3. Desarrollo de una práctica, pantalla a pantalla
+
+Con las gafas puestas, el alumno ve la cabina, la pieza en un caballete delante y un
+**panel de menú a su izquierda**. Los menús se manejan **desde dentro de las gafas**:
+se apunta con el mando (sale un rayo amarillo) y se pulsa con el gatillo. Desde el PC solo
+se puede cancelar el intento (ver [apartado 5](#5-el-panel-del-profesor)).
+
+Las capturas de cada pantalla están en [../capturas/](../capturas/) (son del modo
+escritorio, pero las pantallas son las mismas).
+
+| Paso | Pantalla | Qué se hace |
+|---|---|---|
+| 1 | **¿Quién va a pintar?** ([captura](../capturas/menu-1-alumno.png)) | Escribir el nombre con el teclado de la pantalla, o tocar uno de la lista **Recientes** (los 6 últimos). **Siguiente**. |
+| 2 | **Elige la pieza** ([captura](../capturas/menu-2-pieza.png)) | Tocar una pieza: aparece montada en el caballete. A la derecha salen su descripción, la especificación de espesor y las zonas críticas. **− / +** suben o bajan la pieza (de 0,8 a 1,7 m, de 5 en 5 cm). **Siguiente**. |
+| 3 | **¿Qué y cómo se pinta?** ([captura](../capturas/menu-3-producto-modo.png)) | Elegir el producto (el de la ficha de la pieza sale como *recomendado*) y el modo. **Empezar**. |
+| 4 | **Cuenta atrás** (3 s) | El alumno se prepara. En aprendizaje, las zonas críticas se ven en color sobre la pieza. **Cancelar** vuelve al menú sin guardar nada. |
+| 5 | **Pintando** ([captura](../capturas/menu-4-pintando.png)) | El panel se aparta a un lado y se hace pequeño. Arriba, el reloj. En aprendizaje, los indicadores de distancia, velocidad y ángulo. **Terminar** cuando acabe; **Cancelar intento** lo anula (queda en el historial como *cancelado*, sin nota). |
+| 6 | **Evaluando…** | Unos segundos. Si en 15 s no hay nota, salen los resultados *sin nota* y el intento queda en el historial así. |
+| 7 | **Resultados** ([captura](../capturas/menu-5-resultados.png)) | Nota, apartados, métricas y 3 consejos. Sobre la pieza se alternan el acabado y el mapa de espesor (ver [apartado 6](#6-leer-el-resultado-la-nota-y-el-informe)). |
+
+Desde **Resultados**:
+
+- **Siguiente alumno** (el botón grande): deja la misma pieza, producto, modo y altura y
+  solo pide el nombre del siguiente. Ahí mismo hay **Cambiar pieza** (pieza, producto o modo) y
+  **Tutorial**.
+- **Repetir:** otro intento con la misma pieza, producto y modo.
+- **Cambiar pieza:** vuelve al paso 2 con el mismo alumno.
+- **Repetición** y la lista de **defectos**: vuelven a enseñar la práctica con una pistola
+  azul; al tocar un defecto, la repetición va a ese momento. Ver [../repeticion.md](../repeticion.md).
+
+El informe se guarda **solo** al terminar la evaluación: no hay que pulsar nada.
+
+**Si el alumno se quita las gafas, se desconectan o el mando se queda sin señal**, la
+práctica se pone **EN PAUSA** (el reloj se para) y sigue sola cuando todo vuelve; la pistola
+no pinta hasta que se suelta el gatillo. **Si el simulador se cierra de golpe** a mitad de
+una práctica, al abrirlo otra vez ofrece *Continuar pintando*, *Ver la nota de lo pintado*
+o *Descartar*.
+
+**Si la escena queda torcida o desplazada** al ponerse las gafas, recentra la vista con el
+botón de inicio del mando (mantenerlo pulsado). Está pendiente de comprobar con el
+simulador.
+
+## 4. Gestionar a los alumnos
+
+### 4.1 Cómo identifica el simulador a cada alumno
+
+No hay usuarios ni contraseñas: **el alumno es el nombre que se escribe** en el paso 1
+(máximo 40 letras).
+
+- Para la carpeta de informes no cuentan las mayúsculas ni las tildes: "María José Núñez"
+  y "maria jose nunez" van a la misma carpeta.
+- Pero sí cuentan las palabras: "María Núñez" y "María José Núñez" son **dos alumnos
+  distintos**, y el filtro del panel del profesor tampoco los junta.
+
+**Recomendación:** acordad un formato desde el primer día (por ejemplo, *Nombre Apellido1
+Apellido2*) y pedid que, a partir del segundo día, cada alumno se elija de la lista
+**Recientes** en vez de volver a escribirse. Si hay dos alumnos con el mismo nombre,
+añadid la inicial del segundo apellido.
+
+### 4.2 Qué se guarda y dónde
+
+Todo está en la **carpeta de datos** del simulador. La forma más fácil de abrirla: botón
+**Carpeta de datos** del panel del profesor. A mano:
+
+- **PC (Windows):** `%APPDATA%\Godot\app_userdata\Simulador de pintura VR — IES Vall d'Alba\`
+  (pegar la ruta en la barra del Explorador).
+- **Mac:** `~/Library/Application Support/Godot/app_userdata/Simulador de pintura VR — IES Vall d'Alba/`
+  (Finder → *Ir → Ir a la carpeta…*).
+
+Dentro hay:
+
+```
+historial/
+  intentos.json        ← lo que enseña el panel del profesor (todos los alumnos, máx. 1000 intentos)
+informes/
+  maria_jose_nunez/
+    historial.csv      ← una fila por intento evaluado de esta alumna (para Excel)
+    intento_001_panel_plano_20261104_102030.json
+    intento_001_panel_plano_20261104_102030.csv
+    intento_001_panel_plano_20261104_102030.png
+    intento_001_panel_plano_20261104_102030.repeticion   ← la grabación para verla otra vez
+  …
+tutorial/
+  progreso.json        ← qué pasos del tutorial ha superado cada alumno
+recuperacion/          ← el intento en curso (se borra solo al terminar; no tocar)
+```
+
+- `historial/intentos.json` guarda **todos** los intentos (también los cancelados y los
+  que salieron sin nota), con su **modo**. Cuando pasa de 1000 intentos se borran los más
+  antiguos.
+- `informes/<alumno>/` guarda solo los intentos **evaluados** y no se borra nunca solo.
+
+### 4.3 Seguir la evolución de un alumno
+
+Abre `informes/<alumno>/historial.csv` con doble clic: Excel lo abre bien (usa `;` y coma
+decimal). Cada fila es un intento con: número, fecha, pieza, producto, nota, nivel,
+espesor medio, % en tolerancia, % sin cubrir, % sobrecargado, distancia, velocidad,
+ángulo y solape medios, eficiencia, pintura gastada, número de defectos, nombre del
+informe y **modo** (aprendizaje, examen o tutorial). Si el fichero venía de una versión
+anterior, las filas antiguas quedan con el modo en blanco. Con la columna **nota** se hace en un momento un gráfico de la evolución.
+
+### 4.4 Copias de seguridad
+
+Al final de cada sesión (o al menos cada semana), copia la carpeta de datos entera a un
+pendrive o a la unidad del departamento. Si se reinstala el simulador, la carpeta de datos
+**no** se borra (está fuera de `C:\SimuladorPinturaVR`), pero si se formatea el PC, sí.
+
+Los nombres y las notas son **datos personales del alumnado**: guárdalos solo en equipos y
+unidades del centro.
+
+### 4.5 Borrar datos
+
+- **De un alumno:** borra su carpeta de `informes/`. Sus intentos seguirán en el historial
+  del panel del profesor (está en `historial/intentos.json`); si también hay que quitarlos
+  de ahí, pídeselo a Claude (es un fichero de texto, pero fácil de estropear a mano).
+- **De todo un curso:** con el simulador cerrado, mueve las carpetas `informes/` e
+  `historial/` a una copia de seguridad. Al abrir el simulador empieza de cero.
+
+### 4.6 La segunda gafa (APK)
+
+La gafa con el simulador instalado dentro funciona sin PC y es igual por dentro, pero:
+
+- **No tiene panel del profesor** (no hay monitor).
+- Los informes y el historial se guardan **dentro de la gafa**. Para pasarlos al Mac, con
+  la gafa conectada por cable: `tools/sacar_informes_gafas.sh` (paso a paso en
+  [../informes-gafas.md](../informes-gafas.md)).
+- Va con calidad reducida (mapa de pintura más basto).
+
+Por eso: **la segunda gafa, para practicar; el PC, para los intentos que cuentan.**
+
+## 5. El panel del profesor
+
+Es una ventana aparte que sale en el monitor del PC (en la segunda pantalla, si la hay).
+No aparece en la gafa con APK. **F2** la oculta o la vuelve a enseñar; **F3** enseña u
+oculta el contador de FPS. Captura: [../capturas/panel-profesor.png](../capturas/panel-profesor.png).
+
+### 5.1 Barra de arriba
+
+- **Estado:** EN EL MENÚ · CUENTA ATRÁS · PINTANDO (en amarillo) · EVALUANDO · RESULTADOS.
+- **Contexto:** alumno · pieza · producto · modo.
+- **Reloj:** tiempo pintando del intento actual.
+- **Cancelar intento:** solo se puede pulsar en la cuenta atrás o mientras pinta. Si pinta,
+  el intento queda en el historial como *cancelado*, sin nota ni informe. Úsalo si el
+  alumno se marea, se enreda con el cable o se ha equivocado de pieza o de modo.
+- **Carpeta de datos:** abre la carpeta de informes e historial (apartado 4.2).
+- **Terminar y evaluar**, **Cancelar intento** y **Reiniciar puesto (F10)**: para actuar desde
+  el PC si las gafas o los mandos fallan. *Reiniciar puesto* vuelve al menú desde cualquier
+  pantalla (la tecla **F10** hace lo mismo).
+- **Siguiente alumno → Preparar:** escribe aquí el nombre del siguiente mientras el anterior
+  se quita las gafas; al alumno solo le queda pulsar **Empezar**.
+
+### 5.2 En directo (izquierda)
+
+- **Vista de la cabina** desde detrás del alumno: la pieza, la pistola, el cono (si está
+  encendido) y la pintura apareciendo.
+- **Ocho indicadores.** La barrita de color de la izquierda es un semáforo: **verde** =
+  óptimo, **ámbar** = aceptable, **rojo** = fuera de rango, **gris** = sin dato.
+
+  | Indicador | Qué dice |
+  |---|---|
+  | Distancia | Boquilla–pieza ahora mismo (— si no apunta a la pieza). |
+  | Velocidad | Velocidad de la pistola ahora mismo. |
+  | Ángulo | Inclinación respecto a la perpendicular de la pieza. |
+  | Gatillo | ABIERTO / cerrado, y tiempo total con pintura saliendo. |
+  | Emitida | Mililitros que han salido por la boquilla. |
+  | Depositada | Mililitros que han llegado a la pieza. |
+  | Eficiencia | Depositada / emitida. El resto es niebla (overspray). |
+  | Gatillo sobre pieza | Veces que ha apretado o soltado el gatillo **encima** de la pieza (debe ser 0). |
+
+- **Gráfica de distancia de los últimos 10 s**, con la franja óptima (15–20 cm) y la
+  aceptable (12–25 cm) dibujadas. Una línea plana dentro de la franja es buena técnica; los
+  "arcos" en cada pasada delatan que el alumno gira la muñeca en vez de mover el brazo.
+
+**Uso en aprendizaje:** puedes corregir en voz alta mientras pinta ("estás a 25", "más
+despacio"). **En examen:** no le digas nada; mira y apunta.
+
+### 5.3 Historial de intentos (derecha)
+
+- Tabla con **fecha, alumno, pieza, modo y nota** (los más recientes arriba). La nota sale
+  en verde (≥ 7), ámbar (≥ 5) o rojo (< 5). Los cancelados salen como *cancelado*.
+- **Filtrar por alumno o pieza:** escribe parte del nombre ("nuñez", "remach"…).
+- Al **tocar una fila**, abajo sale el detalle: alumno, pieza y producto; modo, estado,
+  duración y nota; espesor medio, % en tolerancia, eficiencia y número de defectos; el
+  identificador de la sesión y la **ruta exacta de su informe**.
+- **Ver repetición:** abre la grabación del intento elegido. Mientras dura, sus controles
+  sustituyen a los indicadores en directo.
+
+## 6. Leer el resultado, la nota y el informe
+
+La explicación técnica completa de cada medida está en [../evaluacion.md](../evaluacion.md).
+Aquí va lo necesario para leerlo y explicárselo al alumno.
+
+### 6.1 La pantalla de resultados (lo que ve el alumno)
+
+[Captura](../capturas/menu-5-resultados.png). De izquierda a derecha:
+
+- **Nota** grande sobre 10 (verde ≥ 7, ámbar ≥ 5, rojo < 5) y el modo.
+- **Cinco barras**, una por apartado de la nota (abajo se explica cada uno).
+- **Ocho métricas** (con semáforo el espesor medio, la técnica y el gatillo): espesor medio (con el rango pedido), % en tolerancia
+  (con la variación ±), % sin cubrir (con el % de exceso), distancia media (± variación),
+  velocidad media, ángulo medio, eficiencia (con los ml gastados) y gatillo en pieza
+  (arranques · paradas encima de la pieza).
+- **NOTA LIMITADA** (en ámbar, solo si pasa): explica por qué la nota es más baja de lo que
+  dicen las barras (zona crítica sin cubrir, ver 6.3).
+- **PARA MEJORAR:** las 3 cosas que más nota le han costado, en frases para el alumno.
+- **Sobre la propia pieza** se alternan cada 4 s el **acabado** y el **mapa de espesor**:
+  **azul** = falta pintura (oscuro = sin cubrir), **gris claro** = bien, **rojo** = sobra
+  (oscuro = descuelgue). Los botones **Acabado** / **Espesor** dejan fija una de las dos.
+
+### 6.2 Cómo se calcula la nota
+
+Cinco apartados, cada uno de 0 a 100 %:
+
+| Apartado | Qué mide | Peso actual |
+|---|---|---|
+| **Espesor** | % de la pieza dentro de la tolerancia. Las zonas importantes (bordes, remaches…) pesan más. | 35 % |
+| **Uniformidad** | Lo parecido que es el espesor de un sitio a otro. 100 % = igual en todas partes. | 20 % |
+| **Técnica** | Distancia (30 %), velocidad (25 %), ángulo (15 %), solape (20 %) y gatillo fuera de la pieza (10 %). | 25 % |
+| **Eficiencia** | Pintura que llega a la pieza, comparada con lo máximo que da la pistola (65 %). | 10 % |
+| **Defectos** | 100 % menos lo que resta cada defecto (más si es grande, grave o en zona importante). | 10 % |
+
+**Nota = 10 × (0,35 × espesor + 0,20 × uniformidad + 0,25 × técnica + 0,10 × eficiencia + 0,10 × defectos)**
+
+| Nota | Nivel |
+|---|---|
+| menos de 5 | no apto |
+| de 5 a 6,99 | apto |
+| de 7 a 8,99 | bien |
+| 9 o más | excelente |
+
+**Ejemplo.** Un alumno saca: espesor 90 %, uniformidad 70 %, técnica 85 %, eficiencia
+85 %, defectos 100 %.
+Nota = 10 × (0,35 × 0,90 + 0,20 × 0,70 + 0,25 × 0,85 + 0,10 × 0,85 + 0,10 × 1)
+= 10 × (0,315 + 0,14 + 0,2125 + 0,085 + 0,1) = **8,5 → bien**.
+
+### 6.3 El tope por zona crítica
+
+Algunas zonas de cada pieza son **críticas** (en las tres piezas, los bordes; en el panel
+remachado, también el nervio y los remaches). Si una zona crítica queda **más de un 5 %
+sin cubrir**, la nota se queda como mucho en **4,5 (no apto)**, aunque el resto esté bien.
+Es lo que pasaría en un taller: un borde sin imprimación es un punto de corrosión.
+
+**Ejemplo real** (es la captura de resultados): técnica del 97 %, espesor del 81 %… pero los
+bordes y pestañas del panel remachado quedaron un 50 % sin cubrir. Por las barras le
+habrían correspondido unos 6; la nota se limita a **4,5** y sale el aviso *NOTA LIMITADA*.
+
+### 6.4 Defectos y sus causas
+
+El simulador busca manchas de al menos 2 cm² de cuatro tipos: **descuelgue**, **exceso de
+espesor**, **falta de espesor** y **zona sin cubrir**. Para cada una mira qué hacía la
+pistola al pasar por encima y da la causa más probable:
+
+- "Descuelgue en toda la chapa: te paraste 1,5 s a 12 cm"
+- "Exceso de espesor: 3 pasadas sobre la misma zona (demasiado solape)"
+- "Zona sin cubrir en bordes…: alarga las pasadas hasta salir de la pieza"
+- "Falta de espesor: pasada demasiado rápida (0,90 m/s)"
+
+Son la mejor herramienta para la conversación con el alumno después del intento: el
+número del defecto coincide con el círculo numerado del PNG.
+
+### 6.5 Los ficheros del informe
+
+Cada intento evaluado deja tres ficheros en `informes/<alumno>/` (y una fila en su
+`historial.csv`):
+
+| Fichero | Para qué |
+|---|---|
+| **`.png`** | Mapa de calor de la pieza con la leyenda en µm y los defectos numerados con un círculo. Es lo más rápido de mirar y de enseñar. |
+| **`.csv`** | Todos los datos, para Excel. Cuatro columnas: *apartado*, *dato*, *valor*, *unidad*. |
+| **`.json`** | Los mismos datos, para programas. No hace falta abrirlo. |
+
+Cómo está ordenado el `.csv` (columna *apartado*):
+
+1. **identificación:** alumno, intento, fecha, pieza, producto, pistola, criterios, sesión y duración.
+2. **nota:** nota, nivel, *nota limitada* (si pasa) y la puntuación de cada apartado y de
+   cada parte de la técnica.
+3. **especificación:** espesor objetivo, tolerancia y los umbrales de "sin cubrir" y de descuelgue.
+4. **espesor:** medio, desviación, mínimo, máximo y los % (en tolerancia, sin cubrir, bajo
+   espesor, sobrecargado, descuelgue).
+5. **zona …** (una por zona, con "(crítica)" si lo es): peso, % del área de la pieza, espesores y %.
+   Aquí se ve, por ejemplo, si el problema estaba en los remaches o en toda la chapa.
+6. **técnica:** tiempos, distancia, velocidad, ángulo (medias, variación y % del tiempo en
+   rango), número de pasadas y de **manos**, solape y arranques/paradas del gatillo (total y
+   encima de la pieza).
+7. **pasada 1, 2, 3…:** una línea por pasada con su mano, tiempo, longitud, distancia,
+   velocidad, ángulo y solape con la anterior **de la misma mano**. Muy útil para enseñar al
+   alumno *qué* pasada falló.
+8. **consumo:** pintura emitida y depositada (ml) y eficiencia.
+9. **defecto 1, 2…** con su causa y su gravedad, y **recomendación 1, 2, 3**.
+
+El apartado **identificación** dice también el **modo** del intento: *aprendizaje (con
+ayudas)*, *examen (sin ayudas)* o *tutorial*. El JSON lo lleva en el campo `modo`.
+
+**Cómo separa el simulador las manos:** una pasada empieza una mano nueva si llega tras
+20 s o más sin pintar, o si vuelve hacia atrás más de una franja (el alumno sube otra vez
+al principio de la pieza). El solape solo se mide entre pasadas de la misma mano. Los dos
+valores están en `data/evaluacion/por_defecto.tres` (`pausa_nueva_mano_s` y
+`retroceso_nueva_mano_franjas`).
+
+### 6.6 Cómo usar la nota para evaluar
+
+- La nota es un **dato objetivo** sobre la técnica y el resultado, pero **la calificación
+  la decides tú**: puedes combinarla con la observación, las preguntas de reflexión y la
+  práctica con pistola real.
+- Los criterios de superación de cada ficha usan valores concretos del informe (por
+  ejemplo, "0 veces el gatillo sobre la pieza"): así el alumno sabe qué tiene que mejorar.
+- Mientras los valores sigan marcados como pendientes de validar, úsala como evaluación
+  formativa.
+
+## 7. Cambiar valores técnicos en `data/` sin tocar el código
+
+Todos los números técnicos están en **fichas de texto** en la carpeta `data/` del proyecto
+(en el Mac). Se pueden cambiar sin saber programar. Lo que **no** se puede hacer es
+cambiarlos en el PC del aula: allí van "empaquetados" dentro del simulador, así que después
+de cambiarlos hay que **volver a generar** la versión de Windows (y la de las gafas).
+
+### 7.1 Qué fichero cambia qué
+
+| Quiero cambiar… | Fichero | Campos |
+|---|---|---|
+| Espesor objetivo y tolerancia de un producto | `data/productos/imprimacion_epoxi.tres`, `acabado_poliuretano.tres` | `espesor_seco_objetivo_um`, `espesor_seco_min_um`, `espesor_seco_max_um` |
+| Sólidos en volumen de un producto | el mismo | `solidos_volumen_pct` |
+| Una especificación distinta solo para una pieza | `data/piezas/<pieza>.tres` | `espesor_seco_objetivo_um`, `_min_um`, `_max_um` (0 = usar los del producto) |
+| Producto recomendado y productos permitidos de una pieza | `data/piezas/<pieza>.tres` | `producto_id`, `productos_permitidos` |
+| Caudal, abanico y eficiencia de la pistola | `data/pistolas/hvlp_gravedad_1_3.tres` | `caudal_maximo_ml_min`, `anchura_abanico_m`… |
+| Gatillo y reguladores (A/B, X/Y) | `data/ajustes_pistola/por_defecto.tres` | `umbral_apertura_pintura`, `paso_regulacion_caudal`… |
+| Distancia, velocidad, ángulo y solape correctos | `data/evaluacion/por_defecto.tres` | `distancia_optima_min_m`… |
+| Pesos de la nota, niveles, tope por zona crítica, lo que resta cada defecto | `data/evaluacion/por_defecto.tres` | `peso_espesor`, `umbral_apto`, `nota_tope_zona_critica`… |
+| Peso de cada zona, si es crítica, y el consejo que lee el alumno | `data/piezas/<pieza>.tres` | dentro de cada zona: `peso`, `critica`, `consejo` |
+| Cuenta atrás, tiempo máximo de pintura, alturas del caballete | `data/sesion/por_defecto.tres` | `segundos_cuenta_atras`, `duracion_maxima_s`, `altura_soporte_*` |
+| Aspecto de la pintura (brillo, piel de naranja, descuelgues) | `data/ajustes_pintura/por_defecto.tres` | ver cada línea (son ajustes visuales) |
+
+La lista completa de los valores pendientes de revisar, con lo que significa cada uno, está
+en [valores-pendientes-validar.md](valores-pendientes-validar.md).
+
+### 7.2 Reglas para editar sin romper nada
+
+1. **Edita con un editor de texto**, nunca guardando desde Godot (Godot borra los
+   comentarios y con ellos las marcas *PENDIENTE VALIDAR*). Sirven **VS Code** o **TextEdit**.
+   Con TextEdit: menú *Edición → Sustituciones* y **desactiva "Comillas inteligentes"**;
+   si no, al escribir un consejo cambia `"` por `“ ”` y el fichero deja de valer.
+2. **Punto decimal:** `0.15`, nunca `0,15`.
+3. **Cambia solo el número** que hay después del `=`. No cambies el nombre del campo ni
+   borres líneas.
+4. Las líneas que empiezan por `;` son **comentarios**: no hacen nada. Si cambias un valor,
+   actualiza también su comentario (y quita "PENDIENTE VALIDAR (Fede)" si ya lo has validado).
+5. **Mira la unidad al final del nombre del campo:**
+
+   | Termina en | Unidad | Ejemplo |
+   |---|---|---|
+   | `_m` | metros | 15 cm → `0.15` |
+   | `_cm2` | centímetros cuadrados | `2.0` |
+   | `_um` | micras | `20.0` |
+   | `_s` | segundos | `3.0` |
+   | `_m_s` | metros por segundo | `0.45` |
+   | `_ml_min` | mililitros por minuto | `200.0` |
+   | `_grados` | grados | `10.0` |
+   | `_pct` | porcentaje de 0 a 100 | 50 % → `50.0` |
+
+   **Cuidado:** los pesos, las eficiencias y las fracciones van **de 0 a 1**, aunque se
+   lean como porcentaje: 35 % → `0.35`; 65 % → `0.65`.
+6. Los pesos de la nota (`peso_espesor` … `peso_defectos`) no tienen por qué sumar 1: el
+   simulador los reparte en proporción. Pero si suman 1 se leen mejor como porcentaje.
+
+### 7.3 Paso a paso
+
+1. En el Mac, trae la última versión con **GitHub Desktop** (*Fetch origin* → *Pull origin*).
+2. Abre el fichero `.tres` con el editor de texto y cambia el valor.
+3. En el Terminal, dentro de la carpeta del proyecto:
+
+   ```bash
+   tools/check.sh
+   ```
+
+   Tiene que acabar en **TODO CORRECTO** (tarda alrededor de un minuto).
+4. Pruébalo en **modo escritorio** (Godot → ▶). Detalle en [../como-ejecutar.md](../como-ejecutar.md).
+5. Sube el cambio con GitHub Desktop, como el resto del proyecto (una rama y un Pull
+   Request): *Current branch → New branch* (por ejemplo `ajuste-distancia-optima`), escribe
+   un resumen claro (*"Distancia óptima 18–22 cm"*) y pulsa *Commit*; después *Publish
+   branch* y *Create Pull Request*. Si no te aclaras, pásale el cambio a Claude y lo sube él.
+6. **Vuelve a generar el simulador** para llevarlo al aula:
+   - PC: `export/exportar_windows.sh` y copia el zip al PC ([../instalacion-pc.md](../instalacion-pc.md), apartados 1 y 3).
+   - Gafas: `export/exportar_android.sh` y `export/instalar_apk.sh` ([../instalacion-mac.md](../instalacion-mac.md), pasos 6 y 7).
+
+**Si `tools/check.sh` dice FALLO:**
+
+- Si el mensaje nombra la ficha y dice qué no cuadra (por ejemplo *"Distancias: debe
+  cumplirse 0 < aceptable_min ≤ óptima_min ≤ óptima_max ≤ aceptable_max"*), corrige el valor.
+- Si falla otra cosa, puede que un test esperase el valor antiguo: copia todo el texto del
+  Terminal y pásaselo a Claude.
+- Para deshacer el cambio: en GitHub Desktop, clic derecho sobre el fichero → *Discard changes*.
+
+### 7.4 Recetas frecuentes
+
+**Cambiar la tolerancia de la imprimación a 18–28 µm.** En
+`data/productos/imprimacion_epoxi.tres`:
+
+```
+espesor_seco_min_um = 18.0
+espesor_seco_max_um = 28.0
+```
+
+El objetivo (`espesor_seco_objetivo_um`) tiene que quedar dentro del rango.
+
+**Poner un tiempo máximo de pintura (por ejemplo, 5 minutos).** En
+`data/sesion/por_defecto.tres`: `duracion_maxima_s = 300.0`. Al llegar al tiempo, el intento
+termina solo y se evalúa. Afecta a **todos** los intentos, también a los de aprendizaje
+(`0.0` = sin límite).
+
+**Dar más peso a la técnica que al resultado.** En `data/evaluacion/por_defecto.tres`, por
+ejemplo: `peso_espesor = 0.25`, `peso_tecnica = 0.35` (el resto igual).
+
+**Hacer más exigente el tope por zona crítica.** En el mismo fichero:
+`porcentaje_sin_cubrir_zona_critica = 2.0` (tope si queda más de un 2 % sin cubrir) o
+`nota_tope_zona_critica = 4.0`. Para quitar el tope: `aplicar_tope_zona_critica = false`.
+
+**Cambiar el consejo que lee el alumno en una zona.** En `data/piezas/<pieza>.tres`, cada
+zona tiene una línea `consejo = "…"`. Cambia el texto entre comillas rectas.
+
+**Unos criterios más duros solo para el examen final.** Sin tocar los de práctica:
+
+1. Copia `data/evaluacion/por_defecto.tres` como `data/evaluacion/examen.tres`. Dentro,
+   cambia `id = "examen"` y `nombre = "Criterios de examen"`, y ajusta lo que quieras.
+2. Copia la pieza, por ejemplo `data/piezas/panel_plano.tres` como
+   `data/piezas/panel_plano_examen.tres`. Dentro, cambia `id = "panel_plano_examen"`,
+   `nombre = "Panel plano — examen"` y `criterios_evaluacion_id = "examen"`.
+3. `tools/check.sh`. La pieza nueva aparece sola en la lista del paso 2 del menú.
+
+(El nombre del fichero, sin `.tres`, tiene que ser igual que su `id`.) Ventaja añadida: como
+la pieza se llama distinto, los intentos de examen se distinguen en `informes/` también
+por el nombre de la pieza (además de por el modo, que va en el informe).
+
+## 8. Problemas frecuentes
+
+| Qué pasa | Qué hacer |
+|---|---|
+| El simulador arranca en "modo escritorio" con las gafas puestas | La conexión de las gafas no está lista. Ver [../instalacion-pc.md](../instalacion-pc.md), apartado final. |
+| No veo la ventana del profesor | Pulsa **F2** con la ventana del simulador seleccionada. Mira también en la otra pantalla. |
+| Al pulsar un botón del menú sale pintura | No debería: mientras el rayo de la mano de la pistola apunta al panel, el gatillo no pinta. Apúntalo para Claude. |
+| Resultados *sin nota* | La evaluación tardó más de 15 s. El intento queda en el historial sin nota. Repite; si pasa a menudo, apúntalo con el texto de la consola. |
+| La nota parece injusta | Mira el `.csv` del intento (apartados *nota* y *zona…*). Si el criterio no te convence, cambia el valor (apartado 7) o apúntalo en la tabla de valores pendientes. |
+| El panel dice **EN PAUSA** | Las gafas se han quitado o desconectado, o el mando de la pistola no tiene señal. Sigue solo al arreglarlo. Si no se arregla, termina o cancela el intento desde el panel del profesor. |
+| Algo se ha quedado colgado | **Reiniciar puesto (F10)** en el panel del profesor: vuelve al menú. |
+| Va a tirones | **F3** enseña los FPS (deben estar cerca de 90). Apunta el número y pásaselo a Claude. |
+| El alumno es zurdo | De momento la pistola va en la mano derecha. Cambiarla es un ajuste de la escena: pídeselo a Claude. |
+
+## 9. Lo que todavía no hace
+
+Para que no te pille por sorpresa en clase:
+
+- **No se ha probado con las gafas.** La lista de comprobaciones está en
+  [../pruebas-pendientes-gafas.md](../pruebas-pendientes-gafas.md).
+- **Valores provisionales:** ver [valores-pendientes-validar.md](valores-pendientes-validar.md).
+- **La nota todavía no penaliza la segunda mano prematura ni el pulverizado seco.** La
+  pintura ya los simula (la película húmeda orea con el tiempo y, de lejos, parte de la
+  pintura llega seca y se ve arenosa), pero la evaluación aún no los detecta como defectos.
+- **Las manos se separan por la pausa o por volver al principio** (apartado 6.5). Si un
+  alumno da la segunda mano de abajo arriba sin parar, la primera pasada de esa mano puede
+  contar como un solape muy alto con la última de la anterior.
+- **Sin informe en PDF** (previsto para más adelante) y sin cambio de mano de la pistola
+  desde el menú.

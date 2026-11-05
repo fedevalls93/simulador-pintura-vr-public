@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Herrajes de acero (bisagras, orejetas) que se protegen y no se pintan.
+[resource]
+resource_name = "acero_herraje"
+albedo_color = Color(0.42, 0.44, 0.46, 1)
+metallic = 0.9
+roughness = 0.45

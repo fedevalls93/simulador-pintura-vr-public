@@ -3,8 +3,10 @@ extends Control
 ## Interfaz 2D del panel principal: cabecera fija y la pantalla de cada fase.
 ##
 ## Se dibuja dentro de un PanelMenu3D (VR y escritorio). Sigue al autoload
-## GestorSesion: en el menú enseña los pasos alumno → pieza → producto y modo;
-## después cuenta atrás, pintando, evaluando y resultados.
+## GestorSesion: en el menú enseña los pasos alumno → pieza → producto y modo
+## (o, con práctica rápida, solo el nombre; o, si hay un intento interrumpido,
+## la pantalla para recuperarlo); después cuenta atrás, pintando, evaluando,
+## resultados y, al recuperar un intento, recuperando.
 
 const PASO_ALUMNO := 0
 const PASO_PIEZA := 1
@@ -13,6 +15,9 @@ const NOMBRES_PASOS := ["Alumno", "Pieza", "Producto y modo"]
 
 var paso: int = PASO_ALUMNO
 var pantalla_actual: Control = null
+## Aviso de pausa (gafas quitadas, mando sin señal…), encima de la pantalla de la
+## fase. Oculto si no hay pausa.
+var aviso_pausa: Label = null
 
 var _contenedor: MarginContainer = null
 var _pasos: HBoxContainer = null
@@ -30,6 +35,7 @@ func _ready() -> void:
 	add_child(columna)
 	columna.add_child(ComponentesUI.FranjaSeguridad.new(10.0))
 	columna.add_child(_crear_cabecera())
+	columna.add_child(_crear_aviso_pausa())
 	_contenedor = MarginContainer.new()
 	_contenedor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for lado in ["left", "right"]:
@@ -39,6 +45,9 @@ func _ready() -> void:
 	columna.add_child(_contenedor)
 
 	GestorSesion.estado_cambiado.connect(_al_cambiar_estado)
+	GestorSesion.recuperacion_disponible_cambiada.connect(_al_cambiar_recuperacion)
+	GestorSesion.pausa_cambiada.connect(_al_cambiar_pausa)
+	_al_cambiar_pausa(GestorSesion.en_pausa(), GestorSesion.motivo_pausa())
 	paso = PASO_ALUMNO if GestorSesion.alumno.is_empty() else PASO_PIEZA
 	_al_cambiar_estado(GestorSesion.estado)
 
@@ -47,10 +56,34 @@ func _ready() -> void:
 func ir_a_paso(nuevo_paso: int) -> void:
 	paso = clampi(nuevo_paso, PASO_ALUMNO, PASO_PRODUCTO)
 	if GestorSesion.estado == GestorSesion.ESTADO_MENU:
-		_mostrar_menu()
+		_al_cambiar_estado(GestorSesion.estado)
+
+
+## true si la escena tiene el tutorial para principiantes (tutorial/).
+func tutorial_disponible() -> bool:
+	return is_inside_tree() and ControladorTutorial.buscar(get_tree()) != null
+
+
+## Entra en el tutorial con este alumno. Devuelve false si no se puede.
+func abrir_tutorial(nombre_alumno: String) -> bool:
+	var tutorial: ControladorTutorial = ControladorTutorial.buscar(get_tree()) if is_inside_tree() else null
+	if tutorial == null or not GestorSesion.establecer_alumno(nombre_alumno) or not tutorial.entrar():
+		return false
+	_al_cambiar_estado(GestorSesion.estado)
+	return true
 
 
 func _al_cambiar_estado(estado: StringName) -> void:
+	var inicio := Time.get_ticks_usec()
+	# En el tutorial, sus pantallas sustituyen a las del menú, pintando y resultados
+	# (salvo si hay un intento interrumpido que recuperar: eso va antes).
+	var recuperar := estado == GestorSesion.ESTADO_MENU and not GestorSesion.intento_recuperable.is_empty()
+	var pantalla_tutorial: Control = null if recuperar else PantallasTutorial.para_estado(estado, self)
+	if pantalla_tutorial != null:
+		_poner(pantalla_tutorial)
+		_pasos.visible = false
+		Rendimiento.anotar("menú: cambiar de pantalla", inicio)
+		return
 	match estado:
 		GestorSesion.ESTADO_CUENTA_ATRAS:
 			_poner(PantallaCuentaAtras.new())
@@ -60,22 +93,42 @@ func _al_cambiar_estado(estado: StringName) -> void:
 			_poner(PantallaEvaluando.new())
 		GestorSesion.ESTADO_RESULTADOS:
 			_poner(PantallaResultados.new(self))
+		GestorSesion.ESTADO_RECUPERANDO:
+			_poner(PantallaRecuperando.new())
 		_:
 			if GestorSesion.alumno.is_empty():
 				paso = PASO_ALUMNO
 			_mostrar_menu()
-	_pasos.visible = estado == GestorSesion.ESTADO_MENU
+	_actualizar_visibilidad_pasos()
+	Rendimiento.anotar("menú: cambiar de pantalla", inicio)
+
+
+func _al_cambiar_recuperacion(_disponible: bool) -> void:
+	if GestorSesion.estado == GestorSesion.ESTADO_MENU:
+		_mostrar_menu()
 
 
 func _mostrar_menu() -> void:
-	match paso:
-		PASO_ALUMNO:
-			_poner(PantallaAlumno.new(self))
-		PASO_PIEZA:
-			_poner(PantallaPieza.new(self))
-		_:
-			_poner(PantallaProductoModo.new(self))
-	_actualizar_pasos()
+	if not GestorSesion.intento_recuperable.is_empty():
+		_poner(PantallaRecuperar.new())
+	elif GestorSesion.practica_rapida_lista():
+		_poner(PantallaPracticaRapida.new(self))
+	else:
+		match paso:
+			PASO_ALUMNO:
+				_poner(PantallaAlumno.new(self))
+			PASO_PIEZA:
+				_poner(PantallaPieza.new(self))
+			_:
+				_poner(PantallaProductoModo.new(self))
+		_actualizar_pasos()
+	_actualizar_visibilidad_pasos()
+
+
+## Los pasos de la cabecera solo tienen sentido en el menú completo.
+func _actualizar_visibilidad_pasos() -> void:
+	_pasos.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU \
+			and GestorSesion.intento_recuperable.is_empty() and not GestorSesion.practica_rapida_lista()
 
 
 func _poner(pantalla: Control) -> void:
@@ -84,6 +137,22 @@ func _poner(pantalla: Control) -> void:
 		pantalla_actual.queue_free()
 	pantalla_actual = pantalla
 	_contenedor.add_child(pantalla)
+
+
+func _crear_aviso_pausa() -> Control:
+	var caja := PanelContainer.new()
+	caja.add_theme_stylebox_override("panel", TemaIndustrial.caja(TemaIndustrial.AVISO, Color.TRANSPARENT, 0, 0, 24.0, 10.0))
+	aviso_pausa = ComponentesUI.etiqueta("", "Subtitulo", true)
+	aviso_pausa.add_theme_color_override("font_color", TemaIndustrial.SOBRE_ACENTO)
+	aviso_pausa.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caja.add_child(aviso_pausa)
+	caja.visible = false
+	return caja
+
+
+func _al_cambiar_pausa(en_pausa: bool, motivo: String) -> void:
+	aviso_pausa.get_parent().visible = en_pausa
+	aviso_pausa.text = "EN PAUSA · %s\nSigue sola cuando se arregle; la pistola no pinta hasta que sueltes el gatillo." % motivo if en_pausa else ""
 
 
 func _crear_cabecera() -> Control:

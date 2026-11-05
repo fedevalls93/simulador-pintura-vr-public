@@ -1,0 +1,40 @@
+# Guía rápida del alumno — Simulador de pintura VR
+
+## 1. Cómo coger la pistola
+
+- Pistola en el **mando derecho**: cógelo como una empuñadura, **índice en el gatillo**.
+- **Perpendicular** a la pieza y a **15–20 cm** (algo menos de un palmo).
+- **Mueve todo el brazo en paralelo a la pieza**, no solo la muñeca. En las curvas, acompaña.
+- **Velocidad constante**: 0,3–0,6 m/s, es decir, un metro en 2–3 segundos.
+- **Solape del 50 %**: apunta el centro de cada pasada al borde de la anterior.
+- **Cada pasada: FUERA → GATILLO → CRUZA → FUERA → SUELTA.** Nunca aprietes ni sueltes
+  encima de la pieza, y no te pares sobre ella.
+
+## 2. Controles
+
+- **Mando derecho:** gatillo = pintar (el primer tramo solo echa aire) · A / B = cerrar /
+  abrir caudal · pulsar el joystick = cono de ayuda (solo en aprendizaje).
+- **Mando izquierdo:** X / Y = cerrar / abrir abanico.
+- **Menús:** apunta al panel (sale un rayo amarillo) y pulsa el gatillo. Así no se pinta.
+
+## 3. Pasos de la práctica
+
+1. **Nombre**, siempre escrito igual (o elígelo en *Recientes*).
+2. **Pieza** de la ficha; con **− / +**, a la altura del pecho.
+3. **Producto** *recomendado* y **modo** (*Aprendizaje*, con ayudas, o *Examen*) → **Empezar**.
+4. **3, 2, 1…**: mira las zonas críticas, marcadas en color.
+5. **Pinta**: distancia, velocidad y ángulo en verde (bien), ámbar o rojo (mal) → **Terminar**.
+6. **Resultados**: nota, 3 consejos y mapa (**Espesor**): **azul** falta, **gris** bien, **rojo** sobra.
+
+## 4. Qué se evalúa
+
+| Apartado | Peso | Qué mira |
+|---|---|---|
+| Espesor | 35 % | Espesor dentro de lo pedido (bordes y remaches cuentan más). |
+| Uniformidad | 20 % | Mismo espesor en toda la pieza. |
+| Técnica | 25 % | Distancia, velocidad, ángulo, solape y gatillo fuera de la pieza. |
+| Eficiencia | 10 % | Pintura que llega a la pieza (y no se pierde en niebla). |
+| Defectos | 10 % | Descuelgues, exceso o falta de espesor, zonas sin cubrir. |
+
+**Zona crítica más de un 5 % sin pintar → nota máxima 4,5.** Niveles: menos de 5 no apto ·
+5 apto · 7 bien · 9 excelente.

@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Papel de enmascarar (crepé) que tapa lo que no se pinta, p. ej. una ventanilla.
+; No es parte de la pintura: es solo el aspecto de la máscara.
+[resource]
+resource_name = "papel_enmascarar"
+albedo_color = Color(0.86, 0.79, 0.6, 1)
+roughness = 0.92

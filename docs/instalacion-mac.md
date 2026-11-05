@@ -4,12 +4,23 @@ Guía paso a paso para dejar el MacBook listo para generar el simulador para las
 (APK de Android) y meterlo en las Pico 4 Enterprise por cable USB. No hace falta saber
 programar: hay que copiar y pegar comandos en el **Terminal**.
 
+> Si es la primera vez, empieza por [primer-arranque.md](primer-arranque.md): dice en qué
+> orden hacer esta guía y las demás.
+
 **Cuánto tarda:** la primera vez, alrededor de una hora (casi todo son descargas: unos
 5 GB en total). Después, generar e instalar el APK son dos comandos y un par de minutos.
 
-**Cómo usar el Terminal:** está en *Aplicaciones → Utilidades → Terminal*. Cada bloque
-gris de esta guía es **un** comando: cópialo entero, pégalo en el Terminal y pulsa Intro.
-Espera a que termine (vuelve a salir el símbolo `%`) antes de pegar el siguiente.
+**Cómo usar el Terminal:** está en *Aplicaciones → Utilidades → Terminal* (o pulsa
+**⌘ + espacio**, escribe `Terminal` e Intro). Cada bloque gris de esta guía es **un**
+comando: cópialo entero (en GitHub, con el botón de copiar que sale al pasar el ratón por
+encima), pégalo en el Terminal con **⌘ + V** y pulsa Intro. Espera a que termine (vuelve a
+salir el símbolo `%` al final de la última línea) antes de pegar el siguiente. Si un comando
+pide la **contraseña**, es la del Mac; al escribirla no se ve nada: es normal.
+
+**Entrar en la carpeta del proyecto** (muchos pasos lo piden): escribe `cd ` (con un
+espacio al final), arrastra la carpeta del proyecto desde el Finder a la ventana del
+Terminal y pulsa Intro. Si la descargaste con GitHub Desktop, suele estar en
+*Documentos → GitHub → simulador-pintura-vr*.
 
 **Si algo sale mal:** copia todo el texto del Terminal y pásaselo a Claude.
 
@@ -40,16 +51,20 @@ al paso 2.
 
 ## Paso 2. Godot
 
-El proyecto usa **Godot 4.7** (la última versión estable; el plugin de las Pico
-necesita la 4.6 o posterior).
+El proyecto usa **Godot 4.7.2** exactamente. **No** descargues "la última versión" de la
+web de Godot: puede ser otra (4.8…) y el proyecto, las plantillas de exportación y el
+plugin de las Pico están probados con la 4.7.2.
 
-1. Entra en **godotengine.org/download/macos** y descarga **Godot Engine** (la normal,
-   *no* la ".NET").
-2. Abre el `.zip`, arrastra **Godot.app** a **Aplicaciones** (sustituye la anterior si
-   la había) y ábrelo una vez con doble clic. Si el Mac avisa de que viene de internet,
-   pulsa **Abrir**.
-3. Abre el proyecto como explica `docs/como-ejecutar.md` (pasos 2 y 4) y ciérralo.
-   Godot prepara así sus carpetas de configuración.
+1. Descarga este fichero (pega la dirección en Safari):
+   **github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_macos.universal.zip**
+   (es la versión normal, *no* la ".NET" / "mono").
+2. Abre el `.zip` (doble clic en *Descargas*), arrastra **Godot.app** a **Aplicaciones**
+   (sustituye la anterior si la había) y ábrelo una vez con doble clic. Si el Mac avisa de
+   que viene de internet, pulsa **Abrir**. Si dice que *no se puede abrir*: *Ajustes del
+   Sistema → Privacidad y seguridad*, abajo, **Abrir igualmente**.
+3. Abre el proyecto como explica [como-ejecutar.md](como-ejecutar.md) (apartados 2 y 4) y
+   **cierra Godot** (menú *Godot → Salir de Godot*). Godot prepara así sus carpetas de
+   configuración.
 
 ## Paso 3. Java, SDK de Android, plantillas y plugin de las Pico (un solo comando)
 
@@ -72,12 +87,17 @@ Este comando instala, por orden:
 4. El plugin **Godot OpenXR Vendors**, que hace que el APK funcione en las Pico.
 
 Tarda bastante (descarga varios GB). Al final escribe **MAC PREPARADO** y dos rutas:
-**Java SDK Path** y **Android SDK Path**. Déjalas a la vista para el paso 4.
+**Java SDK Path** y **Android SDK Path**. El propio comando ya las deja puestas en Godot
+(por eso Godot tiene que estar cerrado mientras se ejecuta); el paso 4 es solo para
+comprobarlo.
 
 Se puede repetir cuando quieras (por ejemplo, después de actualizar Godot): lo que ya
 está instalado no se vuelve a descargar.
 
-## Paso 4. Decirle a Godot dónde están Java y Android (solo una vez)
+## Paso 4. Comprobar que Godot sabe dónde están Java y Android (solo una vez)
+
+Normalmente el paso 3 ya lo ha hecho. Compruébalo así (y si las casillas están vacías o
+tienen otra ruta, rellénalas):
 
 1. Abre Godot y el proyecto.
 2. Menú **Editor → Configuración del editor…** (en inglés: *Editor → Editor Settings…*).
@@ -115,8 +135,10 @@ En el Terminal, dentro de la carpeta del proyecto:
 export/exportar_android.sh
 ```
 
-La primera vez tarda varios minutos (descarga Gradle, el compilador de Android). Al final
-dice **APK listo** y dónde está: `export/build/simulador-pintura-pico.apk`.
+La primera vez tarda varios minutos (descarga Gradle, el compilador de Android, y sus
+piezas). Al final dice **APK listo** y dónde está: `export/build/simulador-pintura-pico.apk`.
+Si falla con mensajes de **"Could not download"** o **"Too Many Requests"**, es la conexión
+a internet: espera un par de minutos y repite el comando (lo ya descargado no se repite).
 
 Repite este paso cada vez que haya cambios en el proyecto (después de traerlos con
 GitHub Desktop).
@@ -199,6 +221,21 @@ copia el texto del Terminal y pásaselo a Claude.
 **Si nada funciona:** las gafas pueden estar bloqueadas por la gestión del centro (ver
 el final del paso 5).
 
+## Si un comando del Terminal falla
+
+| Qué dice | Qué hacer |
+|---|---|
+| `permission denied` | Escribe `bash ` (con espacio) delante del comando, por ejemplo `bash export/preparar_mac.sh`. |
+| `no such file or directory` | No estás dentro de la carpeta del proyecto: repite "Entrar en la carpeta del proyecto" (arriba). |
+| `command not found: brew` | Falta el punto 3 del paso 1 (los dos comandos de *Next steps*). Cierra y abre el Terminal. |
+| `no se encuentra Godot` | Godot.app no está en *Aplicaciones* o no se llama así (paso 2). |
+| Cualquier otra cosa | Copia todo el texto del Terminal y pásaselo a Claude. |
+
+## Sacar los informes de las gafas
+
+Las prácticas hechas con el APK se guardan dentro de la gafa. Para copiarlas al Mac:
+[informes-gafas.md](informes-gafas.md) (un comando: `tools/sacar_informes_gafas.sh`).
+
 ## Otras cosas
 
 - **Probar el preset de las Pico en el Mac** (sin gafas, aproximado: el Mac no tiene el
@@ -209,6 +246,6 @@ el final del paso 5).
   ```
 
 - **Exportar la versión de Windows** para el PC del centro: ver `docs/instalacion-pc.md`.
-- **Actualizar Godot:** descarga la versión nueva (paso 2) y vuelve a ejecutar
-  `export/preparar_mac.sh`: descarga las plantillas y los paquetes de Android que pida
-  la versión nueva.
+- **Actualizar Godot:** no lo hagas por tu cuenta. Si algún día hay que cambiar de versión,
+  Claude cambiará el número en `tools/comun.sh` y en estas guías; entonces se descarga la
+  nueva (paso 2) y se vuelve a ejecutar `export/preparar_mac.sh`.

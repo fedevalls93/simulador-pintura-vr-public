@@ -68,6 +68,49 @@ func test_solape_insuficiente_y_excesivo() -> void:
 	assert_almost_eq(float(mucho["solape_medio_pct"]), 80.0, 1.0)
 
 
+## Dos manos seguidas: la segunda vuelve a empezar por arriba "pausa_s" segundos
+## después de terminar la primera.
+func _dos_manos(pausa_s: float) -> Array[TelemetriaPistola]:
+	var muestras := Fabrica.zigzag(Fabrica.alturas_buenas())
+	var desfase := muestras[muestras.size() - 1].tiempo_s + pausa_s
+	for m in Fabrica.zigzag(Fabrica.alturas_buenas()):
+		m.tiempo_s += desfase
+		muestras.append(m)
+	return muestras
+
+
+func test_el_solape_solo_se_mide_dentro_de_cada_mano() -> void:
+	# Segunda mano enseguida (sin esperar el oreo): se reconoce porque vuelve arriba.
+	var t := _tecnica(_dos_manos(1.0))
+	var r: Dictionary = t["resumen"]
+	assert_eq(int(r["num_pasadas"]), 8)
+	assert_eq(int(r["num_manos"]), 2)
+	assert_eq(int(r["pares_solape"]), 6, "3 pares por mano: la última de una mano y la primera de la otra no se comparan")
+	assert_almost_eq(float(r["solape_pct_correcto"]), 100.0, 0.01, "ningún solape falso entre manos")
+	var pasadas: Array = t["pasadas"]
+	assert_eq(int(pasadas[3]["mano"]), 1)
+	assert_eq(int(pasadas[4]["mano"]), 2)
+	assert_false((pasadas[4] as Dictionary).has("solape_anterior_pct"), "la primera pasada de la mano no tiene solape")
+
+
+func test_una_pausa_larga_empieza_otra_mano() -> void:
+	var criterios := Fabrica.criterios()
+	# Manos que no vuelven atrás: la segunda sigue bajando, pero tras una pausa larga.
+	var muestras := Fabrica.zigzag(Fabrica.alturas(0.45, 0.06, 2))
+	var desfase := muestras[muestras.size() - 1].tiempo_s + criterios.pausa_nueva_mano_s + 1.0
+	for m in Fabrica.zigzag(Fabrica.alturas(0.33, 0.06, 2)):
+		m.tiempo_s += desfase
+		muestras.append(m)
+	var r: Dictionary = _tecnica(muestras)["resumen"]
+	assert_eq(int(r["num_manos"]), 2)
+	assert_eq(int(r["pares_solape"]), 2)
+
+
+func test_una_sola_mano_en_zigzag() -> void:
+	var r: Dictionary = _tecnica(Fabrica.zigzag(Fabrica.alturas_buenas()))["resumen"]
+	assert_eq(int(r["num_manos"]), 1, "el zigzag cambia de sentido pero sigue siendo la misma mano")
+
+
 func test_solape_con_el_eje_real_del_abanico() -> void:
 	# Mismas pasadas que la buena técnica (separación = media anchura de abanico),
 	# pero con la pistola girada: el eje largo del abanico va a lo largo de la

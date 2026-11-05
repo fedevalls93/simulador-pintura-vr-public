@@ -63,6 +63,17 @@ func test_evalua_y_publica_en_el_bus() -> void:
 	assert_eq(resultado.id_sesion, "s1")
 
 
+func test_el_resultado_lleva_el_modo_de_la_practica() -> void:
+	var modo_antes: StringName = GestorSesion.modo
+	GestorSesion.modo = GestorSesion.MODO_EXAMEN
+	_jugar_sesion(&"completada")
+	# Cambiar de modo en el menú después no cambia el de la práctica ya hecha.
+	GestorSesion.modo = GestorSesion.MODO_APRENDIZAJE
+	var resultado := _registro.evaluar(Fabrica.mapa_uniforme(20.0))
+	GestorSesion.modo = modo_antes
+	assert_eq(resultado.modo, "examen")
+
+
 func test_sesion_cancelada_no_se_evalua() -> void:
 	_jugar_sesion(&"cancelada")
 	assert_null(_registro.evaluar(Fabrica.mapa_uniforme(20.0)))
@@ -73,11 +84,21 @@ func test_evalua_sola_al_llegar_el_mapa_de_paint() -> void:
 	_jugar_sesion(&"completada")
 	_registro.alumno = "Alumno de Prueba"
 	_bus.emit_signal(&"mapa_espesor_listo", "otra_sesion", Fabrica.mapa_uniforme(20.0))
-	assert_null(_recibido, "el mapa de otra sesión no se evalúa")
+	assert_eq(TareaSegundoPlano.pendientes(), 0, "el mapa de otra sesión no se evalúa")
 	_bus.emit_signal(&"mapa_espesor_listo", "s1", Fabrica.mapa_uniforme(20.0))
+	# Se evalúa en otro hilo: el resultado llega en un frame posterior.
+	assert_null(_recibido, "no bloquea: el resultado llega después")
+	await wait_until(func() -> bool: return _recibido != null, 10.0)
 	assert_not_null(_recibido, "evalúa con el mapa de su sesión y publica el resultado")
 	if _recibido != null:
 		assert_eq(_recibido.id_sesion, "s1")
+
+
+func test_evaluar_en_el_hilo_principal_si_se_pide() -> void:
+	_registro.evaluar_en_segundo_plano = false
+	_jugar_sesion(&"completada")
+	_bus.emit_signal(&"mapa_espesor_listo", "s1", Fabrica.mapa_uniforme(20.0))
+	assert_not_null(_recibido, "con evaluar_en_segundo_plano = false evalúa al momento")
 
 
 func test_guarda_el_informe_y_anota_sus_rutas() -> void:

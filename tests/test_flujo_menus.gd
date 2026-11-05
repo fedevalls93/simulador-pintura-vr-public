@@ -17,6 +17,7 @@ func before_all() -> void:
 
 
 func after_all() -> void:
+	TareaSegundoPlano.esperar_todas()
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
 	GestorSesion.inicializar(load(GestorSesion.RUTA_CONFIGURACION))
 	GestorSesion.restablecer()

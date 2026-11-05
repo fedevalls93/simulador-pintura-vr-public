@@ -2,50 +2,50 @@ class_name MotorPintura
 extends RefCounted
 ## Interfaz común de los motores de pintura (GPU y CPU).
 ##
-## Un motor guarda el mapa de espesor de una pieza, le suma la pintura de cada
-## grupo de subpasos y genera la textura de acabado que lee el material.
-## SuperficiePintable elige el motor: MotorPinturaGPU si hay RenderingDevice
-## (Forward+ en PC, Mobile en las Pico) y MotorPinturaCPU si no (tests en
-## headless, renderer Compatibility).
+## Un motor guarda el mapa de espesor de una pieza (y el estado de la película
+## húmeda de cada texel), le suma la pintura de cada grupo de subpasos y genera
+## las texturas de acabado que lee el material. SuperficiePintable elige el motor:
+## MotorPinturaGPU si hay RenderingDevice (Forward+ en PC, Mobile en las Pico) y
+## MotorPinturaCPU si no (tests en headless, renderer Compatibility).
 ##
-## Ambos motores implementan las mismas fórmulas (ModeloPulverizacion y los
-## shaders de shaders/); los tests comparan sus resultados.
+## Ambos motores implementan las mismas fórmulas (ModeloPulverizacion,
+## PeliculaHumeda, OclusionBoquilla, FactorGeometria y los shaders de shaders/);
+## los tests comparan sus resultados.
 
 ## Tamaño del buffer de subpasos en GPU (AjustesPintura.subpasos_maximos no puede pasar de aquí).
 const SUBPASOS_MAXIMOS_GPU := 32
-
-## Espesor húmedo (µm) a partir del cual se dibujan descuelgues. 0 = sin descuelgues.
-var umbral_descuelgue_um: float = 0.0
-var metros_por_micra_exceso: float = 0.0
-var longitud_maxima_descuelgue_m: float = 0.0
-var muestras_descuelgue: int = 1
-var pendiente_minima_descuelgue: float = 0.0
-var abultamiento_labio_descuelgue: float = 0.0
-## Constante de tiempo (s) con la que la pintura pierde el aspecto húmedo.
-var tiempo_oreo_s: float = 1.0
-## Incremento mínimo (µm) para considerar que un texel acaba de recibir pintura.
-var incremento_minimo_humedo_um: float = 0.0
-## Dirección de la gravedad en coordenadas globales.
-var gravedad := Vector3.DOWN
+## Claves de las capas por texel que devuelve leer_capas() (además del espesor):
+##   pulverizado_seco_um   espesor húmedo (µm) que llegó en seco (pintado de lejos)
+##   fluido_previo_um      mayor película fluida de manos anteriores al empezar otra mano
+##   manos                 número de manos recibidas
+##   exceso_fluido_max_um  mayor exceso de película fluida sobre el umbral de descuelgue
+##   descuelgue_m          lo que habrá caído el descuelgue cuando la película oree
+const CAPAS := ["pulverizado_seco_um", "fluido_previo_um", "manos", "exceso_fluido_max_um", "descuelgue_m"]
+## "Nunca": instante inicial del último depósito y de la película fluida.
+const NUNCA_S := -1e30
 
 var geometria: MapaGeometria
 var modelo: ModeloPulverizacion
+var configuracion: ConfiguracionMotor
 
 
 ## Prepara el motor para una pieza. Devuelve false si no puede funcionar.
-func preparar(_geometria: MapaGeometria, _modelo: ModeloPulverizacion) -> bool:
+func preparar(_geometria: MapaGeometria, _modelo: ModeloPulverizacion, _configuracion: ConfiguracionMotor) -> bool:
 	return false
 
 
 ## Suma la pintura de los subpasos (formato de ModeloPulverizacion) al mapa.
-## tiempo_s: instante de la muestra (para el aspecto húmedo).
+## tiempo_s: instante de la muestra (aspecto húmedo, manos, película fluida).
+## condiciones: las de la presión de aire de la muestra.
 ## al_terminar(volumen_depositado_ml: float) se llama al saber cuánta pintura
 ## llegó a la pieza: enseguida en CPU, unos frames después en GPU.
-func depositar(_subpasos: PackedFloat32Array, _tiempo_s: float, _al_terminar: Callable) -> void:
+func depositar(_subpasos: PackedFloat32Array, _tiempo_s: float, _condiciones: CondicionesPulverizacion,
+		_al_terminar: Callable) -> void:
 	pass
 
 
-## Recalcula la textura de acabado (oreo, descuelgues y relieve) para el instante tiempo_s.
+## Lleva la película al instante tiempo_s (oreo y caída de los descuelgues) y
+## recalcula las texturas de acabado.
 func actualizar_acabado(_tiempo_s: float) -> void:
 	pass
 
@@ -55,9 +55,21 @@ func leer_espesor() -> PackedFloat32Array:
 	return PackedFloat32Array()
 
 
-## Sustituye el mapa de espesor (p. ej. al cargar un estado guardado).
-## La pintura cargada se considera seca.
-func escribir_espesor(_datos: PackedFloat32Array) -> void:
+## Capas por texel (ver CAPAS), fila a fila. descuelgue_m es lo que habrá caído
+## cuando la película oree (sin más pintura). Lectura síncrona.
+func leer_capas() -> Dictionary:
+	return {}
+
+
+## Factor de bordes y cantos de cada texel (ver FactorGeometria). Lectura síncrona.
+func leer_factor_geometria() -> PackedFloat32Array:
+	return PackedFloat32Array()
+
+
+## Sustituye el mapa de espesor y las capas (p. ej. al cargar un estado guardado).
+## La pintura cargada se considera seca (sin película fluida). capas puede venir
+## vacío o sin alguna clave (se pone a 0).
+func escribir_espesor(_datos: PackedFloat32Array, _capas: Dictionary = {}) -> void:
 	pass
 
 
@@ -70,6 +82,12 @@ func reiniciar() -> void:
 ## R = espesor húmedo visual (µm, con descuelgues), G = humedad (0–1),
 ## B, A = gradiente del espesor visual (µm por texel en U y en V).
 func textura_acabado() -> Texture2D:
+	return null
+
+
+## Textura para el material con la aplicación: R = fracción de la película que
+## llegó en seco (0–1). Los demás canales no se usan.
+func textura_aplicacion() -> Texture2D:
 	return null
 
 
@@ -90,3 +108,14 @@ func es_gpu() -> bool:
 ## Libera los recursos (texturas de GPU…). El motor no se puede usar después.
 func liberar() -> void:
 	pass
+
+
+## Capas vacías (todo a 0) de n texels.
+static func capas_vacias(n: int) -> Dictionary:
+	var capas := {}
+	for clave: String in CAPAS:
+		var valores := PackedFloat32Array()
+		valores.resize(n)
+		valores.fill(0.0)
+		capas[clave] = valores
+	return capas

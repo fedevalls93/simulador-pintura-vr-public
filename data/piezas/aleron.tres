@@ -1,0 +1,110 @@
+[gd_resource type="Resource" script_class="FichaPieza" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_pieza.gd" id="1_pieza"]
+[ext_resource type="Script" path="res://core/tipos/zona_evaluacion.gd" id="2_zona"]
+
+; V va de la cresta del morro (t = 0) al borde de salida (t = 0,3192, el punto más bajo)
+; y termina en t = 0,320694, en la esquina trasera del borde de salida. Morro hasta t = 0,05.
+; Zonas en UV: uv = (posición en la chapa desarrollada + margen) / lado_uv_m, con
+; lado_uv_m = 1,47 m y la chapa desarrollada de 1,4 × 0,320694 m: ocupa u 0,02381–0,97619 y v 0,39092–0,60908.
+; Cada zona lleva al lado sus medidas en metros (s desde el borde izquierdo, t desde
+; el superior, sobre la chapa). Si se cambian las medidas de la pieza hay que
+; recalcularlas: los tests avisan si los remaches o los bordes quedan fuera de su zona.
+
+[sub_resource type="Resource" id="zona_general"]
+script = ExtResource("2_zona")
+id = "general"
+nombre = "Toda la cara"
+tipo = "general"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.0
+critica = false
+; s 0–1,4, t 0–0,320694
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.39092, 0.952382, 0.21816)])
+consejo = "Pasadas horizontales a lo largo de la envergadura, de arriba abajo, con un 50 % de solape. Pintura justa: el alerón se equilibra después y cada gramo de más cuenta."
+
+[sub_resource type="Resource" id="zona_bordes"]
+script = ExtResource("2_zona")
+id = "bordes"
+nombre = "Extremos, cresta y borde de salida (2 cm)"
+tipo = "borde"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+; extremos s 0–0,02 y 1,38–1,4; cresta t 0–0,015; abajo t 0,300694–0,320694
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.39092, 0.952382, 0.010205), Rect2(0.023809, 0.595474, 0.952382, 0.013606), Rect2(0.023809, 0.39092, 0.013606, 0.21816), Rect2(0.962585, 0.39092, 0.013606, 0.21816)])
+consejo = "Sal del alerón por los extremos antes de soltar el gatillo. En la cresta del morro empalmas con la otra cara: no la cargues."
+
+[sub_resource type="Resource" id="zona_morro"]
+script = ExtResource("2_zona")
+id = "morro"
+nombre = "Morro (radio de la bisagra)"
+tipo = "pliegue"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+; t 0,015–0,05
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.401124, 0.952382, 0.023811)])
+consejo = "El morro se curva hacia arriba: inclina la pistola para pintarlo de frente, sin acercarte a los herrajes enmascarados."
+
+[sub_resource type="Resource" id="zona_borde_salida"]
+script = ExtResource("2_zona")
+id = "borde_salida"
+nombre = "Borde de salida"
+tipo = "borde"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 2.0
+critica = true
+; últimos 3,5 cm: t 0,285694–0,320694
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.58527, 0.952382, 0.02381)])
+consejo = "El borde de salida está abajo y es muy fino: la pintura que sobra se escurre hasta él y gotea. Una sola pasada a lo largo, rápida y sin cargar."
+
+[sub_resource type="Resource" id="zona_remaches"]
+script = ExtResource("2_zona")
+id = "remaches"
+nombre = "Remaches del larguero y de las costillas"
+tipo = "remaches"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 2.0
+critica = true
+; larguero t 0,05–0,07; costillas s 0,335–0,365 y 1,035–1,065
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.424934, 0.952382, 0.013606), Rect2(0.2517, 0.424934, 0.020409, 0.176871), Rect2(0.727891, 0.424934, 0.020409, 0.176871)])
+consejo = "Cubre cada fila de remaches con una pasada continua a lo largo de ella, sin pararte encima."
+
+[resource]
+script = ExtResource("1_pieza")
+id = "aleron"
+nombre = "Alerón"
+descripcion = "Alerón de 1,4 m colgado de sus herrajes de bisagra, con el borde de salida abajo. Se pinta la cara exterior: el morro, la chapa y el borde de salida. En el borde de salida es donde más fácil se descuelga la pintura, y el exceso de pintura desequilibra la superficie de mando."
+origen = "procedural"
+generador = "superficie_mando"
+; Caja envolvente (m): la comprueban los tests contra la malla generada.
+dimensiones_m = Vector3(1.4, 0.3, 0.06)
+resolucion_mapa_espesor = 2048
+; Superficie exterior: acabado de poliuretano (después se comprueba el equilibrado).
+producto_id = "acabado_poliuretano"
+criterios_evaluacion_id = "por_defecto"
+; 0 = usar los espesores de la ficha del producto.
+espesor_seco_objetivo_um = 0.0
+espesor_seco_min_um = 0.0
+espesor_seco_max_um = 0.0
+; Medidas en metros. Ver pieces/README.md (generador superficie_mando).
+; PENDIENTE VALIDAR (Fede): medidas de una pieza típica de avioneta o regional.
+parametros_generador = {
+"costillas_x_m": [-0.35, 0.35],
+"cuerda_m": 0.3,
+"envergadura_m": 1.4,
+"espesor_borde_salida_m": 0.002,
+"espesor_chapa_m": 0.0008,
+"espesor_morro_m": 0.06,
+"herrajes_x_m": [-0.45, 0.45],
+"lado_uv_m": 1.47,
+"larguero_distancia_m": 0.06,
+"remache_altura_m": 0.001,
+"remache_diametro_m": 0.0048,
+"remache_paso_m": 0.025
+}
+; PENDIENTE VALIDAR (Fede): altura del centro del alerón colgado (cresta a 1,4 m).
+altura_trabajo_m = 1.25
+productos_permitidos = PackedStringArray("acabado_poliuretano", "imprimacion_epoxi")
+zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes"), SubResource("zona_morro"), SubResource("zona_borde_salida"), SubResource("zona_remaches")])

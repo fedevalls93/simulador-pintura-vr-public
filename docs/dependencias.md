@@ -72,6 +72,27 @@ Ver `docs/instalacion-pc.md`: controlador NVIDIA, PICO Business Streaming y Stea
 - **De dónde salen:** paquetes `@fontsource/barlow` y `@fontsource/barlow-condensed` 5.3.0
   del registro npm (son las mismas fuentes de Google Fonts en formato WOFF2).
 
+## Sonidos del simulador (audio/)
+
+- **Origen:** **generados por código** al arrancar el simulador (`audio/generador_sonidos.gd`):
+  ruido filtrado, senos y envolventes, con semillas fijas (siempre suenan igual). Son obra
+  propia del proyecto, escritos para él: **no hay ningún fichero de audio ni sonido de
+  terceros**, así que no hay licencias que cumplir ni atribuciones que hacer.
+
+  | Sonido | Origen | Licencia |
+  |---|---|---|
+  | Siseo del aire de la pistola | Generado por código (`GeneradorSonidos.aire`) | Del proyecto |
+  | Pulverización de la pintura | Generado por código (`GeneradorSonidos.pintura`) | Del proyecto |
+  | Compresor | Generado por código (`GeneradorSonidos.compresor`) | Del proyecto |
+  | Extracción de la cabina | Generado por código (`GeneradorSonidos.extraccion`) | Del proyecto |
+  | Clic de los menús | Generado por código (`GeneradorSonidos.clic`) | Del proyecto |
+
+- **No añade dependencias:** usa solo lo que trae Godot (`AudioStreamWAV`,
+  `AudioStreamPlayer3D`, `AudioEffectReverb`, `WorkerThreadPool`). No hay que instalar nada.
+- **Si en el futuro se usan grabaciones** (campos `sonido_*` de `data/audio/por_defecto.tres`):
+  solo con licencia **CC0** (dominio público), guardadas en `assets/` y anotadas en esta tabla
+  con la web de origen, el autor y la licencia.
+
 ## Vulkan por software para los tests de GPU y las capturas (opcional, solo Linux)
 
 - **Para qué:** los tests del motor de pintura en GPU (`tests/paint/test_motor_gpu.gd`) y

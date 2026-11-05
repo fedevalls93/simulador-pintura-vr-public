@@ -8,7 +8,8 @@ extends RefCounted
 ##
 ## Solape entre dos pasadas paralelas consecutivas:
 ##   solape = 1 − separación / anchura de la franja
-## (50 % = cada pasada cubre la mitad de la anterior). La anchura de la franja sale
+## (50 % = cada pasada cubre la mitad de la anterior). Solo entre pasadas de la
+## misma mano (ver _calcular_solapes: cómo se separan las manos). La anchura de la franja sale
 ## del abanico real de la telemetría (eje_abanico, anchura_abanico_m y
 ## alto_abanico_m): es lo que mide el abanico en la superficie, en la dirección
 ## perpendicular al avance. Con el abanico girado (eje largo a lo largo de la
@@ -115,6 +116,7 @@ static func calcular(muestras: Array[TelemetriaPistola], dts: PackedFloat32Array
 			pasada_de_muestra[i] = k
 	var solapes := _calcular_solapes(pasadas, criterios)
 	resumen["num_pasadas"] = pasadas.size()
+	resumen["num_manos"] = int(pasadas[pasadas.size() - 1]["mano"]) if not pasadas.is_empty() else 0
 	resumen["pares_solape"] = int(solapes.peso)
 	resumen["solape_medio_pct"] = solapes.media()
 	resumen["solape_desviacion_pct"] = solapes.desviacion()
@@ -254,20 +256,53 @@ static func anchura_franja_m(m: TelemetriaPistola, direccion_pasada: Vector3, pi
 	return 2.0 * sqrt(en_mayor * en_mayor + en_menor * en_menor)
 
 
-## Solape de cada pasada con la anterior, si son paralelas y coinciden a lo largo.
-## Lo apunta en la pasada ("solape_anterior_pct") y devuelve la estadística.
+## Reparte las pasadas en manos y calcula el solape de cada pasada con la anterior
+## de su misma mano, si son paralelas y coinciden a lo largo. Apunta en cada pasada
+## "mano" (1, 2…) y "solape_anterior_pct", y devuelve la estadística del solape.
+##
+## Una pasada empieza mano nueva (y no se compara con la anterior) si:
+##   - llega tras una pausa sin pintar de pausa_nueva_mano_s o más, o
+##   - vuelve hacia atrás, contra el avance de la mano, más de
+##     retroceso_nueva_mano_franjas anchuras de franja (el alumno vuelve a empezar
+##     por arriba). El avance de la mano se fija con sus dos primeras pasadas.
 static func _calcular_solapes(pasadas: Array[Dictionary], criterios: CriteriosEvaluacion) -> _Estadistica:
 	var est := _Estadistica.new()
 	var coseno_paralelas := cos(deg_to_rad(criterios.angulo_maximo_pasadas_paralelas_grados))
-	for k in range(1, pasadas.size()):
-		var previa := pasadas[k - 1]
+	var mano := 1
+	# Eje perpendicular a las pasadas de la mano (fijo para toda la mano, para que el
+	# zigzag, que alterna el sentido de avance, no le dé la vuelta) y sentido de avance.
+	var eje_mano := Vector3.ZERO
+	var avance := 0.0
+	for k in pasadas.size():
 		var actual := pasadas[k]
+		if k == 0:
+			actual["mano"] = mano
+			eje_mano = _perpendicular(actual, actual)
+			continue
+		var previa := pasadas[k - 1]
+		var pausa := float(actual["inicio_s"]) - float(previa["fin_s"])
+		var nueva_mano := pausa >= criterios.pausa_nueva_mano_s
 		var d_previa: Vector3 = previa["_direccion"]
 		var d_actual: Vector3 = actual["_direccion"]
-		if absf(d_previa.dot(d_actual)) < coseno_paralelas:
+		var paralelas := absf(d_previa.dot(d_actual)) >= coseno_paralelas
+		var anchura := (float(previa["anchura_abanico_m"]) + float(actual["anchura_abanico_m"])) / 2.0
+		if not nueva_mano and paralelas and eje_mano != Vector3.ZERO and anchura > 0.0:
+			var desplazamiento: float = (actual["_centro"] - previa["_centro"]).dot(eje_mano)
+			if avance == 0.0:
+				if absf(desplazamiento) > 0.25 * anchura:
+					avance = signf(desplazamiento)
+			elif desplazamiento * avance < -criterios.retroceso_nueva_mano_franjas * anchura:
+				nueva_mano = true
+		if nueva_mano:
+			mano += 1
+			actual["mano"] = mano
+			eje_mano = _perpendicular(actual, actual)
+			avance = 0.0
 			continue
-		var normal: Vector3 = (previa["_normal"] + actual["_normal"]).normalized()
-		var perpendicular := normal.cross(d_previa).normalized()
+		actual["mano"] = mano
+		if not paralelas:
+			continue
+		var perpendicular := _perpendicular(previa, actual)
 		if perpendicular == Vector3.ZERO:
 			continue
 		# Deben coincidir a lo largo de la dirección de pasada.
@@ -276,10 +311,7 @@ static func _calcular_solapes(pasadas: Array[Dictionary], criterios: CriteriosEv
 		var b0: float = d_previa.dot(actual["_inicio"])
 		var b1: float = d_previa.dot(actual["_fin"])
 		var comun := minf(maxf(a0, a1), maxf(b0, b1)) - maxf(minf(a0, a1), minf(b0, b1))
-		if comun <= 0.0:
-			continue
-		var anchura := (float(previa["anchura_abanico_m"]) + float(actual["anchura_abanico_m"])) / 2.0
-		if anchura <= 0.0:
+		if comun <= 0.0 or anchura <= 0.0:
 			continue
 		var separacion := absf((actual["_centro"] - previa["_centro"]).dot(perpendicular))
 		var solape := clampf(1.0 - separacion / anchura, 0.0, 1.0) * 100.0
@@ -287,6 +319,14 @@ static func _calcular_solapes(pasadas: Array[Dictionary], criterios: CriteriosEv
 		actual["separacion_anterior_m"] = separacion
 		est.anadir(solape, 1.0)
 	return est
+
+
+## Dirección sobre la superficie perpendicular a la pasada "a" (con la normal media
+## de a y b). Vector3.ZERO si no se puede calcular.
+static func _perpendicular(a: Dictionary, b: Dictionary) -> Vector3:
+	var normal: Vector3 = (a["_normal"] + b["_normal"]).normalized()
+	var direccion: Vector3 = a["_direccion"]
+	return normal.cross(direccion).normalized()
 
 
 ## Media y desviación típica ponderadas.

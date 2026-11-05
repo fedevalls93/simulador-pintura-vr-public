@@ -1,6 +1,7 @@
 class_name ConfiguracionSesion
 extends Resource
-## Ajustes del flujo de una práctica (cuenta atrás, caballete, historial…).
+## Ajustes del flujo de una práctica (cuenta atrás, caballete, historial, cambio
+## de alumno y robustez).
 ##
 ## Valores reales en res://data/sesion/por_defecto.tres. Los usa GestorSesion.
 
@@ -34,6 +35,27 @@ extends Resource
 ## Intentos que se guardan como máximo (se borran los más antiguos).
 @export var max_intentos_historial: int = 0
 
+@export_group("Cambio de alumno")
+## Práctica rápida: al pulsar «Siguiente alumno» se mantienen la pieza, el producto
+## y el modo y solo se pide el nombre. Al arrancar se recuerdan los del último intento.
+@export var practica_rapida: bool = true
+
+@export_group("Robustez")
+## Carpeta del guardado automático del intento en curso (para recuperarlo si el
+## programa se cierra de golpe).
+@export var carpeta_recuperacion: String = "user://recuperacion"
+## Cada cuántos segundos se guarda el intento en curso.
+@export var intervalo_guardado_s: float = 1.0
+## Al recuperar un intento, muestras de telemetría que se repiten como máximo en
+## cada frame (además del límite de milisegundos del preset de calidad).
+@export var muestras_por_frame_recuperacion: int = 60
+## Pausar la práctica si se quitan las gafas o el mando de la pistola pierde la
+## señal (batería, fuera de la vista de las cámaras).
+@export var pausa_automatica: bool = true
+## Segundos que el mando de la pistola puede estar sin señal antes de pausar
+## (evita pausas por cortes de un instante).
+@export var segundos_gracia_mando: float = 0.5
+
 
 ## Lista de problemas de coherencia (vacía si la ficha es correcta).
 func validar() -> PackedStringArray:
@@ -55,4 +77,12 @@ func validar() -> PackedStringArray:
 		errores.append("Falta ruta_historial.")
 	if max_intentos_historial <= 0:
 		errores.append("max_intentos_historial debe ser mayor que 0.")
+	if carpeta_recuperacion.is_empty():
+		errores.append("Falta carpeta_recuperacion.")
+	if intervalo_guardado_s <= 0.0:
+		errores.append("intervalo_guardado_s debe ser mayor que 0.")
+	if muestras_por_frame_recuperacion <= 0:
+		errores.append("muestras_por_frame_recuperacion debe ser mayor que 0.")
+	if segundos_gracia_mando < 0.0:
+		errores.append("segundos_gracia_mando no puede ser negativo.")
 	return errores

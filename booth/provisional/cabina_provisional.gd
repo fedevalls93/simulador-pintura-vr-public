@@ -6,7 +6,14 @@ extends Node3D
 ## Cabina industrial de tiro cruzado: el aire entra por los filtros de la puerta
 ## doble (pared delantera, x negativa) y sale por el banco de filtros de la pared
 ## trasera (x positiva). Suelo de rejilla, paredes de chapa blanca, techo con
-## filtro plenum y paneles de luz.
+## filtro plenum y paneles de luz, y luminarias verticales en las paredes.
+##
+## Las luminarias verticales (junto a la puerta y en los laterales) solo emiten
+## luz en su superficie: no son luces en tiempo real (no cuestan nada por frame).
+## Están para que el barniz las refleje, como en una cabina real: en una chapa
+## vertical, el alumno ve reflejado lo que tiene detrás y más abajo que sus ojos
+## (la pared de la puerta), no el techo. La sonda de reflejos de Cabina las
+## captura una vez al arrancar.
 ##
 ## Se sustituirá por el modelo de Blender: basta con cambiar el nodo "Geometria"
 ## de booth/cabina.tscn por la escena nueva (ver booth/README.md).
@@ -45,6 +52,23 @@ extends Node3D
 @export var color_luz := Color(0.95, 0.97, 1.0)
 ## Semiapertura del cono de cada luz (grados).
 @export_range(10.0, 89.0) var apertura_luz_grados: float = 65.0
+
+@export_group("Luminarias (reflejos en el barniz)")
+## Brillo de la superficie de los paneles de luz (techo y paredes). Alto a propósito:
+## un barniz solo refleja ~4 % de lo que tiene delante, y para que se vea el reflejo
+## de un panel encima de una pintura blanca el panel tiene que ser muy brillante,
+## como un fluorescente de verdad. Provisional, se ajustará con las gafas.
+@export var energia_emision_paneles: float = 40.0
+## Luminarias verticales a los dos lados de la puerta doble (pared delantera): son las
+## que se reflejan en la pieza mirándola de frente.
+@export var luminarias_puerta: bool = true
+## Luminarias verticales en cada pared lateral (0 = ninguna): se reflejan al mirar la
+## pieza de lado, como hace el pintor para "leer" el brillo.
+@export_range(0, 4) var luminarias_por_lateral: int = 3
+## Alto de las luminarias verticales y altura de su centro (m).
+const ALTO_LUMINARIA_M := 1.8
+const CENTRO_LUMINARIA_M := 1.5
+const ANCHO_LUMINARIA_M := 0.3
 
 const GROSOR_PARED_M := 0.05
 const SEPARACION_JUNTAS_M := 1.0
@@ -92,6 +116,7 @@ func _generar() -> void:
 	_generar_puertas()
 	_generar_techo()
 	_generar_luces()
+	_generar_luminarias()
 
 
 func _crear_materiales() -> void:
@@ -106,7 +131,7 @@ func _crear_materiales() -> void:
 	_mat_panel_luz = _material(Color(1, 1, 1), 0.3)
 	_mat_panel_luz.emission_enabled = true
 	_mat_panel_luz.emission = color_luz
-	_mat_panel_luz.emission_energy_multiplier = 4.0
+	_mat_panel_luz.emission_energy_multiplier = energia_emision_paneles
 
 
 func _material(color: Color, rugosidad: float, metalico: float = 0.0) -> StandardMaterial3D:
@@ -285,3 +310,32 @@ func _generar_luces() -> void:
 			luz.shadow_enabled = true
 			_anadir(luces, luz)
 		fila += 1
+
+
+## Luminarias verticales (solo superficie emisiva): a los lados de la puerta doble y
+## en las paredes laterales, entre las juntas de la chapa.
+func _generar_luminarias() -> void:
+	var largo := dimensiones_m.x
+	var ancho := dimensiones_m.z
+	var grupo := _grupo("Luminarias")
+	var tamano_frontal := Vector3(0.03, ALTO_LUMINARIA_M, ANCHO_LUMINARIA_M)
+	if luminarias_puerta:
+		var ancho_puerta := minf(ANCHO_PUERTA_DOBLE_M, ancho - 0.6)
+		var z := ancho_puerta / 2.0 + 0.06 + 0.12 + ANCHO_LUMINARIA_M / 2.0
+		if z + ANCHO_LUMINARIA_M / 2.0 < ancho / 2.0:
+			for lado: int in [-1, 1]:
+				_caja(grupo, "Puerta%s" % ("Izquierda" if lado < 0 else "Derecha"), tamano_frontal,
+					Vector3(-largo / 2.0 + 0.015, CENTRO_LUMINARIA_M, lado * z), _mat_panel_luz)
+	if luminarias_por_lateral <= 0:
+		return
+	var tamano_lateral := Vector3(ANCHO_LUMINARIA_M, ALTO_LUMINARIA_M, 0.03)
+	var tramo := largo / luminarias_por_lateral
+	for lado: int in [-1, 1]:
+		for i: int in luminarias_por_lateral:
+			# A medio camino entre dos juntas de la chapa (cada SEPARACION_JUNTAS_M).
+			var x := -largo / 2.0 + (i + 0.5) * tramo
+			var juntas := maxi(1, roundi(largo / SEPARACION_JUNTAS_M))
+			var paso := largo / juntas
+			x = -largo / 2.0 + (floorf((x + largo / 2.0) / paso) + 0.5) * paso
+			_caja(grupo, "Lateral%s_%d" % ["Izquierda" if lado < 0 else "Derecha", i], tamano_lateral,
+				Vector3(x, CENTRO_LUMINARIA_M, lado * (ancho / 2.0 - 0.015)), _mat_panel_luz)

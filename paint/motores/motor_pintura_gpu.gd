@@ -5,13 +5,20 @@ extends MotorPintura
 ## Texturas por pieza (todas del tamaño del mapa):
 ##   geo_posicion  RGBA32F  punto de la pieza (m) y área del texel (m²)   (fija)
 ##   geo_normal    RGBA32F  normal y "tiene geometría"                  (fija)
+##   factor        R32F     factor de bordes y cantos                   (fija, shaders/bordes.glsl)
 ##   espesor       R32F     espesor húmedo acumulado (µm): fuente de verdad
-##   ultimo        R32F     instante del último depósito (s), para el aspecto húmedo
-##   visual        R32F     espesor con descuelgues (intermedia)
+##   ultimo        R32F     instante del último depósito (s): aspecto húmedo y manos
+##   fluido        RG32F    película fluida (µm) y su instante (s)
+##   descuelgue    RG32F    lo que ha caído el descuelgue (m) y el mayor exceso (µm)
+##   aplicacion    RGBA32F  pulverizado seco (µm), película fluida previa (µm), manos
+##   visual        R32F     espesor con descuelgues (intermedia; también se usa de
+##                          trabajo al preparar los bordes y al leer las capas)
 ##   acabado       RGBA16F  lo que lee el material (ver MotorPintura.textura_acabado)
+##   aplic_visual  RGBA16F  fracción de pulverizado seco para el material
+## Buffers: subpasos, parámetros de la muestra y mapa de profundidad desde la boquilla.
 ##
-## Por frame: shaders/deposito.glsl (si sale pintura) y, a la frecuencia de
-## acabado, shaders/descuelgue.glsl + shaders/acabado.glsl.
+## Por muestra: shaders/oclusion.glsl (si hay oclusión) y shaders/deposito.glsl.
+## A la frecuencia de acabado: shaders/pelicula.glsl + descuelgue.glsl + acabado.glsl.
 ##
 ## El volumen depositado se suma en la GPU y se lee de forma asíncrona
 ## (buffer_get_data_async) para no frenar el render: llega 2–3 frames después.
@@ -20,41 +27,53 @@ extends MotorPintura
 ## hilos de render por defecto de Godot ("Safe"). No usar el modelo "Separate".
 
 const RUTA_SHADER_DEPOSITO := "res://paint/shaders/deposito.glsl"
+const RUTA_SHADER_OCLUSION := "res://paint/shaders/oclusion.glsl"
+const RUTA_SHADER_PELICULA := "res://paint/shaders/pelicula.glsl"
 const RUTA_SHADER_DESCUELGUE := "res://paint/shaders/descuelgue.glsl"
 const RUTA_SHADER_ACABADO := "res://paint/shaders/acabado.glsl"
+const RUTA_SHADER_BORDES := "res://paint/shaders/bordes.glsl"
 ## El contador de volumen cuenta en unidades de 1e-10 ml.
 const UNIDADES_POR_ML := 1e10
 const BYTES_SUBPASO := ModeloPulverizacion.FLOATS_POR_SUBPASO * 4
+## vec4 del buffer de parámetros (ver shaders/deposito.glsl).
+const VEC4_PARAMETROS := 12
 const TAMANO_GRUPO := 8
 
 var _rd: RenderingDevice
-var _shaders: Array[RID] = []
-var _pipeline_deposito: RID
-var _pipeline_descuelgue: RID
-var _pipeline_acabado: RID
-var _shader_deposito: RID
-var _shader_descuelgue: RID
-var _shader_acabado: RID
+var _shaders := {}
+var _pipelines := {}
 
 var _tex_geo_posicion: RID
 var _tex_geo_normal: RID
+var _tex_factor: RID
 var _tex_espesor: RID
 var _tex_ultimo: RID
+var _tex_fluido: RID
+var _tex_descuelgue: RID
+var _tex_aplicacion: RID
 var _tex_visual: RID
 var _tex_acabado: RID
+var _tex_aplicacion_visual: RID
 var _buffer_subpasos: RID
+var _buffer_parametros: RID
+var _buffer_profundidad: RID
 
 var _set_deposito: RID
+var _set_oclusion: RID
+var _set_pelicula: RID
 var _set_descuelgue: RID
 var _set_acabado: RID
+var _set_bordes: RID
 ## Contadores de volumen libres y el conjunto de uniforms de cada uno.
 var _contadores_libres: Array[RID] = []
 var _sets_contador := {}
 
 var _textura_acabado: Texture2DRD
+var _textura_aplicacion: Texture2DRD
 var _textura_espesor: Texture2DRD
 var _grupos_x := 1
 var _grupos_y := 1
+var _lado_medio_m := 0.0
 var _pendientes := 0
 ## Cambia en cada reinicio: los volúmenes de depósitos anteriores se descartan.
 var _generacion := 0
@@ -66,21 +85,22 @@ static func disponible() -> bool:
 	return RenderingServer.get_rendering_device() != null
 
 
-func preparar(geometria_: MapaGeometria, modelo_: ModeloPulverizacion) -> bool:
+func preparar(geometria_: MapaGeometria, modelo_: ModeloPulverizacion, configuracion_: ConfiguracionMotor) -> bool:
 	geometria = geometria_
 	modelo = modelo_
+	configuracion = configuracion_
 	_rd = RenderingServer.get_rendering_device()
 	if _rd == null:
 		return false
-	_shader_deposito = _compilar(RUTA_SHADER_DEPOSITO)
-	_shader_descuelgue = _compilar(RUTA_SHADER_DESCUELGUE)
-	_shader_acabado = _compilar(RUTA_SHADER_ACABADO)
-	if not (_shader_deposito.is_valid() and _shader_descuelgue.is_valid() and _shader_acabado.is_valid()):
-		liberar()
-		return false
-	_pipeline_deposito = _rd.compute_pipeline_create(_shader_deposito)
-	_pipeline_descuelgue = _rd.compute_pipeline_create(_shader_descuelgue)
-	_pipeline_acabado = _rd.compute_pipeline_create(_shader_acabado)
+	for par: Array in [["deposito", RUTA_SHADER_DEPOSITO], ["oclusion", RUTA_SHADER_OCLUSION],
+			["pelicula", RUTA_SHADER_PELICULA], ["descuelgue", RUTA_SHADER_DESCUELGUE],
+			["acabado", RUTA_SHADER_ACABADO], ["bordes", RUTA_SHADER_BORDES]]:
+		var shader := _compilar(par[1])
+		if not shader.is_valid():
+			liberar()
+			return false
+		_shaders[par[0]] = shader
+		_pipelines[par[0]] = _rd.compute_pipeline_create(shader)
 
 	var ancho := geometria.ancho
 	var alto := geometria.alto
@@ -88,23 +108,33 @@ func preparar(geometria_: MapaGeometria, modelo_: ModeloPulverizacion) -> bool:
 	_grupos_x = (ancho + TAMANO_GRUPO - 1) / TAMANO_GRUPO
 	@warning_ignore("integer_division")
 	_grupos_y = (alto + TAMANO_GRUPO - 1) / TAMANO_GRUPO
+	_lado_medio_m = geometria.lado_medio_m()
 	var uso_estado := RenderingDevice.TEXTURE_USAGE_STORAGE_BIT \
 			| RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT \
 			| RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT \
 			| RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
+	var muestreable := uso_estado | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
 	_tex_geo_posicion = _crear_textura(RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT,
 			RenderingDevice.TEXTURE_USAGE_STORAGE_BIT, geometria.posicion_area.to_byte_array())
 	_tex_geo_normal = _crear_textura(RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT,
 			RenderingDevice.TEXTURE_USAGE_STORAGE_BIT, geometria.normal_valido.to_byte_array())
-	_tex_espesor = _crear_textura(RenderingDevice.DATA_FORMAT_R32_SFLOAT,
-			uso_estado | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT)
+	_tex_factor = _crear_textura(RenderingDevice.DATA_FORMAT_R32_SFLOAT, uso_estado)
+	_tex_espesor = _crear_textura(RenderingDevice.DATA_FORMAT_R32_SFLOAT, muestreable)
 	_tex_ultimo = _crear_textura(RenderingDevice.DATA_FORMAT_R32_SFLOAT, uso_estado)
+	_tex_fluido = _crear_textura(RenderingDevice.DATA_FORMAT_R32G32_SFLOAT, uso_estado)
+	_tex_descuelgue = _crear_textura(RenderingDevice.DATA_FORMAT_R32G32_SFLOAT, uso_estado)
+	_tex_aplicacion = _crear_textura(RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT, uso_estado)
 	_tex_visual = _crear_textura(RenderingDevice.DATA_FORMAT_R32_SFLOAT, uso_estado)
-	_tex_acabado = _crear_textura(RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT,
-			uso_estado | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT)
+	_tex_acabado = _crear_textura(RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, muestreable)
+	_tex_aplicacion_visual = _crear_textura(RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, muestreable)
 	_buffer_subpasos = _rd.storage_buffer_create(SUBPASOS_MAXIMOS_GPU * BYTES_SUBPASO)
-	for rid: RID in [_tex_geo_posicion, _tex_geo_normal, _tex_espesor, _tex_ultimo,
-			_tex_visual, _tex_acabado, _buffer_subpasos]:
+	_buffer_parametros = _rd.storage_buffer_create(VEC4_PARAMETROS * 16)
+	var celdas := configuracion.resolucion_oclusion * configuracion.resolucion_oclusion
+	# Sin oclusión el buffer no se usa, pero el shader de depósito necesita uno enlazado.
+	_buffer_profundidad = _rd.storage_buffer_create(maxi(celdas, 4) * 4)
+	for rid: RID in [_tex_geo_posicion, _tex_geo_normal, _tex_factor, _tex_espesor, _tex_ultimo, _tex_fluido,
+			_tex_descuelgue, _tex_aplicacion, _tex_visual, _tex_acabado, _tex_aplicacion_visual,
+			_buffer_subpasos, _buffer_parametros, _buffer_profundidad]:
 		if not rid.is_valid():
 			push_error("MotorPinturaGPU: no se pudieron crear las texturas del mapa de espesor.")
 			liberar()
@@ -113,54 +143,85 @@ func preparar(geometria_: MapaGeometria, modelo_: ModeloPulverizacion) -> bool:
 	_set_deposito = _rd.uniform_set_create([
 		_uniform_imagen(0, _tex_geo_posicion),
 		_uniform_imagen(1, _tex_geo_normal),
-		_uniform_imagen(2, _tex_espesor),
-		_uniform_imagen(3, _tex_ultimo),
-		_uniform_buffer(4, _buffer_subpasos),
-	], _shader_deposito, 0)
+		_uniform_imagen(2, _tex_factor),
+		_uniform_imagen(3, _tex_espesor),
+		_uniform_imagen(4, _tex_ultimo),
+		_uniform_imagen(5, _tex_fluido),
+		_uniform_imagen(6, _tex_descuelgue),
+		_uniform_imagen(7, _tex_aplicacion),
+		_uniform_buffer(8, _buffer_subpasos),
+		_uniform_buffer(9, _buffer_parametros),
+		_uniform_buffer(10, _buffer_profundidad),
+	], _shaders["deposito"], 0)
+	_set_oclusion = _rd.uniform_set_create([
+		_uniform_imagen(0, _tex_geo_posicion),
+		_uniform_buffer(1, _buffer_profundidad),
+		_uniform_buffer(2, _buffer_parametros),
+	], _shaders["oclusion"], 0)
+	_set_pelicula = _rd.uniform_set_create([
+		_uniform_imagen(0, _tex_geo_normal),
+		_uniform_imagen(1, _tex_fluido),
+		_uniform_imagen(2, _tex_descuelgue),
+		_uniform_imagen(3, _tex_visual),
+	], _shaders["pelicula"], 0)
 	_set_descuelgue = _rd.uniform_set_create([
 		_uniform_imagen(0, _tex_geo_posicion),
 		_uniform_imagen(1, _tex_geo_normal),
 		_uniform_imagen(2, _tex_espesor),
-		_uniform_imagen(3, _tex_visual),
-	], _shader_descuelgue, 0)
+		_uniform_imagen(3, _tex_descuelgue),
+		_uniform_imagen(4, _tex_visual),
+	], _shaders["descuelgue"], 0)
 	_set_acabado = _rd.uniform_set_create([
 		_uniform_imagen(0, _tex_geo_normal),
 		_uniform_imagen(1, _tex_visual),
 		_uniform_imagen(2, _tex_ultimo),
-		_uniform_imagen(3, _tex_acabado),
-	], _shader_acabado, 0)
+		_uniform_imagen(3, _tex_espesor),
+		_uniform_imagen(4, _tex_aplicacion),
+		_uniform_imagen(5, _tex_acabado),
+		_uniform_imagen(6, _tex_aplicacion_visual),
+	], _shaders["acabado"], 0)
+	_set_bordes = _rd.uniform_set_create([
+		_uniform_imagen(0, _tex_geo_posicion),
+		_uniform_imagen(1, _tex_geo_normal),
+		_uniform_imagen(2, _tex_visual),
+		_uniform_imagen(3, _tex_factor),
+	], _shaders["bordes"], 0)
 
 	_textura_acabado = Texture2DRD.new()
 	_textura_acabado.texture_rd_rid = _tex_acabado
+	_textura_aplicacion = Texture2DRD.new()
+	_textura_aplicacion.texture_rd_rid = _tex_aplicacion_visual
 	_textura_espesor = Texture2DRD.new()
 	_textura_espesor.texture_rd_rid = _tex_espesor
+	_calcular_factor_geometria()
 	reiniciar()
 	return true
 
 
-func depositar(subpasos: PackedFloat32Array, tiempo_s: float, al_terminar: Callable) -> void:
+func depositar(subpasos: PackedFloat32Array, tiempo_s: float, condiciones: CondicionesPulverizacion,
+		al_terminar: Callable) -> void:
 	var total := ModeloPulverizacion.numero_subpasos(subpasos)
 	if total == 0 or _liberado:
 		al_terminar.call(0.0)
 		return
 	var contador := _tomar_contador()
 	_rd.buffer_clear(contador, 0, 16)
-	var parametros := modelo.parametros_gpu()
-	parametros[12] = incremento_minimo_humedo_um
-	parametros[13] = UNIDADES_POR_ML
+	var parametros := _parametros_deposito(subpasos, condiciones).to_byte_array()
+	_rd.buffer_update(_buffer_parametros, 0, parametros.size(), parametros)
+	if configuracion.resolucion_oclusion > 0:
+		_rd.buffer_clear(_buffer_profundidad, 0, configuracion.resolucion_oclusion * configuracion.resolucion_oclusion * 4)
+		_despachar("oclusion", _set_oclusion, PackedByteArray())
 	# Si hay más subpasos que sitio en el buffer, se hacen varias pasadas que
-	# suman en el mismo contador.
+	# suman en el mismo contador (no pasa con subpasos_maximos válidos).
 	var inicio := 0
 	while inicio < total:
 		var n := mini(total - inicio, SUBPASOS_MAXIMOS_GPU)
 		var trozo := subpasos.slice(inicio * ModeloPulverizacion.FLOATS_POR_SUBPASO,
 				(inicio + n) * ModeloPulverizacion.FLOATS_POR_SUBPASO).to_byte_array()
 		_rd.buffer_update(_buffer_subpasos, 0, trozo.size(), trozo)
-		parametros[10] = float(n)
-		parametros[11] = tiempo_s
-		var constantes := parametros.to_byte_array()
+		var constantes := PackedFloat32Array([float(n), tiempo_s, 0.0, 0.0]).to_byte_array()
 		var lista := _rd.compute_list_begin()
-		_rd.compute_list_bind_compute_pipeline(lista, _pipeline_deposito)
+		_rd.compute_list_bind_compute_pipeline(lista, _pipelines["deposito"])
 		_rd.compute_list_bind_uniform_set(lista, _set_deposito, 0)
 		_rd.compute_list_bind_uniform_set(lista, _sets_contador[contador], 1)
 		_rd.compute_list_set_push_constant(lista, constantes, constantes.size())
@@ -174,31 +235,48 @@ func depositar(subpasos: PackedFloat32Array, tiempo_s: float, al_terminar: Calla
 func actualizar_acabado(tiempo_s: float) -> void:
 	if _liberado:
 		return
-	var constantes := PackedFloat32Array([
-		umbral_descuelgue_um, metros_por_micra_exceso, longitud_maxima_descuelgue_m, float(muestras_descuelgue),
-		gravedad.x, gravedad.y, gravedad.z, pendiente_minima_descuelgue,
-		abultamiento_labio_descuelgue, 0.0, 0.0, 0.0,
-	]).to_byte_array()
-	var lista := _rd.compute_list_begin()
-	_rd.compute_list_bind_compute_pipeline(lista, _pipeline_descuelgue)
-	_rd.compute_list_bind_uniform_set(lista, _set_descuelgue, 0)
-	_rd.compute_list_set_push_constant(lista, constantes, constantes.size())
-	_rd.compute_list_dispatch(lista, _grupos_x, _grupos_y, 1)
-	_rd.compute_list_end()
-
-	constantes = PackedFloat32Array([tiempo_s, tiempo_oreo_s, 0.0, 0.0]).to_byte_array()
-	lista = _rd.compute_list_begin()
-	_rd.compute_list_bind_compute_pipeline(lista, _pipeline_acabado)
-	_rd.compute_list_bind_uniform_set(lista, _set_acabado, 0)
-	_rd.compute_list_set_push_constant(lista, constantes, constantes.size())
-	_rd.compute_list_dispatch(lista, _grupos_x, _grupos_y, 1)
-	_rd.compute_list_end()
+	_despachar("pelicula", _set_pelicula, _constantes_pelicula(tiempo_s, false))
+	var c := configuracion
+	_despachar("descuelgue", _set_descuelgue, PackedFloat32Array([
+		c.longitud_maxima_descuelgue_m, float(c.muestras_descuelgue), c.pendiente_minima_descuelgue,
+		c.abultamiento_labio_descuelgue,
+		c.gravedad.x, c.gravedad.y, c.gravedad.z, 1.0 if c.umbral_descuelgue_um > 0.0 else 0.0,
+	]).to_byte_array())
+	_despachar("acabado", _set_acabado, PackedFloat32Array([tiempo_s, c.tiempo_oreo_s, 0.0, 0.0]).to_byte_array())
 
 
 func leer_espesor() -> PackedFloat32Array:
 	if _liberado:
 		return PackedFloat32Array()
 	return _rd.texture_get_data(_tex_espesor, 0).to_float32_array()
+
+
+func leer_capas() -> Dictionary:
+	if _liberado:
+		return {}
+	# Lo que habrá caído cada descuelgue, en la textura de trabajo (visual): se
+	# vuelve a calcular en el siguiente acabado.
+	_despachar("pelicula", _set_pelicula, _constantes_pelicula(0.0, true))
+	var aplicacion := _rd.texture_get_data(_tex_aplicacion, 0).to_float32_array()
+	var descuelgue := _rd.texture_get_data(_tex_descuelgue, 0).to_float32_array()
+	var capas := capas_vacias(geometria.ancho * geometria.alto)
+	var seco: PackedFloat32Array = capas["pulverizado_seco_um"]
+	var previo: PackedFloat32Array = capas["fluido_previo_um"]
+	var manos: PackedFloat32Array = capas["manos"]
+	var exceso: PackedFloat32Array = capas["exceso_fluido_max_um"]
+	for i in seco.size():
+		seco[i] = aplicacion[i * 4]
+		previo[i] = aplicacion[i * 4 + 1]
+		manos[i] = aplicacion[i * 4 + 2]
+		exceso[i] = descuelgue[i * 2 + 1]
+	capas["descuelgue_m"] = _rd.texture_get_data(_tex_visual, 0).to_float32_array()
+	return capas
+
+
+func leer_factor_geometria() -> PackedFloat32Array:
+	if _liberado:
+		return PackedFloat32Array()
+	return _rd.texture_get_data(_tex_factor, 0).to_float32_array()
 
 
 ## Espesor visual (µm, con descuelgues). Lectura síncrona, para tests.
@@ -208,34 +286,85 @@ func espesor_visual() -> PackedFloat32Array:
 
 ## Datos RGBA de la textura de acabado (4 floats por texel). Lectura síncrona, para tests.
 func datos_acabado() -> PackedFloat32Array:
-	var datos := _rd.texture_get_data(_tex_acabado, 0)
+	return _medios_a_floats(_rd.texture_get_data(_tex_acabado, 0))
+
+
+## Fracción de pulverizado seco de la textura de aplicación (1 float por texel). Para tests.
+func datos_aplicacion() -> PackedFloat32Array:
+	var rgba := _medios_a_floats(_rd.texture_get_data(_tex_aplicacion_visual, 0))
 	var resultado := PackedFloat32Array()
 	@warning_ignore("integer_division")
-	resultado.resize(datos.size() / 2)
+	resultado.resize(rgba.size() / 4)
 	for i in resultado.size():
-		resultado[i] = datos.decode_half(i * 2)
+		resultado[i] = rgba[i * 4]
 	return resultado
 
 
-func escribir_espesor(datos: PackedFloat32Array) -> void:
+## Estado de la película de cada texel: "fluido_um", "fluido_t_s", "longitud_m". Para tests.
+func estado_pelicula() -> Dictionary:
+	var fluido := _rd.texture_get_data(_tex_fluido, 0).to_float32_array()
+	var descuelgue := _rd.texture_get_data(_tex_descuelgue, 0).to_float32_array()
+	var n := geometria.ancho * geometria.alto
+	var f := PackedFloat32Array()
+	var t := PackedFloat32Array()
+	var l := PackedFloat32Array()
+	f.resize(n)
+	t.resize(n)
+	l.resize(n)
+	for i in n:
+		f[i] = fluido[i * 2]
+		t[i] = fluido[i * 2 + 1]
+		l[i] = descuelgue[i * 2]
+	return {"fluido_um": f, "fluido_t_s": t, "longitud_m": l}
+
+
+func escribir_espesor(datos: PackedFloat32Array, capas: Dictionary = {}) -> void:
 	if _liberado:
 		return
+	var n := geometria.ancho * geometria.alto
+	var vacias := capas_vacias(n)
+	var leer := func(clave: String) -> PackedFloat32Array:
+		var valores: Variant = capas.get(clave)
+		return valores if valores is PackedFloat32Array and valores.size() == n else vacias[clave]
+	var seco: PackedFloat32Array = leer.call("pulverizado_seco_um")
+	var previo: PackedFloat32Array = leer.call("fluido_previo_um")
+	var manos: PackedFloat32Array = leer.call("manos")
+	var exceso: PackedFloat32Array = leer.call("exceso_fluido_max_um")
+	var longitud: PackedFloat32Array = leer.call("descuelgue_m")
+	var aplicacion := PackedFloat32Array()
+	aplicacion.resize(n * 4)
+	var descuelgue := PackedFloat32Array()
+	descuelgue.resize(n * 2)
+	for i in n:
+		aplicacion[i * 4] = seco[i]
+		aplicacion[i * 4 + 1] = previo[i]
+		aplicacion[i * 4 + 2] = manos[i]
+		descuelgue[i * 2] = longitud[i]
+		descuelgue[i * 2 + 1] = exceso[i]
 	_rd.texture_update(_tex_espesor, 0, datos.to_byte_array())
-	_rd.texture_clear(_tex_ultimo, Color(MotorPinturaCPU.NUNCA_S, 0, 0, 0), 0, 1, 0, 1)
+	_rd.texture_update(_tex_aplicacion, 0, aplicacion.to_byte_array())
+	_rd.texture_update(_tex_descuelgue, 0, descuelgue.to_byte_array())
+	_rd.texture_clear(_tex_ultimo, Color(NUNCA_S, 0, 0, 0), 0, 1, 0, 1)
+	_rd.texture_clear(_tex_fluido, Color(0, NUNCA_S, 0, 0), 0, 1, 0, 1)
 
 
 func reiniciar() -> void:
 	if _liberado:
 		return
 	_generacion += 1
-	_rd.texture_clear(_tex_espesor, Color(0, 0, 0, 0), 0, 1, 0, 1)
-	_rd.texture_clear(_tex_ultimo, Color(MotorPinturaCPU.NUNCA_S, 0, 0, 0), 0, 1, 0, 1)
-	_rd.texture_clear(_tex_visual, Color(0, 0, 0, 0), 0, 1, 0, 1)
-	_rd.texture_clear(_tex_acabado, Color(0, 0, 0, 0), 0, 1, 0, 1)
+	for textura: RID in [_tex_espesor, _tex_descuelgue, _tex_aplicacion, _tex_visual, _tex_acabado,
+			_tex_aplicacion_visual]:
+		_rd.texture_clear(textura, Color(0, 0, 0, 0), 0, 1, 0, 1)
+	_rd.texture_clear(_tex_ultimo, Color(NUNCA_S, 0, 0, 0), 0, 1, 0, 1)
+	_rd.texture_clear(_tex_fluido, Color(0, NUNCA_S, 0, 0), 0, 1, 0, 1)
 
 
 func textura_acabado() -> Texture2D:
 	return _textura_acabado
+
+
+func textura_aplicacion() -> Texture2D:
+	return _textura_aplicacion
 
 
 func textura_espesor() -> Texture2D:
@@ -255,23 +384,97 @@ func liberar() -> void:
 		_liberado = true
 		return
 	_liberado = true
-	if _textura_acabado != null:
-		_textura_acabado.texture_rd_rid = RID()
-	if _textura_espesor != null:
-		_textura_espesor.texture_rd_rid = RID()
-	for conjunto: RID in [_set_deposito, _set_descuelgue, _set_acabado] + _sets_contador.values():
+	for textura: Texture2DRD in [_textura_acabado, _textura_aplicacion, _textura_espesor]:
+		if textura != null:
+			textura.texture_rd_rid = RID()
+	for conjunto: RID in [_set_deposito, _set_oclusion, _set_pelicula, _set_descuelgue, _set_acabado,
+			_set_bordes] + _sets_contador.values():
 		if conjunto.is_valid() and _rd.uniform_set_is_valid(conjunto):
 			_rd.free_rid(conjunto)
-	var recursos: Array[RID] = [_tex_geo_posicion, _tex_geo_normal, _tex_espesor, _tex_ultimo,
-			_tex_visual, _tex_acabado, _buffer_subpasos]
+	var recursos: Array[RID] = [_tex_geo_posicion, _tex_geo_normal, _tex_factor, _tex_espesor, _tex_ultimo,
+			_tex_fluido, _tex_descuelgue, _tex_aplicacion, _tex_visual, _tex_acabado, _tex_aplicacion_visual,
+			_buffer_subpasos, _buffer_parametros, _buffer_profundidad]
 	recursos.append_array(_sets_contador.keys())
 	# Al liberar un shader se liberan también sus pipelines.
-	recursos.append_array([_shader_deposito, _shader_descuelgue, _shader_acabado])
+	for shader: RID in _shaders.values():
+		recursos.append(shader)
 	for rid in recursos:
 		if rid.is_valid():
 			_rd.free_rid(rid)
 	_sets_contador.clear()
 	_contadores_libres.clear()
+	_shaders.clear()
+	_pipelines.clear()
+
+
+## Parámetros de la muestra para shaders/deposito.glsl y oclusion.glsl (12 vec4).
+func _parametros_deposito(subpasos: PackedFloat32Array, condiciones: CondicionesPulverizacion) -> PackedFloat32Array:
+	var c := configuracion
+	var p := modelo.parametros_gpu(condiciones)
+	p[3] = c.incremento_minimo_humedo_um
+	p[11] = c.separacion_manos_s
+	p[18] = UNIDADES_POR_ML
+	p.append_array([
+		c.umbral_descuelgue_um, c.constante_fluidez_s, c.coeficiente_descuelgue, c.metros_por_micra_exceso,
+		c.longitud_maxima_descuelgue_m, c.pendiente_minima_descuelgue, _lado_medio_m,
+		1.0 if c.resolucion_oclusion > 0 else 0.0,
+		c.gravedad.x, c.gravedad.y, c.gravedad.z, 0.0,
+	])
+	if c.resolucion_oclusion > 0:
+		p.append_array(OclusionBoquilla.marco_de(subpasos, modelo.distancia_ref_m, c.margen_oclusion,
+				c.resolucion_oclusion))
+	else:
+		var vacio := PackedFloat32Array()
+		vacio.resize(OclusionBoquilla.FLOATS_MARCO)
+		p.append_array(vacio)
+	p.append_array([c.sesgo_oclusion_m, c.sesgo_oclusion_pendiente, c.huella_oclusion, 0.0])
+	return p
+
+
+func _constantes_pelicula(tiempo_s: float, proyectar: bool) -> PackedByteArray:
+	var c := configuracion
+	return PackedFloat32Array([
+		c.umbral_descuelgue_um, c.constante_fluidez_s, c.coeficiente_descuelgue, c.metros_por_micra_exceso,
+		c.longitud_maxima_descuelgue_m, c.pendiente_minima_descuelgue, tiempo_s, 1.0 if proyectar else 0.0,
+		c.gravedad.x, c.gravedad.y, c.gravedad.z, 0.0,
+	]).to_byte_array()
+
+
+## Factor de bordes y cantos (shaders/bordes.glsl): una vez, al preparar la pieza.
+## La máscara de bordes libres usa la textura visual como textura de trabajo.
+func _calcular_factor_geometria() -> void:
+	var c := configuracion
+	if not c.efectos_bordes:
+		_rd.texture_clear(_tex_factor, Color(1, 0, 0, 0), 0, 1, 0, 1)
+		return
+	var base := PackedFloat32Array([
+		0.0, float(FactorGeometria.radio_busqueda_texels(c, _lado_medio_m)), _lado_medio_m, c.espesor_arista_viva,
+		c.radio_referencia_arista_m, c.acumulacion_rincon_maxima, c.acumulacion_borde_libre, c.anchura_labio_borde_m,
+		c.adelgazamiento_canto, c.anchura_adelgazamiento_canto_m, 0.0, 0.0,
+	])
+	for fase in 2:
+		base[0] = float(fase)
+		_despachar("bordes", _set_bordes, base.to_byte_array())
+
+
+## Un compute shader sobre todo el mapa, con sus constantes (vacías = ninguna).
+func _despachar(nombre: String, conjunto: RID, constantes: PackedByteArray) -> void:
+	var lista := _rd.compute_list_begin()
+	_rd.compute_list_bind_compute_pipeline(lista, _pipelines[nombre])
+	_rd.compute_list_bind_uniform_set(lista, conjunto, 0)
+	if not constantes.is_empty():
+		_rd.compute_list_set_push_constant(lista, constantes, constantes.size())
+	_rd.compute_list_dispatch(lista, _grupos_x, _grupos_y, 1)
+	_rd.compute_list_end()
+
+
+static func _medios_a_floats(datos: PackedByteArray) -> PackedFloat32Array:
+	var resultado := PackedFloat32Array()
+	@warning_ignore("integer_division")
+	resultado.resize(datos.size() / 2)
+	for i in resultado.size():
+		resultado[i] = datos.decode_half(i * 2)
+	return resultado
 
 
 func _compilar(ruta: String) -> RID:
@@ -320,7 +523,7 @@ func _tomar_contador() -> RID:
 	if not _contadores_libres.is_empty():
 		return _contadores_libres.pop_back()
 	var contador := _rd.storage_buffer_create(16)
-	_sets_contador[contador] = _rd.uniform_set_create([_uniform_buffer(0, contador)], _shader_deposito, 1)
+	_sets_contador[contador] = _rd.uniform_set_create([_uniform_buffer(0, contador)], _shaders["deposito"], 1)
 	return contador
 
 

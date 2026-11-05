@@ -10,6 +10,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/comun_export.sh"
 
 GODOT_BIN="$(godot_o_salir)"
 preparar_entorno_android
+# Godot lee Java y el SDK de Android de su configuración: se ponen ahí (si Godot está
+# abierto, ciérralo antes: al cerrarse guardaría la configuración antigua).
+fijar_rutas_android_en_godot "$GODOT_BIN"
 "$RAIZ/export/instalar_openxr_vendors.sh"
 
 PLANTILLAS="$(dir_plantillas "$(version_plantillas "$GODOT_BIN")")"

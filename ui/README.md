@@ -7,6 +7,9 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
 ## Flujo (lo dirige `GestorSesion`, de core/)
 
 1. **Alumno**: nombre con el teclado en pantalla (o el físico en escritorio) o uno reciente.
+   Desde aquí, el botón **Tutorial** (junto a Siguiente) abre el tutorial para principiantes
+   (tutorial/): mientras se está en él, `MenuSesion` enseña sus pantallas
+   (`PantallasTutorial.para_estado()`) en lugar de las del menú, pintando y resultados.
 2. **Pieza**: lista de `data/piezas/`; al elegir, se monta en el caballete. Altura con − / +.
 3. **Producto y modo**: productos permitidos por la pieza; *aprendizaje* (con ayudas) o *examen*.
 4. **Cuenta atrás** → **Pintando** (el panel se aparta y se encoge; en aprendizaje muestra
@@ -30,6 +33,11 @@ Un puntero calcula dónde corta su rayo al panel y le envía eventos de ratón:
 - **Escritorio**: `PunteroRaton` usa la cámara activa y el ratón (clic, rueda y teclado en los campos de texto).
 
 Los dos usan la misma lógica (`PunteroMenu`), así que lo que funciona con el ratón funciona con el mando.
+
+**Sonido de los botones:** todos los botones se crean con `ComponentesUI.boton()` u
+`opcion()` (o, si se crean a mano, pasan por `ComponentesUI.avisar_al_pulsar()`), y al
+pulsarse emiten `EventBus.boton_pulsado(texto, ventana_profesor)`. audio/ hace el clic con
+esa señal; los de la ventana del profesor no suenan. `META_SIN_CLIC` silencia un botón.
 
 **El clic del menú no dispara la pistola:** los dos punteros emiten
 `apuntando_a_panel_cambiado(apuntando)` y core/principal bloquea el gatillo de la pistola
@@ -59,6 +67,7 @@ Todo en `estilo/tema_industrial.gd`.
 - Escena `interfaz_sesion.tscn` (`InterfazSesion`): se pone en la escena principal con el mismo
   origen que el caballete. Marcadores `PosicionMenu` y `PosicionPintando` para colocar el panel.
 - `InterfazSesion.crear_puntero_mando(mando: XRController3D) -> PunteroMando`.
+- `MenuSesion.abrir_tutorial(nombre) -> bool`, `MenuSesion.tutorial_disponible()`.
 - `InterfazSesion.usar_raton(activo) -> PunteroRaton` (lo crea sola sin gafas; core/principal la
   llama si se desconectan las gafas). Variables públicas `panel`, `menu`, `panel_profesor`,
   `puntero_raton`.

@@ -190,6 +190,19 @@ func test_cono_se_puede_ocultar() -> void:
 	assert_true(cono.visible)
 
 
+func test_sin_ayudas_el_cono_no_se_puede_encender() -> void:
+	var cono := _pistola.get_node("PuntaBoquilla/Cono") as Node3D
+	_pistola.establecer_ayudas_permitidas(false)
+	assert_false(cono.visible, "al quitar las ayudas el cono se apaga")
+	_fuente.visualizacion_cono_alternada.emit()
+	assert_false(_pistola.mostrar_cono, "el botón del mando no lo enciende")
+	_pistola.establecer_cono_visible(true)
+	assert_false(cono.visible, "ni encenderlo desde código")
+	_pistola.establecer_ayudas_permitidas(true)
+	_pistola.establecer_cono_visible(true)
+	assert_true(cono.visible, "con ayudas vuelve a funcionar")
+
+
 func test_graba_solo_durante_la_sesion() -> void:
 	_pistola.procesar_muestra(DT)
 	assert_false(_pistola.esta_grabando())

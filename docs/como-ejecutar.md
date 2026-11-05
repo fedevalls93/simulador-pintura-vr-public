@@ -80,7 +80,7 @@ ventana del profesor).
 5. **Terminar:** botón **Terminar** del panel (que mientras se pinta se aparta a un lado).
 6. **Resultados:** sale la nota, las métricas y tres consejos. Sobre la pieza se alternan el
    acabado y el **mapa de espesor** (azul = falta, gris = bien, rojo = sobra); los botones
-   **Acabado** / **Espesor** lo fijan. Desde ahí: **Repetir**, **Cambiar pieza** u **Otro alumno**.
+   **Acabado** / **Espesor** lo fijan. Desde ahí: **Siguiente alumno** (misma práctica, solo pide el nombre), **Repetir**, **Cambiar pieza** o **Repetición** (ver `docs/repeticion.md`).
 7. **Informe:** se guarda solo al terminar la evaluación (JSON + CSV + PNG del mapa) en la
    carpeta de datos del usuario, `informes/<alumno>/`. En la ventana del profesor, el
    detalle de cada intento dice la ruta, y el botón **Carpeta de datos** abre la carpeta.
@@ -97,7 +97,7 @@ ventana del profesor).
 | 1 / 2 | Cerrar / abrir caudal |
 | 3 / 4 | Cerrar / abrir abanico |
 | R | Girar la pistola 90° (abanico vertical / horizontal) |
-| C | Mostrar / ocultar el cono de pulverización |
+| C | Mostrar / ocultar el cono de pulverización (en examen no hace nada) |
 | H | Ocultar la ayuda |
 
 En el Mac con trackpad, el "botón derecho" es el clic con dos dedos (mantenido).
@@ -106,6 +106,13 @@ Si se pulsa R, el abanico queda tumbado y las pasadas horizontales salen estrech
 
 El historial de intentos se guarda en la carpeta de datos del usuario, en
 `historial/intentos.json`.
+
+### Tutorial para principiantes
+
+En la primera pantalla, con el nombre escrito, el botón **Tutorial** (junto a **Siguiente**)
+abre el tutorial por pasos: distancia, pasada recta, solape y pieza entera, con guías sobre
+la pieza (anillo de distancia en colores, bola de ritmo y línea de la siguiente pasada).
+Cómo se prueba cada paso con el ratón: `docs/tutorial.md`, apartado *Probarlo sin gafas*.
 
 ## 5 bis. Bancos de prueba de un solo módulo (opcional)
 
@@ -130,7 +137,7 @@ tools/check.sh
 Comprueba que el proyecto se importa sin errores, que las fichas de `data/` son
 coherentes y que todos los tests pasan (también uno que recorre una práctica completa
 con la escena principal, como en el apartado 5). Úsalo después de cambiar algún valor
-de `data/`. Tarda alrededor de un minuto.
+de `data/`. Tarda unos 6–8 minutos (hay más de 500 tests, algunos recorren prácticas enteras con todas las piezas).
 
 Los tests del sistema de pintura en la tarjeta gráfica solo se pueden hacer con ventana:
 en `tools/check.sh` salen como *pendientes* (es normal). Ver `paint/README.md`.

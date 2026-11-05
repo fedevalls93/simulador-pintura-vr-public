@@ -87,6 +87,12 @@ const TIPOS_DEFECTO := ["descuelgue", "exceso_espesor", "falta_espesor", "sin_cu
 @export var longitud_minima_pasada_m: float = 0.0
 ## Dos pasadas se comparan para el solape si sus direcciones difieren menos de esto (grados).
 @export var angulo_maximo_pasadas_paralelas_grados: float = 0.0
+## Manos: una pasada empieza una mano nueva si llega tras una pausa sin pintar de al
+## menos esto (s) desde la anterior. El solape solo se mide entre pasadas de la misma mano.
+@export var pausa_nueva_mano_s: float = 0.0
+## Manos: una pasada también empieza mano nueva si vuelve hacia atrás (contra el
+## avance de la mano) más de este número de anchuras de franja (vuelta al principio).
+@export var retroceso_nueva_mano_franjas: float = 0.0
 
 @export_group("Tope por zona crítica sin cubrir")
 ## Si una zona crítica de la pieza (FichaPieza.zonas) queda sin cubrir por encima del
@@ -216,6 +222,10 @@ func validar() -> PackedStringArray:
 		errores.append("La longitud mínima de pasada debe ser mayor que 0.")
 	if angulo_maximo_pasadas_paralelas_grados <= 0.0 or angulo_maximo_pasadas_paralelas_grados >= 90.0:
 		errores.append("El ángulo de pasadas paralelas debe estar entre 0 y 90 grados.")
+	if pausa_nueva_mano_s <= 0.0:
+		errores.append("La pausa que separa dos manos debe ser mayor que 0.")
+	if retroceso_nueva_mano_franjas <= 0.0:
+		errores.append("El retroceso que separa dos manos debe ser mayor que 0.")
 	if porcentaje_sin_cubrir_zona_critica < 0.0 or porcentaje_sin_cubrir_zona_critica > 100.0:
 		errores.append("El % sin cubrir de zona crítica debe estar entre 0 y 100.")
 	if nota_tope_zona_critica < 0.0 or nota_tope_zona_critica > nota_maxima:

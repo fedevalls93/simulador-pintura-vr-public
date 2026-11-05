@@ -43,7 +43,10 @@ parar y pasar a Claude los mensajes de la consola.
 9. **Medidas de la pistola:** una pasada de 1 m contando 2 s debe dar unos 0,5 m/s en el
    panel; con la boquilla a un palmo, unos 20 cm. Girar la pistola 90° sobre su eje: la
    franja pintada pasa a ser estrecha (abanico tumbado).
-10. **Modo examen:** sin zonas coloreadas, sin indicadores y sin cono.
+10. **Modo examen:** sin zonas coloreadas, sin indicadores, sin cono y sin las guías del
+    tutorial (anillo, bola, línea).
+10 bis. **Tutorial:** en la pantalla del alumno, botón **Tutorial**; hacer los cuatro pasos
+    (ver el apartado *Tutorial* de abajo).
 11. **APK en las Pico (standalone):** generar e instalar el APK (`docs/instalacion-mac.md`) y
     repetir los pasos 1–6 en las gafas sin cable: 72 Hz, foveado activo, la pintura va
     fluida (mapa de 512 × 512) y no aparece la ventana del profesor.
@@ -207,3 +210,86 @@ escena principal. Falta comprobarla con prácticas de verdad, con las gafas:
 - [ ] **Tiempo de cálculo** en las Pico (APK): la evaluación usa un mapa de hasta 256 × 256 y
   en el PC tarda menos de medio segundo; medir cuánto tarda en las gafas (pantalla
   "Evaluando…" entre Terminar y los resultados).
+
+## Sonido (audio/)
+
+Los volúmenes y el comportamiento están en `data/audio/por_defecto.tres` (ver
+`audio/README.md`). En el Mac se pueden escuchar con `audio/demo/demo_audio.tscn`, pero el
+sonido 3D y el realismo solo se pueden juzgar con las gafas puestas.
+
+- [ ] **Sonido 3D en la boquilla:** con los ojos cerrados, mover la pistola a la izquierda, a
+  la derecha y alejarla: el siseo sale de donde está la boquilla y baja al alejarla. Probar
+  con el audio de las Pico (cable y APK) y, si se usan, con auriculares.
+- [ ] **Gatillo:** apretar muy despacio: primero solo aire, y al seguir apretando el sonido
+  cambia al salir pintura. ¿Se parece al de una pistola HVLP real? Si el tramo de solo aire
+  es más largo o más corto en la pistola real, ajustar `umbral_apertura_pintura`
+  (`data/ajustes_pistola/`) y `apertura_aire_pleno` (`data/audio/`).
+- [ ] **Caudal:** con los botones del regulador de caudal, la pintura suena más o menos fuerte.
+- [ ] **Golpe de la aguja** al empezar a salir pintura: ¿se nota y es creíble? (0 en
+  `volumen_golpe_aguja` lo quita).
+- [ ] **Compresor:** arranca al abrir el simulador, se para a los ~25 s y vuelve a arrancar
+  tras gastar aire un rato. ¿Molesta o da realismo? (`compresor_ciclico`, `volumen_compresor`).
+- [ ] **Extracción:** se oye de fondo sin tapar la pistola (`volumen_extraccion`).
+- [ ] **Clics del menú:** suenan al pulsar con el rayo; los botones de la ventana del profesor
+  no se oyen en las gafas.
+- [ ] **Volúmenes en conjunto:** cómodos durante una práctica entera; apuntar los que se cambien.
+- [ ] **Arranque en el APK:** los sonidos tardan menos de un segundo en estar listos y la
+  imagen no se congela al abrir (se generan en otro hilo).
+
+## Tutorial (tutorial/)
+
+Probado en modo escritorio (tests con el ratón en la escena principal: la línea se pega a la
+pieza, el anillo sigue a la pistola, dos pasadas rectas superan el paso 2 y la práctica se
+evalúa sola). Con gafas falta todo lo que depende de la vista y de la mano:
+
+- [ ] **Anillo de distancia:** se ve bien sobre la chapa (también pintada y con el cono
+  delante), el color cambia en el momento justo al acercarse y alejarse, y el texto (cm,
+  ALÉJATE / ACÉRCATE / ENDEREZA) se lee sin forzar la vista. Si es pequeño o tapa la pintura,
+  decir cuánto (ahora: anillo de 3 cm de radio, letra de unos 2,5 cm).
+- [ ] **Bola de ritmo:** con la mano real, seguirla es natural y da pasadas de 0,3–0,6 m/s
+  (comprobar con el panel o la ventana del profesor). Fede: ¿0,45 m/s es buen ritmo para
+  enseñar? Se cambia con `velocidad_ritmo_m_s` en `data/tutorial/por_defecto.tres`.
+- [ ] **Línea de la siguiente pasada:** se ve sobre la chapa sin parpadear, en el carenado sigue
+  la curva, y la separación entre líneas da de verdad el 50 % de solape a ojo de Fede.
+  Fede: ¿la primera pasada debe apuntar al borde de arriba (ahora) o con el abanico entero
+  dentro? (`fraccion_abanico_primera_pasada`).
+- [ ] **Paso 1:** 3 s quieto a 15–20 cm con la mano real: ¿demasiado fácil o difícil? Que un
+  temblor normal no reinicie la cuenta (margen de 0,3 s).
+- [ ] **Paso 2:** con el pulso real, una pasada que Fede considera buena sale como buena. Si no,
+  apuntar el motivo que da el panel y la cifra (variación de velocidad, desviación de la
+  recta, inclinación) para ajustar los umbrales.
+- [ ] **Paso 3:** bajar a la línea con el gatillo suelto y volver resulta natural; el solape
+  que dice el panel coincide con lo que se ve pintado.
+- [ ] **Paso 4:** los mínimos (nota 5, 60 % en tolerancia, 5 % sin cubrir) separan bien a quien
+  ya sabe pintar una pieza de quien no.
+- [ ] **Panel mientras se pinta:** el aviso ("Demasiado lenta…") y la barra de avance se leen
+  con el panel apartado y pequeño. Si no, decir si es mejor acercarlo o agrandar el texto.
+- [ ] **Rendimiento:** con las guías encendidas siguen los 90 FPS en el PC y 72 en el APK.
+
+## Rendimiento y robustez (docs/rendimiento.md)
+
+- [ ] **Tirones:** una clase entera (varios alumnos) con F3 y la ventana del profesor
+  («Rendimiento: …»). Apuntar cada línea `[rendimiento] Tirón …` de la consola. Se espera
+  uno grande al empezar cada práctica (horneado de la pieza, pendiente en paint/).
+- [ ] **Quitarse las gafas pintando:** aviso «EN PAUSA» y el reloj parado; al ponérselas,
+  sigue sola y la pistola no pinta hasta soltar el gatillo.
+- [ ] **Mando de la pistola sin batería o tapado:** pausa a los 0,5 s y vuelve al recuperarlo.
+- [ ] **Desenchufar el cable a mitad:** pasa a ratón con la práctica en pausa; al volver a
+  enchufar, ¿vuelve a modo VR? (depende del programa de streaming).
+- [ ] **Cerrar el simulador de golpe** (matar el proceso o quitar la batería de la Pico) a
+  mitad de una práctica: al abrirlo, ofrece recuperar y la pieza queda como estaba.
+- [ ] **F10 y botones del profesor** con las gafas puestas.
+- [ ] **Siguiente alumno** con el nombre escrito desde la ventana del profesor.
+
+## Reflejos del barniz (booth/ y paint/)
+
+Capturas de cómo debe verse: `capturas/reflejos-barniz-antes.png` (antes),
+`capturas/reflejos-barniz-pc.png` (PC) y `capturas/reflejos-barniz-pico.png` (Pico, aproximado).
+
+- [ ] Pintar entero un panel con acabado y mirarlo de frente y de lado: se ven reflejadas las
+  luminarias verticales de la puerta y de los laterales, deformadas por la piel de naranja.
+- [ ] Las luminarias no deslumbran ni hacen que la cabina parezca irreal. Si molestan, bajar
+  `energia_emision_paneles` en `booth/provisional/cabina_provisional.gd` (ahora 40).
+- [ ] En el APK (Pico): los reflejos se ven, aunque más suaves que en el PC (no hay clearcoat).
+- [ ] Rendimiento: con la sonda a 256 en las Pico siguen los 72 FPS (debería: se captura una
+  vez al arrancar).

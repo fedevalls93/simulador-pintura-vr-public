@@ -10,6 +10,9 @@ var alumno: String = ""
 var intento: int = 0
 ## Fecha y hora ISO 8601. Vacía = ahora.
 var fecha_iso: String = ""
+## Modo de la práctica: "aprendizaje", "examen" o "tutorial" (los de GestorSesion).
+## Vacío = desconocido (p. ej. en los tests que fabrican la sesión).
+var modo: String = ""
 
 var pieza: FichaPieza = null
 var producto: FichaProducto = null

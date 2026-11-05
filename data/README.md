@@ -14,6 +14,8 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | `calidad/` | `PresetCalidad` | `pc_alta`, `pico_standalone` |
 | `ajustes_pistola/` | `AjustesPistola` (gun/) | `por_defecto` (carrera del gatillo, reguladores, vibración) |
 | `ajustes_pintura/` | `AjustesPintura` (paint/) | `por_defecto` (modelo de depósito, descuelgues, aspecto del acabado) |
+| `audio/` | `AjustesAudio` (audio/) | `por_defecto` (volúmenes, cómo suena la pistola con el gatillo y el caudal, compresor, extracción) |
+| `tutorial/` | `FichaTutorial` (tutorial/) | `por_defecto` (pasos del tutorial, sus umbrales y las guías visuales; ver `docs/tutorial.md`) |
 
 Cómo añadir una pieza nueva solo con una ficha: ver `pieces/README.md`.
 
@@ -80,8 +82,16 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 | evaluacion/por_defecto | tope si una zona crítica queda sin cubrir | > 5 % → nota máx. 4,5 | provisional |
 | evaluacion/por_defecto | niveles apto / bien / excelente | 5 / 7 / 9 | provisional |
 | calidad/pc_alta, pico_standalone | lado máximo del mapa de espesor | 2048 / 512 texels | provisional (gafas) |
+| tutorial/por_defecto | paso 1: tiempo seguido a distancia óptima / temblor que no reinicia | 3 s / 0,3 s | provisional |
+| tutorial/por_defecto | paso 2: pasadas buenas seguidas / recorrido mínimo | 2 / 80 % del ancho | provisional |
+| tutorial/por_defecto | paso 2: variación de velocidad / desviación de la recta / inclinación | 25 % / 3 cm / 10° | provisional |
+| tutorial/por_defecto | paso 3: solapes buenos seguidos (con el 50 % ± 15 % de la evaluación) | 2 | provisional |
+| tutorial/por_defecto | paso 4: nota mínima / % en tolerancia / % sin cubrir | 5 / ≥ 60 % / ≤ 5 % | provisional |
+| tutorial/por_defecto | línea guía fuera de la chapa / primera pasada | 8 cm / apuntando al borde de arriba | provisional |
 
 Además, `ajustes_pistola/por_defecto.tres` (carrera de solo aire del gatillo, reguladores de
 caudal y abanico, vibración) y `ajustes_pintura/por_defecto.tres` (modelo de depósito,
 descuelgues y aspecto del acabado) llevan sus propias marcas `PENDIENTE VALIDAR (Fede)`,
-explicadas en cada línea del fichero.
+explicadas en cada línea del fichero. `audio/por_defecto.tres` lleva los volúmenes del sonido
+(de comodidad, para ajustar con las gafas) y unas pocas marcas `PENDIENTE VALIDAR (Fede)` sobre
+cómo suena la pistola real (tramo de solo aire del gatillo, golpe de la aguja, compresor).

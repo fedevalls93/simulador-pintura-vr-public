@@ -78,6 +78,42 @@ func test_historial_cuenta_los_intentos() -> void:
 	assert_eq(ExportadorInforme.siguiente_intento(_carpeta, "Otro Alumno"), 1)
 
 
+func test_el_informe_dice_si_era_aprendizaje_o_examen() -> void:
+	var sesion := Fabrica.sesion(Fabrica.zigzag(Fabrica.alturas_buenas()))
+	sesion.alumno = "Alumno Examen"
+	sesion.modo = "examen"
+	var r := Evaluador.evaluar(sesion, Fabrica.mapa_uniforme(20.0))
+	assert_eq(r.modo, "examen")
+	var rutas := ExportadorInforme.exportar(r, _carpeta)
+	assert_eq(rutas["error"], OK)
+	var datos: Variant = JSON.parse_string(FileAccess.get_file_as_string(rutas["json"]))
+	assert_eq((datos as Dictionary).get("modo"), "examen", "el JSON lleva el modo")
+	assert_string_contains(FileAccess.get_file_as_string(rutas["csv"]), "identificación;modo;examen (sin ayudas)")
+	var historial := ExportadorInforme.leer_historial(_carpeta, "Alumno Examen")
+	assert_eq(historial.size(), 1)
+	assert_eq(historial[0].get("modo"), "examen", "el histórico del alumno lleva el modo")
+
+
+func test_un_historial_antiguo_gana_la_columna_del_modo() -> void:
+	var carpeta := ExportadorInforme.carpeta_alumno(_carpeta, "Alumno Antiguo")
+	DirAccess.make_dir_recursive_absolute(carpeta)
+	var antiguas := ExportadorInforme.COLUMNAS_HISTORIAL.slice(0, ExportadorInforme.COLUMNAS_HISTORIAL.size() - 1)
+	var fichero := FileAccess.open(carpeta.path_join(ExportadorInforme.NOMBRE_HISTORIAL), FileAccess.WRITE)
+	fichero.store_string(ExportadorInforme.BOM + ";".join(PackedStringArray(antiguas)) + "\n")
+	fichero.store_string("1;2026-11-01T09:00:00;panel_prueba;producto_prueba;5;10;apto;20;80;0;0;17;0,4;3;50;60;10;0;viejo.json\n")
+	fichero.close()
+	var sesion := Fabrica.sesion(Fabrica.zigzag(Fabrica.alturas_buenas()))
+	sesion.alumno = "Alumno Antiguo"
+	sesion.intento = 0
+	sesion.modo = "aprendizaje"
+	ExportadorInforme.exportar(Evaluador.evaluar(sesion, Fabrica.mapa_uniforme(20.0)), _carpeta)
+	var historial := ExportadorInforme.leer_historial(_carpeta, "Alumno Antiguo")
+	assert_eq(historial.size(), 2)
+	assert_eq(historial[0].get("informe"), "viejo.json", "las filas antiguas se conservan")
+	assert_eq(historial[1].get("intento"), "2")
+	assert_eq(historial[1].get("modo"), "aprendizaje")
+
+
 func test_nombre_seguro() -> void:
 	assert_eq(ExportadorInforme.nombre_seguro("María José Núñez"), "maria_jose_nunez")
 	assert_eq(ExportadorInforme.nombre_seguro("  ../../etc  "), "etc")

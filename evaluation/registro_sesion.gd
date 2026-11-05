@@ -9,14 +9,27 @@ extends Node
 ## anota sus rutas en resultado.rutas_informe y lo publica con
 ## EventBus.evaluacion_lista.
 ##
+## Cuando llega el mapa de paint/, la evaluación y el guardado del informe se hacen
+## en otro hilo (TareaSegundoPlano): cuestan 150–200 ms en un PC y más en las Pico,
+## y en el hilo principal serían un tirón en las gafas. evaluar(mapa) sigue
+## evaluando en el hilo principal (tests, herramientas).
+##
 ## El nombre del alumno sale del autoload GestorSesion (core/); si no está (tests),
 ## del campo `alumno`.
 
 ## Guardar JSON + CSV + PNG y el histórico al evaluar.
 @export var exportar_informe: bool = true
+## Evaluar en otro hilo al llegar el mapa (false solo para depurar).
+@export var evaluar_en_segundo_plano: bool = true
+
+## Carril de las evaluaciones: una detrás de otra (el informe de un alumno no se
+## escribe a la vez que otro).
+const CARRIL_EVALUACION := "evaluacion"
 
 ## Alumno de la práctica si no hay GestorSesion (vacío = el de GestorSesion).
 var alumno: String = ""
+## Modo de la práctica si no hay GestorSesion (vacío = el de GestorSesion).
+var modo: String = ""
 ## Intento: 0 = el siguiente del histórico del alumno.
 var intento: int = 0
 ## Rutas del último informe guardado (ver ExportadorInforme.exportar).
@@ -61,6 +74,8 @@ func evaluar(mapa: MapaEspesor) -> ResultadoEvaluacionCompleto:
 		return null
 	_datos.alumno = _nombre_alumno()
 	_datos.intento = intento
+	if _datos.modo.is_empty():
+		_datos.modo = _modo_practica()
 	var resultado := Evaluador.evaluar(_datos, mapa)
 	if resultado == null:
 		return null
@@ -73,12 +88,73 @@ func evaluar(mapa: MapaEspesor) -> ResultadoEvaluacionCompleto:
 	return resultado
 
 
+## Evalúa la sesión en otro hilo (también guarda allí el informe) y, al acabar,
+## publica EventBus.evaluacion_lista desde el hilo principal. Devuelve la tarea
+## (null si no hay sesión que evaluar o se canceló).
+func evaluar_en_hilo(mapa: MapaEspesor) -> TareaSegundoPlano:
+	if _datos == null:
+		push_warning("RegistroSesion: no hay ninguna sesión que evaluar.")
+		return null
+	if _motivo_fin == &"cancelada":
+		return null
+	_datos.alumno = _nombre_alumno()
+	_datos.intento = intento
+	if _datos.modo.is_empty():
+		_datos.modo = _modo_practica()
+	var carpeta := ""
+	if exportar_informe:
+		carpeta = _datos.criterios.carpeta_informes if _datos.criterios != null else "user://informes"
+	# El hilo se queda con estos datos: aquí ya no cambian (la grabación terminó y
+	# una sesión nueva crea otros).
+	var tarea := TareaSegundoPlano.lanzar(_trabajo_evaluar(_datos, mapa, exportar_informe, carpeta),
+			"evaluación", CARRIL_EVALUACION)
+	tarea.terminada.connect(_al_terminar_evaluacion.bind(tarea))
+	return tarea
+
+
+## Trabajo del hilo: evaluar y guardar el informe. Estático para no depender de
+## que el nodo siga vivo.
+static func _trabajo_evaluar(datos: DatosSesionEvaluacion, mapa: MapaEspesor, exportar: bool,
+		carpeta: String) -> Callable:
+	return func() -> Dictionary:
+		var resultado := Evaluador.evaluar(datos, mapa)
+		var informe := {}
+		if resultado != null and exportar:
+			informe = ExportadorInforme.exportar(resultado, carpeta)
+			if int(informe.get("error", OK)) == OK:
+				resultado.rutas_informe = informe.duplicate()
+		return {"resultado": resultado, "informe": informe}
+
+
+func _al_terminar_evaluacion(salida: Variant, tarea: TareaSegundoPlano) -> void:
+	var rendimiento := get_node_or_null(^"/root/Rendimiento")
+	if rendimiento != null:
+		rendimiento.anotar_ms("evaluación (hilo)", tarea.duracion_ms, false)
+	if not salida is Dictionary:
+		push_error("RegistroSesion: la evaluación ha fallado; se mostrarán resultados sin nota.")
+		return
+	ultimo_informe = salida["informe"]
+	var resultado: ResultadoEvaluacionCompleto = salida["resultado"]
+	if resultado != null and _bus != null:
+		_bus.emit_signal(&"evaluacion_lista", resultado)
+
+
 func _nombre_alumno() -> String:
 	if not alumno.is_empty():
 		return alumno
 	var gestor := get_node_or_null(^"/root/GestorSesion")
 	if gestor != null:
 		return str(gestor.get(&"alumno"))
+	return ""
+
+
+## Modo de la práctica: el de este nodo o, si está vacío, el de GestorSesion.
+func _modo_practica() -> String:
+	if not modo.is_empty():
+		return modo
+	var gestor := get_node_or_null(^"/root/GestorSesion")
+	if gestor != null:
+		return str(gestor.get(&"modo"))
 	return ""
 
 
@@ -90,6 +166,8 @@ func _on_sesion_iniciada(id_sesion: String, ficha_pieza: FichaPieza, ficha_produ
 	_datos.producto = ficha_producto
 	_datos.pistola = ficha_pistola
 	_datos.criterios = Fichas.criterios(ficha_pieza.criterios_evaluacion_id) if ficha_pieza != null else null
+	# El modo se fija al empezar: es el de esta práctica aunque luego cambie en el menú.
+	_datos.modo = _modo_practica()
 	_grabando = true
 	_motivo_fin = &""
 
@@ -118,4 +196,7 @@ func _on_pintura_aplicada(_telemetria: TelemetriaPistola, volumen_emitido_ml: fl
 func _on_mapa_espesor_listo(id_sesion: String, mapa: MapaEspesor) -> void:
 	if _datos == null or id_sesion != _datos.id_sesion or _grabando:
 		return
-	evaluar(mapa)
+	if evaluar_en_segundo_plano:
+		evaluar_en_hilo(mapa)
+	else:
+		evaluar(mapa)

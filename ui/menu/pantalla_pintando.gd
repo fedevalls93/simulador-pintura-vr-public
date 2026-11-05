@@ -2,9 +2,15 @@ class_name PantallaPintando
 extends VBoxContainer
 ## Mientras se pinta: tiempo, botón de terminar y, en aprendizaje, las ayudas
 ## en directo (distancia, velocidad y ángulo con colores de semáforo).
+## (Si la práctica se pausa, el aviso lo pone MenuSesion encima de la pantalla.)
+
+## Las ayudas se refrescan como mucho estas veces por segundo: el ojo no lee más
+## deprisa y así el panel no se redibuja entero en cada frame.
+const REFRESCOS_POR_SEGUNDO := 15.0
 
 var reloj: Label = null
 var monitor: MonitorEnVivo = null
+var _desde_refresco_s: float = 0.0
 var _distancia: ComponentesUI.Indicador = null
 var _velocidad: ComponentesUI.Indicador = null
 var _angulo: ComponentesUI.Indicador = null
@@ -72,10 +78,13 @@ func _exit_tree() -> void:
 			EventBus.gatillo_cambiado.disconnect(monitor.registrar_gatillo)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	reloj.text = FormatoUI.reloj(GestorSesion.tiempo_pintando_s)
-	if monitor != null:
+	_desde_refresco_s += delta
+	if monitor != null and _desde_refresco_s >= 1.0 / REFRESCOS_POR_SEGUNDO:
+		_desde_refresco_s = 0.0
 		_refrescar_indicadores()
+
 
 
 func _refrescar_indicadores() -> void:

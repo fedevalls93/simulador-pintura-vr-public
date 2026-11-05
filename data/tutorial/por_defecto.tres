@@ -1,0 +1,114 @@
+[gd_resource type="Resource" script_class="FichaTutorial" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://tutorial/tipos/ficha_tutorial.gd" id="1_ficha"]
+[ext_resource type="Script" path="res://tutorial/tipos/paso_tutorial.gd" id="2_paso"]
+[ext_resource type="Script" path="res://tutorial/tipos/paso_tutorial_distancia.gd" id="3_distancia"]
+[ext_resource type="Script" path="res://tutorial/tipos/paso_tutorial_pasada.gd" id="4_pasada"]
+[ext_resource type="Script" path="res://tutorial/tipos/paso_tutorial_solape.gd" id="5_solape"]
+[ext_resource type="Script" path="res://tutorial/tipos/paso_tutorial_pieza.gd" id="6_pieza"]
+
+; Tutorial para principiantes: cuatro pasos en orden. Explicación en docs/tutorial.md.
+; Los rangos de buena técnica (distancia 15–20 cm, velocidad 0,3–0,6 m/s, ángulo ±10°,
+; solape 50 % ± 15 %) NO están aquí: salen de los criterios de evaluación de la pieza
+; (data/evaluacion/por_defecto.tres), los mismos de la nota. Aquí solo va cuánto hay que
+; demostrarlos para superar cada paso.
+; Guías de cada paso: guia_distancia (anillo de colores), guia_ritmo (bola azul que va a
+; la velocidad correcta) y linea_guia ("ninguna", "centro" o "siguiente_pasada").
+
+[sub_resource type="Resource" id="paso_distancia"]
+script = ExtResource("3_distancia")
+id = "distancia"
+titulo = "Sujetar la pistola a la distancia correcta"
+instrucciones = "Coge la pistola con la mano relajada, el codo flexionado y la muñeca recta. Apunta al centro de la chapa, perpendicular a ella, y acércate o aléjate hasta que el anillo de la pieza se ponga verde. Quédate quieto ahí, sin apretar el gatillo."
+pieza_id = "panel_plano"
+producto_id = ""
+guia_distancia = true
+guia_ritmo = false
+linea_guia = "ninguna"
+; PENDIENTE VALIDAR (Fede): 3 s seguidos a distancia óptima (15–20 cm) y perpendicular.
+segundos_seguidos = 3.0
+; PENDIENTE VALIDAR (Fede): un temblor de menos de 0,3 s fuera del rango no reinicia la cuenta.
+margen_salida_s = 0.3
+exigir_angulo = true
+exigir_gatillo_suelto = true
+
+[sub_resource type="Resource" id="paso_pasada"]
+script = ExtResource("4_pasada")
+id = "pasada_recta"
+titulo = "Pasada recta a velocidad constante"
+instrucciones = "Ponte a un lado de la pieza, fuera de la chapa. Aprieta el gatillo y crúzala siguiendo la línea amarilla y la bola azul, a su mismo ritmo, moviendo todo el brazo (no solo la muñeca) y sin acercarte ni alejarte. Suelta el gatillo cuando hayas salido por el otro lado."
+pieza_id = "panel_plano"
+producto_id = ""
+guia_distancia = true
+guia_ritmo = true
+linea_guia = "centro"
+; PENDIENTE VALIDAR (Fede): 2 pasadas buenas seguidas.
+pasadas_buenas_seguidas = 2
+; PENDIENTE VALIDAR (Fede): la pasada recorre al menos el 80 % del ancho de la pieza.
+fraccion_minima_ancho_pieza = 0.8
+; PENDIENTE VALIDAR (Fede): "velocidad constante" = la velocidad varía menos de un 25 % (desviación / media).
+variacion_velocidad_maxima_pct = 25.0
+; PENDIENTE VALIDAR (Fede): "recta" = no se separa más de 3 cm de la línea recta…
+desviacion_lateral_maxima_m = 0.03
+; PENDIENTE VALIDAR (Fede): …ni se inclina más de 10° respecto a la horizontal.
+inclinacion_maxima_grados = 10.0
+exigir_gatillo_fuera_de_pieza = true
+exigir_distancia_aceptable = true
+
+[sub_resource type="Resource" id="paso_solape"]
+script = ExtResource("5_solape")
+id = "solape"
+titulo = "Solape entre pasadas"
+instrucciones = "Haz una pasada como en el paso anterior, por la línea amarilla. Al terminarla, la línea se mueve a donde debe ir la siguiente: baja hasta ella con el gatillo suelto, fuera de la pieza, y haz la siguiente pasada en sentido contrario. Cada pasada tapa la mitad de la anterior."
+pieza_id = "panel_plano"
+producto_id = ""
+guia_distancia = true
+guia_ritmo = true
+linea_guia = "siguiente_pasada"
+; Al llegar abajo, la línea vuelve arriba para seguir practicando.
+reiniciar_linea_al_final = true
+; PENDIENTE VALIDAR (Fede): 2 solapes buenos seguidos (3 pasadas), con el objetivo y la
+; tolerancia de solape de los criterios de evaluación (50 % ± 15 %).
+pares_buenos_seguidos = 2
+; PENDIENTE VALIDAR (Fede): cada pasada recorre al menos el 80 % del ancho de la pieza.
+fraccion_minima_ancho_pieza = 0.8
+
+[sub_resource type="Resource" id="paso_pieza"]
+script = ExtResource("6_pieza")
+id = "pieza_entera"
+titulo = "Pintar una pieza entera"
+instrucciones = "Pinta toda la chapa de arriba abajo con pasadas horizontales: la primera apuntando al borde de arriba, cada una sobre la línea amarilla y la última por el borde de abajo. Empieza y termina siempre fuera de la pieza. Cuando acabes, pulsa TERMINAR para ver la nota y el mapa de espesor."
+pieza_id = "panel_plano"
+producto_id = ""
+guia_distancia = true
+guia_ritmo = true
+linea_guia = "siguiente_pasada"
+reiniciar_linea_al_final = false
+; PENDIENTE VALIDAR (Fede): se supera con un 5 (apto) en la evaluación normal…
+nota_minima = 5.0
+; PENDIENTE VALIDAR (Fede): …al menos el 60 % de la superficie con el espesor en tolerancia…
+porcentaje_en_tolerancia_minimo = 60.0
+; PENDIENTE VALIDAR (Fede): …y como mucho un 5 % sin cubrir.
+porcentaje_sin_cubrir_maximo = 5.0
+
+[resource]
+script = ExtResource("1_ficha")
+id = "por_defecto"
+nombre = "Tutorial para principiantes"
+descripcion = "Cuatro pasos para aprender la técnica básica: distancia, pasada recta, solape y una pieza entera."
+pasos = Array[ExtResource("2_paso")]([SubResource("paso_distancia"), SubResource("paso_pasada"), SubResource("paso_solape"), SubResource("paso_pieza")])
+; true = un paso se desbloquea al superar el anterior.
+exigir_orden = true
+ruta_progreso = "user://tutorial/progreso.json"
+; Bola de ritmo: 0 = el centro del rango de velocidad óptima de los criterios (0,45 m/s).
+velocidad_ritmo_m_s = 0.0
+; PENDIENTE VALIDAR (Fede): la línea guía sigue 8 cm fuera de la chapa por cada lado
+; (dónde apretar y soltar el gatillo).
+prolongacion_linea_m = 0.08
+; PENDIENTE VALIDAR (Fede): la primera pasada apunta al borde superior (0 = el centro del
+; abanico en el borde; 0,5 = el abanico entero dentro de la chapa).
+fraccion_abanico_primera_pasada = 0.0
+; Guías también en las prácticas normales en modo aprendizaje (nunca en examen).
+guias_aprendizaje_distancia = true
+guias_aprendizaje_ritmo = true
+guias_aprendizaje_linea = true

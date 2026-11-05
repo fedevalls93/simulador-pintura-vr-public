@@ -45,6 +45,43 @@ preparar_entorno_android() {
 	export JAVA_HOME="${JAVA_HOME:-}" ANDROID_HOME="${ANDROID_HOME:-}"
 }
 
+# Fichero de configuración del editor de Godot de la versión indicada (p. ej. "4.7").
+fichero_ajustes_editor() {
+	if [[ "$(uname -s)" == "Darwin" ]]; then
+		echo "$HOME/Library/Application Support/Godot/editor_settings-$1.tres"
+	else
+		echo "${XDG_CONFIG_HOME:-$HOME/.config}/godot/editor_settings-$1.tres"
+	fi
+}
+
+# Escribe las rutas de Java y del SDK de Android (JAVA_HOME y ANDROID_HOME) en la
+# configuración del editor de Godot, que es donde las busca al exportar. Godot solo
+# lee JAVA_HOME y ANDROID_HOME la primera vez que crea ese fichero; después hay que
+# ponerlas a mano (docs/instalacion-mac.md, paso 4) o con esta función.
+# Uso: fijar_rutas_android_en_godot <ruta de godot>. Godot debe estar cerrado.
+fijar_rutas_android_en_godot() {
+	local rama fichero temporal
+	rama="$("$1" --headless --version | head -n 1 | sed -E 's/^([0-9]+\.[0-9]+).*/\1/')"
+	fichero="$(fichero_ajustes_editor "$rama")"
+	if [[ ! -f "$fichero" || -z "${JAVA_HOME:-}" || -z "${ANDROID_HOME:-}" ]]; then
+		# Sin fichero, Godot lo creará con JAVA_HOME y ANDROID_HOME.
+		return 0
+	fi
+	temporal="$(mktemp)"
+	awk -v java="$JAVA_HOME" -v sdk="$ANDROID_HOME" '
+		/^export\/android\/java_sdk_path = / { print "export/android/java_sdk_path = \"" java "\""; vj = 1; next }
+		/^export\/android\/android_sdk_path = / { print "export/android/android_sdk_path = \"" sdk "\""; vs = 1; next }
+		{ print }
+		END {
+			if (!vj) print "export/android/java_sdk_path = \"" java "\""
+			if (!vs) print "export/android/android_sdk_path = \"" sdk "\""
+		}' "$fichero" >"$temporal" && cat "$temporal" >"$fichero"
+	rm -f "$temporal"
+	echo "Rutas de Java y Android puestas en la configuración de Godot:"
+	echo "  Java SDK Path:    $JAVA_HOME"
+	echo "  Android SDK Path: $ANDROID_HOME"
+}
+
 # Ruta de adb (la del SDK de Android o la del PATH).
 localizar_adb() {
 	if [[ -n "${ANDROID_HOME:-}" && -x "$ANDROID_HOME/platform-tools/adb" ]]; then

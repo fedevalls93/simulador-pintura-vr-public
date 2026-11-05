@@ -1,0 +1,99 @@
+[gd_resource type="Resource" script_class="FichaPieza" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_pieza.gd" id="1_pieza"]
+[ext_resource type="Script" path="res://core/tipos/zona_evaluacion.gd" id="2_zona"]
+
+; La sección mide 0,462558 m: pestaña y plegado superiores hasta t = 0,02128, parte curva hasta
+; t = 0,441278, y plegado y pestaña inferiores. Filas de remaches a 0,14 y 0,28 m de la parte curva.
+; Zonas en UV: uv = (posición en la chapa desarrollada + margen) / lado_uv_m, con
+; lado_uv_m = 0,735 m y la chapa desarrollada de 0,7 × 0,462558 m: ocupa u 0,02381–0,97619 y v 0,185335–0,814665.
+; Cada zona lleva al lado sus medidas en metros (s desde el borde izquierdo, t desde
+; el superior, sobre la chapa). Si se cambian las medidas de la pieza hay que
+; recalcularlas: los tests avisan si los remaches o los bordes quedan fuera de su zona.
+
+[sub_resource type="Resource" id="zona_general"]
+script = ExtResource("2_zona")
+id = "general"
+nombre = "Toda la compuerta"
+tipo = "general"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.0
+critica = false
+; s 0–0,7, t 0–0,462558
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.185334, 0.952382, 0.629332)])
+consejo = "Pasadas horizontales de extremo a extremo siguiendo la curva, con un 50 % de solape."
+
+[sub_resource type="Resource" id="zona_bordes"]
+script = ExtResource("2_zona")
+id = "bordes"
+nombre = "Bordes, plegados y pestañas"
+tipo = "borde"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+; extremos 2 cm; arriba t 0–0,04128 y abajo t 0,421278–0,462558 (pestaña, plegado y 2 cm)
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.185334, 0.952382, 0.056164), Rect2(0.023809, 0.758502, 0.952382, 0.056164), Rect2(0.023809, 0.185334, 0.027212, 0.629332), Rect2(0.948979, 0.185334, 0.027212, 0.629332)])
+consejo = "Pinta primero las pestañas y los plegados girando la pistola hacia ellos. El borde inferior es donde se escurre la pintura: no lo cargues."
+
+[sub_resource type="Resource" id="zona_remaches"]
+script = ExtResource("2_zona")
+id = "remaches"
+nombre = "Remaches de los refuerzos"
+tipo = "remaches"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 2.0
+critica = true
+; filas horizontales t 0,16128 y 0,30128 (±1,5 cm); filas verticales s 0,03 y 0,67 (±1,2 cm)
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.384355, 0.952382, 0.040817), Rect2(0.023809, 0.574831, 0.952382, 0.040817), Rect2(0.048299, 0.214287, 0.032654, 0.571426), Rect2(0.919047, 0.214287, 0.032654, 0.571426)])
+consejo = "Cubre cada fila con una pasada continua a lo largo de ella; las cabezas no deben quedar con sombra ni con goterón."
+
+[sub_resource type="Resource" id="zona_herrajes"]
+script = ExtResource("2_zona")
+id = "herrajes"
+nombre = "Zona de las orejetas de bisagra"
+tipo = "otra"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+; s 0,09–0,17 y 0,53–0,61, t 0–0,06
+regiones_uv = Array[Rect2]([Rect2(0.146258, 0.185334, 0.108845, 0.081634), Rect2(0.744897, 0.185334, 0.108845, 0.081634)])
+consejo = "Las orejetas están enmascaradas: pinta la chapa de alrededor sin pararte junto a la cinta, que ahí se acumula la pintura."
+
+[resource]
+script = ExtResource("1_pieza")
+id = "compuerta_tren"
+nombre = "Compuerta de tren"
+descripcion = "Compuerta del tren de aterrizaje de 70 × 42 cm, curvada, con pestañas plegadas arriba y abajo, filas de remaches de los refuerzos y las orejetas de bisagra enmascaradas. Hay que cubrir plegados y pestañas sin que la pintura descuelgue en el borde inferior."
+origen = "procedural"
+generador = "compuerta_tren"
+; Caja envolvente (m): la comprueban los tests contra la malla generada.
+dimensiones_m = Vector3(0.7, 0.422347, 0.045066)
+resolucion_mapa_espesor = 1024
+; Las compuertas de tren reciben salpicaduras y fluidos: imprimación epoxi anticorrosiva.
+producto_id = "imprimacion_epoxi"
+criterios_evaluacion_id = "por_defecto"
+; 0 = usar los espesores de la ficha del producto.
+espesor_seco_objetivo_um = 0.0
+espesor_seco_min_um = 0.0
+espesor_seco_max_um = 0.0
+; Medidas en metros. Ver pieces/README.md (generador compuerta_tren).
+; PENDIENTE VALIDAR (Fede): medidas de una pieza típica de avioneta o regional.
+parametros_generador = {
+"alto_m": 0.42,
+"ancho_m": 0.7,
+"columnas_remaches_x_m": [-0.32, 0.32],
+"espesor_chapa_m": 0.0012,
+"filas_remaches_m": [0.14, 0.28],
+"herrajes_x_m": [-0.22, 0.22],
+"lado_uv_m": 0.735,
+"pestana_m": 0.015,
+"radio_curvatura_m": 0.9,
+"radio_plegado_m": 0.004,
+"remache_altura_m": 0.0012,
+"remache_diametro_m": 0.0048,
+"remache_paso_m": 0.03
+}
+; PENDIENTE VALIDAR (Fede): altura del centro de la compuerta en el caballete.
+altura_trabajo_m = 1.2
+productos_permitidos = PackedStringArray("imprimacion_epoxi", "acabado_poliuretano")
+zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes"), SubResource("zona_remaches"), SubResource("zona_herrajes")])

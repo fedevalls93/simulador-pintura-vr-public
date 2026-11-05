@@ -7,6 +7,7 @@ Godot ignora esta carpeta (fichero `.gdignore`).
 | `check.sh` | Instala lo que falte, comprueba que Godot es el 4.7, importa el proyecto en headless y pasa todos los tests. Es la comprobación que debe dar "TODO CORRECTO" antes de cada Pull Request. |
 | `instalar_dependencias.sh` | Descarga Godot 4.7.2 (si no hay otro 4.7) en `tools/bin/` y GUT 9.7.1 en `addons/gut/` (cambia otra versión de GUT si la encuentra). |
 | `capturas.sh` | Renderiza las capturas de `docs/capturas/` con la escena principal y una práctica pintada con el ratón. Necesita pantalla (en Linux sin pantalla usa Xvfb y Vulkan por software). |
+| `sacar_informes_gafas.sh` | Copia al Mac (Escritorio/informes-gafas) los informes, el historial y el progreso del tutorial guardados dentro de las Pico conectadas por USB. Guía: `docs/informes-gafas.md`. |
 | `comun.sh` | Funciones compartidas y versiones del proyecto (Godot 4.7.2, GUT 9.7.1). |
 
 Se puede elegir el Godot con la variable `GODOT=/ruta/al/ejecutable`, y probar otras
