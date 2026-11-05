@@ -8,7 +8,8 @@ extends Node3D
 ##     "piezas" (project.godot): es con la que choca el rayo de medida de gun/.
 ##   - obtener_malla(): el MeshInstance3D; la superficie 0 es la cara pintable.
 ##   - Si existe la clase global SuperficiePintable (paint/), se le añade como
-##     hija de la malla al entrar en escena.
+##     hija de la malla al entrar en escena, con la ficha (ficha_prevista) para que
+##     prepare la pintura de la pieza por adelantado.
 ##   - soporte y puntos_sujecion_m: cómo la sujeta el puesto (caballete, soporte
 ##     giratorio o colgador; ver PiezaGenerada.SOPORTE_*).
 
@@ -127,6 +128,8 @@ func _anadir_superficie_pintable() -> void:
 				var componente: Object = script.new()
 				if componente is Node:
 					(componente as Node).name = "SuperficiePintable"
+					if &"ficha_prevista" in componente:
+						componente.set(&"ficha_prevista", ficha)
 					_malla_instancia.add_child(componente)
 				elif componente != null and not (componente is RefCounted):
 					componente.free()

@@ -61,6 +61,18 @@ func leer_capas() -> Dictionary:
 	return {}
 
 
+## Pide el espesor y las capas sin parar la imagen. Cuando los datos están en
+## memoria (unos frames después en GPU, enseguida en CPU) llama, en el hilo principal,
+## a al_terminar(leer: Callable). `leer` no toca el motor ni la GPU, así que se puede
+## llamar desde otro hilo (TareaSegundoPlano); devuelve {"espesor", "capas"}, lo mismo
+## que leer_espesor() y leer_capas() en el momento de la petición. Lo que se pinte
+## después no sale. Esta versión lee de forma síncrona (la de los motores es mejor).
+func pedir_datos_mapa(al_terminar: Callable) -> void:
+	var espesor := leer_espesor()
+	var capas := leer_capas()
+	al_terminar.call(func() -> Dictionary: return {"espesor": espesor, "capas": capas})
+
+
 ## Factor de bordes y cantos de cada texel (ver FactorGeometria). Lectura síncrona.
 func leer_factor_geometria() -> PackedFloat32Array:
 	return PackedFloat32Array()

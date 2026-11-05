@@ -35,6 +35,7 @@ Tests actuales:
 | `test_rig_escritorio.gd` | El rig sin gafas: modo escritorio, clic con rampa, teclas y rueda. |
 | `paint/test_modelo_pulverizacion.gd` | Modelo de depósito con valores conocidos: tasa en el centro, simetría, integral = eficiencia, coseno, 1/z², subpasos. |
 | `paint/test_mapa_geometria.gd` | Horneado de la malla en espacio UV: posiciones, normales, áreas, relleno. |
+| `paint/test_horneado_pieza.gd` | Horneado en otro hilo igual que el normal, caché (misma pieza = no se repite), horneado al montar la pieza y al moverla, aviso a la cuenta atrás, y mapa asíncrono igual que el síncrono. |
 | `paint/test_superficie_pintable.gd` | Pieza completa (motor de CPU): 1 s parado a 15 cm, pasada a 0,45 m/s, overspray, reinicio, guardar/cargar, datos para evaluation/, descuelgues, bus de eventos. |
 | `paint/test_motor_gpu.gd` | El motor de GPU da lo mismo que el de CPU. Necesita GPU: en headless queda pendiente (ver `paint/README.md`). |
 | `evaluacion/test_evaluacion_espesor.gd` | Métricas de espesor por zona con un mapa de manchas conocidas. |
@@ -58,6 +59,9 @@ Tests actuales:
 | `audio/test_demo_audio.gd` | La demo de audio (`audio/demo/`) arranca y suena con el deslizador del gatillo. |
 
 `paint/ayudas_pintura.gd` no es un test: son utilidades compartidas por los de paint/.
+`rendimiento/medicion_tirones_pintura.gd` tampoco es un test (no empieza por `test_`): mide
+con el contador de tirones el recorrido elegir pieza → Empezar → pintar → nota (ver
+`docs/rendimiento.md`).
 `capturas/` tampoco son tests: es el guion de `tools/capturas.sh` que renderiza las capturas
 de `docs/capturas/` con la escena principal (necesita pantalla y GPU o Vulkan por software).
 `tutorial/fabrica_tutorial.gd` tampoco: fabrica los pasos y la telemetría de los tests del tutorial.

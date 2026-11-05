@@ -58,7 +58,7 @@ sobre el `RenderingDevice` principal, compartir la textura con el material media
 ## 2. Cómo funciona
 
 ```
- sesión iniciada ──► MapaGeometria.hornear()  (CPU, una vez)
+ pieza montada ────► HorneadoPieza → MapaGeometria  (CPU, en otro hilo; caché)
                       malla en espacio UV → por texel: punto (m), normal, área (m²)
                                 │
  telemetría (cada frame) ──► ModeloPulverizacion.subpasos()
@@ -167,8 +167,13 @@ Emite en `EventBus`:
 - `pintura_aplicada(telemetria, volumen_emitido_ml, volumen_depositado_ml)` (en GPU con 2–3
   frames de retraso, con la telemetría de su muestra).
 - `mapa_espesor_listo(id_sesion, mapa)` al **completarse** la práctica (no si se cancela): el
-  `MapaEspesor` agrupado hasta `CriteriosEvaluacion.resolucion_mapa_evaluacion` (256). Se lee
-  en el frame siguiente para que el menú ya muestre "Evaluando…".
+  `MapaEspesor` agrupado hasta `CriteriosEvaluacion.resolucion_mapa_evaluacion` (256). Llega
+  unos frames después sin parar la imagen (`obtener_mapa_async`: en GPU se lee una textura por
+  frame con `texture_get_data_async` y el agrupado va en otro hilo; da lo mismo que `obtener_mapa`).
+- `preparacion_pintura(id, preparando)` mientras hornea la pieza por adelantado: pieces/ le
+  da la ficha (`ficha_prevista`) al montarla y la geometría se hornea en otro hilo en cuanto
+  la pieza está en su sitio (otra vez si cambia la altura). GestorSesion espera en el 0 de la
+  cuenta atrás si aún no ha acabado. La misma pieza repetida no se vuelve a hornear.
 
 pieces/ añade el componente solo a cada pieza (hijo de su malla). El material de acabado se
 pone solo en las superficies con UV pintables (`MapaGeometria.superficies_pintables`): la
@@ -249,7 +254,7 @@ queda mate y deja ver el metal; recién pintado brilla (húmedo) y se apaga en ~
 - **Sin oclusión:** la pintura llega a todo texel que mire a la pistola, aunque otra
   parte de la pieza esté delante. En el panel plano no importa; para piezas cóncavas
   (perfiles, interiores) habrá que añadir un mapa de profundidad desde la pistola.
-- **La pieza no debe moverse** durante la práctica (la geometría se hornea al empezar; el
+- **La pieza no debe moverse** durante la práctica (la geometría se hornea antes de empezar; el
   gestor de sesión no deja cambiar la altura del caballete mientras se pinta).
 - **Descuelgues instantáneos:** aparecen en cuanto hay exceso, sin animación de caída.
 - **Hilos de render:** el motor de GPU llama al `RenderingDevice` desde el hilo

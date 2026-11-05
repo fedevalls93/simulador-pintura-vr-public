@@ -98,7 +98,7 @@ verdad. Todo eso está en [pruebas-pendientes-gafas.md](pruebas-pendientes-gafas
 
 | Qué | Por qué | Qué haría falta |
 |---|---|---|
-| **Tirón de ~1 s al empezar a pintar** (horneado de la pieza en paint/) y de ~150 ms al terminar (lectura del mapa). Con gafas, la imagen se congela un momento. | Está en paint/, que acababa de cambiar #10; moverlo a otro hilo toca el corazón de la pintura y no se puede probar sin gafas. | La propuesta está en [rendimiento.md](rendimiento.md). Medirlo primero en las Pico (F3 / `logcat`). |
+| ~~Tirón de ~1 s al empezar a pintar y de ~150 ms al terminar~~ **Arreglado después** (horneado en otro hilo al elegir la pieza y mapa asíncrono). Queda crear los recursos de la tarjeta al empezar (72–141 ms con Vulkan por software). | Sin gafas no se puede medir en una tarjeta de verdad. | Medirlo en el PC y las Pico (F3 / `logcat`); ver [rendimiento.md](rendimiento.md). |
 | **`replay/momento_defecto.gd` sin enganchar.** Al tocar un defecto, la repetición puede ir a la primera pasada que tocó la mancha y no a la parada que la produjo. | No tiene tests, hace su cálculo en el hilo principal justo al salir los resultados (tirón en una práctica larga) y la lista de defectos tendría que enseñar ese mismo momento. No es sencillo. | Ver *Limitaciones* en `replay/README.md`. |
 | **La nota no penaliza el pulverizado seco ni la segunda mano prematura** (de #10). | La pintura ya los simula, pero falta la parte de evaluation/: no estaba escrita. | Ver *Pendiente de #10*. |
 | **El reparto en manos es sencillo:** si un alumno da la segunda mano de abajo arriba sin parar, la primera pasada de esa mano puede contar como un solape muy alto. En el tutorial, si el alumno tarda más de 20 s entre dos pasadas, ese par no cuenta para el paso del solape. | Para hacerlo bien hay que usar las manos que ya calcula paint/ por texel (#10), que aún no llegan a evaluation/. | Con la parte pendiente de #10. |
@@ -151,7 +151,7 @@ verdad. Todo eso está en [pruebas-pendientes-gafas.md](pruebas-pendientes-gafas
 
 ### #15 · Rendimiento y robustez (lo que falta)
 
-- [ ] Horneado de la pieza y lectura del mapa fuera del hilo principal (ver arriba).
+- [x] Horneado de la pieza y lectura del mapa fuera del hilo principal (ver rendimiento.md).
 - [ ] Montar la pieza al elegirla tarda ~75 ms (pieces/).
 - [ ] Prueba de resistencia de 30 prácticas seguidas (memoria y tirones).
 

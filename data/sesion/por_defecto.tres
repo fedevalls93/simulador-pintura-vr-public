@@ -11,6 +11,8 @@ segundos_cuenta_atras = 3.0
 ; 0 = sin límite de tiempo.
 duracion_maxima_s = 0.0
 segundos_max_espera_evaluacion = 15.0
+; Si al acabar la cuenta atrás la pieza aún se está preparando, se espera hasta esto.
+segundos_max_espera_preparacion = 30.0
 segundos_alternar_vista = 4.0
 ; Altura del centro de la pieza sobre el suelo (m).
 altura_soporte_min_m = 0.8

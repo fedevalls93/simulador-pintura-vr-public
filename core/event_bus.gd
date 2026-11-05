@@ -10,6 +10,7 @@ extends Node
 ##   pieza_seleccionada                   -> ui/
 ##   gatillo_cambiado                     -> gun/
 ##   telemetria_pistola_actualizada       -> gun/
+##   preparacion_pintura                  -> paint/
 ##   pintura_aplicada                     -> paint/
 ##   mapa_espesor_listo                   -> paint/
 ##   evaluacion_lista                     -> evaluation/
@@ -28,6 +29,12 @@ signal gatillo_cambiado(pulsado: bool, telemetria: TelemetriaPistola)
 
 ## Se ha elegido la pieza que se va a pintar (desde el menú).
 signal pieza_seleccionada(ficha_pieza: FichaPieza)
+
+## paint/ está preparando la pieza para pintar (hornea su geometría en otro hilo, en
+## cuanto se monta la pieza): preparando = true al empezar y false al acabar. id
+## distingue a cada pieza (puede haber dos a la vez: la que se va y la que llega).
+## Mientras quede alguna, GestorSesion no empieza a pintar: la cuenta atrás espera en 0.
+signal preparacion_pintura(id: int, preparando: bool)
 
 ## Muestra de la pistola en cada frame de física (posición, eje, gatillo…).
 ## paint/ la usa para depositar pintura y evaluation/ para medir la técnica.

@@ -6,8 +6,11 @@ extends RefCounted
 ## globales, m), su normal y el área de superficie que representa (m²). Así el
 ## shader de depósito trabaja texel a texel sin volver a mirar la malla.
 ##
-## Se calcula una vez al empezar la sesión rasterizando los triángulos de la
-## malla en espacio UV (CPU). La pieza no debe moverse durante la práctica.
+## Se calcula rasterizando los triángulos de la malla en espacio UV (CPU). La pieza
+## no debe moverse durante la práctica. Normalmente lo hace HorneadoPieza en otro
+## hilo en cuanto se monta la pieza: extraer_superficies() en el hilo principal (lo
+## único que toca la malla) y hornear_superficies() en el otro hilo (solo datos).
+## Una vez horneada no se modifica: varias superficies pueden compartirla.
 ##
 ## Texels de relleno: alrededor de cada isla UV se añaden `margen` texels con la
 ## posición extrapolada sobre el plano del triángulo más cercano. Reciben pintura
@@ -24,29 +27,60 @@ var normal_valido := PackedFloat32Array()
 ## Las de UV negativas o degeneradas (trasera y cantos de pieces/) no están.
 var superficies_pintables := PackedInt32Array()
 
+## Resúmenes ya calculados (lado medio, centro, normal media, caja): cada uno
+## recorre todo el mapa, así que se calcula una vez. Se vacía al hornear.
+var _resumenes: Dictionary = {}
+
 
 ## Rasteriza todas las superficies de la malla. Devuelve false si no hay nada que pintar.
+## Lo mismo que hornear_superficies(extraer_superficies(malla), …), todo en este hilo.
 func hornear(malla: Mesh, transformacion: Transform3D, ancho_: int, alto_: int,
 		canal_uv: int, margen: int) -> bool:
-	ancho = ancho_
-	alto = alto_
-	var n := ancho * alto
-	posicion_area = PackedFloat32Array()
-	posicion_area.resize(n * 4)
-	normal_valido = PackedFloat32Array()
-	normal_valido.resize(n * 4)
-	if malla == null or ancho <= 0 or alto <= 0:
+	if malla == null:
+		_reservar(ancho_, alto_)
 		return false
+	return hornear_superficies(extraer_superficies(malla), transformacion, ancho_, alto_, canal_uv, margen)
+
+
+## Arrays de cada superficie de la malla (los de Mesh.surface_get_arrays), o un array
+## vacío para las que no son de triángulos. Toca la malla (y el servidor de render):
+## solo en el hilo principal.
+static func extraer_superficies(malla: Mesh) -> Array:
+	var superficies := []
+	if malla == null:
+		return superficies
+	for superficie in malla.get_surface_count():
+		if malla is ArrayMesh and (malla as ArrayMesh).surface_get_primitive_type(superficie) != Mesh.PRIMITIVE_TRIANGLES:
+			superficies.append([])
+		elif malla is PrimitiveMesh:
+			# Las mallas primitivas guardan sus datos en el servidor de render, que en
+			# headless no los devuelve; get_mesh_arrays() los genera en CPU.
+			superficies.append((malla as PrimitiveMesh).get_mesh_arrays())
+		else:
+			superficies.append(malla.surface_get_arrays(superficie))
+	return superficies
+
+
+## Rasteriza las superficies que dio extraer_superficies(). Solo trabaja con datos:
+## se puede llamar desde otro hilo. avisar = false: sin push_error si no hay nada
+## que pintar (lo avisa quien vuelva a intentarlo en el hilo principal).
+func hornear_superficies(superficies: Array, transformacion: Transform3D, ancho_: int, alto_: int,
+		canal_uv: int, margen: int, avisar: bool = true) -> bool:
+	_reservar(ancho_, alto_)
+	if ancho <= 0 or alto <= 0:
+		return false
+	var n := ancho * alto
 	var base_normal := transformacion.basis.inverse().transposed()
 	var triangulos: Array[Dictionary] = []
 	superficies_pintables = PackedInt32Array()
-	for superficie in malla.get_surface_count():
-		var de_superficie := _triangulos_de(malla, superficie, transformacion, base_normal, canal_uv)
+	for superficie in superficies.size():
+		var de_superficie := _triangulos_de(superficies[superficie], transformacion, base_normal, canal_uv)
 		if de_superficie.any(_tiene_area_uv):
 			superficies_pintables.append(superficie)
 			triangulos.append_array(de_superficie)
 	if triangulos.is_empty():
-		push_error("MapaGeometria: la malla no tiene triángulos con coordenadas UV.")
+		if avisar:
+			push_error("MapaGeometria: la malla no tiene triángulos con coordenadas UV.")
 		return false
 	for tri in triangulos:
 		_rasterizar(tri, 0.0, true)
@@ -57,6 +91,16 @@ func hornear(malla: Mesh, transformacion: Transform3D, ancho_: int, alto_: int,
 		for tri in triangulos:
 			_rasterizar(tri, float(margen), false, distancia_relleno)
 	return area_total_m2() > 0.0
+
+
+## Calcula ya los resúmenes que usan los motores y la niebla al preparar la pieza
+## (lado_medio_m, centro_m, normal_media, caja_m), para que no cuesten en el hilo
+## principal. Lo llama HorneadoPieza en su hilo, tras hornear.
+func precalcular_resumenes() -> void:
+	lado_medio_m()
+	centro_m()
+	normal_media()
+	caja_m()
 
 
 func indice(x: int, y: int) -> int:
@@ -89,6 +133,8 @@ func area_total_m2() -> float:
 
 ## Lado medio (m) de los texels con área: √(área total / número de texels con área).
 func lado_medio_m() -> float:
+	if _resumenes.has(&"lado_medio"):
+		return _resumenes[&"lado_medio"]
 	var total := 0.0
 	var cuenta := 0
 	for i in ancho * alto:
@@ -96,11 +142,15 @@ func lado_medio_m() -> float:
 		if a > 0.0:
 			total += a
 			cuenta += 1
-	return sqrt(total / cuenta) if cuenta > 0 else 0.0
+	var lado := sqrt(total / cuenta) if cuenta > 0 else 0.0
+	_resumenes[&"lado_medio"] = lado
+	return lado
 
 
 ## Centro de la pieza (m): media de los puntos de los texels ponderada por su área.
 func centro_m() -> Vector3:
+	if _resumenes.has(&"centro"):
+		return _resumenes[&"centro"]
 	var suma := Vector3.ZERO
 	var total := 0.0
 	for i in ancho * alto:
@@ -108,21 +158,29 @@ func centro_m() -> Vector3:
 		if a > 0.0:
 			suma += posicion(i) * a
 			total += a
-	return suma / total if total > 0.0 else Vector3.ZERO
+	var centro := suma / total if total > 0.0 else Vector3.ZERO
+	_resumenes[&"centro"] = centro
+	return centro
 
 
 ## Normal media de la cara pintable (unitaria): hacia dónde "mira" la pieza.
 func normal_media() -> Vector3:
+	if _resumenes.has(&"normal_media"):
+		return _resumenes[&"normal_media"]
 	var suma := Vector3.ZERO
 	for i in ancho * alto:
 		var a := posicion_area[i * 4 + 3]
 		if a > 0.0:
 			suma += normal(i) * a
-	return suma.normalized() if suma.length_squared() > 0.0 else Vector3.BACK
+	var media := suma.normalized() if suma.length_squared() > 0.0 else Vector3.BACK
+	_resumenes[&"normal_media"] = media
+	return media
 
 
 ## Caja envolvente (m) de los puntos de la pieza.
 func caja_m() -> AABB:
+	if _resumenes.has(&"caja"):
+		return _resumenes[&"caja"]
 	var caja := AABB()
 	var primera := true
 	for i in ancho * alto:
@@ -133,6 +191,7 @@ func caja_m() -> AABB:
 			primera = false
 		else:
 			caja = caja.expand(posicion(i))
+	_resumenes[&"caja"] = caja
 	return caja
 
 
@@ -160,22 +219,24 @@ func derivada(x: int, y: int, dx: int, dy: int) -> Vector3:
 	return Vector3.ZERO
 
 
+func _reservar(ancho_: int, alto_: int) -> void:
+	ancho = ancho_
+	alto = alto_
+	var n := ancho * alto
+	posicion_area = PackedFloat32Array()
+	posicion_area.resize(n * 4)
+	normal_valido = PackedFloat32Array()
+	normal_valido.resize(n * 4)
+	_resumenes = {}
+
+
 func _valido_en(x: int, y: int) -> bool:
 	return x >= 0 and y >= 0 and x < ancho and y < alto and tiene_geometria(indice(x, y))
 
 
-func _triangulos_de(malla: Mesh, superficie: int, transformacion: Transform3D,
-		base_normal: Basis, canal_uv: int) -> Array[Dictionary]:
+func _triangulos_de(arrays: Array, transformacion: Transform3D, base_normal: Basis,
+		canal_uv: int) -> Array[Dictionary]:
 	var resultado: Array[Dictionary] = []
-	if malla is ArrayMesh and (malla as ArrayMesh).surface_get_primitive_type(superficie) != Mesh.PRIMITIVE_TRIANGLES:
-		return resultado
-	var arrays: Array
-	if malla is PrimitiveMesh:
-		# Las mallas primitivas guardan sus datos en el servidor de render, que en
-		# headless no los devuelve; get_mesh_arrays() los genera en CPU.
-		arrays = (malla as PrimitiveMesh).get_mesh_arrays()
-	else:
-		arrays = malla.surface_get_arrays(superficie)
 	if arrays.is_empty():
 		return resultado
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
