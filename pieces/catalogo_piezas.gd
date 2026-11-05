@@ -48,7 +48,7 @@ static func crear(ficha: FichaPieza) -> PiezaMontada:
 	if generada == null:
 		return null
 	var pieza := PiezaMontada.new()
-	pieza.configurar(ficha, generada.malla, generada.metros_por_unidad_uv, generada.anclaje_m)
+	pieza.configurar(ficha, generada.malla, generada.metros_por_unidad_uv, generada.anclaje_m, generada)
 	return pieza
 
 

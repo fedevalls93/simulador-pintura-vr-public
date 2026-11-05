@@ -1,0 +1,116 @@
+[gd_resource type="Resource" script_class="FichaPieza" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_pieza.gd" id="1_pieza"]
+[ext_resource type="Script" path="res://core/tipos/zona_evaluacion.gd" id="2_zona"]
+
+; Bisagras en t = 0,07 y 0,23 junto al borde izquierdo; cierres en s = 0,384, t = 0,1 y 0,2.
+; Fila de remaches del refuerzo a 3 cm del borde.
+; Zonas en UV: uv = (posición en la chapa desarrollada + margen) / lado_uv_m, con
+; lado_uv_m = 0,42 m y la chapa desarrollada de 0,4 × 0,3 m: ocupa u 0,02381–0,97619 y v 0,142857–0,857143.
+; Cada zona lleva al lado sus medidas en metros (s desde el borde izquierdo, t desde
+; el superior, sobre la chapa). Si se cambian las medidas de la pieza hay que
+; recalcularlas: los tests avisan si los remaches o los bordes quedan fuera de su zona.
+
+[sub_resource type="Resource" id="zona_general"]
+script = ExtResource("2_zona")
+id = "general"
+nombre = "Toda la puerta"
+tipo = "general"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.0
+critica = false
+; s 0–0,4, t 0–0,3
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.142857, 0.952382, 0.714286)])
+consejo = "Pasadas cortas de lado a lado, empezando y acabando fuera de la puerta, con un 50 % de solape."
+
+[sub_resource type="Resource" id="zona_bordes"]
+script = ExtResource("2_zona")
+id = "bordes"
+nombre = "Bordes y esquinas (2 cm)"
+tipo = "borde"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+; franjas de 2 cm en los cuatro bordes
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.142857, 0.952382, 0.04762), Rect2(0.023809, 0.809523, 0.952382, 0.04762), Rect2(0.023809, 0.142857, 0.04762, 0.714286), Rect2(0.928571, 0.142857, 0.04762, 0.714286)])
+consejo = "En una pieza pequeña casi todo es borde: sal de la puerta en cada pasada y no te entretengas en las esquinas redondeadas."
+
+[sub_resource type="Resource" id="zona_remaches"]
+script = ExtResource("2_zona")
+id = "remaches"
+nombre = "Fila de remaches del refuerzo"
+tipo = "remaches"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 2.0
+critica = true
+; franja de 2 cm alrededor de la fila (a 3 cm del borde)
+regiones_uv = Array[Rect2]([Rect2(0.071428, 0.190476, 0.857144, 0.04762), Rect2(0.071428, 0.761904, 0.857144, 0.04762), Rect2(0.071428, 0.190476, 0.04762, 0.619048), Rect2(0.880952, 0.190476, 0.04762, 0.619048)])
+consejo = "Los remaches hacen sombra: que tus pasadas los crucen enteros, sin pararte encima."
+
+[sub_resource type="Resource" id="zona_bisagras"]
+script = ExtResource("2_zona")
+id = "bisagras"
+nombre = "Bisagras"
+tipo = "otra"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+; s 0–0,04 y t 0,035–0,105 / 0,195–0,265
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.22619, 0.095239, 0.166668), Rect2(0.023809, 0.607142, 0.095239, 0.166668)])
+consejo = "Las bisagras tienen que seguir girando: cúbrelas con una pasada vertical ligera, sin cargar el nudillo."
+
+[sub_resource type="Resource" id="zona_cierres"]
+script = ExtResource("2_zona")
+id = "cierres"
+nombre = "Cierres rápidos"
+tipo = "remaches"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+; s 0,374–0,4 y t 0,08–0,12 / 0,18–0,22 (cierres en s = 0,384)
+regiones_uv = Array[Rect2]([Rect2(0.914285, 0.333333, 0.061906, 0.095239), Rect2(0.914285, 0.571428, 0.061906, 0.095239)])
+consejo = "Los cierres de cuarto de vuelta se tienen que poder girar: poca pintura alrededor de la cabeza y nada de goterones."
+
+[resource]
+script = ExtResource("1_pieza")
+id = "puerta_inspeccion"
+nombre = "Puerta de inspección"
+descripcion = "Puerta de registro de 40 × 30 cm con las esquinas redondeadas, dos bisagras a la izquierda, una fila de remaches del refuerzo y dos cierres rápidos a la derecha. Pieza pequeña: pasadas cortas y controladas, sin cargar las bisagras ni los cierres."
+origen = "procedural"
+generador = "puerta_inspeccion"
+; Caja envolvente (m): la comprueban los tests contra la malla generada.
+dimensiones_m = Vector3(0.4, 0.3, 0.0098)
+resolucion_mapa_espesor = 512
+; Primera mano sobre la puerta desnuda: imprimación epoxi.
+producto_id = "imprimacion_epoxi"
+criterios_evaluacion_id = "por_defecto"
+; 0 = usar los espesores de la ficha del producto.
+espesor_seco_objetivo_um = 0.0
+espesor_seco_min_um = 0.0
+espesor_seco_max_um = 0.0
+; Medidas en metros. Ver pieces/README.md (generador puerta_inspeccion).
+; PENDIENTE VALIDAR (Fede): medidas de una pieza típica de avioneta o regional.
+parametros_generador = {
+"alto_m": 0.3,
+"ancho_m": 0.4,
+"bisagra_hoja_alto_m": 0.0016,
+"bisagra_hoja_ancho_m": 0.022,
+"bisagra_largo_m": 0.05,
+"bisagra_nudillo_diametro_m": 0.008,
+"bisagras_t_m": [0.07, 0.23],
+"cierre_altura_m": 0.0015,
+"cierre_diametro_m": 0.011,
+"cierres_margen_m": 0.016,
+"cierres_t_m": [0.1, 0.2],
+"espesor_chapa_m": 0.0016,
+"lado_uv_m": 0.42,
+"radio_esquina_m": 0.025,
+"remache_altura_m": 0.0012,
+"remache_diametro_m": 0.0048,
+"remache_paso_m": 0.025,
+"remaches_margen_m": 0.03
+}
+; PENDIENTE VALIDAR (Fede): altura del centro de la puerta en el caballete.
+altura_trabajo_m = 1.25
+productos_permitidos = PackedStringArray("imprimacion_epoxi", "acabado_poliuretano")
+zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes"), SubResource("zona_remaches"), SubResource("zona_bisagras"), SubResource("zona_cierres")])

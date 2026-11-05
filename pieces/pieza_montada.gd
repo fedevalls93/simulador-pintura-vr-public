@@ -9,6 +9,8 @@ extends Node3D
 ##   - obtener_malla(): el MeshInstance3D; la superficie 0 es la cara pintable.
 ##   - Si existe la clase global SuperficiePintable (paint/), se le añade como
 ##     hija de la malla al entrar en escena.
+##   - soporte y puntos_sujecion_m: cómo la sujeta el puesto (caballete, soporte
+##     giratorio o colgador; ver PiezaGenerada.SOPORTE_*).
 
 const GRUPO := &"pieza"
 ## Capa de física de las piezas (número de capa, 1–32). Se llama "piezas" en project.godot.
@@ -20,20 +22,36 @@ const MATERIAL_CHAPA := preload("res://pieces/materiales/chapa_aluminio.tres")
 var ficha: FichaPieza = null
 ## Metros por unidad UV de la cara pintable (0 si no se conoce).
 var metros_por_unidad_uv: float = 0.0
-## Punto local por donde la sujeta el caballete.
+## Punto local que el puesto coloca a la altura de trabajo (ver PiezaGenerada.anclaje_m).
 var anclaje_m: Vector3 = Vector3.ZERO
+## Punto local donde la sujeta el caballete (ver PiezaGenerada.sujecion_m).
+var sujecion_m: Vector3 = Vector3.ZERO
+## Soporte en el que se monta (PiezaGenerada.SOPORTE_*).
+var soporte: StringName = PiezaGenerada.SOPORTE_CABALLETE
+## Puntos de sujeción del soporte giratorio o del colgador (coordenadas locales).
+var puntos_sujecion_m: PackedVector3Array = PackedVector3Array()
+## Radio con el que el soporte giratorio sujeta la pieza por dentro (m).
+var radio_sujecion_m: float = 0.0
 
 var _malla_instancia: MeshInstance3D = null
 var _material_superposicion: ShaderMaterial = null
 
 
 ## Prepara los nodos hijos. Se llama antes de añadir la pieza al árbol.
-func configurar(ficha_pieza: FichaPieza, malla: ArrayMesh, metros_uv: float, anclaje: Vector3) -> void:
+## generada (opcional): datos del generador (soporte, colisión, mallas auxiliares).
+func configurar(ficha_pieza: FichaPieza, malla: ArrayMesh, metros_uv: float, anclaje: Vector3,
+		generada: PiezaGenerada = null) -> void:
 	ficha = ficha_pieza
 	metros_por_unidad_uv = metros_uv
 	anclaje_m = anclaje
+	sujecion_m = anclaje
 	name = "Pieza_%s" % ficha_pieza.id
 	add_to_group(GRUPO)
+	if generada != null:
+		sujecion_m = generada.sujecion_m
+		soporte = generada.soporte
+		puntos_sujecion_m = generada.puntos_sujecion
+		radio_sujecion_m = generada.radio_sujecion_m
 
 	_malla_instancia = MeshInstance3D.new()
 	_malla_instancia.name = "Malla"
@@ -41,6 +59,13 @@ func configurar(ficha_pieza: FichaPieza, malla: ArrayMesh, metros_uv: float, anc
 	for superficie in malla.get_surface_count():
 		_malla_instancia.set_surface_override_material(superficie, MATERIAL_CHAPA)
 	add_child(_malla_instancia)
+	if generada != null:
+		for auxiliar: Dictionary in generada.mallas_auxiliares:
+			var instancia := MeshInstance3D.new()
+			instancia.name = "Auxiliar_%s" % auxiliar["nombre"]
+			instancia.mesh = auxiliar["malla"]
+			instancia.material_override = auxiliar["material"]
+			add_child(instancia)
 
 	var cuerpo := StaticBody3D.new()
 	cuerpo.name = "Cuerpo"
@@ -50,7 +75,13 @@ func configurar(ficha_pieza: FichaPieza, malla: ArrayMesh, metros_uv: float, anc
 	cuerpo.collision_mask = 0
 	var colision := CollisionShape3D.new()
 	colision.name = "Colision"
-	colision.shape = malla.create_trimesh_shape()
+	if generada != null and not generada.caras_colision.is_empty():
+		# Chapa lisa (sin cabezas de remache) y las mallas auxiliares que tapan huecos.
+		var forma := ConcavePolygonShape3D.new()
+		forma.set_faces(generada.caras_colision)
+		colision.shape = forma
+	else:
+		colision.shape = malla.create_trimesh_shape()
 	cuerpo.add_child(colision)
 	add_child(cuerpo)
 

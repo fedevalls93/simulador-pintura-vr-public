@@ -24,7 +24,7 @@ Solo una **forma** nueva de pieza necesita un generador nuevo (un script).
 - Origen en el centro; la cara que se pinta mira a **+Z** (hacia el alumno); X derecha, Y arriba. Metros.
 - **Superficie 0** de la malla = cara pintable, con UV únicas en [0, 1] y **densidad de texel
   uniforme**: 1 unidad UV = `lado_uv_m` metros en U y en V. La pieza queda centrada en el cuadrado UV.
-- **Superficie 1** = trasera y cantos de la chapa (UV = (-1, -1): no se pinta).
+- **Superficie 1** = trasera, cantos y lo que no se pinta en esa práctica (UV = (-1, -1)).
 - UV (0, 0) es la esquina superior izquierda vista de frente (convención de Godot).
 - Colisión: `StaticBody3D` con la forma exacta de la malla en la **capa de física 2, "piezas"**
   (`PiezaMontada.CAPA_FISICA_PIEZAS`), que es la única con la que choca el rayo de medida de gun/.
@@ -39,6 +39,41 @@ Todos aceptan `espesor_chapa_m`, `lado_uv_m` (opcional) y `paso_malla_m` (opcion
 | `panel_plano` | Chapa plana rectangular | `ancho_m`, `alto_m` |
 | `panel_curvo` | Doble curvatura suave (carenado), convexa hacia el alumno | `ancho_m`, `alto_m` (medidos sobre la chapa), `radio_horizontal_m`, `radio_vertical_m` |
 | `panel_perfilado` | Pestañas plegadas, nervio de rigidez y hilera de remaches | `ancho_alma_m`, `alto_m`, `radio_plegado_m`, `altura_pestana_m`, `nervio_x_m`, `nervio_ancho_m`, `nervio_altura_m`, `remaches_x_m`, `remaches_numero`, `remaches_margen_m`, `remache_diametro_m`, `remache_altura_m` |
+
+Piezas aeronáuticas (cada una con su ficha en `data/piezas/`):
+
+| Generador | Ficha | Pieza y soporte | Parámetros propios |
+|---|---|---|---|
+| `seccion_fuselaje` | `seccion_fuselaje` | Cilindro Ø 1,5 × 1 m; se pinta la mitad del alumno (cumbrera a quilla); cuadernas remachadas; ventanilla enmascarada. **Soporte giratorio.** | `diametro_m`, `largo_m`, `arco_pintable_grados`, `cuadernas_x_m`, `ventanilla_*`, `remache_*`, `paso_fino_m` |
+| `carenado_motor` | `carenado_motor` | Capó de revolución con labio de toma de aire, bisagra de piano y cierres. Caballete + útil. | `longitud_m`, `radio_delantero_m`, `radio_maximo_m`, `posicion_radio_maximo`, `radio_trasero_m`, `radio_labio_m`, `labio_interior_m`, `alto_m`, `bisagra_*`, `cierres_*`, `cierre_*` |
+| `borde_ataque` | `borde_ataque` | Borde de ataque con perfil NACA de 4 cifras (2412), larguero y costillas remachados. Caballete + útil. | `perfil`, `cuerda_m`, `envergadura_m`, `extrados_hasta`, `intrados_hasta`, `larguero_distancia_m`, `costillas_x_m`, `remache_*` |
+| `superficie_mando` | `aleron` | Alerón con morro, chapas en cuña y borde de salida; se pinta la cara exterior. **Colgador** de sus herrajes. | `envergadura_m`, `cuerda_m`, `espesor_morro_m`, `espesor_borde_salida_m`, `herrajes_x_m`, `larguero_distancia_m`, `costillas_x_m`, `remache_*` |
+| `puerta_inspeccion` | `puerta_inspeccion` | Puerta plana con esquinas redondeadas, 2 bisagras, remaches del refuerzo y cierres. Caballete. | `ancho_m`, `alto_m`, `radio_esquina_m`, `remaches_margen_m`, `bisagras_t_m`, `bisagra_*`, `cierres_t_m`, `cierres_margen_m`, `cierre_*` |
+| `compuerta_tren` | `compuerta_tren` | Compuerta curva con pestañas plegadas, filas de remaches y orejetas enmascaradas. Caballete + útil. | `ancho_m`, `alto_m`, `radio_curvatura_m`, `pestana_m`, `radio_plegado_m`, `filas_remaches_m`, `columnas_remaches_x_m`, `herrajes_x_m`, `remache_*` |
+
+Todas las medidas y alturas de trabajo están marcadas `PENDIENTE VALIDAR (Fede)` en su ficha.
+
+### Constructores y ayudantes
+
+- `ConstructorLamina`: construye cualquier chapa a partir de su cara exterior (vértices +
+  triángulos): grosor, cantos en todos los bordes libres (también huecos), láminas cerradas
+  (cilindro), partes no pintables (superficie 1), cabezas con UV proyectadas (remaches,
+  cierres, nudillos y hojas de bisagra), colisión sin cabezas, mallas auxiliares (papel de
+  enmascarar, herrajes, útiles) y centrado. `ConstructorRejilla` lo usa por debajo.
+- `PerfilSeccion` (sección 2D extruida), `AnilloContorno` (une la rejilla con un contorno
+  redondeado: ventanilla, esquinas), `PerfilNaca` (NACA de 4 cifras), `PrimitivasAuxiliares`.
+
+### Soportes
+
+El puesto elige el soporte según la pieza (`PiezaGenerada.soporte`):
+- **Caballete** (`caballete.gd`): se coloca en el punto de sujeción (`sujecion_m`) y alarga el
+  brazo para que la columna quede detrás. Las piezas curvas se sujetan por un **útil de
+  montaje** (costilla de acero con su forma interior) para que la placa no atraviese la chapa.
+- **Soporte giratorio** (`soporte_giratorio.gd`): torres con eje y cruceta para el fuselaje.
+- **Colgador** (`colgador.gd`): barra alta con tirantes y ganchos a los herrajes del alerón.
+
+El frente de todas las piezas queda en el plano z = 0 del puesto (donde lo esperan la cámara
+de escritorio y la pistola) y a su `altura_trabajo_m`.
 
 Las UV salen de recorrer la superficie por longitud de arco: exactas en las piezas
 desarrollables (plano, perfilado) y con menos de un 1 % de deformación en el carenado.
@@ -82,7 +117,17 @@ particulares (bordes, nervio, remaches) después.
 | `pieza_montada.gd` | Nodo de la pieza: malla, colisión y capas superpuestas. |
 | `puesto_pieza.gd` / `.tscn` | Caballete con la pieza; se coloca en la cabina. |
 | `caballete.gd` | Geometría del caballete y su parte móvil. |
+| `soporte_pieza.gd`, `soporte_giratorio.gd`, `colgador.gd` | Soportes que no son el caballete. |
+| `generadores/constructor_lamina.gd` | Chapa genérica: huecos, partes no pintables, cabezas, auxiliares. |
+| `generadores/perfil_seccion.gd`, `anillo_contorno.gd`, `perfil_naca.gd`, `primitivas_auxiliares.gd` | Ayudantes de geometría. |
 | `visualizacion_zonas.gd` | Imagen UV de las zonas críticas (ayuda del modo aprendizaje). |
 | `generadores/constructor_rejilla.gd` | Grosor de chapa, cantos, remaches y orientación de triángulos. |
 | `generadores/generador_*.gd` | Un generador por forma de pieza. |
-| `materiales/` | Chapa de aluminio desnuda y shader de la capa superpuesta. |
+| `materiales/` | Chapa de aluminio, papel de enmascarar, acero de herrajes y shader de la capa superpuesta. |
+
+## Pendiente de probar con gafas
+
+- Que cada pieza quede a una altura y orientación cómodas (alturas provisionales en las fichas).
+- Pintar el morro del borde de ataque, el labio del capó y el borde de salida del alerón
+  girando la muñeca; la mitad superior del fuselaje (cumbrera a 1,9 m).
+- Rendimiento en la Pico standalone con el fuselaje (mapa limitado a 512 por el preset).

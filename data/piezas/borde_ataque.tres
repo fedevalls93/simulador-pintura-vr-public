@@ -1,0 +1,98 @@
+[gd_resource type="Resource" script_class="FichaPieza" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_pieza.gd" id="1_pieza"]
+[ext_resource type="Script" path="res://core/tipos/zona_evaluacion.gd" id="2_zona"]
+
+; La sección mide 0,57724 m: del borde trasero del extradós (t = 0) por el morro (t = 0,326027)
+; hasta el borde trasero del intradós. Larguero a 3 cm de cada borde trasero; costillas en s = 0,2 y 0,8.
+; Zonas en UV: uv = (posición en la chapa desarrollada + margen) / lado_uv_m, con
+; lado_uv_m = 1,05 m y la chapa desarrollada de 1 × 0,57724 m: ocupa u 0,02381–0,97619 y v 0,225124–0,774876.
+; Cada zona lleva al lado sus medidas en metros (s desde el borde izquierdo, t desde
+; el superior, sobre la chapa). Si se cambian las medidas de la pieza hay que
+; recalcularlas: los tests avisan si los remaches o los bordes quedan fuera de su zona.
+
+[sub_resource type="Resource" id="zona_general"]
+script = ExtResource("2_zona")
+id = "general"
+nombre = "Todo el borde de ataque"
+tipo = "general"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.0
+critica = false
+; s 0–1, t 0–0,57724
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.225123, 0.952382, 0.549754)])
+consejo = "Pasadas a lo largo de la envergadura: una por el extradós, otra por el morro y otra por el intradós, girando la muñeca para quedar perpendicular en cada una."
+
+[sub_resource type="Resource" id="zona_bordes"]
+script = ExtResource("2_zona")
+id = "bordes"
+nombre = "Extremos y bordes traseros (2 cm)"
+tipo = "borde"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 1.5
+critica = true
+; franjas de 2 cm en los cuatro bordes
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.225123, 0.952382, 0.019049), Rect2(0.023809, 0.755828, 0.952382, 0.019049), Rect2(0.023809, 0.225123, 0.019049, 0.549754), Rect2(0.957142, 0.225123, 0.019049, 0.549754)])
+consejo = "Empieza y acaba cada pasada fuera del tramo. En los bordes traseros la chapa se aleja de ti: no los pintes de lejos ni de canto."
+
+[sub_resource type="Resource" id="zona_borde_ataque"]
+script = ExtResource("2_zona")
+id = "borde_ataque"
+nombre = "Morro del perfil"
+tipo = "pliegue"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 2.0
+critica = true
+; franja de 8 cm de chapa centrada en el morro: t 0,286027–0,366027
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.49753, 0.952382, 0.076191)])
+consejo = "En el morro la curvatura es máxima: una pasada a lo largo del morro con la pistola apuntando a él y otras dos solapadas por encima y por debajo. Si lo pintas solo desde arriba y desde abajo, el morro queda corto."
+
+[sub_resource type="Resource" id="zona_remaches"]
+script = ExtResource("2_zona")
+id = "remaches"
+nombre = "Remaches del larguero y de las costillas"
+tipo = "remaches"
+; PENDIENTE VALIDAR (Fede): peso provisional.
+peso = 2.0
+critica = true
+; larguero: t 0,02–0,04 y 0,53724–0,55724; costillas: s 0,185–0,215 y 0,785–0,815
+regiones_uv = Array[Rect2]([Rect2(0.023809, 0.244171, 0.952382, 0.019049), Rect2(0.023809, 0.73678, 0.952382, 0.019049), Rect2(0.2, 0.244171, 0.028572, 0.511658), Rect2(0.771428, 0.244171, 0.028572, 0.511658)])
+consejo = "Las cabezas de remache hacen sombra: cubre cada fila con una pasada continua a lo largo de ella, sin pararte ni acercarte."
+
+[resource]
+script = ExtResource("1_pieza")
+id = "borde_ataque"
+nombre = "Borde de ataque (NACA 2412)"
+descripcion = "Tramo de 1 m del borde de ataque de un ala de 1,5 m de cuerda con perfil NACA 2412, con el morro hacia ti. En el morro la curva es muy cerrada: hay que acompañarla con la muñeca para no pintar de canto. Lleva las filas de remaches del larguero y de dos costillas de morro."
+origen = "procedural"
+generador = "borde_ataque"
+; Caja envolvente (m): la comprueban los tests contra la malla generada.
+dimensiones_m = Vector3(1.0, 0.170196, 0.29661)
+resolucion_mapa_espesor = 1024
+; Chapa nueva de un borde de ataque reparado: primero imprimación epoxi.
+producto_id = "imprimacion_epoxi"
+criterios_evaluacion_id = "por_defecto"
+; 0 = usar los espesores de la ficha del producto.
+espesor_seco_objetivo_um = 0.0
+espesor_seco_min_um = 0.0
+espesor_seco_max_um = 0.0
+; Medidas en metros. Ver pieces/README.md (generador borde_ataque).
+; PENDIENTE VALIDAR (Fede): medidas de una pieza típica de avioneta o regional.
+parametros_generador = {
+"costillas_x_m": [-0.3, 0.3],
+"cuerda_m": 1.5,
+"envergadura_m": 1.0,
+"espesor_chapa_m": 0.001,
+"extrados_hasta": 0.2,
+"intrados_hasta": 0.15,
+"lado_uv_m": 1.05,
+"larguero_distancia_m": 0.03,
+"perfil": "2412",
+"remache_altura_m": 0.0005,
+"remache_diametro_m": 0.0064,
+"remache_paso_m": 0.025
+}
+; PENDIENTE VALIDAR (Fede): altura del morro en el caballete.
+altura_trabajo_m = 1.15
+productos_permitidos = PackedStringArray("imprimacion_epoxi", "acabado_poliuretano")
+zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes"), SubResource("zona_borde_ataque"), SubResource("zona_remaches")])
