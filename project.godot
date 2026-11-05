@@ -69,6 +69,7 @@ openxr/startup_alert=false
 ; con el valor por defecto (true), el runtime de Pico se cae al arrancar.
 ; Ver docs/dependencias.md («Ajustes de OpenXR necesarios para las Pico»).
 openxr/foveation_eye_tracked=false
+openxr/foveation_with_subsampled_images=false
 ; Seguimiento de manos apagado (se usan los mandos). Se escribe aunque sea el valor
 ; por defecto: el plugin OpenXR Vendors lo lee antes de que Godot lo declare y, si no
 ; está en este fichero, avisa "Property not found: 'xr/openxr/extensions/hand_tracking'".
