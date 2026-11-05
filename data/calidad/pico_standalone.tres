@@ -36,7 +36,7 @@ glow_activado = false
 ; Escala de resolución: 0,8 = 80 % de lado de lo que recomiendan las gafas (unos 2/3
 ; de los píxeles). Subir a 0,9 o 1,0 si hay margen; bajar a 0,7 si no llega a 72 FPS.
 ; PENDIENTE VALIDAR (gafas).
-escala_resolucion = 0.8
+escala_resolucion = 1.0
 frecuencia_objetivo_hz = 72.0
 frecuencia_fisica_hz = 72
 ; 2 = foveado medio; dinámico: la gafa lo sube si va justa de GPU.

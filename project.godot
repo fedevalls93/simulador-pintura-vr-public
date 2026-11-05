@@ -64,6 +64,7 @@ reflections/reflection_atlas/reflection_count=4
 [xr]
 
 openxr/enabled=true
+openxr/target_api_version="1.0.0"
 openxr/startup_alert=false
 ; Foveado sin seguimiento de ojos: la Pico 4 Enterprise no tiene cámaras de ojos y,
 ; con el valor por defecto (true), el runtime de Pico se cae al arrancar.
