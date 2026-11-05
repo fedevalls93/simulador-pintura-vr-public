@@ -80,10 +80,18 @@ instalar_gut() {
 	fi
 
 	echo "Descargando GUT $version…"
-	curl -fL --retry 3 -o "$TEMPORAL/gut.zip" \
-		"https://github.com/bitwes/Gut/archive/refs/tags/$version.zip"
 	mkdir -p "$TEMPORAL/gut"
-	unzip -q "$TEMPORAL/gut.zip" -d "$TEMPORAL/gut"
+	if curl -fL --retry 3 -o "$TEMPORAL/gut.zip" \
+		"https://github.com/bitwes/Gut/archive/refs/tags/$version.zip"; then
+		unzip -q "$TEMPORAL/gut.zip" -d "$TEMPORAL/gut"
+	elif command -v git >/dev/null 2>&1; then
+		# Plan B: algunas redes no dejan bajar el zip pero sí clonar.
+		echo "No se ha podido bajar el zip de GUT; se prueba con git…"
+		git clone -q --depth 1 --branch "$version" https://github.com/bitwes/Gut.git "$TEMPORAL/gut/Gut"
+	else
+		echo "ERROR: no se ha podido descargar GUT. Revisa la conexión a internet." >&2
+		return 1
+	fi
 	local origen
 	origen="$(find "$TEMPORAL/gut" -type d -path '*/addons/gut' | head -n 1)"
 	if [[ -z "$origen" ]]; then
