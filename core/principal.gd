@@ -10,6 +10,7 @@ extends Node3D
 ##   Rig (xr/)                     gafas y mandos, o cámara con ratón y teclado sin gafas.
 ##   Pistola (gun/)                en la mano del alumno (o siguiendo al ratón).
 ##   RegistroSesion (evaluation/)  graba la práctica y la evalúa al terminar.
+##   Repeticion (replay/)          graba la práctica para verla otra vez y la reproduce.
 ## El flujo de la práctica lo lleva el autoload GestorSesion (core/).
 ##
 ## Conexiones que se hacen aquí:

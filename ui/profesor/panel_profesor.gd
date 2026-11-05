@@ -6,6 +6,10 @@ extends Window
 ## Es una ventana nativa aparte (force_native), así que con las gafas puestas el
 ## monitor del PC la sigue mostrando. No se crea en Android (no hay PC).
 ## Lee el EventBus y el autoload GestorSesion; no toca nodos de otros módulos.
+##
+## Repetición (replay/): si la escena tiene un nodo Repeticion, el detalle de cada
+## intento tiene "Ver repetición" (la grabación guardada junto a su informe) y,
+## mientras hay una abierta, sus controles sustituyen a las métricas en directo.
 
 const TAMANO_INICIAL := Vector2i(1360, 820)
 const RESOLUCION_VISTA := Vector2i(960, 540)
@@ -31,6 +35,13 @@ var _grafica: GraficaDistancia = null
 var _filtro: LineEdit = null
 var _tabla: Tree = null
 var _detalle: Label = null
+var _rotulo_vista: Label = null
+## Métricas y gráfica en directo (se ocultan durante una repetición).
+var _en_directo: Array[Control] = []
+var _repeticion: Repeticion = null
+## Controles de la repetición (null si la escena no tiene repetición).
+var panel_repeticion: PanelRepeticion = null
+var boton_ver_repeticion: Button = null
 
 
 func _init() -> void:
@@ -70,9 +81,8 @@ func _ready() -> void:
 	EventBus.sesion_iniciada.connect(_al_iniciar_sesion)
 	EventBus.telemetria_pistola_actualizada.connect(monitor.registrar_telemetria)
 	EventBus.gatillo_cambiado.connect(monitor.registrar_gatillo)
-	EventBus.pintura_aplicada.connect(func(_t: TelemetriaPistola, emitido: float, depositado: float) -> void:
-		monitor.registrar_pintura(emitido, depositado))
-	GestorSesion.estado_cambiado.connect(func(_e: StringName) -> void: _actualizar_cabecera())
+	EventBus.pintura_aplicada.connect(_al_aplicar_pintura)
+	GestorSesion.estado_cambiado.connect(_al_cambiar_estado)
 	GestorSesion.configuracion_cambiada.connect(_actualizar_cabecera)
 	GestorSesion.historial_actualizado.connect(_rellenar_tabla)
 	_actualizar_cabecera()
@@ -122,7 +132,8 @@ func _crear_directo() -> Control:
 	columna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columna.size_flags_stretch_ratio = 1.6
 	columna.add_theme_constant_override("separation", 10)
-	columna.add_child(ComponentesUI.etiqueta("EN DIRECTO", "Rotulo"))
+	_rotulo_vista = ComponentesUI.etiqueta("EN DIRECTO", "Rotulo")
+	columna.add_child(_rotulo_vista)
 	var contenedor := SubViewportContainer.new()
 	contenedor.stretch = true
 	contenedor.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -147,10 +158,21 @@ func _crear_directo() -> Control:
 		_indicadores[clave] = indicador
 		rejilla.add_child(indicador)
 	columna.add_child(rejilla)
-	columna.add_child(ComponentesUI.etiqueta("DISTANCIA · ÚLTIMOS 10 s", "Rotulo"))
+	var rotulo_grafica := ComponentesUI.etiqueta("DISTANCIA · ÚLTIMOS 10 s", "Rotulo")
+	columna.add_child(rotulo_grafica)
 	_grafica = GraficaDistancia.new()
 	_grafica.monitor = monitor
 	columna.add_child(_grafica)
+	_en_directo = [rejilla, rotulo_grafica, _grafica]
+	_repeticion = Repeticion.buscar(Engine.get_main_loop() as SceneTree)
+	if _repeticion != null:
+		panel_repeticion = PanelRepeticion.new(_repeticion, "Cerrar repetición", 40.0)
+		panel_repeticion.visible = false
+		panel_repeticion.size_flags_vertical = Control.SIZE_FILL
+		panel_repeticion.custom_minimum_size.y = 330.0
+		columna.add_child(panel_repeticion)
+		_repeticion.abierta.connect(_al_abrir_repeticion)
+		_repeticion.cerrada.connect(_al_cerrar_repeticion)
 	return columna
 
 
@@ -182,10 +204,21 @@ func _crear_historial() -> Control:
 	_detalle = ComponentesUI.etiqueta("Selecciona un intento para ver el detalle.", "Secundario", true)
 	_detalle.custom_minimum_size = Vector2(0.0, 110.0)
 	columna.add_child(ComponentesUI.tarjeta(_detalle))
+	if _repeticion != null:
+		boton_ver_repeticion = ComponentesUI.boton("Ver repetición", "", 40.0)
+		boton_ver_repeticion.tooltip_text = "Reproduce en la cabina la práctica elegida (pistola y pintura)."
+		boton_ver_repeticion.pressed.connect(_ver_repeticion)
+		columna.add_child(boton_ver_repeticion)
+		_actualizar_boton_repeticion()
 	return columna
 
 
 # --- Actualización -----------------------------------------------------------------
+
+func _al_cambiar_estado(_estado: StringName) -> void:
+	_actualizar_cabecera()
+	_actualizar_boton_repeticion()
+
 
 func _al_iniciar_sesion(_id: String, pieza: FichaPieza, _producto: FichaProducto, _pistola: FichaPistola) -> void:
 	monitor.reiniciar()
@@ -249,6 +282,7 @@ func _rellenar_tabla() -> void:
 		if intento.has("nota") and float(intento.get("nota_maxima", 0.0)) > 0.0:
 			fila.set_custom_color(4, PantallaResultados.color_nota(float(intento["nota"]) / float(intento["nota_maxima"])))
 		fila.set_metadata(0, intento)
+	_actualizar_boton_repeticion()
 
 
 func _al_seleccionar_intento() -> void:
@@ -268,6 +302,66 @@ func _al_seleccionar_intento() -> void:
 	if not str(i.get("informe", "")).is_empty():
 		lineas.append("Informe: %s" % ProjectSettings.globalize_path(str(i["informe"])))
 	_detalle.text = "\n".join(lineas)
+	_actualizar_boton_repeticion()
+
+
+# --- Repetición (replay/) ------------------------------------------------------------
+
+## Grabación del intento elegido en la tabla ("" si no hay).
+func _ruta_repeticion_elegida() -> String:
+	var fila := _tabla.get_selected() if _tabla != null else null
+	if fila == null:
+		return ""
+	var intento: Dictionary = fila.get_metadata(0)
+	var ruta := GrabacionRepeticion.ruta_junto_a_informe(str(intento.get("informe", "")))
+	return ruta if not ruta.is_empty() and FileAccess.file_exists(ruta) else ""
+
+
+func _actualizar_boton_repeticion() -> void:
+	if boton_ver_repeticion == null:
+		return
+	var ruta := _ruta_repeticion_elegida()
+	boton_ver_repeticion.disabled = ruta.is_empty() or not _repeticion.puede_abrir()
+	if _tabla.get_selected() == null:
+		boton_ver_repeticion.tooltip_text = "Elige un intento de la tabla."
+	elif ruta.is_empty():
+		boton_ver_repeticion.tooltip_text = "Este intento no tiene grabación (cancelado, sin nota o anterior a las repeticiones)."
+	elif not _repeticion.puede_abrir():
+		boton_ver_repeticion.tooltip_text = "Solo se puede ver una repetición en el menú o en los resultados, no mientras se pinta."
+	else:
+		boton_ver_repeticion.tooltip_text = "Reproduce en la cabina la práctica elegida (pistola y pintura)."
+
+
+func _ver_repeticion() -> void:
+	var ruta := _ruta_repeticion_elegida()
+	if ruta.is_empty() or not _repeticion.abrir_fichero(ruta):
+		_actualizar_boton_repeticion()
+		return
+	_repeticion.reproducir()
+
+
+func _al_abrir_repeticion(_grabacion: GrabacionRepeticion) -> void:
+	_mostrar_repeticion(true)
+
+
+func _al_cerrar_repeticion() -> void:
+	_mostrar_repeticion(false)
+	_actualizar_boton_repeticion()
+
+
+func _mostrar_repeticion(abierta: bool) -> void:
+	panel_repeticion.visible = abierta
+	for control in _en_directo:
+		control.visible = not abierta
+	_rotulo_vista.text = "REPETICIÓN EN LA CABINA" if abierta else "EN DIRECTO"
+
+
+## La pieza de la repetición también avisa de la pintura que deposita: no es de la
+## práctica en directo, así que no cuenta en las métricas.
+func _al_aplicar_pintura(_t: TelemetriaPistola, emitido: float, depositado: float) -> void:
+	if _repeticion != null and _repeticion.esta_abierta():
+		return
+	monitor.registrar_pintura(emitido, depositado)
 
 
 static func _texto_nota(intento: Dictionary) -> String:
