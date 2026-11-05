@@ -14,6 +14,7 @@ func before_all() -> void:
 	config.ruta_historial = RUTA_HISTORIAL
 	config.segundos_cuenta_atras = 0.0
 	config.segundos_max_espera_evaluacion = 1000.0
+	config.carpeta_recuperacion = "user://tests/recuperacion_cambio_alumno"
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
 	GestorSesion.inicializar(config)
 

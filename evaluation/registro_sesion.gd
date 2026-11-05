@@ -28,6 +28,8 @@ const CARRIL_EVALUACION := "evaluacion"
 
 ## Alumno de la práctica si no hay GestorSesion (vacío = el de GestorSesion).
 var alumno: String = ""
+## Modo de la práctica si no hay GestorSesion (vacío = el de GestorSesion).
+var modo: String = ""
 ## Intento: 0 = el siguiente del histórico del alumno.
 var intento: int = 0
 ## Rutas del último informe guardado (ver ExportadorInforme.exportar).
@@ -72,6 +74,8 @@ func evaluar(mapa: MapaEspesor) -> ResultadoEvaluacionCompleto:
 		return null
 	_datos.alumno = _nombre_alumno()
 	_datos.intento = intento
+	if _datos.modo.is_empty():
+		_datos.modo = _modo_practica()
 	var resultado := Evaluador.evaluar(_datos, mapa)
 	if resultado == null:
 		return null
@@ -95,6 +99,8 @@ func evaluar_en_hilo(mapa: MapaEspesor) -> TareaSegundoPlano:
 		return null
 	_datos.alumno = _nombre_alumno()
 	_datos.intento = intento
+	if _datos.modo.is_empty():
+		_datos.modo = _modo_practica()
 	var carpeta := ""
 	if exportar_informe:
 		carpeta = _datos.criterios.carpeta_informes if _datos.criterios != null else "user://informes"
@@ -142,6 +148,16 @@ func _nombre_alumno() -> String:
 	return ""
 
 
+## Modo de la práctica: el de este nodo o, si está vacío, el de GestorSesion.
+func _modo_practica() -> String:
+	if not modo.is_empty():
+		return modo
+	var gestor := get_node_or_null(^"/root/GestorSesion")
+	if gestor != null:
+		return str(gestor.get(&"modo"))
+	return ""
+
+
 func _on_sesion_iniciada(id_sesion: String, ficha_pieza: FichaPieza, ficha_producto: FichaProducto,
 		ficha_pistola: FichaPistola) -> void:
 	_datos = DatosSesionEvaluacion.new()
@@ -150,6 +166,8 @@ func _on_sesion_iniciada(id_sesion: String, ficha_pieza: FichaPieza, ficha_produ
 	_datos.producto = ficha_producto
 	_datos.pistola = ficha_pistola
 	_datos.criterios = Fichas.criterios(ficha_pieza.criterios_evaluacion_id) if ficha_pieza != null else null
+	# El modo se fija al empezar: es el de esta práctica aunque luego cambie en el menú.
+	_datos.modo = _modo_practica()
 	_grabando = true
 	_motivo_fin = &""
 

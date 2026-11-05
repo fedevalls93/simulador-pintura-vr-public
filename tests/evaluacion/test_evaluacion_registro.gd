@@ -63,6 +63,17 @@ func test_evalua_y_publica_en_el_bus() -> void:
 	assert_eq(resultado.id_sesion, "s1")
 
 
+func test_el_resultado_lleva_el_modo_de_la_practica() -> void:
+	var modo_antes: StringName = GestorSesion.modo
+	GestorSesion.modo = GestorSesion.MODO_EXAMEN
+	_jugar_sesion(&"completada")
+	# Cambiar de modo en el menú después no cambia el de la práctica ya hecha.
+	GestorSesion.modo = GestorSesion.MODO_APRENDIZAJE
+	var resultado := _registro.evaluar(Fabrica.mapa_uniforme(20.0))
+	GestorSesion.modo = modo_antes
+	assert_eq(resultado.modo, "examen")
+
+
 func test_sesion_cancelada_no_se_evalua() -> void:
 	_jugar_sesion(&"cancelada")
 	assert_null(_registro.evaluar(Fabrica.mapa_uniforme(20.0)))

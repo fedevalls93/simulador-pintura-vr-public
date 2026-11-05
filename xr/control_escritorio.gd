@@ -71,6 +71,8 @@ var _activo: bool = false
 var _ayuda_visible: bool = true
 var _tiempo_texto_s: float = 0.0
 var _ultima_telemetria: TelemetriaPistola = null
+## false en examen: el texto no enseña distancia, ángulo ni velocidad (son ayudas).
+var _medidas_visibles: bool = true
 
 
 func _ready() -> void:
@@ -277,7 +279,9 @@ func _al_recibir_telemetria(telemetria: TelemetriaPistola) -> void:
 func _actualizar_texto() -> void:
 	var lineas := PackedStringArray()
 	var t := _ultima_telemetria
-	if t != null:
+	if t != null and not _medidas_visibles:
+		lineas.append("Modo examen: sin medidas de distancia, ángulo ni velocidad.")
+	elif t != null:
 		var distancia := "%s cm" % _coma(t.distancia_superficie_m * 100.0, 1) if t.apunta_a_pieza else "—"
 		var angulo := "%s°" % _coma(t.angulo_normal_grados, 0) if t.apunta_a_pieza else "—"
 		lineas.append("Distancia a la pieza: %s   Ángulo: %s   Velocidad: %s m/s" % [
@@ -300,6 +304,18 @@ func _actualizar_texto() -> void:
 ## "horizontal" si el eje mayor del abanico va más tumbado que de pie.
 static func _orientacion_abanico(eje: Vector3) -> String:
 	return "vertical" if absf(eje.y) > Vector2(eje.x, eje.z).length() else "horizontal"
+
+
+## Con false (modo examen) el texto de la pantalla no enseña distancia, ángulo ni
+## velocidad de la pistola.
+func establecer_medidas_visibles(visibles: bool) -> void:
+	_medidas_visibles = visibles
+	if _texto != null:
+		_actualizar_texto()
+
+
+func medidas_visibles() -> bool:
+	return _medidas_visibles
 
 
 ## Número con coma decimal (estilo español).

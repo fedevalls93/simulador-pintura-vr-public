@@ -49,6 +49,8 @@ var _pulsado_anterior: bool = false
 var _regulacion_caudal: float = 1.0
 var _regulacion_abanico: float = 1.0
 var _ultima: TelemetriaPistola = null
+## false en examen: el cono no se puede encender (ni con la tecla C ni con el joystick).
+var _ayudas_permitidas: bool = true
 ## Pausada (no sale pintura) por quien monta la escena: gafas quitadas, mando sin señal…
 var _bloqueada: bool = false
 ## Tras una pausa o una recuperación no pinta hasta que se suelta el gatillo.
@@ -129,13 +131,27 @@ func obtener_regulacion_abanico() -> float:
 
 
 func establecer_cono_visible(visible_: bool) -> void:
-	mostrar_cono = visible_
+	mostrar_cono = visible_ and _ayudas_permitidas
 	if _cono != null:
 		_cono.visible = visible_
-	visualizacion_cono_cambiada.emit(visible_)
+	visualizacion_cono_cambiada.emit(mostrar_cono)
+
+
+## Si se permiten las ayudas visuales (el cono). Con false (modo examen) el cono se
+## apaga y no se puede volver a encender hasta que se permitan otra vez.
+func establecer_ayudas_permitidas(permitidas: bool) -> void:
+	_ayudas_permitidas = permitidas
+	if not permitidas and mostrar_cono:
+		establecer_cono_visible(false)
+
+
+func ayudas_permitidas() -> bool:
+	return _ayudas_permitidas
 
 
 func alternar_cono() -> void:
+	if not _ayudas_permitidas:
+		return
 	establecer_cono_visible(not mostrar_cono)
 
 

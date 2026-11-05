@@ -21,7 +21,8 @@ extends Node3D
 ##   - con gafas, cada mando lleva un rayo para los menús;
 ##   - mientras el ratón, o el rayo del mando de la pistola, apunta a un panel de
 ##     menú, el gatillo no dispara: ese clic es para el menú;
-##   - el cono de pulverización solo se ve con ayudas (aprendizaje y tutorial);
+##   - el cono de pulverización solo se ve con ayudas (aprendizaje y tutorial); en
+##     examen no se puede encender y, sin gafas, no se ven las medidas de la pistola;
 ##   - sin gafas, la cámara empieza mirando la pieza de frente, con el menú a la vista;
 ##   - robustez: si el alumno se quita las gafas, se desconectan o el mando de la
 ##     pistola se queda sin señal, la práctica se pausa (GestorSesion.pausar) y la
@@ -192,8 +193,14 @@ func _al_apuntar_con_mando(apuntando: bool, mano: String) -> void:
 ## El cono de pulverización es una ayuda: nunca en examen. Se decide al
 ## empezar el intento (cuenta atrás o, si no la hay, directamente al pintar).
 ## Mientras se recupera un intento, la pistola no publica (lo hace GuardadoIntento).
+## En examen, desde la cuenta atrás hasta los resultados, ninguna ayuda: el cono no
+## se puede volver a encender y sin gafas no se ven las medidas de la pistola.
 func _al_cambiar_estado(estado: StringName) -> void:
 	pistola.suspender(estado == GestorSesion.ESTADO_RECUPERANDO)
+	var practica_en_curso := estado != GestorSesion.ESTADO_MENU and estado != GestorSesion.ESTADO_RESULTADOS
+	var ayudas := GestorSesion.ayudas_visuales_activas() or not practica_en_curso
+	pistola.establecer_ayudas_permitidas(ayudas)
+	rig.establecer_ayudas_visuales(ayudas)
 	if estado == GestorSesion.ESTADO_CUENTA_ATRAS or estado == GestorSesion.ESTADO_PINTANDO \
 			or estado == GestorSesion.ESTADO_RECUPERANDO:
 		pistola.establecer_cono_visible(GestorSesion.ayudas_visuales_activas())

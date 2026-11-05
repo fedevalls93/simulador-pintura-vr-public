@@ -30,6 +30,7 @@ func before_all() -> void:
 	config.ruta_historial = RUTA_HISTORIAL
 	config.segundos_cuenta_atras = 0.0
 	config.segundos_max_espera_evaluacion = 1000.0
+	config.carpeta_recuperacion = RUTA_HISTORIAL.get_base_dir().path_join("recuperacion_repeticion")
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
 	GestorSesion.inicializar(config)
 	_ajustes_pintura = AjustesPintura.por_defecto()

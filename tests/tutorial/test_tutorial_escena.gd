@@ -13,6 +13,7 @@ const ESCENA := preload("res://core/principal.tscn")
 const RUTA_HISTORIAL := "user://tests/historial_tutorial_escena.json"
 const RUTA_PROGRESO := "user://tests/progreso_tutorial_escena.json"
 const CARPETA_INFORMES := "user://tests/informes_tutorial_escena"
+const CARPETA_RECUPERACION := "user://tests/recuperacion_tutorial_escena"
 const HZ := 90.0
 const ALUMNO := "Marc Prueba"
 
@@ -25,6 +26,11 @@ var _ruta_progreso := ""
 ## ruta de progreso de prueba) mientras duran estos tests.
 var _ficha_tutorial: FichaTutorial = null
 var _fisica_hz := 0
+## Recursos de data/ que se cambian: se retienen para que Godot no los descargue
+## (si no, al recargarlos vuelven los valores de data/: resolución normal y carpeta
+## real de informes).
+var _ajustes_pintura: AjustesPintura
+var _criterios: CriteriosEvaluacion
 
 
 func before_all() -> void:
@@ -32,14 +38,15 @@ func before_all() -> void:
 	config.ruta_historial = RUTA_HISTORIAL
 	config.segundos_cuenta_atras = 0.0
 	config.segundos_max_espera_evaluacion = 1000.0
+	config.carpeta_recuperacion = CARPETA_RECUPERACION
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
 	GestorSesion.inicializar(config)
-	var ajustes := AjustesPintura.por_defecto()
-	_resolucion_cpu = ajustes.resolucion_maxima_cpu
-	ajustes.resolucion_maxima_cpu = 64
-	var criterios := Fichas.criterios("por_defecto")
-	_carpeta_informes = criterios.carpeta_informes
-	criterios.carpeta_informes = CARPETA_INFORMES
+	_ajustes_pintura = AjustesPintura.por_defecto()
+	_resolucion_cpu = _ajustes_pintura.resolucion_maxima_cpu
+	_ajustes_pintura.resolucion_maxima_cpu = 64
+	_criterios = Fichas.criterios("por_defecto")
+	_carpeta_informes = _criterios.carpeta_informes
+	_criterios.carpeta_informes = CARPETA_INFORMES
 	# La escena carga la ficha del tutorial de data/ (recurso compartido): su
 	# progreso va a un fichero de prueba mientras duran estos tests.
 	_ficha_tutorial = load(ControladorTutorial.RUTA_FICHA) as FichaTutorial
@@ -50,14 +57,18 @@ func before_all() -> void:
 
 
 func after_all() -> void:
-	AjustesPintura.por_defecto().resolucion_maxima_cpu = _resolucion_cpu
-	Fichas.criterios("por_defecto").carpeta_informes = _carpeta_informes
+	TareaSegundoPlano.esperar_todas()
+	_ajustes_pintura.resolucion_maxima_cpu = _resolucion_cpu
+	_criterios.carpeta_informes = _carpeta_informes
+	_ajustes_pintura = null
+	_criterios = null
 	_ficha_tutorial.ruta_progreso = _ruta_progreso
 	_ficha_tutorial = null
 	Engine.physics_ticks_per_second = _fisica_hz
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
 	DirAccess.remove_absolute(RUTA_PROGRESO)
 	_borrar(ProjectSettings.globalize_path(CARPETA_INFORMES))
+	_borrar(ProjectSettings.globalize_path(CARPETA_RECUPERACION))
 	GestorSesion.inicializar(load(GestorSesion.RUTA_CONFIGURACION))
 	GestorSesion.restablecer()
 

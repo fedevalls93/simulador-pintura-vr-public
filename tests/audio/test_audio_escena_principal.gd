@@ -6,8 +6,26 @@ extends GutTest
 
 const ESCENA := preload("res://core/principal.tscn")
 
+const RUTA_HISTORIAL := "user://tests/historial_audio_escena.json"
+const CARPETA_RECUPERACION := "user://tests/recuperacion_audio_escena"
+
 var _vista: SubViewport
 var _principal: Node3D
+
+
+## Historial y recuperación de prueba: este test no debe tocar los ficheros reales.
+func before_all() -> void:
+	var config := (load(GestorSesion.RUTA_CONFIGURACION) as ConfiguracionSesion).duplicate() as ConfiguracionSesion
+	config.ruta_historial = RUTA_HISTORIAL
+	config.carpeta_recuperacion = CARPETA_RECUPERACION
+	GestorSesion.inicializar(config)
+
+
+func after_all() -> void:
+	TareaSegundoPlano.esperar_todas()
+	DirAccess.remove_absolute(RUTA_HISTORIAL)
+	GestorSesion.inicializar(load(GestorSesion.RUTA_CONFIGURACION))
+	GestorSesion.restablecer()
 
 
 func before_each() -> void:

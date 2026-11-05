@@ -11,6 +11,9 @@ extends ResultadoEvaluacion
 @export_group("Alumno")
 @export var alumno: String = ""
 @export var intento: int = 0
+## Modo de la práctica: "aprendizaje" (con ayudas), "examen" (sin ayudas) o
+## "tutorial". Vacío = desconocido.
+@export var modo: String = ""
 @export var pieza_nombre: String = ""
 @export var producto_nombre: String = ""
 @export var criterios_id: String = ""
@@ -61,6 +64,7 @@ func a_diccionario() -> Dictionary:
 	var datos: Dictionary = super()
 	datos["alumno"] = alumno
 	datos["intento"] = intento
+	datos["modo"] = modo
 	datos["pieza_nombre"] = pieza_nombre
 	datos["producto_nombre"] = producto_nombre
 	datos["criterios_id"] = criterios_id

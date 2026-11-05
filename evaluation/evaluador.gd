@@ -97,6 +97,7 @@ static func _identificacion(r: ResultadoEvaluacionCompleto, sesion: DatosSesionE
 	r.fecha_iso = sesion.fecha_iso if not sesion.fecha_iso.is_empty() else Time.get_datetime_string_from_system()
 	r.alumno = sesion.alumno
 	r.intento = sesion.intento
+	r.modo = sesion.modo
 	r.pieza_id = sesion.pieza.id
 	r.pieza_nombre = sesion.pieza.nombre
 	r.producto_id = sesion.producto.id

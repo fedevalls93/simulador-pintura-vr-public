@@ -26,8 +26,14 @@ const COLUMNAS_HISTORIAL := [
 	"intento", "fecha", "pieza", "producto", "nota", "nota_maxima", "nivel", "espesor_medio_um",
 	"en_tolerancia_pct", "sin_cubrir_pct", "sobrecargado_pct", "distancia_media_cm",
 	"velocidad_media_m_s", "angulo_medio_grados", "solape_medio_pct", "eficiencia_pct",
-	"pintura_emitida_ml", "defectos", "informe",
+	"pintura_emitida_ml", "defectos", "informe", "modo",
 ]
+## Cómo se escribe el modo en los informes.
+const NOMBRES_MODOS := {
+	"aprendizaje": "aprendizaje (con ayudas)",
+	"examen": "examen (sin ayudas)",
+	"tutorial": "tutorial",
+}
 
 ## Un informe cada vez: exportar() se puede llamar desde un hilo (RegistroSesion
 ## evalúa en segundo plano) y el histórico de un alumno no se debe escribir a la vez
@@ -154,6 +160,7 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 	var filas: Array = [["apartado", "dato", "valor", "unidad"]]
 	_fila(filas, "identificación", "alumno", r.alumno)
 	_fila(filas, "identificación", "intento", r.intento)
+	_fila(filas, "identificación", "modo", nombre_modo(r.modo))
 	_fila(filas, "identificación", "fecha", r.fecha_iso)
 	_fila(filas, "identificación", "pieza", "%s (%s)" % [r.pieza_nombre, r.pieza_id])
 	_fila(filas, "identificación", "producto", "%s (%s)" % [r.producto_nombre, r.producto_id])
@@ -241,12 +248,21 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 	return "\n".join(lineas) + "\n"
 
 
+## Modo legible ("examen (sin ayudas)"…); "desconocido" si no se sabe.
+static func nombre_modo(modo: String) -> String:
+	if modo.is_empty():
+		return "desconocido"
+	return NOMBRES_MODOS.get(modo, modo)
+
+
 static func _fila(filas: Array, apartado: String, dato: String, valor: Variant, unidad: String = "") -> void:
 	filas.append([apartado, dato, _valor_csv(valor), unidad])
 
 
 static func _anadir_historial(ruta: String, r: ResultadoEvaluacionCompleto, nombre_informe: String) -> Error:
 	var nuevo := not FileAccess.file_exists(ruta)
+	if not nuevo:
+		_actualizar_cabecera_historial(ruta)
 	var fichero := FileAccess.open(ruta, FileAccess.WRITE if nuevo else FileAccess.READ_WRITE)
 	if fichero == null:
 		return FileAccess.get_open_error()
@@ -259,12 +275,26 @@ static func _anadir_historial(ruta: String, r: ResultadoEvaluacionCompleto, nomb
 		r.espesor_medio_um, r.porcentaje_en_tolerancia, r.porcentaje_sin_cubrir, r.porcentaje_sobrecargado,
 		r.distancia_media_m * 100.0, r.velocidad_media_m_s, r.angulo_medio_grados, r.solape_medio_pct,
 		r.eficiencia_transferencia * 100.0, r.pintura_emitida_ml, r.defectos.size(), nombre_informe,
+		r.modo,
 	]
 	var campos: Array = []
 	for valor: Variant in valores:
 		campos.append(_valor_csv(valor))
 	fichero.store_string(_linea_csv(campos) + "\n")
 	return OK
+
+
+## Un histórico de una versión anterior no tiene todas las columnas (p. ej. "modo"):
+## se le pone la cabecera de ahora. Las filas antiguas quedan con esas columnas vacías.
+static func _actualizar_cabecera_historial(ruta: String) -> void:
+	var texto := FileAccess.get_file_as_string(ruta)
+	var fin_cabecera := texto.find("\n")
+	var cabecera := texto.left(fin_cabecera if fin_cabecera >= 0 else texto.length()).trim_prefix(BOM).strip_edges()
+	var nueva := _linea_csv(COLUMNAS_HISTORIAL)
+	if cabecera == nueva:
+		return
+	var resto := texto.substr(fin_cabecera + 1) if fin_cabecera >= 0 else ""
+	_escribir(ruta, BOM + nueva + "\n" + resto)
 
 
 static func _escribir(ruta: String, contenido: String) -> Error:

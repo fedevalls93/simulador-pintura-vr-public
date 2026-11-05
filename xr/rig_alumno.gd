@@ -167,6 +167,12 @@ func encuadrar_escritorio(posicion: Vector3, direccion: Vector3, distancia_herra
 
 
 ## Cámara de escritorio (null con gafas).
+## Ayudas visuales del rig (sin gafas: las medidas de la pistola en el texto de la
+## pantalla). Con false (modo examen) no se enseñan.
+func establecer_ayudas_visuales(activas: bool) -> void:
+	_escritorio.establecer_medidas_visibles(activas)
+
+
 func obtener_camara_escritorio() -> Camera3D:
 	return null if _es_vr else _escritorio.obtener_camara()
 

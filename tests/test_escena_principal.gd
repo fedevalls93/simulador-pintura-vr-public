@@ -22,6 +22,11 @@ var _principal: Node3D
 var _resolucion_cpu := 0
 var _carpeta_informes := ""
 var _fisica_hz := 0
+## Se retienen los recursos de data/ que se cambian: si nadie los guarda, Godot los
+## descarga y al volver a cargarlos traen otra vez los valores de data/ (el test
+## pintaría a la resolución normal y escribiría en la carpeta real de informes).
+var _ajustes_pintura: AjustesPintura
+var _criterios: CriteriosEvaluacion
 
 
 func before_all() -> void:
@@ -33,20 +38,22 @@ func before_all() -> void:
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
 	_borrar(ProjectSettings.globalize_path(CARPETA_RECUPERACION))
 	GestorSesion.inicializar(config)
-	var ajustes := AjustesPintura.por_defecto()
-	_resolucion_cpu = ajustes.resolucion_maxima_cpu
-	ajustes.resolucion_maxima_cpu = 64
-	var criterios := Fichas.criterios("por_defecto")
-	_carpeta_informes = criterios.carpeta_informes
-	criterios.carpeta_informes = CARPETA_INFORMES
+	_ajustes_pintura = AjustesPintura.por_defecto()
+	_resolucion_cpu = _ajustes_pintura.resolucion_maxima_cpu
+	_ajustes_pintura.resolucion_maxima_cpu = 64
+	_criterios = Fichas.criterios("por_defecto")
+	_carpeta_informes = _criterios.carpeta_informes
+	_criterios.carpeta_informes = CARPETA_INFORMES
 	_fisica_hz = Engine.physics_ticks_per_second
 	Engine.physics_ticks_per_second = int(HZ)
 
 
 func after_all() -> void:
 	TareaSegundoPlano.esperar_todas()
-	AjustesPintura.por_defecto().resolucion_maxima_cpu = _resolucion_cpu
-	Fichas.criterios("por_defecto").carpeta_informes = _carpeta_informes
+	_ajustes_pintura.resolucion_maxima_cpu = _resolucion_cpu
+	_criterios.carpeta_informes = _carpeta_informes
+	_ajustes_pintura = null
+	_criterios = null
 	Engine.physics_ticks_per_second = _fisica_hz
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
 	_borrar(ProjectSettings.globalize_path(CARPETA_INFORMES))
@@ -180,6 +187,36 @@ func test_el_cono_solo_en_modo_aprendizaje() -> void:
 	GestorSesion.iniciar_sesion()
 	await wait_physics_frames(2)
 	assert_true(_pistola().mostrar_cono, "en aprendizaje sí")
+	GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA)
+
+
+func test_en_examen_no_se_puede_volver_a_encender_ninguna_ayuda() -> void:
+	var escritorio := _rig().get_node("Escritorio") as ControlEscritorio
+	var tecla_c := InputEventKey.new()
+	tecla_c.keycode = KEY_C
+	tecla_c.pressed = true
+	GestorSesion.establecer_alumno("Prueba")
+	EventBus.pieza_seleccionada.emit(Fichas.pieza("panel_plano"))
+	GestorSesion.establecer_modo(GestorSesion.MODO_EXAMEN)
+	GestorSesion.iniciar_sesion()
+	await wait_physics_frames(2)
+	_vista.push_input(tecla_c)
+	_rig().visualizacion_cono_alternada.emit()
+	_pistola().establecer_cono_visible(true)
+	await wait_physics_frames(2)
+	assert_false(_pistola().mostrar_cono, "en examen el cono no se enciende ni con la tecla C ni con el mando")
+	assert_false(escritorio.medidas_visibles(), "sin gafas, el texto no enseña distancia, ángulo ni velocidad")
+	GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA)
+	await wait_physics_frames(1)
+	assert_true(_pistola().ayudas_permitidas(), "al volver al menú las ayudas se permiten otra vez")
+	assert_true(escritorio.medidas_visibles())
+	GestorSesion.establecer_modo(GestorSesion.MODO_APRENDIZAJE)
+	GestorSesion.iniciar_sesion()
+	await wait_physics_frames(2)
+	_rig().visualizacion_cono_alternada.emit()
+	assert_false(_pistola().mostrar_cono, "en aprendizaje la C apaga el cono")
+	_rig().visualizacion_cono_alternada.emit()
+	assert_true(_pistola().mostrar_cono, "y lo vuelve a encender")
 	GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA)
 
 
