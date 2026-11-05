@@ -74,7 +74,8 @@ func _init(menu: MenuSesion) -> void:
 
 	if GestorSesion.producto != null and botones_producto.has(GestorSesion.producto.id):
 		(botones_producto[GestorSesion.producto.id] as Button).button_pressed = true
-	(botones_modo[GestorSesion.modo] as Button).button_pressed = true
+	if botones_modo.has(GestorSesion.modo):
+		(botones_modo[GestorSesion.modo] as Button).button_pressed = true
 	_actualizar()
 
 

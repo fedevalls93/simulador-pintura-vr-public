@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://core/principal.gd" id="1_principal"]
 [ext_resource type="PackedScene" path="res://booth/cabina.tscn" id="2_cabina"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://evaluation/registro_sesion.gd" id="7_registro"]
 [ext_resource type="Script" path="res://audio/audio_cabina.gd" id="8_audio"]
 [ext_resource type="Script" path="res://replay/repeticion.gd" id="9_repeticion"]
+[ext_resource type="Script" path="res://tutorial/controlador_tutorial.gd" id="10_tutorial"]
 
 ; Escena principal. Las posiciones de PuestoPieza, InterfazSesion y Rig se
 ; recalculan al arrancar con los puntos de la cabina (Cabina.obtener_punto_pieza
@@ -39,3 +40,6 @@ script = ExtResource("8_audio")
 
 [node name="Repeticion" type="Node3D" parent="."]
 script = ExtResource("9_repeticion")
+
+[node name="Tutorial" type="Node3D" parent="."]
+script = ExtResource("10_tutorial")

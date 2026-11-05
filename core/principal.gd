@@ -11,6 +11,7 @@ extends Node3D
 ##   Pistola (gun/)                en la mano del alumno (o siguiendo al ratón).
 ##   RegistroSesion (evaluation/)  graba la práctica y la evalúa al terminar.
 ##   Repeticion (replay/)          graba la práctica para verla otra vez y la reproduce.
+##   Tutorial (tutorial/)          tutorial por pasos y guías visuales (se engancha solo).
 ## El flujo de la práctica lo lleva el autoload GestorSesion (core/).
 ##
 ## Conexiones que se hacen aquí:
@@ -18,7 +19,7 @@ extends Node3D
 ##   - con gafas, cada mando lleva un rayo para los menús;
 ##   - mientras el ratón, o el rayo del mando de la pistola, apunta a un panel de
 ##     menú, el gatillo no dispara: ese clic es para el menú;
-##   - el cono de pulverización solo se ve en modo aprendizaje;
+##   - el cono de pulverización solo se ve con ayudas (aprendizaje y tutorial);
 ##   - sin gafas, la cámara empieza mirando la pieza de frente, con el menú a la vista.
 
 ## Sin gafas: dónde empieza la cámara, en coordenadas del puesto (origen en el
@@ -115,7 +116,7 @@ func _al_apuntar_con_mando(apuntando: bool, mano: String) -> void:
 		rig.establecer_gatillo_bloqueado(apuntando)
 
 
-## El cono de pulverización es una ayuda: solo en modo aprendizaje. Se decide al
+## El cono de pulverización es una ayuda: nunca en examen. Se decide al
 ## empezar el intento (cuenta atrás o, si no la hay, directamente al pintar).
 func _al_cambiar_estado(estado: StringName) -> void:
 	if estado == GestorSesion.ESTADO_CUENTA_ATRAS or estado == GestorSesion.ESTADO_PINTANDO:

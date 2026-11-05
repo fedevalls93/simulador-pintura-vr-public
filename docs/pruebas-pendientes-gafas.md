@@ -43,7 +43,10 @@ parar y pasar a Claude los mensajes de la consola.
 9. **Medidas de la pistola:** una pasada de 1 m contando 2 s debe dar unos 0,5 m/s en el
    panel; con la boquilla a un palmo, unos 20 cm. Girar la pistola 90° sobre su eje: la
    franja pintada pasa a ser estrecha (abanico tumbado).
-10. **Modo examen:** sin zonas coloreadas, sin indicadores y sin cono.
+10. **Modo examen:** sin zonas coloreadas, sin indicadores, sin cono y sin las guías del
+    tutorial (anillo, bola, línea).
+10 bis. **Tutorial:** en la pantalla del alumno, botón **Tutorial**; hacer los cuatro pasos
+    (ver el apartado *Tutorial* de abajo).
 11. **APK en las Pico (standalone):** generar e instalar el APK (`docs/instalacion-mac.md`) y
     repetir los pasos 1–6 en las gafas sin cable: 72 Hz, foveado activo, la pintura va
     fluida (mapa de 512 × 512) y no aparece la ventana del profesor.
@@ -232,3 +235,34 @@ sonido 3D y el realismo solo se pueden juzgar con las gafas puestas.
 - [ ] **Volúmenes en conjunto:** cómodos durante una práctica entera; apuntar los que se cambien.
 - [ ] **Arranque en el APK:** los sonidos tardan menos de un segundo en estar listos y la
   imagen no se congela al abrir (se generan en otro hilo).
+
+## Tutorial (tutorial/)
+
+Probado en modo escritorio (tests con el ratón en la escena principal: la línea se pega a la
+pieza, el anillo sigue a la pistola, dos pasadas rectas superan el paso 2 y la práctica se
+evalúa sola). Con gafas falta todo lo que depende de la vista y de la mano:
+
+- [ ] **Anillo de distancia:** se ve bien sobre la chapa (también pintada y con el cono
+  delante), el color cambia en el momento justo al acercarse y alejarse, y el texto (cm,
+  ALÉJATE / ACÉRCATE / ENDEREZA) se lee sin forzar la vista. Si es pequeño o tapa la pintura,
+  decir cuánto (ahora: anillo de 3 cm de radio, letra de unos 2,5 cm).
+- [ ] **Bola de ritmo:** con la mano real, seguirla es natural y da pasadas de 0,3–0,6 m/s
+  (comprobar con el panel o la ventana del profesor). Fede: ¿0,45 m/s es buen ritmo para
+  enseñar? Se cambia con `velocidad_ritmo_m_s` en `data/tutorial/por_defecto.tres`.
+- [ ] **Línea de la siguiente pasada:** se ve sobre la chapa sin parpadear, en el carenado sigue
+  la curva, y la separación entre líneas da de verdad el 50 % de solape a ojo de Fede.
+  Fede: ¿la primera pasada debe apuntar al borde de arriba (ahora) o con el abanico entero
+  dentro? (`fraccion_abanico_primera_pasada`).
+- [ ] **Paso 1:** 3 s quieto a 15–20 cm con la mano real: ¿demasiado fácil o difícil? Que un
+  temblor normal no reinicie la cuenta (margen de 0,3 s).
+- [ ] **Paso 2:** con el pulso real, una pasada que Fede considera buena sale como buena. Si no,
+  apuntar el motivo que da el panel y la cifra (variación de velocidad, desviación de la
+  recta, inclinación) para ajustar los umbrales.
+- [ ] **Paso 3:** bajar a la línea con el gatillo suelto y volver resulta natural; el solape
+  que dice el panel coincide con lo que se ve pintado.
+- [ ] **Paso 4:** los mínimos (nota 5, 60 % en tolerancia, 5 % sin cubrir) separan bien a quien
+  ya sabe pintar una pieza de quien no.
+- [ ] **Panel mientras se pinta:** el aviso ("Demasiado lenta…") y la barra de avance se leen
+  con el panel apartado y pequeño. Si no, decir si es mejor acercarlo o agrandar el texto.
+- [ ] **Rendimiento:** con las guías encendidas siguen los 90 FPS en el PC y 72 en el APK.
+
