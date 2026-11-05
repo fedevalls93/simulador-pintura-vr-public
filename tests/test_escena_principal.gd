@@ -163,6 +163,21 @@ func test_clic_sobre_el_menu_no_dispara_la_pistola() -> void:
 	_clic(fuera, false)
 
 
+func test_el_cono_solo_en_modo_aprendizaje() -> void:
+	GestorSesion.establecer_alumno("Prueba")
+	EventBus.pieza_seleccionada.emit(Fichas.pieza("panel_plano"))
+	GestorSesion.establecer_modo(GestorSesion.MODO_EXAMEN)
+	GestorSesion.iniciar_sesion()
+	await wait_physics_frames(2)
+	assert_false(_pistola().mostrar_cono, "en examen no hay cono")
+	GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA)
+	GestorSesion.establecer_modo(GestorSesion.MODO_APRENDIZAJE)
+	GestorSesion.iniciar_sesion()
+	await wait_physics_frames(2)
+	assert_true(_pistola().mostrar_cono, "en aprendizaje sí")
+	GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA)
+
+
 func test_flujo_completo_en_escritorio() -> void:
 	# 1. Menú: alumno, pieza, producto y modo (con los botones de verdad).
 	var alumno := _pantalla() as PantallaAlumno

@@ -316,8 +316,10 @@ func _al_terminar_sesion(id_sesion: String, motivo: StringName) -> void:
 
 ## Lee el mapa en el frame siguiente (el menú ya enseña "evaluando") y lo publica.
 func _publicar_mapa(id_sesion: String) -> void:
+	if not is_inside_tree():
+		return
 	await get_tree().process_frame
-	if _motor == null:
+	if _motor == null or not is_inside_tree():
 		return
 	var lado := _criterios.resolucion_mapa_evaluacion if _criterios != null else 0
 	EventBus.mapa_espesor_listo.emit(id_sesion, obtener_mapa(lado))

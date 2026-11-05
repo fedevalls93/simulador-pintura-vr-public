@@ -49,11 +49,9 @@ extends ResultadoEvaluacion
 ## velocidad_media_m_s, angulo_medio_grados, anchura_abanico_m, solape_anterior_pct.
 @export var pasadas: Array[Dictionary] = []
 
-## Espesor seco por texel (µm), mapa del que sale y zona de cada texel; para dibujar
-## el PNG. No van al JSON.
+## Espesor seco por texel (µm) y mapa del que sale; para dibujar el PNG. No van al JSON.
 var espesor_seco_um: PackedFloat32Array = PackedFloat32Array()
 var mapa: MapaEspesor = null
-var zonas_mapa: ZonasMapa = null
 ## Imagen del informe: el mapa de calor con su leyenda y los defectos numerados.
 ## (mapa_calor, el heredado, es la versión en UV que se pinta sobre la pieza.)
 var imagen_informe: Image = null

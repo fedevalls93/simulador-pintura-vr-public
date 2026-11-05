@@ -114,6 +114,8 @@ func _al_apuntar_con_mando(apuntando: bool, mano: String) -> void:
 		rig.establecer_gatillo_bloqueado(apuntando)
 
 
+## El cono de pulverización es una ayuda: solo en modo aprendizaje. Se decide al
+## empezar el intento (cuenta atrás o, si no la hay, directamente al pintar).
 func _al_cambiar_estado(estado: StringName) -> void:
-	if estado == GestorSesion.ESTADO_CUENTA_ATRAS:
+	if estado == GestorSesion.ESTADO_CUENTA_ATRAS or estado == GestorSesion.ESTADO_PINTANDO:
 		pistola.establecer_cono_visible(GestorSesion.ayudas_visuales_activas())

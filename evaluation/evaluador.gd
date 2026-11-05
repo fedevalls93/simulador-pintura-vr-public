@@ -46,7 +46,6 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 	_volcar_espesor(r, espesor, umbrales)
 	r.espesor_seco_um = seco
 	r.mapa = mapa
-	r.zonas_mapa = zonas
 
 	# 2. Técnica: telemetría.
 	var dts := MetricasTecnica.duraciones(sesion.muestras, criterios)
