@@ -173,8 +173,19 @@ líneas. Lo más importante de esta primera vez: que no maree (la cabina quieta 
 real), que el rayo maneje los menús, que se pueda pintar y que vaya fluido.
 
 **Ha ido bien si** en las líneas del registro salen `[calidad] Preset 'Pico standalone'
-aplicado.`, `[calidad] Resolución de render: … por ojo (escala 0.80).` y, cada 5 s,
-`[rendimiento] … FPS …` cerca de 72.
+aplicado.`, `[calidad] Resolución de render: … por ojo (escala 1.00).` y, cada 5 s (también
+mientras se pinta), `[rendimiento] … FPS …` cerca de 72. Esa línea termina diciendo en qué
+fase se ha medido y cuántos errores lleva (`fase: pintando | errores: ninguno`).
+
+**Tres ajustes de `project.godot` que tienen que estar** (sección `[xr]`; ya vienen puestos y
+un test avisa si se pierden). Sin ellos, la Pico 4 Enterprise no funciona; el motivo de cada
+uno está en [dependencias.md](dependencias.md), *Ajustes de OpenXR necesarios para las Pico*:
+
+```ini
+openxr/target_api_version="1.0.0"
+openxr/foveation_eye_tracked=false
+openxr/foveation_with_subsampled_images=false
+```
 
 **Si falla:**
 - **La app se cierra nada más abrirla** (el runtime de Pico se cae): comprueba que en
@@ -183,6 +194,18 @@ aplicado.`, `[calidad] Resolución de render: … por ojo (escala 0.80).` y, cad
   sigue los ojos y el runtime se cae. Ya viene puesta; si se ha perdido (por ejemplo, al
   guardar ajustes del proyecto desde el editor de Godot), vuelve a ponerla y genera otra vez
   el APK (paso 8). Detalle en [dependencias.md](dependencias.md).
+- **La imagen sale deformada, estirada o no se puede leer:** falta
+  `openxr/foveation_with_subsampled_images=false` en la misma sección. Ponla y genera otra
+  vez el APK.
+- **Los mandos no tienen señal y la pistola se queda en el suelo** (en el registro sale
+  `[xr] Mando derecha SIN SEÑAL`): falta `openxr/target_api_version="1.0.0"` en la misma
+  sección (con OpenXR 1.1 la Pico no da los mandos). Ponla y genera otra vez el APK.
+- **Sale `[registro] Error repetido en cada frame …`:** es un error que Godot escribiría en
+  cada frame; se escribe una vez y después se calla para que no tape lo demás. Si sale
+  también `[diagnostico] Multivista: …`, el simulador está buscando solo qué ajuste lo
+  provoca (2–3 segundos; puede notarse un instante el panel de menú quieto o los bordes con
+  más dientes de sierra). **Copia para Claude todas las líneas `[registro]` y
+  `[diagnostico]`**, sobre todo la que dice `el error desaparece sin …`.
 - **Sale `Property not found: 'xr/openxr/extensions/hand_tracking'`:** no impide nada, pero
   no debería salir; es la línea `openxr/extensions/hand_tracking=false` de la misma sección,
   que se ha perdido.

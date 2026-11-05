@@ -15,6 +15,8 @@ extends Node
 ##   booth/  -> luces (focos o luz simple), sombras, sonda de reflejos, materiales
 ##              de la cabina y "glow" del entorno.
 ##   paint/  -> resolución del mapa de espesor (resolucion_mapa_pintura()).
+## También lleva el diagnóstico del error de render multivista de las gafas
+## (DiagnosticoMultivista, ver docs/rendimiento.md, «Registro de las gafas»).
 
 ## Se emite cada vez que se aplica un preset (al arrancar y si se cambia después).
 signal preset_aplicado(preset: PresetCalidad)
@@ -31,6 +33,7 @@ const TOLERANCIA_FRECUENCIA_HZ := 0.5
 var preset_actual: PresetCalidad
 
 var _monitor: MonitorRendimiento
+var _diagnostico: DiagnosticoMultivista
 
 
 func _ready() -> void:
@@ -38,6 +41,9 @@ func _ready() -> void:
 	_monitor = MonitorRendimiento.new()
 	_monitor.name = "MonitorRendimiento"
 	add_child(_monitor)
+	_diagnostico = DiagnosticoMultivista.new()
+	_diagnostico.name = "DiagnosticoMultivista"
+	add_child(_diagnostico)
 
 	var id_plataforma := id_preset_para_plataforma(OS.has_feature("android"), PackedStringArray())
 	var id := id_preset_para_plataforma(OS.has_feature("android"), OS.get_cmdline_user_args())
@@ -113,6 +119,7 @@ func aplicar(preset: PresetCalidad) -> void:
 	ventana.scaling_3d_scale = 1.0 if _xr_en_marcha() else preset.escala_resolucion
 	_aplicar_xr()
 	_monitor.configurar(preset)
+	_diagnostico.configurar(preset)
 
 	print("[calidad] Preset '%s' aplicado." % preset.nombre)
 	preset_aplicado.emit(preset)
@@ -131,6 +138,12 @@ func mostrar_monitor(si: bool) -> void:
 
 func monitor_visible() -> bool:
 	return _monitor.visible
+
+
+## El diagnóstico del error de render multivista (para tests y para quien quiera
+## saber si está buscando el culpable).
+func diagnostico_multivista() -> DiagnosticoMultivista:
+	return _diagnostico
 
 
 func _interfaz_openxr() -> OpenXRInterface:

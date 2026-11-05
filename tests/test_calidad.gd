@@ -54,7 +54,9 @@ func test_preset_pico_tiene_los_recortes_de_la_primera_prueba_con_gafas() -> voi
 	assert_false(pico.sonda_reflejos_activada, "sin sonda de reflejos")
 	assert_true(pico.materiales_cabina_simples, "materiales simples en la cabina")
 	assert_lte(pico.msaa_3d, 1, "MSAA bajo (2× como mucho)")
-	assert_lt(pico.escala_resolucion, 1.0, "resolución por debajo de la recomendada")
+	# Primera prueba con gafas (5 nov 2026): con 0,8 iba a 72 FPS y GPU 4,5 ms en el
+	# menú, así que se subió a 1,0. No debe pasar de la recomendada por las gafas.
+	assert_lte(pico.escala_resolucion, 1.0, "resolución como mucho la recomendada")
 	assert_gte(pico.escala_resolucion, 0.5)
 	var pc := _preset(SCRIPT_CALIDAD.PRESET_PC)
 	assert_false(pc.iluminacion_simple, "en el PC, los focos del techo")
@@ -64,12 +66,43 @@ func test_preset_pico_tiene_los_recortes_de_la_primera_prueba_con_gafas() -> voi
 
 
 func test_ajustes_de_openxr_para_las_pico() -> void:
+	# Los tres que hicieron falta en la primera prueba con la Pico 4 Enterprise (runtime
+	# Pico XRT 3.0.1). Motivos en docs/dependencias.md. Tienen que estar ESCRITOS en
+	# project.godot: si el editor de Godot los quita al guardar, este test avisa.
+	for clave: String in ["openxr/foveation_eye_tracked", "openxr/foveation_with_subsampled_images",
+			"openxr/target_api_version"]:
+		assert_true(_proyecto.has_section_key("xr", clave),
+			"project.godot, sección [xr], debe tener escrito %s (ver docs/dependencias.md)" % clave)
 	assert_eq(_proyecto.get_value("xr", "openxr/foveation_eye_tracked", true), false,
 		"la Pico 4 no tiene seguimiento de ojos: con foveado por ojos el runtime se cae")
+	assert_eq(_proyecto.get_value("xr", "openxr/foveation_with_subsampled_images", true), false,
+		"con imágenes submuestreadas la imagen sale deformada e ilegible en la Pico")
+	assert_eq(_proyecto.get_value("xr", "openxr/target_api_version", ""), "1.0.0",
+		"con OpenXR 1.1 los mandos de la Pico no tienen señal y la pistola se queda en el suelo")
 	assert_true(_proyecto.has_section_key("xr", "openxr/extensions/hand_tracking"),
 		"debe estar escrito en project.godot: si no, el plugin de Pico avisa 'Property not found'")
 	assert_eq(_proyecto.get_value("xr", "openxr/extensions/hand_tracking", true), false,
 		"sin seguimiento de manos (se usan los mandos)")
+
+
+func test_los_ajustes_de_openxr_estan_en_vigor() -> void:
+	# Además de estar en el fichero, Godot los tiene que haber leído (un error de
+	# escritura en project.godot los dejaría con el valor por defecto).
+	assert_eq(ProjectSettings.get_setting("xr/openxr/foveation_eye_tracked", true), false)
+	assert_eq(ProjectSettings.get_setting("xr/openxr/foveation_with_subsampled_images", true), false)
+	assert_eq(ProjectSettings.get_setting("xr/openxr/target_api_version", ""), "1.0.0")
+
+
+func test_registro_de_errores_por_plataforma() -> void:
+	var pico := _preset(SCRIPT_CALIDAD.PRESET_PICO)
+	assert_true(pico.silenciar_errores_repetidos, "Pico: un error repetido no debe llenar logcat")
+	assert_true(pico.diagnostico_multivista, "Pico: buscar solo el culpable del error multivista")
+	assert_gt(pico.monitor_intervalo_consola_s, 0.0, "Pico: resumen de rendimiento en logcat")
+	var pc := _preset(SCRIPT_CALIDAD.PRESET_PC)
+	assert_false(pc.silenciar_errores_repetidos, "PC: se ven todos los errores")
+	var preset := pc.duplicate()
+	preset.intervalo_muestreo_errores_s = 0.5
+	assert_false(preset.validar().is_empty(), "el muestreo de errores debe ser de 1 s o más")
 
 
 func test_el_msaa_de_arranque_coincide_con_los_presets() -> void:
@@ -192,3 +225,18 @@ func test_estadisticas_recogen_el_peor_frame() -> void:
 	assert_true(estadisticas.anadir(0.01))
 	assert_almost_eq(estadisticas.max_ms, 30.0, 0.001)
 	assert_almost_eq(estadisticas.media_ms, 50.0 / 3.0, 0.001)
+
+
+func test_el_monitor_escribe_fase_y_errores_en_consola() -> void:
+	# En las Pico se lee por "adb logcat": la línea dice en qué fase se ha medido
+	# (también "pintando") y cómo va el registro de errores.
+	var monitor := MonitorRendimiento.new()
+	add_child_autofree(monitor)
+	monitor.configurar(_preset(SCRIPT_CALIDAD.PRESET_PICO))
+	assert_false(monitor.visible, "en las Pico no sale en pantalla")
+	assert_true(monitor.is_processing(), "pero sigue midiendo para escribir en la consola")
+	var linea := monitor.linea_consola()
+	assert_string_starts_with(linea, "[rendimiento] ")
+	assert_string_contains(linea, "fase: %s" % String(GestorSesion.estado))
+	assert_string_contains(linea, "errores:")
+	assert_false(linea.contains("\n"), "una sola línea")

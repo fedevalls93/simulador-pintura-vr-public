@@ -6,7 +6,9 @@ extends CanvasLayer
 ##
 ## - En pantalla (esquina superior izquierda de la ventana). Se muestra u oculta
 ##   con la tecla F3 o con Calidad.mostrar_monitor(true/false).
-## - En consola, cada cierto tiempo, para leerlo en las Pico con "adb logcat".
+## - En consola, cada cierto tiempo, para leerlo en las Pico con "adb logcat", en
+##   todas las fases (menú, pintando, resultados…): la línea dice en cuál se ha
+##   medido y cuántos errores lleva el registro (linea_consola()).
 ##
 ## Lo crea el autoload Calidad; la configuración sale del preset de calidad.
 
@@ -102,7 +104,20 @@ func _process(delta: float) -> void:
 		_tiempo_desde_consola_s += delta
 		if _tiempo_desde_consola_s >= _intervalo_consola_s:
 			_tiempo_desde_consola_s = 0.0
-			print("[rendimiento] ", _texto().replace("\n", " | "))
+			print(linea_consola())
+
+
+## Línea que se escribe en la consola (logcat en las Pico): lo del monitor, la
+## fase de la práctica en la que se ha medido y el resumen del registro de errores.
+func linea_consola() -> String:
+	var partes := PackedStringArray([_texto().replace("\n", " | ")])
+	var gestor := get_node_or_null(^"/root/GestorSesion")
+	if gestor != null:
+		partes.append("fase: %s" % String(gestor.get(&"estado")))
+	var rendimiento := get_node_or_null(^"/root/Rendimiento")
+	if rendimiento != null and rendimiento.get(&"registro_errores") != null:
+		partes.append((rendimiento.get(&"registro_errores") as RegistroErrores).resumen())
+	return "[rendimiento] " + " | ".join(partes)
 
 
 ## Sin nada que enseñar ni que escribir, el monitor no gasta nada.

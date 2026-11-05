@@ -5,8 +5,9 @@ pruebe, que apunte el resultado (y los errores de consola si los hay).
 
 Ya está todo montado en la escena principal (`core/principal.tscn`): cabina, caballete con
 la pieza, menús, rig de VR con la pistola, pintura y evaluación. En modo escritorio se ha
-recorrido una práctica completa (ver `docs/como-ejecutar.md`); con gafas no se ha podido
-probar nada todavía.
+recorrido una práctica completa (ver `docs/como-ejecutar.md`). Con gafas, de momento solo
+el APK en una Pico 4 Enterprise (5 nov 2026: arranca, 72 FPS en el menú; ver *Cabina,
+calidad y exportación*).
 
 ## Orden recomendado para la primera sesión con gafas
 
@@ -110,24 +111,52 @@ La cabina ya está en la escena principal. Esto se comprueba con las gafas:
   copiar la lista de frecuencias que ofrece.
 - [ ] **Foveado en las Pico:** comprobar que **no** sale `Estas gafas no admiten
   renderizado foveado desde el simulador.` Si sale, el foveado no está activo.
-- [x] **El APK arranca en VR** (primera prueba, 5 nov 2026): OpenXR, Vulkan Forward Mobile,
-  Adreno 650, 72 Hz. Hizo falta `xr/openxr/foveation_eye_tracked=false` (ya en `project.godot`).
+- [x] **El APK arranca en VR** (primera prueba, 5 nov 2026): runtime *Pico(XRT) 3.0.1*,
+  OpenXR 1.0, Vulkan Forward Mobile, Adreno 650, 72 Hz. Hicieron falta tres ajustes en
+  `project.godot`, sección `[xr]` (motivos en `docs/dependencias.md`; `tests/test_calidad.gd`
+  avisa si se pierden):
+  - `openxr/foveation_eye_tracked=false` (sin él, el runtime se caía al arrancar);
+  - `openxr/foveation_with_subsampled_images=false` (sin él, imagen deformada e ilegible);
+  - `openxr/target_api_version="1.0.0"` (con OpenXR 1.1, mandos sin señal y la pistola en el
+    suelo).
+- [x] **Rendimiento en el menú con escala 0,8:** 72 FPS, GPU 4,5 ms (5 nov 2026). Por eso se
+  ha subido `escala_resolucion` a **1,0** en `data/calidad/pico_standalone.tres`.
+- [ ] **Error multivista en cada frame** (salía en la primera prueba: `Layers of our texture
+  doesn't match view count for this framebuffer`, `Parameter "framebuffer" is null`,
+  `Mismatch fragment shader output mask (1)…`, `!draw_list.active`). No se ha podido
+  reproducir sin gafas (detalle en `docs/rendimiento.md`, *Registro de las gafas*). Ahora el
+  simulador lo diagnostica solo. Con `adb logcat -s godot` puesto, arrancar el APK y esperar
+  en el menú unos 10 s:
+  - [ ] Copiar **todas** las líneas `[diagnostico]` y `[registro]` para Claude. La más
+    importante: `[diagnostico] Multivista: el error desaparece sin …` (dice qué ajuste lo
+    provoca; queda quitado en esa sesión y Claude lo deja fijo en `data/`).
+  - [ ] Si dice `sigue saliendo sin ninguno de esos ajustes`, copiar también las líneas
+    `[diagnostico]   gafas: …`, `ventana: …` y `SubViewport …`.
+  - [ ] Si no sale ninguna línea `[diagnostico]`, el error ya no aparece (anotarlo).
+  - [ ] Durante esos 2–3 s de búsqueda puede notarse el panel de menú quieto o los bordes con
+    más dientes de sierra: comprobar que después todo se ve normal.
+- [ ] **Registro limpio:** con el error anterior presente o no, en `adb logcat -s godot` no
+  debe haber cientos de líneas por segundo; un error que se repite sale como mucho unas pocas
+  veces, con una línea `[registro] Error repetido en cada frame …`, y luego una vez cada 30 s.
+- [ ] **Líneas `[rendimiento]` también pintando:** cada 5 s, con `fase: menu`,
+  `fase: cuenta_atras`, `fase: pintando` y `fase: resultados`. Copiar 3 o 4 de cada fase.
 - [ ] **Rendimiento en las Pico (tras los recortes):** la primera prueba dio **24 FPS en el
   menú** (GPU 35,5 ms). Se han recortado luces, sonda de reflejos, materiales de la cabina y
   resolución (`docs/rendimiento.md`, *Pico: lo que se ha recortado*). Comprobar:
   - [ ] En el menú, las líneas `[rendimiento]` (cada 5 s) dan **FPS cercanos a 72** y
     **GPU por debajo de ~11 ms** (margen sobre 13,9 ms). Copiar 3 o 4 líneas seguidas.
   - [ ] Lo mismo **pintando** el panel plano y la sección de fuselaje.
-  - [ ] Al arrancar sale `[calidad] Resolución de render: … × … por ojo (escala 0.80).`
+  - [ ] Al arrancar sale `[calidad] Resolución de render: … × … por ojo (escala 1.00).`
     Copiar la línea (dice qué resolución recomiendan las gafas).
-  - [ ] **Si sobra margen** (GPU < 10 ms): probar `escala_resolucion = 0.9` y después
-    `sonda_reflejos_activada = true` en `data/calidad/pico_standalone.tres` (volver a generar
-    el APK) y apuntar los FPS de cada cambio.
-  - [ ] **Si no llega a 72:** `escala_resolucion = 0.7`; si aún no, `msaa_3d = 0`.
+  - [ ] **Con escala 1,0** (subida tras la primera prueba): FPS y GPU en el menú y pintando.
+  - [ ] **Si sobra margen** (GPU < 10 ms): probar `sonda_reflejos_activada = true` en
+    `data/calidad/pico_standalone.tres` (volver a generar el APK) y apuntar los FPS.
+  - [ ] **Si no llega a 72:** `escala_resolucion = 0.9` o `0.8`; si aún no, `msaa_3d = 0`.
   - [ ] **Aspecto con una sola luz:** la cabina no queda ni muy oscura ni plana; la pieza se
     ve bien iluminada de frente y la pintura tiene brillo. Si la luz es floja o fuerte, se
     ajusta `light_energy` de `LuzSimple` en `booth/cabina.tscn` (ahora 1).
-  - [ ] **Nitidez con escala 0,8:** los textos del menú y del teclado se leen bien.
+  - [ ] **Nitidez con escala 1,0:** los textos del menú y del teclado se leen bien (con 0,8
+    había que comprobarlo; con 1,0 deberían verse mejor).
 - [ ] **Teclado en las Pico:** al tocar el campo del nombre **no** se abre el teclado de
   Android/Pico (en la primera prueba tapaba la escena y bloqueaba el simulador). Se escribe
   con el teclado del simulador, con el rayo del mando.

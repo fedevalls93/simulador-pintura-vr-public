@@ -12,7 +12,7 @@ standalone**, sin tirones en ningún momento de la clase.
 | Trabajo repartido entre frames, por frame | 2 ms | 2 ms |
 | Redibujado del panel de menú 3D | cada frame | 36 veces/s |
 | Vista en directo del profesor | 30 veces/s | (no hay) |
-| Escala de resolución de render | 1,0 | 0,8 |
+| Escala de resolución de render | 1,0 | 1,0 (era 0,8; subida tras la primera prueba) |
 | Luces en tiempo real / sonda de reflejos | 6 focos con sombra / sí | 1 direccional sin sombra / no |
 
 Todos los valores están en `data/calidad/*.tres` (marcados PENDIENTE VALIDAR con gafas).
@@ -93,9 +93,11 @@ del PC no cambia):
 4. **Materiales de la cabina:** iluminados **por vértice**, sin brillo especular ni metal
    (`materiales_cabina_simples`). En cajas planas con una sola luz direccional se ven
    prácticamente igual. La pieza, la pintura y la pistola no cambian.
-5. **Resolución de render:** **80 %** de la que piden las gafas (`escala_resolucion = 0.8`,
-   que con gafas es el tamaño de imagen que se pide a OpenXR). Es el mando principal: 0,7 si
-   no llega, 0,9 o 1,0 si sobra.
+5. **Resolución de render:** empezó en el **80 %** de la que piden las gafas
+   (`escala_resolucion = 0.8`, que con gafas es el tamaño de imagen que se pide a OpenXR).
+   En la primera prueba con gafas dio **72 FPS y GPU 4,5 ms en el menú**, así que Fede la
+   subió a **1,0** (la recomendada, más nítida). Falta medir los FPS con 1,0, sobre todo
+   pintando. Es el mando principal: 0,9 o 0,8 si no llega.
 6. **MSAA:** se queda en **2×** (`msaa_3d = 1`), lo más bajo antes de quitarlo. Sin MSAA los
    bordes "bailan" mucho en las gafas; si con todo lo demás aún no llega, probar `msaa_3d = 0`.
 7. **Lo que ya estaba bien y se ha revisado:** sin *glow* ni otro post-procesado, sin niebla
@@ -109,8 +111,9 @@ cuando llegue la cabina de Blender **horneada**, se podría quitar también la l
 cabina y dejarla solo para la pieza y la pistola.
 
 **Nuevo en `adb logcat`:** la línea `[rendimiento]` lleva ahora
-`dibujo: N llamadas · N triángulos · N objetos · escala 0.80` (los dos ojos y el panel de
-menú juntos) y al arrancar sale `[calidad] Resolución de render: … × … por ojo (escala 0.80).`
+`dibujo: N llamadas · N triángulos · N objetos · escala 1.00` (los dos ojos y el panel de
+menú juntos) y al arrancar sale `[calidad] Resolución de render: … × … por ojo (escala 1.00).`
+Más abajo, *Registro de las gafas*, lo que se ha añadido después.
 
 **Qué tiene que comprobar Fede:** ver `docs/pruebas-pendientes-gafas.md`, apartado
 *Rendimiento en las Pico (tras los recortes)*.
@@ -118,6 +121,74 @@ menú juntos) y al arrancar sale `[calidad] Resolución de render: … × … po
 **Tests:** `tests/rendimiento/test_coste_escena_pico.gd` (en headless, cuenta luces, sombras,
 sondas, decals, partículas, mallas y triángulos del menú con el preset de las Pico y falla si
 vuelve a entrar algo caro), `tests/test_cabina.gd` y `tests/test_calidad.gd`.
+
+## Registro de las gafas (logcat): errores repetidos y error multivista
+
+**Qué pasaba (primera prueba con la Pico, 5 nov 2026):** en cada frame salía este grupo de
+errores, que llenaba `adb logcat` y tapaba las líneas `[rendimiento]` (el monitor sí las
+escribe en todas las fases, también pintando —comprobado en escritorio con el preset de las
+Pico—, pero entre cientos de errores por segundo se pierden: el búfer de logcat se llena y
+Android puede descartar líneas de una app que escribe tanto):
+
+```
+ERROR: Layers of our texture doesn't match view count for this framebuffer (framebuffer_create_multipass)
+ERROR: Parameter "framebuffer" is null.
+ERROR: Mismatch fragment shader output mask (1) and framebuffer color output mask (0) …
+ERROR: Condition "!draw_list.active" is true.
+```
+
+Es una pasada de render en la que una textura de una sola capa se mezcla con la imagen de
+dos ojos de las gafas (multivista), o al revés. El framebuffer no se crea y esa pasada no se
+dibuja (la imagen de las gafas se veía bien, así que es una pasada secundaria).
+
+**Qué se ha revisado (y descartado) sin gafas:**
+
+- El proyecto no crea framebuffers ni cámaras de render propios: la oclusión de la boquilla
+  y el mapa de profundidad de paint/ son cálculo en la GPU (*compute*), sin cámara ni
+  SubViewport. La vista de repetición tampoco usa SubViewport.
+- En la escena principal solo hay dos SubViewports: el panel de menú (solo 2D, una vista,
+  sin VRS) y la vista en directo del profesor (que no existe en Android). Ninguno usa la
+  vista de las gafas (`use_xr`); un test lo vigila (`tests/test_diagnostico_multivista.gd`).
+  Lo único que se dibuja en multivista es la ventana principal con gafas, como debe ser.
+- Se ha recorrido la escena principal (menú, cuenta atrás, práctica y resultados) con el
+  renderer de las Pico (Mobile), el preset de las Pico y **dos ojos**: primero con la
+  interfaz estéreo de prueba de Godot y después con un **runtime OpenXR de verdad**
+  (Monado con unas gafas simuladas, en Linux con Vulkan por software). **El error no
+  sale.** Lo que la Pico tiene y esa prueba no: el foveado del runtime de Pico
+  (`XR_FB_foveation`, Monado no lo ofrece) y el driver de la Adreno 650.
+
+**Lo que se ha hecho:**
+
+1. **Diagnóstico automático en las gafas** (`core/calidad/diagnostico_multivista.gd`, lo
+   lleva el autoload `Calidad`; se activa con `diagnostico_multivista` en el preset). La
+   primera vez que sale el error:
+   - escribe cómo está montado el render (`[diagnostico]   gafas: 2 vistas…`,
+     `ventana: use_xr true, msaa_3d 1…`, cada SubViewport);
+   - quita **de uno en uno** lo que puede provocarlo: **foveado**, **MSAA**, **paneles de
+     menú y otras vistas** y **escala 3D / efectos de la ventana**. Cada prueba dura menos de
+     un segundo (todo junto, unos 2–3 s);
+   - si al quitar uno el error deja de salir, **lo deja quitado en esta sesión** y escribe
+     `[diagnostico] Multivista: el error desaparece sin MSAA. Se deja quitado en esta
+     sesión. Pasa esta línea a Claude.` Con esa línea se deja el arreglo fijo en `data/`.
+   - Si no es ninguno de esos, lo dice (entonces viene del motor o del runtime de Pico y
+     las líneas `[diagnostico]` sirven para buscarlo o para avisar a Godot).
+   Probado de punta a punta con Monado, simulando el error mientras el MSAA está puesto: lo
+   encuentra, deja el MSAA quitado y el error deja de salir.
+2. **Registro de errores** (`core/rendimiento/registro_errores.gd`, lo lleva el autoload
+   `Rendimiento`). Cuenta los errores distintos. Si uno sale en frames seguidos, escribe una
+   sola línea `[registro] Error repetido en cada frame (no se vuelve a escribir…): «…»` y, en
+   las Pico (`silenciar_errores_repetidos = true`), Godot deja de escribir errores. Cada
+   30 s (`intervalo_muestreo_errores_s`) escucha un frame: si solo sigue el mismo, vuelve a
+   callar; si hay otro nuevo, se queda escrito; si ya no sale ninguno, deja de callar.
+   **Lo que se pierde:** un error distinto que salga una sola vez mientras está callado.
+   En el PC no se calla nada (`silenciar_errores_repetidos = false`).
+3. **Línea `[rendimiento]`** (cada 5 s en las Pico, en todas las fases): ahora termina con
+   la fase y el registro, p. ej.
+   `… escala 1.00 | fase: pintando | errores: 4 distintos (vistos 12 veces), 4 repetidos en
+   cada frame, consola en silencio`.
+
+**Tests:** `tests/rendimiento/test_registro_errores.gd`, `tests/test_diagnostico_multivista.gd`
+y `tests/test_calidad.gd` (línea del monitor y ajustes de los presets).
 
 ## paint/: horneado de la pieza y mapa al terminar (antes y después)
 

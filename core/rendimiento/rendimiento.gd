@@ -13,6 +13,8 @@ extends Node
 ## - Entrega los resultados de las tareas en segundo plano (TareaSegundoPlano).
 ## - Al cerrar el programa espera a que acaben las tareas pendientes (para no
 ##   dejar a medias un informe o el guardado automático).
+## - Lleva el registro de errores (registro_errores, RegistroErrores): cuenta los
+##   errores distintos y, en las Pico, calla los que se repiten en cada frame.
 ##
 ## Detalle y límites de cada sistema: docs/rendimiento.md.
 
@@ -45,6 +47,8 @@ var tirones_totales: int = 0
 var peor_frame_ms: float = 0.0
 ## Últimos tirones: {"ms", "contexto", "fase", "secciones", "instante_ms"}.
 var tirones: Array[Dictionary] = []
+## Registro de errores (solo el autoload lo da de alta en Godot con OS.add_logger).
+var registro_errores := RegistroErrores.new()
 
 var _por_fase: Dictionary = {}
 var _secciones: Dictionary = {}
@@ -63,18 +67,21 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# Lo primero de cada frame: mide el frame anterior antes de que trabaje nadie.
 	process_priority = -1000
+	_publicar_monitores = get_parent() == get_tree().root and name == &"Rendimiento"
+	if _publicar_monitores:
+		OS.add_logger(registro_errores)
 	var calidad := get_node_or_null(^"/root/Calidad")
 	if calidad != null:
 		calidad.preset_aplicado.connect(configurar)
 		if calidad.get(&"preset_actual") != null:
 			configurar(calidad.preset_actual)
-	_publicar_monitores = get_parent() == get_tree().root and name == &"Rendimiento"
 	_monitor(&"simulador/tirones", func() -> int: return tirones_totales)
 	_monitor(&"simulador/peor_frame_ms", func() -> float: return peor_frame_ms)
 	_monitor(&"simulador/tareas_segundo_plano", func() -> int: return TareaSegundoPlano.pendientes())
 
 
 func _process(_delta: float) -> void:
+	registro_errores.procesar(Time.get_ticks_msec())
 	TareaSegundoPlano.sondear()
 	var ahora := Time.get_ticks_usec()
 	if _ultimo_frame_us > 0:
@@ -90,6 +97,9 @@ func _notification(que: int) -> void:
 
 func _exit_tree() -> void:
 	TareaSegundoPlano.esperar_todas()
+	registro_errores.restaurar()
+	if _publicar_monitores:
+		OS.remove_logger(registro_errores)
 	# Los monitores guardan funciones de este script: hay que quitarlos antes de
 	# que se descargue (si no, Godot se cuelga al cerrar).
 	for id: StringName in _monitores:
@@ -107,6 +117,11 @@ func configurar(preset: PresetCalidad) -> void:
 		factor_tiron = preset.factor_tiron
 	if preset.presupuesto_tarea_ms > 0.0:
 		presupuesto_tarea_ms = preset.presupuesto_tarea_ms
+	# Sin pantalla (tests, tools/check.sh) nunca se calla nada: GUT necesita ver los errores.
+	registro_errores.silenciar_repetidos = preset.silenciar_errores_repetidos and avisar_en_consola
+	registro_errores.intervalo_muestreo_s = preset.intervalo_muestreo_errores_s
+	if not registro_errores.silenciar_repetidos:
+		registro_errores.restaurar()
 
 
 ## Presupuesto de un frame (ms) a la frecuencia objetivo.
