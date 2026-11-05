@@ -23,6 +23,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 EventBus="*res://core/event_bus.gd"
 GestorSesion="*res://core/gestor_sesion.gd"
 Calidad="*res://core/calidad/calidad.gd"
+Rendimiento="*res://core/rendimiento/rendimiento.gd"
 
 [display]
 

@@ -266,3 +266,17 @@ evalúa sola). Con gafas falta todo lo que depende de la vista y de la mano:
   con el panel apartado y pequeño. Si no, decir si es mejor acercarlo o agrandar el texto.
 - [ ] **Rendimiento:** con las guías encendidas siguen los 90 FPS en el PC y 72 en el APK.
 
+## Rendimiento y robustez (docs/rendimiento.md)
+
+- [ ] **Tirones:** una clase entera (varios alumnos) con F3 y la ventana del profesor
+  («Rendimiento: …»). Apuntar cada línea `[rendimiento] Tirón …` de la consola. Se espera
+  uno grande al empezar cada práctica (horneado de la pieza, pendiente en paint/).
+- [ ] **Quitarse las gafas pintando:** aviso «EN PAUSA» y el reloj parado; al ponérselas,
+  sigue sola y la pistola no pinta hasta soltar el gatillo.
+- [ ] **Mando de la pistola sin batería o tapado:** pausa a los 0,5 s y vuelve al recuperarlo.
+- [ ] **Desenchufar el cable a mitad:** pasa a ratón con la práctica en pausa; al volver a
+  enchufar, ¿vuelve a modo VR? (depende del programa de streaming).
+- [ ] **Cerrar el simulador de golpe** (matar el proceso o quitar la batería de la Pico) a
+  mitad de una práctica: al abrirlo, ofrece recuperar y la pieza queda como estaba.
+- [ ] **F10 y botones del profesor** con las gafas puestas.
+- [ ] **Siguiente alumno** con el nombre escrito desde la ventana del profesor.

@@ -11,6 +11,7 @@ el simulador. No contiene código.
 | `dependencias.md` | Qué programas y plugins usa el proyecto, por qué y cómo se instalan. |
 | `evaluacion.md` | Qué mide el simulador, cómo calcula la nota y dónde están los informes de cada alumno. |
 | `tutorial.md` | El tutorial para principiantes: los cuatro pasos, cuándo se supera cada uno, las guías visuales y dónde se cambian los umbrales. |
+| `rendimiento.md` | Presupuesto de FPS, qué se ha medido, qué va en segundo plano, robustez (pausa, recuperación) y lo que falta. |
 | `pruebas-pendientes-gafas.md` | Lo que solo se puede comprobar con las gafas puestas, empezando por el orden recomendado para la primera sesión. |
 | `capturas/` | Cómo se ve el simulador en modo escritorio: cabina, pieza a medio pintar, resultados con el mapa de espesor sobre la pieza, ventana del profesor y cada pantalla del menú (se rehacen con `tools/capturas.sh`). |
 

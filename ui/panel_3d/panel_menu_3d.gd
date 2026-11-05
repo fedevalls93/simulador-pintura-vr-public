@@ -21,7 +21,12 @@ const ACENTO_ALTO_M := 0.008
 ## Si false, los punteros lo ignoran.
 @export var interactivo: bool = true
 
+## Veces por segundo que se redibuja la interfaz (0 = en cada frame). La pone el
+## preset de calidad (frecuencia_panel_menu_hz); en las Pico ahorra GPU. Al recibir
+## un evento del puntero se redibuja enseguida, así que responde igual.
+var frecuencia_redibujado_hz: float = 0.0
 var viewport: SubViewport = null
+var _desde_redibujado_s: float = 0.0
 var _pantalla: MeshInstance3D = null
 var _contenido_pendiente: Control = null
 var _ultimo_pixel: Vector2 = Vector2(-1.0, -1.0)
@@ -37,6 +42,12 @@ func _ready() -> void:
 	viewport.gui_embed_subwindows = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(viewport)
+	var calidad := get_node_or_null(^"/root/Calidad")
+	if calidad != null:
+		calidad.preset_aplicado.connect(_al_aplicar_preset)
+		if calidad.get(&"preset_actual") != null:
+			_al_aplicar_preset(calidad.preset_actual)
+	set_process(frecuencia_redibujado_hz > 0.0)
 	if _contenido_pendiente != null:
 		viewport.add_child(_contenido_pendiente)
 		_contenido_pendiente = null
@@ -54,6 +65,31 @@ func _ready() -> void:
 	_pantalla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_pantalla)
 	_crear_marco()
+
+
+## Cada cuánto se redibuja (veces por segundo; 0 = en cada frame).
+func establecer_frecuencia_redibujado(hz: float) -> void:
+	frecuencia_redibujado_hz = maxf(hz, 0.0)
+	set_process(frecuencia_redibujado_hz > 0.0)
+	if viewport != null:
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if frecuencia_redibujado_hz <= 0.0 \
+				else SubViewport.UPDATE_ONCE
+
+
+func _al_aplicar_preset(preset: PresetCalidad) -> void:
+	establecer_frecuencia_redibujado(preset.frecuencia_panel_menu_hz)
+
+
+func _process(delta: float) -> void:
+	_desde_redibujado_s += delta
+	if _desde_redibujado_s >= 1.0 / frecuencia_redibujado_hz:
+		_redibujar()
+
+
+func _redibujar() -> void:
+	_desde_redibujado_s = 0.0
+	if viewport != null and frecuencia_redibujado_hz > 0.0:
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 ## Pone la interfaz 2D del panel (se escala al tamaño del viewport).
@@ -143,6 +179,7 @@ func enviar_tecla(evento: InputEventKey) -> bool:
 func _empujar(evento: InputEvent) -> void:
 	if viewport != null:
 		viewport.push_input(evento, true)
+		_redibujar()
 
 
 func _crear_marco() -> void:

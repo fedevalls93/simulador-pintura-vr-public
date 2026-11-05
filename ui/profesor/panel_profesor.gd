@@ -10,6 +10,15 @@ extends Window
 ## Repetición (replay/): si la escena tiene un nodo Repeticion, el detalle de cada
 ## intento tiene "Ver repetición" (la grabación guardada junto a su informe) y,
 ## mientras hay una abierta, sus controles sustituyen a las métricas en directo.
+##
+## Para pasar de alumno en alumno: el profesor escribe aquí el nombre del siguiente
+## mientras el anterior se quita las gafas («Preparar»); el alumno solo pulsa
+## Empezar. Si las gafas o los mandos fallan, «Terminar y evaluar», «Cancelar
+## intento» y «Reiniciar puesto» (F10) se manejan desde aquí con el ratón.
+##
+## Coste por frame acotado (docs/rendimiento.md): la vista en directo se redibuja a
+## frecuencia_vista_profesor_hz del preset, las cifras 10 veces por segundo y la
+## tabla del historial se actualiza fila a fila (como mucho MAX_FILAS_HISTORIAL).
 
 const TAMANO_INICIAL := Vector2i(1360, 820)
 const RESOLUCION_VISTA := Vector2i(960, 540)
@@ -19,7 +28,12 @@ const NOMBRES_ESTADO := {
 	&"pintando": "PINTANDO",
 	&"evaluando": "EVALUANDO",
 	&"resultados": "RESULTADOS",
+	&"recuperando": "RECUPERANDO",
 }
+## Filas del historial que se enseñan (las más recientes que cumplan el filtro).
+const MAX_FILAS_HISTORIAL := 300
+## Veces por segundo que se refrescan las cifras en directo.
+const REFRESCOS_POR_SEGUNDO := 10.0
 
 var monitor := MonitorEnVivo.new()
 var camara: Camera3D = null
@@ -42,6 +56,15 @@ var _repeticion: Repeticion = null
 ## Controles de la repetición (null si la escena no tiene repetición).
 var panel_repeticion: PanelRepeticion = null
 var boton_ver_repeticion: Button = null
+var _vista: SubViewport = null
+var _frecuencia_vista_hz: float = 0.0
+var _desde_vista_s: float = 0.0
+var _desde_refresco_s: float = 0.0
+var _filas_historial: int = 0
+var _campo_siguiente: LineEdit = null
+var _boton_preparar: Button = null
+var _boton_terminar: Button = null
+var _aviso: Label = null
 
 
 func _init() -> void:
@@ -67,6 +90,7 @@ func _ready() -> void:
 	raiz.add_child(columna)
 	columna.add_child(ComponentesUI.FranjaSeguridad.new(6.0))
 	columna.add_child(_crear_barra())
+	columna.add_child(_crear_barra_puesto())
 	var margen := MarginContainer.new()
 	margen.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for lado in ["left", "right", "top", "bottom"]:
@@ -84,18 +108,41 @@ func _ready() -> void:
 	EventBus.pintura_aplicada.connect(_al_aplicar_pintura)
 	GestorSesion.estado_cambiado.connect(_al_cambiar_estado)
 	GestorSesion.configuracion_cambiada.connect(_actualizar_cabecera)
-	GestorSesion.historial_actualizado.connect(_rellenar_tabla)
+	GestorSesion.pausa_cambiada.connect(func(_p: bool, _m: String) -> void: _actualizar_cabecera())
+	GestorSesion.historial_actualizado.connect(_al_anadir_intento)
+	var calidad := get_node_or_null(^"/root/Calidad")
+	if calidad != null:
+		calidad.preset_aplicado.connect(_al_aplicar_preset)
+		if calidad.get(&"preset_actual") != null:
+			_al_aplicar_preset(calidad.preset_actual)
 	_actualizar_cabecera()
 	_rellenar_tabla()
 	show()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not visible:
 		return
+	var inicio := Time.get_ticks_usec()
 	_colocar_camara()
 	_reloj.text = FormatoUI.reloj(GestorSesion.tiempo_pintando_s)
-	_refrescar_indicadores()
+	_desde_refresco_s += delta
+	if _desde_refresco_s >= 1.0 / REFRESCOS_POR_SEGUNDO:
+		_desde_refresco_s = 0.0
+		_refrescar_indicadores()
+		_aviso.text = _texto_aviso()
+	if _frecuencia_vista_hz > 0.0:
+		_desde_vista_s += delta
+		if _desde_vista_s >= 1.0 / _frecuencia_vista_hz:
+			_desde_vista_s = 0.0
+			_vista.render_target_update_mode = SubViewport.UPDATE_ONCE
+	Rendimiento.anotar("ventana del profesor", inicio)
+
+
+func _al_aplicar_preset(preset: PresetCalidad) -> void:
+	_frecuencia_vista_hz = preset.frecuencia_vista_profesor_hz
+	_vista.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if _frecuencia_vista_hz <= 0.0 \
+			else SubViewport.UPDATE_ONCE
 
 
 # --- Construcción ---------------------------------------------------------------
@@ -127,6 +174,64 @@ func _crear_barra() -> Control:
 	return barra
 
 
+## Segunda fila: siguiente alumno, terminar, reiniciar el puesto y avisos.
+func _crear_barra_puesto() -> Control:
+	var margen := MarginContainer.new()
+	for lado in ["left", "right"]:
+		margen.add_theme_constant_override("margin_" + lado, 16)
+	margen.add_theme_constant_override("margin_top", 10)
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 12)
+	margen.add_child(fila)
+	fila.add_child(ComponentesUI.etiqueta("SIGUIENTE ALUMNO", "Rotulo"))
+	_campo_siguiente = LineEdit.new()
+	_campo_siguiente.placeholder_text = "Nombre y apellidos"
+	_campo_siguiente.max_length = GestorSesion.LONGITUD_MAXIMA_NOMBRE
+	_campo_siguiente.custom_minimum_size.x = 300.0
+	_campo_siguiente.text_submitted.connect(func(_t: String) -> void: _preparar_siguiente())
+	fila.add_child(_campo_siguiente)
+	_boton_preparar = ComponentesUI.boton("Preparar", "BotonPrimario", 40.0)
+	_boton_preparar.tooltip_text = "Deja el puesto listo para este alumno con la misma práctica: en las gafas solo tendrá que pulsar Empezar."
+	_boton_preparar.pressed.connect(_preparar_siguiente)
+	fila.add_child(_boton_preparar)
+	_aviso = ComponentesUI.etiqueta("", "Secundario")
+	_aviso.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_aviso.clip_text = true
+	fila.add_child(_aviso)
+	_boton_terminar = ComponentesUI.boton("Terminar y evaluar", "", 40.0)
+	_boton_terminar.tooltip_text = "Termina el intento y calcula la nota (por si el alumno no puede pulsar Terminar)."
+	_boton_terminar.pressed.connect(func() -> void: GestorSesion.terminar_sesion(GestorSesion.MOTIVO_COMPLETADA))
+	fila.add_child(_boton_terminar)
+	var reiniciar := ComponentesUI.boton("Reiniciar puesto (F10)", "BotonPeligro", 40.0)
+	reiniciar.tooltip_text = "Emergencia: vuelve al menú desde cualquier pantalla. Lo que se esté pintando queda como cancelado."
+	reiniciar.pressed.connect(func() -> void: GestorSesion.forzar_menu())
+	fila.add_child(reiniciar)
+	return margen
+
+
+## Pone el nombre del siguiente alumno (desde resultados pasa antes a «Siguiente alumno»).
+func _preparar_siguiente() -> void:
+	var nombre := _campo_siguiente.text.strip_edges()
+	if nombre.is_empty():
+		return
+	if GestorSesion.estado == GestorSesion.ESTADO_RESULTADOS or GestorSesion.estado == GestorSesion.ESTADO_CUENTA_ATRAS:
+		GestorSesion.siguiente_alumno()
+	if GestorSesion.estado != GestorSesion.ESTADO_MENU:
+		return
+	if GestorSesion.establecer_alumno(nombre):
+		_campo_siguiente.clear()
+
+
+func _texto_aviso() -> String:
+	var partes := PackedStringArray()
+	if GestorSesion.en_pausa():
+		partes.append("EN PAUSA: " + GestorSesion.motivo_pausa())
+	if not GestorSesion.intento_recuperable.is_empty():
+		partes.append("Hay un intento interrumpido de %s para recuperar." % GestorSesion.intento_recuperable.get("alumno", "?"))
+	partes.append("Rendimiento: " + Rendimiento.resumen())
+	return " · ".join(partes)
+
+
 func _crear_directo() -> Control:
 	var columna := VBoxContainer.new()
 	columna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -138,16 +243,16 @@ func _crear_directo() -> Control:
 	contenedor.stretch = true
 	contenedor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	contenedor.custom_minimum_size = Vector2(0.0, 300.0)
-	var vista := SubViewport.new()
-	vista.size = RESOLUCION_VISTA
-	vista.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	vista.handle_input_locally = false
+	_vista = SubViewport.new()
+	_vista.size = RESOLUCION_VISTA
+	_vista.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	_vista.handle_input_locally = false
 	camara = Camera3D.new()
 	camara.name = "CamaraSupervision"
 	camara.fov = 55.0
 	camara.current = true
-	vista.add_child(camara)
-	contenedor.add_child(vista)
+	_vista.add_child(camara)
+	contenedor.add_child(_vista)
 	columna.add_child(contenedor)
 
 	var rejilla := GridContainer.new()
@@ -238,6 +343,10 @@ func _actualizar_cabecera() -> void:
 	partes.append(String(GestorSesion.modo))
 	_contexto.text = " · ".join(partes)
 	_boton_cancelar.disabled = estado != GestorSesion.ESTADO_PINTANDO and estado != GestorSesion.ESTADO_CUENTA_ATRAS
+	_boton_terminar.disabled = estado != GestorSesion.ESTADO_PINTANDO
+	_boton_preparar.disabled = estado == GestorSesion.ESTADO_PINTANDO or estado == GestorSesion.ESTADO_EVALUANDO \
+			or estado == GestorSesion.ESTADO_RECUPERANDO
+	_aviso.text = _texto_aviso()
 	if monitor.criterios == null and GestorSesion.pieza != null:
 		monitor.criterios = Fichas.criterios(GestorSesion.pieza.criterios_evaluacion_id)
 
@@ -263,26 +372,55 @@ func _mostrar(clave: String, valor: String, estado: StringName = MonitorEnVivo.S
 	(_indicadores[clave] as ComponentesUI.Indicador).mostrar(valor, estado, detalle)
 
 
+## Rehace la tabla (al abrir y al cambiar el filtro): los MAX_FILAS_HISTORIAL
+## intentos más recientes que cumplan el filtro.
 func _rellenar_tabla() -> void:
 	_tabla.clear()
-	var raiz := _tabla.create_item()
-	var filtro := _filtro.text.strip_edges().to_lower()
+	_tabla.create_item()
+	_filas_historial = 0
 	for k in range(GestorSesion.historial.size() - 1, -1, -1):
+		if _filas_historial >= MAX_FILAS_HISTORIAL:
+			break
 		var intento: Dictionary = GestorSesion.historial[k]
-		var alumno := str(intento.get("alumno", ""))
-		var pieza := str(intento.get("pieza_nombre", ""))
-		if not filtro.is_empty() and not (filtro in alumno.to_lower() or filtro in pieza.to_lower()):
-			continue
-		var fila := _tabla.create_item(raiz)
-		fila.set_text(0, FormatoUI.fecha_corta(str(intento.get("fecha_iso", ""))))
-		fila.set_text(1, alumno)
-		fila.set_text(2, pieza)
-		fila.set_text(3, str(intento.get("modo", "")))
-		fila.set_text(4, _texto_nota(intento))
-		if intento.has("nota") and float(intento.get("nota_maxima", 0.0)) > 0.0:
-			fila.set_custom_color(4, PantallaResultados.color_nota(float(intento["nota"]) / float(intento["nota_maxima"])))
-		fila.set_metadata(0, intento)
+		if _cumple_filtro(intento):
+			_crear_fila(intento, -1)
 	_actualizar_boton_repeticion()
+
+
+## Un intento nuevo: se añade arriba sin rehacer la tabla (con 1000 intentos,
+## rehacerla entera costaría varios ms en el frame en que llega la nota).
+func _al_anadir_intento() -> void:
+	if GestorSesion.historial.is_empty():
+		_rellenar_tabla()
+		return
+	var intento: Dictionary = GestorSesion.historial[GestorSesion.historial.size() - 1]
+	if not _cumple_filtro(intento):
+		return
+	_crear_fila(intento, 0)
+	var raiz := _tabla.get_root()
+	while _filas_historial > MAX_FILAS_HISTORIAL and raiz.get_child_count() > 0:
+		raiz.remove_child(raiz.get_child(raiz.get_child_count() - 1))
+		_filas_historial -= 1
+
+
+func _cumple_filtro(intento: Dictionary) -> bool:
+	var filtro := _filtro.text.strip_edges().to_lower()
+	if filtro.is_empty():
+		return true
+	return filtro in str(intento.get("alumno", "")).to_lower() or filtro in str(intento.get("pieza_nombre", "")).to_lower()
+
+
+func _crear_fila(intento: Dictionary, posicion: int) -> void:
+	var fila := _tabla.create_item(_tabla.get_root(), posicion)
+	_filas_historial += 1
+	fila.set_text(0, FormatoUI.fecha_corta(str(intento.get("fecha_iso", ""))))
+	fila.set_text(1, str(intento.get("alumno", "")))
+	fila.set_text(2, str(intento.get("pieza_nombre", "")))
+	fila.set_text(3, str(intento.get("modo", "")))
+	fila.set_text(4, _texto_nota(intento))
+	if intento.has("nota") and float(intento.get("nota_maxima", 0.0)) > 0.0:
+		fila.set_custom_color(4, PantallaResultados.color_nota(float(intento["nota"]) / float(intento["nota_maxima"])))
+	fila.set_metadata(0, intento)
 
 
 func _al_seleccionar_intento() -> void:
@@ -366,7 +504,12 @@ func _al_aplicar_pintura(_t: TelemetriaPistola, emitido: float, depositado: floa
 
 static func _texto_nota(intento: Dictionary) -> String:
 	if not intento.has("nota"):
-		return "cancelado" if intento.get("estado", "") == "cancelado" else "sin nota"
+		match str(intento.get("estado", "")):
+			"cancelado":
+				return "cancelado"
+			"interrumpido":
+				return "interrumpido"
+		return "sin nota"
 	return "%s / %s" % [FormatoUI.decimal(float(intento["nota"]), 1), FormatoUI.decimal(float(intento.get("nota_maxima", 10.0)), 0)]
 
 

@@ -32,3 +32,12 @@ foveacion_dinamica = true
 ; Dentro de las gafas no hay pantalla de escritorio: FPS por "adb logcat" cada 5 s.
 monitor_visible = false
 monitor_intervalo_consola_s = 5.0
+; --- Presupuesto de rendimiento (docs/rendimiento.md) ---
+; Tirón = frame de más de 1,5 × 13,9 ms = 20,8 ms. PENDIENTE VALIDAR (gafas).
+factor_tiron = 1.5
+presupuesto_tarea_ms = 2.0
+; El panel de menú se redibuja a la mitad de la frecuencia de las gafas: ahorra GPU
+; y no se nota (el puntero es 3D y va a 72 Hz). PENDIENTE VALIDAR (gafas).
+frecuencia_panel_menu_hz = 36.0
+; En Android no hay ventana del profesor.
+frecuencia_vista_profesor_hz = 0.0

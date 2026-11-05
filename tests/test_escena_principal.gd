@@ -14,6 +14,7 @@ extends GutTest
 const ESCENA := preload("res://core/principal.tscn")
 const RUTA_HISTORIAL := "user://tests/historial_escena_principal.json"
 const CARPETA_INFORMES := "user://tests/informes_escena_principal"
+const CARPETA_RECUPERACION := "user://tests/recuperacion_escena_principal"
 const HZ := 90.0
 
 var _vista: SubViewport
@@ -28,7 +29,9 @@ func before_all() -> void:
 	config.ruta_historial = RUTA_HISTORIAL
 	config.segundos_cuenta_atras = 0.0
 	config.segundos_max_espera_evaluacion = 1000.0
+	config.carpeta_recuperacion = CARPETA_RECUPERACION
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
+	_borrar(ProjectSettings.globalize_path(CARPETA_RECUPERACION))
 	GestorSesion.inicializar(config)
 	var ajustes := AjustesPintura.por_defecto()
 	_resolucion_cpu = ajustes.resolucion_maxima_cpu
@@ -41,11 +44,13 @@ func before_all() -> void:
 
 
 func after_all() -> void:
+	TareaSegundoPlano.esperar_todas()
 	AjustesPintura.por_defecto().resolucion_maxima_cpu = _resolucion_cpu
 	Fichas.criterios("por_defecto").carpeta_informes = _carpeta_informes
 	Engine.physics_ticks_per_second = _fisica_hz
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
 	_borrar(ProjectSettings.globalize_path(CARPETA_INFORMES))
+	_borrar(ProjectSettings.globalize_path(CARPETA_RECUPERACION))
 	GestorSesion.inicializar(load(GestorSesion.RUTA_CONFIGURACION))
 	GestorSesion.restablecer()
 
@@ -257,7 +262,7 @@ func test_flujo_completo_en_escritorio() -> void:
 		assert_false(resultados.boton_espesor.disabled)
 		await wait_process_frames(3)
 		var tamano := Vector2(_interfaz().panel.viewport.size)
-		for boton: Button in [resultados.boton_repetir, resultados.boton_espesor]:
+		for boton: Button in [resultados.boton_repetir, resultados.boton_espesor, resultados.boton_siguiente_alumno]:
 			var caja := boton.get_global_rect()
 			assert_true(Rect2(Vector2.ZERO, tamano).encloses(caja),
 					"el botón '%s' cabe en el panel (%s en %s)" % [boton.text, caja, tamano])

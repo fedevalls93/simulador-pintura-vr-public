@@ -184,6 +184,12 @@ func avanzar(delta: float) -> void:
 func _al_recibir_telemetria(t: TelemetriaPistola) -> void:
 	if t == null:
 		return
+	# Al recuperar un intento interrumpido, core/ vuelve a publicar la telemetría
+	# guardada a toda velocidad: no es la pistola de verdad y no debe sonar.
+	if _recuperando():
+		_apertura = 0.0
+		_sale_pintura = false
+		return
 	_apertura = t.apertura_gatillo
 	_sale_pintura = t.gatillo_pulsado
 	_caudal_ml_min = t.caudal_ml_min
@@ -194,6 +200,8 @@ func _al_recibir_telemetria(t: TelemetriaPistola) -> void:
 
 
 func _al_cambiar_gatillo(pulsado: bool, t: TelemetriaPistola) -> void:
+	if _recuperando():
+		return
 	_al_recibir_telemetria(t)
 	_modelo.al_cambiar_gatillo(pulsado)
 
@@ -201,6 +209,12 @@ func _al_cambiar_gatillo(pulsado: bool, t: TelemetriaPistola) -> void:
 func _al_iniciar_sesion(_id_sesion: String, _ficha_pieza: FichaPieza, _ficha_producto: FichaProducto, ficha_pistola: FichaPistola) -> void:
 	if ficha_pistola != null:
 		_modelo.configurar_caudal_maximo(ficha_pistola.caudal_maximo_ml_min)
+
+
+## true mientras GestorSesion (core/) rehace un intento interrumpido.
+func _recuperando() -> bool:
+	var gestor := get_node_or_null(^"/root/GestorSesion")
+	return gestor != null and gestor.get(&"estado") == &"recuperando"
 
 
 # --- Clics de los menús -----------------------------------------------------------------

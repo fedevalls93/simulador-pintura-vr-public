@@ -49,6 +49,11 @@ var _pulsado_anterior: bool = false
 var _regulacion_caudal: float = 1.0
 var _regulacion_abanico: float = 1.0
 var _ultima: TelemetriaPistola = null
+## Pausada (no sale pintura) por quien monta la escena: gafas quitadas, mando sin señal…
+var _bloqueada: bool = false
+## Tras una pausa o una recuperación no pinta hasta que se suelta el gatillo.
+var _esperando_suelta: bool = false
+var _nodo_rendimiento: Node = null
 
 
 func _ready() -> void:
@@ -147,6 +152,44 @@ func reiniciar_seguimiento() -> void:
 		_velocidad.reiniciar()
 
 
+## Bloquea la salida de pintura (la telemetría sigue). Al desbloquear, no pinta
+## hasta que se suelte el gatillo: así no se dispara de golpe al volver de una pausa.
+func establecer_bloqueada(bloqueada: bool) -> void:
+	if _bloqueada and not bloqueada:
+		exigir_soltar_gatillo()
+	_bloqueada = bloqueada
+
+
+func esta_bloqueada() -> bool:
+	return _bloqueada
+
+
+## No sale pintura hasta que el gatillo se suelte del todo una vez.
+func exigir_soltar_gatillo() -> void:
+	_esperando_suelta = true
+
+
+## Deja de medir y de publicar telemetría (mientras se recupera un intento guardado,
+## la telemetría la repite core/robustez). true = suspendida.
+func suspender(si: bool) -> void:
+	set_physics_process(not si)
+
+
+func esta_suspendida() -> bool:
+	return not is_physics_processing()
+
+
+## Sigue el reloj de la sesión desde tiempo_s (tras recuperar un intento, para que
+## la telemetría nueva vaya detrás de la recuperada) y vuelve a publicar.
+## No pinta hasta que se suelte el gatillo.
+func continuar_desde(tiempo_s: float) -> void:
+	_tiempo_s = tiempo_s
+	if _velocidad != null:
+		_velocidad.reiniciar()
+	exigir_soltar_gatillo()
+	suspender(false)
+
+
 ## Telemetría grabada desde que empezó la sesión actual (o la última).
 func obtener_grabacion() -> GrabacionTelemetria:
 	return _grabacion
@@ -165,6 +208,7 @@ func obtener_ultima_telemetria() -> TelemetriaPistola:
 ## Calcula, publica y graba la muestra de este frame. Se llama sola en cada
 ## frame de física; es pública para poder probarla en los tests.
 func procesar_muestra(delta: float) -> TelemetriaPistola:
+	var inicio := Time.get_ticks_usec()
 	_tiempo_s += delta
 	var apertura := _leer_apertura()
 	var base := _punta.global_transform.basis.orthonormalized()
@@ -184,16 +228,24 @@ func procesar_muestra(delta: float) -> TelemetriaPistola:
 	m.alto_abanico_m = CalculosPistola.alto_abanico_m(ficha_pistola, _regulacion_abanico)
 	_medir_superficie(m)
 
+	var inicio_bus := Time.get_ticks_usec()
 	if m.gatillo_pulsado != _pulsado_anterior:
 		_pulsado_anterior = m.gatillo_pulsado
 		EventBus.gatillo_cambiado.emit(m.gatillo_pulsado, m)
 	EventBus.telemetria_pistola_actualizada.emit(m)
+	# Lo que tardan en el hilo principal los que reciben la telemetría (paint/,
+	# evaluation/, ui/…): ver docs/rendimiento.md.
+	var fin_bus := Time.get_ticks_usec()
 	if _grabando:
 		_grabacion.anadir(m)
 
 	_vibrar(apertura)
 	_actualizar_cono(m)
 	_ultima = m
+	var rendimiento := _rendimiento()
+	if rendimiento != null:
+		rendimiento.anotar_ms("telemetría: receptores", (fin_bus - inicio_bus) / 1000.0)
+		rendimiento.anotar_ms("pistola", (Time.get_ticks_usec() - inicio - (fin_bus - inicio_bus)) / 1000.0)
 	return m
 
 
@@ -224,7 +276,19 @@ func _reiniciar_reguladores() -> void:
 func _leer_apertura() -> float:
 	if _fuente == null or not is_instance_valid(_fuente):
 		return 0.0
-	return clampf(float(_fuente.call(&"obtener_apertura_gatillo")), 0.0, 1.0)
+	var apertura := clampf(float(_fuente.call(&"obtener_apertura_gatillo")), 0.0, 1.0)
+	if _esperando_suelta:
+		if apertura <= 0.0:
+			_esperando_suelta = false
+		return 0.0
+	return 0.0 if _bloqueada else apertura
+
+
+## Autoload Rendimiento (null en los tests sin árbol).
+func _rendimiento() -> Node:
+	if _nodo_rendimiento == null and is_inside_tree():
+		_nodo_rendimiento = get_node_or_null(^"/root/Rendimiento")
+	return _nodo_rendimiento
 
 
 ## Un único rayo por el eje de la boquilla contra las capas de piezas.
