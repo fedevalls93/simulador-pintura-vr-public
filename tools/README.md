@@ -4,9 +4,10 @@ Godot ignora esta carpeta (fichero `.gdignore`).
 
 | Script | Qué hace |
 |---|---|
-| `check.sh` | Instala lo que falte, importa el proyecto en headless y pasa todos los tests. Es la comprobación que debe dar "TODO CORRECTO" antes de cada Pull Request. |
-| `instalar_dependencias.sh` | Descarga Godot (si no hay otro) en `tools/bin/` y GUT en `addons/gut/`. |
-| `comun.sh` | Funciones compartidas (dónde está Godot, última versión en GitHub). |
+| `check.sh` | Instala lo que falte, comprueba que Godot es el 4.7, importa el proyecto en headless y pasa todos los tests. Es la comprobación que debe dar "TODO CORRECTO" antes de cada Pull Request. |
+| `instalar_dependencias.sh` | Descarga Godot 4.7.2 (si no hay otro 4.7) en `tools/bin/` y GUT 9.7.1 en `addons/gut/` (cambia otra versión de GUT si la encuentra). |
+| `capturas.sh` | Renderiza las capturas de `docs/capturas/` con la escena principal y una práctica pintada con el ratón. Necesita pantalla (en Linux sin pantalla usa Xvfb y Vulkan por software). |
+| `comun.sh` | Funciones compartidas y versiones del proyecto (Godot 4.7.2, GUT 9.7.1). |
 
-Se puede elegir el Godot con la variable `GODOT=/ruta/al/ejecutable`, y fijar versiones
-de descarga con `GODOT_VERSION=4.5.1-stable` y `GUT_VERSION=v9.5.0`.
+Se puede elegir el Godot con la variable `GODOT=/ruta/al/ejecutable`, y probar otras
+versiones de descarga con `GODOT_VERSION=4.7.1-stable` y `GUT_VERSION=v9.7.0`.

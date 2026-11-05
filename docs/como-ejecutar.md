@@ -2,14 +2,19 @@
 
 Guía paso a paso. No hace falta saber programar.
 
-## 1. Instalar Godot (solo la primera vez)
+## 1. Instalar Godot 4.7 (solo la primera vez)
 
-1. Entra en **godotengine.org/download/macos** y descarga la versión **Godot Engine**
-   estable más reciente (la normal, *no* la ".NET").
+El proyecto usa **Godot 4.7** (en concreto la 4.7.2). Con otra versión puede no funcionar.
+
+1. Entra en **github.com/godotengine/godot/releases/tag/4.7.2-stable** y descarga
+   **Godot_v4.7.2-stable_macos.universal.zip** (la normal, *no* la ".NET" / "mono").
 2. Abre el `.zip` descargado: aparece **Godot.app**.
-3. Arrastra **Godot.app** a la carpeta **Aplicaciones**.
+3. Arrastra **Godot.app** a la carpeta **Aplicaciones** (si ya había otro Godot, sustitúyelo).
 4. Ábrelo una vez con doble clic. Si el Mac avisa de que es una app descargada de
    internet, pulsa **Abrir**.
+
+`tools/check.sh` (apartado 3) comprueba la versión: si encuentra otro Godot, descarga
+el 4.7.2 dentro del proyecto (`tools/bin/`) y usa ese.
 
 ## 2. Descargar el proyecto (solo la primera vez)
 
@@ -49,54 +54,70 @@ doble clic para abrirlo.
 - Pulsa el botón **▶ (Ejecutar proyecto)** arriba a la derecha, o **⌘ + B**.
 - En el Mac no hay gafas, así que arranca en **modo escritorio**. En la parte de abajo
   del editor (pestaña **Salida**) debe aparecer: `[principal] Sin gafas: modo escritorio.`
-- De momento la ventana sale **gris y vacía**: es normal, el esqueleto todavía no tiene
-  cabina, pieza ni pistola.
+- Se abren dos ventanas: la de la **cabina** (lo que vería el alumno) y la del **profesor**.
+  **F2** oculta o muestra la del profesor; **F3**, el monitor de rendimiento (arriba a la derecha).
 - Para cerrar: botón **■ (Detener)** o **⌘ + .**
 
-## 5 bis. Probar los menús, las piezas y el panel del profesor (sin gafas)
+Capturas de cómo se ve: `docs/capturas/` (cabina, pieza a medio pintar, resultados y
+ventana del profesor).
 
-Mientras la escena principal no tenga todavía cabina, rig y pistola, hay una escena de prueba
-con todo lo de los menús:
+### Una práctica completa con el ratón
 
-1. En el panel **Sistema de archivos** de Godot (abajo a la izquierda) abre
-   `ui/demo/prueba_flujo.tscn` con doble clic.
-2. Pulsa **F6** (o el botón **▶ Ejecutar escena actual**, arriba a la derecha).
-3. Se abren dos ventanas: la de la cabina (pieza en el caballete y panel de menú) y la del
-   **profesor**. **F2** oculta o muestra la del profesor.
-4. Maneja el panel con el ratón: escribe un nombre (con el teclado del ordenador o el de la
-   pantalla), elige pieza, producto y modo y pulsa **Empezar**.
-5. En esta escena la pistola y la nota son **simuladas** (una pistola que barre la pieza sola y
-   un resultado inventado): sirven para ver que los menús, las ayudas y el panel del profesor
-   funcionan, no para evaluar nada.
+1. **Alumno:** en el panel de la izquierda escribe el nombre (con el teclado del ordenador o
+   con el de la pantalla) y pulsa **Siguiente**.
+2. **Pieza:** elige una; aparece en el caballete. Con **−** / **+** se sube o baja.
+3. **Producto y modo:** elige el producto y *aprendizaje* (con ayudas) o *examen* (sin ayudas)
+   y pulsa **Empezar**. Tras la cuenta atrás, a pintar.
+4. **Pintar:** la cámara mira la pieza de frente y la pistola está a unos 17 cm de ella.
+   - Mueve el ratón: la pistola lo sigue, siempre perpendicular a la pieza y a la misma
+     distancia (como el brazo de un pintor). La pintura sale un poco **por debajo** del
+     cursor, donde apunta el cono amarillo.
+   - **Clic izquierdo mantenido** = gatillo. Empieza la pasada fuera de la pieza, cruza a
+     velocidad constante y suelta el clic ya fuera.
+   - **Rueda** = acercar / alejar la pistola. El texto de arriba a la izquierda dice la
+     distancia a la pieza, el ángulo y la velocidad.
+   - Con el ratón **encima del panel de menú** el clic es para el menú y la pistola no pinta.
+5. **Terminar:** botón **Terminar** del panel (que mientras se pinta se aparta a un lado).
+6. **Resultados:** sale la nota, las métricas y tres consejos. Sobre la pieza se alternan el
+   acabado y el **mapa de espesor** (azul = falta, gris = bien, rojo = sobra); los botones
+   **Acabado** / **Espesor** lo fijan. Desde ahí: **Repetir**, **Cambiar pieza** u **Otro alumno**.
+7. **Informe:** se guarda solo al terminar la evaluación (JSON + CSV + PNG del mapa) en la
+   carpeta de datos del usuario, `informes/<alumno>/`. En la ventana del profesor, el
+   detalle de cada intento dice la ruta, y el botón **Carpeta de datos** abre la carpeta.
+   Más detalles en `docs/evaluacion.md`.
 
-El historial de intentos se guarda en la carpeta de datos del usuario (botón **Carpeta de
-datos** de la ventana del profesor), en `historial/intentos.json`.
+### Controles de la pistola sin gafas
 
-## 5 ter. Probar la pistola sin gafas (escena de prueba)
+| Control | Acción |
+|---|---|
+| Clic izquierdo (mantenido) | Gatillo (Mayús + clic: medio gatillo) |
+| Rueda del ratón | Alejar / acercar la pistola |
+| Botón derecho + mover ratón | Mirar alrededor |
+| W A S D | Moverse (Q / E: bajar / subir; Mayús: más rápido) |
+| 1 / 2 | Cerrar / abrir caudal |
+| 3 / 4 | Cerrar / abrir abanico |
+| R | Girar la pistola 90° (abanico vertical / horizontal) |
+| C | Mostrar / ocultar el cono de pulverización |
+| H | Ocultar la ayuda |
 
-Mientras la escena principal no tenga todo montado, la pistola se prueba en una escena aparte:
+En el Mac con trackpad, el "botón derecho" es el clic con dos dedos (mantenido).
+Con la pistola derecha el abanico sale **vertical**, lo correcto para pasadas horizontales.
+Si se pulsa R, el abanico queda tumbado y las pasadas horizontales salen estrechas.
 
-1. En el panel **Sistema de archivos** (abajo a la izquierda) abre `xr/demo/` y haz doble clic en
-   **demo_rig_pistola.tscn**.
-2. Pulsa **F6** (*Ejecutar escena actual*; en el Mac puede ser **⌘ + R**).
-3. Sale un panel gris y la pistola delante. Los controles aparecen escritos arriba a la izquierda:
+El historial de intentos se guarda en la carpeta de datos del usuario, en
+`historial/intentos.json`.
 
-   | Control | Acción |
-   |---|---|
-   | Botón derecho + mover ratón | Mirar alrededor |
-   | W A S D | Moverse (Q / E: bajar / subir; Mayús: más rápido) |
-   | Rueda del ratón | Alejar / acercar la pistola |
-   | Clic izquierdo | Gatillo (Mayús + clic: medio gatillo) |
-   | 1 / 2 | Cerrar / abrir caudal |
-   | 3 / 4 | Cerrar / abrir abanico |
-   | R | Girar el abanico (horizontal / vertical) |
-   | C | Mostrar / ocultar el cono de pulverización |
-   | H | Ocultar la ayuda |
-   | G | Guardar la telemetría en un CSV (la pestaña **Salida** dice dónde) |
+## 5 bis. Bancos de prueba de un solo módulo (opcional)
 
-   En el Mac con trackpad, el "botón derecho" es el clic con dos dedos (mantenido).
-4. Arriba a la izquierda se ven la distancia a la pieza, el ángulo, la velocidad, el gatillo y el caudal.
-   Todavía **no se pinta**: eso llega con el sistema de pintura (paint/).
+Además del simulador completo hay dos escenas para probar una parte suelta. Se abren con
+doble clic en el panel **Sistema de archivos** y se ejecutan con **F6**
+(*Ejecutar escena actual*; en el Mac puede ser **⌘ + R**):
+
+- `xr/demo/demo_rig_pistola.tscn`: solo el rig y la pistola delante de un panel gris (no se
+  pinta). La tecla **G** guarda la telemetría de la pistola en un CSV (la pestaña **Salida**
+  dice dónde). Sirve para comprobar el seguimiento de los mandos y el gatillo.
+- `paint/demo/demo_pintura.tscn`: solo el sistema de pintura sobre un panel, con pasadas
+  automáticas (Espacio) para ver el acabado, el brillo húmedo y los descuelgues.
 
 ## 6. Pasar los tests en cualquier momento
 
@@ -107,10 +128,15 @@ tools/check.sh
 ```
 
 Comprueba que el proyecto se importa sin errores, que las fichas de `data/` son
-coherentes y que todos los tests pasan. Úsalo después de cambiar algún valor de `data/`.
+coherentes y que todos los tests pasan (también uno que recorre una práctica completa
+con la escena principal, como en el apartado 5). Úsalo después de cambiar algún valor
+de `data/`. Tarda alrededor de un minuto.
+
+Los tests del sistema de pintura en la tarjeta gráfica solo se pueden hacer con ventana:
+en `tools/check.sh` salen como *pendientes* (es normal). Ver `paint/README.md`.
 
 ## Si algo falla
 
 - Copia el texto completo del Terminal o de la pestaña **Salida** de Godot y pásaselo a Claude.
-- Si `tools/check.sh` dice que no encuentra Godot, comprueba que **Godot.app** está en
-  **Aplicaciones** con ese nombre exacto.
+- Si `tools/check.sh` dice que no encuentra Godot o que la versión no es la 4.7, vuelve al
+  apartado 1 (o deja que el propio `tools/check.sh` descargue el 4.7.2 en `tools/bin/`).

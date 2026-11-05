@@ -5,12 +5,13 @@ Todo lo que el proyecto necesita y no está escrito por nosotros.
 ## Godot 4 (motor)
 
 - **Para qué:** es el motor del simulador.
-- **Versión:** la última 4.x estable (ahora **4.7**). Mínimo 4.6, porque lo exige el
-  plugin OpenXR Vendors 5.x.
+- **Versión:** **4.7.2** (decisión del proyecto: Godot 4.7 en todo). Mínimo 4.6, porque lo
+  exige el plugin OpenXR Vendors 5.x. La versión está fijada en `tools/comun.sh`.
 - **Cómo instalarlo en el Mac:** ver `docs/como-ejecutar.md`.
 - **Para los scripts automáticos:** `tools/instalar_dependencias.sh` lo descarga en
-  `tools/bin/` desde github.com/godotengine/godot si no encuentra otro Godot
-  (`/Applications/Godot.app`, la variable `GODOT` o `godot` en el PATH).
+  `tools/bin/` desde github.com/godotengine/godot si no encuentra otro Godot 4.7
+  (`/Applications/Godot.app`, la variable `GODOT` o `godot` en el PATH). `tools/check.sh`
+  se niega a seguir con otra versión y explica qué hacer.
   En Linux sirve el ejecutable normal con la opción `--headless`: no hace falta
   un Godot especial "headless".
 
@@ -20,11 +21,12 @@ Todo lo que el proyecto necesita y no está escrito por nosotros.
 - **Licencia:** MIT. Web: github.com/bitwes/Gut
 - **Por qué GUT y no gdUnit4:** se ejecuta por línea de comandos solo con el propio
   Godot, sin herramientas adicionales, y los tests son scripts GDScript sencillos.
+- **Versión:** **9.7.1** (fijada en `tools/comun.sh`). Con Godot 4.7 hace falta GUT 9.7 o
+  posterior (GUT 9.5 falla al arrancar).
 - **Cómo se instala:** `tools/instalar_dependencias.sh` (o directamente `tools/check.sh`)
-  descarga la última versión en `addons/gut/`. Esa carpeta **no se sube al repositorio**
-  (está en `.gitignore`): cada equipo la descarga la primera vez.
-  Para fijar una versión: `GUT_VERSION=v9.7.1 tools/instalar_dependencias.sh`.
-  Con Godot 4.7 hace falta GUT 9.7 o posterior (GUT 9.5 falla al arrancar).
+  la descarga en `addons/gut/`. Esa carpeta **no se sube al repositorio** (está en
+  `.gitignore`): cada equipo la descarga la primera vez. Si encuentra otra versión de GUT
+  (por ejemplo la 9.5 de antes), la cambia sola por la 9.7.1.
 
 ## Godot OpenXR Vendors (plugin oficial para las Pico)
 
@@ -70,15 +72,25 @@ Ver `docs/instalacion-pc.md`: controlador NVIDIA, PICO Business Streaming y Stea
 - **De dónde salen:** paquetes `@fontsource/barlow` y `@fontsource/barlow-condensed` 5.3.0
   del registro npm (son las mismas fuentes de Google Fonts en formato WOFF2).
 
-## Vulkan por software para los tests de GPU (opcional, solo Linux)
+## Vulkan por software para los tests de GPU y las capturas (opcional, solo Linux)
 
-- **Para qué:** los tests del motor de pintura en GPU (`tests/paint/test_motor_gpu.gd`)
-  necesitan una tarjeta con Vulkan. En el Mac y en el PC basta con la tarjeta del equipo.
-  En un Linux sin tarjeta (servidores, integración continua) se puede usar *lavapipe*,
-  el Vulkan por software de Mesa, con una pantalla virtual (Xvfb).
+- **Para qué:** los tests del motor de pintura en GPU (`tests/paint/test_motor_gpu.gd`) y
+  las capturas de `docs/capturas/` (`tools/capturas.sh`) necesitan una tarjeta con Vulkan
+  y una pantalla. En el Mac y en el PC basta con la tarjeta del equipo. En un Linux sin
+  tarjeta (servidores, integración continua, el entorno de Claude) se usa *lavapipe*, el
+  Vulkan por software de Mesa, con una pantalla virtual (Xvfb).
 - **No hace falta para `tools/check.sh`:** en headless esos tests salen como pendientes.
 - **Cómo instalarlo (Ubuntu):** `sudo apt-get install mesa-vulkan-drivers xvfb` y después:
   `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a tools/bin/godot --path . --xr-mode off --rendering-driver vulkan -s res://addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gprefix=test_ -gexit`
+  (`tools/capturas.sh` ya lo hace solo si no hay pantalla).
+
+## Avisos conocidos sin importancia
+
+- Al cerrar el simulador, Godot 4.7.2 puede escribir
+  `WARNING: 7 RIDs of type "Texture" were leaked.` Viene del atlas de reflejos que Godot
+  crea para la sonda de reflejos de la cabina y solo pasa al salir del programa: no gasta
+  memoria mientras se usa. Se ha comprobado que no viene del sistema de pintura (que
+  libera sus texturas al cambiar de pieza o terminar).
 
 ## Evaluadas y descartadas
 

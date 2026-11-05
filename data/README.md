@@ -9,17 +9,19 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | `productos/` | `FichaProducto` | `imprimacion_epoxi`, `acabado_poliuretano` |
 | `pistolas/` | `FichaPistola` | `hvlp_gravedad_1_3` |
 | `piezas/` | `FichaPieza` | `panel_plano`, `panel_carenado`, `panel_remachado` |
-| `evaluacion/` | `CriteriosEvaluacion` | `por_defecto` |
+| `evaluacion/` | `CriteriosEvaluacion` | `por_defecto`: **todos** los criterios de la nota en un solo fichero |
 | `sesion/` | `ConfiguracionSesion` | `por_defecto` (cuenta atrás, caballete, historial) |
 | `calidad/` | `PresetCalidad` | `pc_alta`, `pico_standalone` |
-| `criterios_evaluacion.tres` (fichero suelto) | `ConfiguracionEvaluacion` (evaluation/) | — |
+| `ajustes_pistola/` | `AjustesPistola` (gun/) | `por_defecto` (carrera del gatillo, reguladores, vibración) |
+| `ajustes_pintura/` | `AjustesPintura` (paint/) | `por_defecto` (modelo de depósito, descuelgues, aspecto del acabado) |
 
 Cómo añadir una pieza nueva solo con una ficha: ver `pieces/README.md`.
 
-`criterios_evaluacion.tres` completa a `evaluacion/por_defecto.tres` con lo que solo usa la
-evaluación: pesos por zona, reparto de la técnica, penalización de defectos, niveles y
-recomendaciones. Los 5 pesos principales de la nota siguen en `evaluacion/por_defecto.tres`.
-Explicación completa en `docs/evaluacion.md`.
+Los criterios de evaluación (`evaluacion/por_defecto.tres`) llevan los rangos de técnica, los
+umbrales de defectos, los 5 pesos principales de la nota, el reparto de la técnica, lo que resta
+cada defecto, el tope por zona crítica, los niveles y las recomendaciones. El peso de cada zona
+de la pieza y si es crítica van en la ficha de la pieza (`piezas/`). Explicación completa en
+`docs/evaluacion.md`.
 
 El nombre del fichero (sin `.tres`) es el identificador y debe coincidir con su campo `id`.
 
@@ -54,27 +56,32 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 | hvlp_gravedad_1_3 | alto/ancho de la elipse | 0,25 | provisional |
 | hvlp_gravedad_1_3 | sigma de la gaussiana (fracción del semieje) | 0,4 | provisional |
 | hvlp_gravedad_1_3 | eficiencia de transferencia base | 65 % | provisional |
-| por_defecto | distancia óptima / aceptable | 15–20 cm / 12–25 cm | CLAUDE.md |
-| por_defecto | velocidad de pasada óptima | 0,3–0,6 m/s | CLAUDE.md |
-| por_defecto | solape objetivo / tolerancia | 50 % / ±15 % | CLAUDE.md / provisional |
-| por_defecto | ángulo máximo respecto a la normal | ±10° | CLAUDE.md |
-| por_defecto | descuelgue | húmedo > 2 × húmedo objetivo | CLAUDE.md |
-| por_defecto | "sin cubrir" | seco < 10 % del objetivo | provisional |
-| por_defecto | pesos de la nota (espesor, uniformidad, técnica, eficiencia, defectos) | 35 / 20 / 25 / 10 / 10 % | provisional |
+| evaluacion/por_defecto | distancia óptima / aceptable | 15–20 cm / 12–25 cm | CLAUDE.md |
+| evaluacion/por_defecto | velocidad de pasada óptima | 0,3–0,6 m/s | CLAUDE.md |
+| evaluacion/por_defecto | solape objetivo / tolerancia | 50 % / ±15 % | CLAUDE.md / provisional |
+| evaluacion/por_defecto | ángulo máximo respecto a la normal | ±10° | CLAUDE.md |
+| evaluacion/por_defecto | descuelgue | húmedo > 2 × húmedo objetivo | CLAUDE.md |
+| evaluacion/por_defecto | "sin cubrir" | seco < 10 % del objetivo | provisional |
+| evaluacion/por_defecto | pesos de la nota (espesor, uniformidad, técnica, eficiencia, defectos) | 35 / 20 / 25 / 10 / 10 % | provisional |
 | piezas (las tres) | peso de cada zona: general / bordes / nervio / remaches | 1 / 1,5 / 1,5 / 2 | provisional |
 | piezas (las tres) | anchura de la zona "bordes" | 3 cm (2,5 cm arriba y abajo en el panel remachado) | provisional |
 | piezas (las tres) | consejos de cada zona (texto para el alumno) | ver fichas | provisional |
 | piezas (las tres) | altura de trabajo del centro de la pieza | 1,2 m | provisional |
 | sesion/por_defecto | cuenta atrás / espera máx. evaluación / alternancia acabado–espesor | 3 s / 15 s / 4 s | provisional |
 | sesion/por_defecto | rango de altura del caballete | 0,8–1,7 m (pasos de 5 cm) | provisional |
-| criterios_evaluacion | peso de zonas (borde / general) y zonas críticas | 2 / 1; borde crítico | provisional |
-| criterios_evaluacion | uniformidad 0 cuando desviación / media llega a | 0,5 | provisional |
-| criterios_evaluacion | reparto de la técnica (distancia, velocidad, ángulo, solape, gatillo) | 30 / 25 / 15 / 20 / 10 % | provisional |
-| criterios_evaluacion | crédito por distancia aceptable (no óptima) | 50 % | provisional |
-| criterios_evaluacion | longitud mínima de una pasada | 15 cm | provisional |
-| criterios_evaluacion | área mínima de un defecto | 2 cm² | provisional |
-| criterios_evaluacion | penalización (descuelgue, exceso, falta, sin cubrir) | 0,5 / 0,2 / 0,2 / 0,4 | provisional |
-| criterios_evaluacion | parada que se señala como causa | 0,5 s | provisional |
-| criterios_evaluacion | pasadas sobre la misma zona = solape excesivo | 3 | provisional |
-| criterios_evaluacion | tope si un borde queda sin cubrir | > 5 % → nota máx. 4,5 | provisional |
-| criterios_evaluacion | niveles apto / bien / excelente | 5 / 7 / 9 | provisional |
+| evaluacion/por_defecto | uniformidad 0 cuando desviación / media llega a | 0,5 | provisional |
+| evaluacion/por_defecto | reparto de la técnica (distancia, velocidad, ángulo, solape, gatillo) | 30 / 25 / 15 / 20 / 10 % | provisional |
+| evaluacion/por_defecto | crédito por distancia aceptable (no óptima) | 50 % | provisional |
+| evaluacion/por_defecto | longitud mínima de una pasada | 15 cm | provisional |
+| evaluacion/por_defecto | área mínima de un defecto | 2 cm² | provisional |
+| evaluacion/por_defecto | penalización (descuelgue, exceso, falta, sin cubrir) | 0,5 / 0,2 / 0,2 / 0,4 | provisional |
+| evaluacion/por_defecto | parada que se señala como causa | 0,5 s | provisional |
+| evaluacion/por_defecto | pasadas sobre la misma zona = solape excesivo | 3 | provisional |
+| evaluacion/por_defecto | tope si una zona crítica queda sin cubrir | > 5 % → nota máx. 4,5 | provisional |
+| evaluacion/por_defecto | niveles apto / bien / excelente | 5 / 7 / 9 | provisional |
+| calidad/pc_alta, pico_standalone | lado máximo del mapa de espesor | 2048 / 512 texels | provisional (gafas) |
+
+Además, `ajustes_pistola/por_defecto.tres` (carrera de solo aire del gatillo, reguladores de
+caudal y abanico, vibración) y `ajustes_pintura/por_defecto.tres` (modelo de depósito,
+descuelgues y aspecto del acabado) llevan sus propias marcas `PENDIENTE VALIDAR (Fede)`,
+explicadas en cada línea del fichero.

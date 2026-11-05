@@ -8,9 +8,11 @@ cambiar en ficheros de texto (ver el final).
 
 ### El resultado (el mapa de espesor)
 
-La pieza se divide en una cuadrícula muy fina (por ejemplo 1024 × 1024 casillas). En cada
-casilla el simulador sabe cuánta pintura hay. Con eso calcula, siempre en **película seca
-(µm)**:
+La pieza se divide en una cuadrícula muy fina (1024 × 1024 casillas en el PC). En cada
+casilla el simulador sabe cuánta pintura hay: es el **mapa de espesor**, la única fuente de
+verdad. Para evaluar se agrupan las casillas hasta 256 × 256 (casillas de unos 2,5 mm en las
+piezas actuales) sin perder ni ganar pintura. Con eso calcula, siempre en **película seca
+(µm)** y midiendo por **superficie real** de la pieza:
 
 | Dato | Qué significa |
 |---|---|
@@ -22,9 +24,12 @@ casilla el simulador sabe cuánta pintura hay. Con eso calcula, siempre en **pel
 | % sobrecargado | Parte por encima del máximo. Incluye el descuelgue. |
 | % descuelgue | Parte por encima de 2 × el objetivo. |
 
-Todo esto sale **por zonas** (por ejemplo "general" y "borde"). Los bordes son zona
-**crítica**: pesan el doble en la nota y, si quedan sin cubrir más de un 5 %, la nota
-máxima es 4,5 (no apto), aunque el resto esté perfecto.
+Todo esto sale **por zonas**, las de la ficha de cada pieza (`data/piezas/`): por ejemplo
+"Toda la chapa", "Bordes", "Nervio de rigidez" y "Hilera de remaches". Cada zona tiene su
+**peso** en la nota (ahora 1 / 1,5 / 1,5 / 2) y puede ser **crítica**: si una zona crítica
+queda sin cubrir más de un 5 %, la nota máxima es 4,5 (no apto), aunque el resto esté
+perfecto. Donde las zonas se solapan (los bordes también son "toda la chapa"), cuenta la
+última de la lista de la ficha, que es la más concreta.
 
 ### La técnica (lo que hizo la pistola)
 
@@ -36,16 +41,16 @@ Mientras sale pintura y la pistola apunta a la pieza:
 | Velocidad de pasada | Media, variación y % del tiempo a 0,3–0,6 m/s. |
 | Ángulo | Inclinación media respecto a la perpendicular y % del tiempo dentro de ±10°. |
 | Pasadas | El simulador separa las pasadas solo: cada vez que se suelta el gatillo o se cambia de sentido (zigzag). |
-| Solape | Entre cada pasada y la anterior: 50 % = cada pasada tapa la mitad de la anterior. Se calcula con la anchura del abanico a la distancia a la que se pintó. |
+| Solape | Entre cada pasada y la anterior: 50 % = cada pasada tapa la mitad de la anterior. Se calcula con la anchura de la franja que pinta el abanico **de verdad**: su orientación (si la pistola va girada), el regulador de abanico y la distancia a la que se pintó. |
 | Gatillo | Cuántas veces se apretó o se soltó **encima** de la pieza (debe hacerse fuera). |
 
-**Ojo:** para el solape se supone que el abanico va de lado respecto a la pasada (la
-forma correcta de sujetar la pistola), porque el simulador todavía no sabe cómo está
-girada la pistola sobre su eje.
+Con la pistola derecha el abanico sale vertical, lo correcto para pasadas horizontales. Si
+el alumno gira la pistola (abanico tumbado a lo largo de la pasada), la franja que pinta
+es estrecha: el solape baja y aparecen huecos entre pasadas, igual que en la realidad.
 
 ### Consumo
 
-- **Pintura gastada (ml):** la que salió por la boquilla.
+- **Pintura gastada (ml):** la que salió por la boquilla (la cuenta el sistema de pintura).
 - **Pintura en la pieza (ml):** la que hay en el mapa de espesor.
 - **Eficiencia de transferencia:** pintura en la pieza / pintura gastada. Se compara con la
   eficiencia máxima de la pistola (65 % en la HVLP por defecto).
@@ -57,11 +62,11 @@ tipos: **descuelgue**, **exceso de espesor**, **falta de espesor** y **zona sin 
 Para cada mancha mira qué hacía la pistola cuando pintaba encima y da la causa más
 probable, por ejemplo:
 
-- "Descuelgue en zona general (16 cm², hasta 50 µm): te paraste 1,5 s a 12 cm"
-- "Descuelgue en zona general: pasada a 11 cm y 0,15 m/s (demasiado cerca y demasiado lenta)"
+- "Descuelgue en toda la chapa (16 cm², hasta 50 µm): te paraste 1,5 s a 12 cm"
+- "Descuelgue en toda la chapa: pasada a 11 cm y 0,15 m/s (demasiado cerca y demasiado lenta)"
 - "Exceso de espesor: 3 pasadas sobre la misma zona (demasiado solape)"
-- "Zona sin cubrir en zona borde: alarga las pasadas hasta salir de la pieza"
-- "Zona sin cubrir en zona general: hueco entre pasadas (solape medio 0 %)"
+- "Zona sin cubrir en bordes, pestañas y radios de plegado: alarga las pasadas hasta salir de la pieza"
+- "Zona sin cubrir en toda la chapa: hueco entre pasadas (solape medio 0 %)"
 - "Zona sin cubrir: pasaste por encima con el gatillo suelto"
 - "Falta de espesor: pasada demasiado rápida (0,90 m/s)" / "demasiado lejos (30 cm)"
 
@@ -73,13 +78,13 @@ Cinco apartados, cada uno de 0 a 100 %:
 
 | Apartado | Cómo puntúa | Peso por defecto |
 |---|---|---|
-| Espesor | % de la pieza en tolerancia (los bordes cuentan el doble). | 35 % |
+| Espesor | % de la pieza en tolerancia, con el peso de cada zona de la ficha. | 35 % |
 | Uniformidad | 100 % si el espesor es igual en todas partes; 0 % si la variación es la mitad de la media. | 20 % |
 | Técnica | Distancia 30 %, velocidad 25 %, ángulo 15 %, solape 20 %, gatillo 10 %. | 25 % |
 | Eficiencia | Eficiencia conseguida / eficiencia máxima de la pistola. | 10 % |
 | Defectos | 100 % menos lo que resta cada defecto (según su tamaño, gravedad y zona). | 10 % |
 
-**Nota = 10 × suma de (peso × puntuación)**, con el tope por borde sin cubrir si toca.
+**Nota = 10 × suma de (peso × puntuación)**, con el tope por zona crítica sin cubrir si toca.
 
 | Nota | Nivel |
 |---|---|
@@ -90,7 +95,8 @@ Cinco apartados, cada uno de 0 a 100 %:
 
 ### Recomendaciones
 
-Al final salen **las 3 mejoras que más nota le han costado** al alumno, en frases como:
+Al final salen **las 3 mejoras que más nota le han costado** al alumno (en la pantalla de
+resultados y en el informe), en frases como:
 
 - "Aléjate un poco: pinta a 15–20 cm de la pieza. De media estuviste a 10 cm."
 - "Mueve la pistola más rápido: tu velocidad media fue 0,15 m/s y lo correcto es 0,3–0,6 m/s."
@@ -100,7 +106,8 @@ Si todo está bien: "¡Buen trabajo! Mantén la misma técnica…".
 
 ## 3. Dónde se guardan los informes
 
-Cada práctica guarda tres ficheros y apunta una línea en el histórico del alumno:
+Al terminar la evaluación, cada práctica guarda sola tres ficheros y apunta una línea en el
+histórico del alumno (no hay que pulsar nada):
 
 ```
 informes/
@@ -108,7 +115,7 @@ informes/
     historial.csv                                  ← una fila por intento (nota, nivel, espesor…)
     intento_001_panel_plano_20261104_102030.json   ← todos los datos (para programas)
     intento_001_panel_plano_20261104_102030.csv    ← todos los datos (para Excel)
-    intento_001_panel_plano_20261104_102030.png    ← mapa de calor con leyenda en µm
+    intento_001_panel_plano_20261104_102030.png    ← mapa de calor con leyenda en µm y los defectos numerados
 ```
 
 La carpeta `informes/` está en la carpeta de datos de usuario de Godot:
@@ -125,19 +132,23 @@ El nombre de la carpeta del alumno se escribe sin tildes ni mayúsculas, así qu
 solo: 1, 2, 3…
 
 En el mapa de calor: **azules** = falta pintura (oscuro = sin cubrir), **gris claro** = en
-tolerancia, **rojos** = sobra pintura (oscuro = descuelgue).
+tolerancia, **rojos** = sobra pintura (oscuro = descuelgue). Es el mismo mapa que se ve
+pintado sobre la propia pieza en la pantalla de resultados (botón **Espesor**).
+
+En la ventana del profesor (PC), el detalle de cada intento dice dónde está su informe y el
+botón **Carpeta de datos** abre la carpeta donde están `informes/` e `historial/`.
 
 ## 4. Cambiar los valores
 
-Hay dos ficheros (se abren con cualquier editor de texto, punto como decimal):
+Se abren con cualquier editor de texto (punto como decimal):
 
-- `data/evaluacion/por_defecto.tres`: rangos de buena técnica (distancia, velocidad,
-  ángulo, solape), umbrales de descuelgue y "sin cubrir", y los **5 pesos principales**
-  de la nota.
-- `data/criterios_evaluacion.tres`: peso de cada zona (bordes), qué zonas son críticas y
-  el tope de nota, el reparto dentro de la técnica, lo que resta cada defecto, el área
-  mínima de un defecto, los umbrales de los niveles (5 / 7 / 9) y cuántas recomendaciones
-  se dan.
+- `data/evaluacion/por_defecto.tres` (**un solo fichero** con todos los criterios): rangos
+  de buena técnica (distancia, velocidad, ángulo, solape), umbrales de descuelgue y "sin
+  cubrir", los **5 pesos principales** de la nota, el reparto dentro de la técnica, lo que
+  resta cada defecto, el área mínima de un defecto, el tope por zona crítica sin cubrir,
+  los umbrales de los niveles (5 / 7 / 9) y cuántas recomendaciones se dan.
+- `data/piezas/<pieza>.tres`: las **zonas** de cada pieza (dónde están, su peso, si son
+  críticas y el consejo para el alumno). Ver `pieces/README.md`.
 
 Todos los valores marcados `PENDIENTE VALIDAR (Fede)` son provisionales. Después de
 cambiar algo, pasar `tools/check.sh` para comprobar que los ficheros siguen siendo

@@ -15,10 +15,9 @@ No calcula la pintura depositada (eso es paint/) ni usa partículas físicas.
 | `pistola.tscn` / `pistola.gd` | `Pistola`: la lógica. Contiene `Modelo` (geometría) y el marcador `PuntaBoquilla`. |
 | `modelo_provisional.tscn` | Geometría provisional (cuerpo, empuñadura, gatillo, boquilla, depósito de gravedad). Solo mallas. |
 | `cono_pulverizacion.gd` | `ConoPulverizacion`: cono elíptico semitransparente (modo de aprendizaje). |
-| `ajustes_pistola.gd` / `ajustes_pistola_por_defecto.tres` | `AjustesPistola`: carrera de solo aire del gatillo, rangos de los reguladores, vibración, alcance del rayo. Valores marcados `PENDIENTE VALIDAR (Fede)`. |
+| `ajustes_pistola.gd` | `AjustesPistola`: carrera de solo aire del gatillo, rangos de los reguladores, vibración, alcance del rayo. Valores en `data/ajustes_pistola/por_defecto.tres` (marcados `PENDIENTE VALIDAR (Fede)`). |
 | `calculos_pistola.gd` | `CalculosPistola`: cálculos puros (caudal, abanico, ángulo, vibración, reguladores). |
 | `calculador_velocidad.gd` | `CalculadorVelocidad`: velocidad de la boquilla suavizada en una ventana de tiempo. |
-| `telemetria_pistola_ampliada.gd` | `TelemetriaPistolaAmpliada`: `TelemetriaPistola` + eje y medidas del abanico y reguladores. |
 | `grabacion_telemetria.gd` | `GrabacionTelemetria`: toda la telemetría de una sesión, por columnas; exporta CSV. |
 
 ## Cambiar el modelo de la pistola
@@ -44,6 +43,8 @@ La lógica no depende de nada más del modelo.
 - `obtener_regulacion_caudal()` / `obtener_regulacion_abanico()` — 0–1.
 - `establecer_cono_visible(visible)` / `alternar_cono()` / propiedad `mostrar_cono`.
 - `reiniciar_seguimiento()` — tras un salto de posición (lo llama el rig).
+- `posicion_boquilla_local() -> Vector3` — dónde está la punta de la boquilla respecto al
+  punto por donde se sujeta (la usa core/principal para colocar la pistola sin gafas).
 - `obtener_grabacion() -> GrabacionTelemetria` — la de la sesión actual o la última.
 - `esta_grabando() -> bool`, `obtener_ultima_telemetria()`.
 - `procesar_muestra(delta)` — lo que se hace en cada frame de física (público para los tests).
@@ -52,8 +53,8 @@ La lógica no depende de nada más del modelo.
 
 Emite en `EventBus`:
 
-- `telemetria_pistola_actualizada(telemetria)` — cada frame de física. Es una
-  `TelemetriaPistolaAmpliada` (hereda de `TelemetriaPistola`).
+- `telemetria_pistola_actualizada(telemetria)` — cada frame de física. Una
+  `TelemetriaPistola` (core/) con el eje y las medidas del abanico y los reguladores.
 - `gatillo_cambiado(pulsado, telemetria)` — al empezar y al dejar de salir pintura (no al
   rozar el gatillo: la primera parte del recorrido es solo aire).
 
@@ -74,20 +75,17 @@ Escucha:
   seguimiento). Un hueco de más de 0,25 s entre muestras reinicia el cálculo.
 - **Distancia y ángulo:** un rayo por el eje contra la **capa de física 2 ("piezas")**.
 
-## Propuestas para core/ (no aplicadas: core/ no es de esta tarea)
+## Integración con el resto (antes, propuestas para core/; ya aplicadas)
 
-1. **`TelemetriaPistola`**: añadir `eje_abanico`, `anchura_abanico_m`, `alto_abanico_m`,
-   `regulacion_caudal` y `regulacion_abanico`. paint/ necesita al menos el eje y la anchura del
-   abanico (sin el eje no sabe si el abanico está en horizontal o vertical). Mientras tanto
-   viajan en `TelemetriaPistolaAmpliada`; se leen con `telemetria.get(&"eje_abanico")`.
-   Cuando se añadan a core/, `TelemetriaPistolaAmpliada` desaparece.
-2. **`FichaPistola`**: pasar a la ficha (data/pistolas/) los valores técnicos de
-   `AjustesPistola`: carrera de solo aire, curva de caudal y rangos/pasos de los reguladores.
-3. **`principal.tscn`**: instanciar `xr/rig.tscn` y `gun/pistola.tscn`, llamar a
-   `rig.sujetar_herramienta(pistola)` y `pistola.establecer_fuente_entrada(rig)`, y quitar
-   `CamaraEscritorio` (el rig trae sus cámaras). Ver `xr/demo/demo_rig_pistola.gd`.
-4. **Capa de física 2 = "piezas"**: nombrarla en `project.godot`
-   (`[layer_names] 3d_physics/layer_2="piezas"`) y que pieces/ ponga ahí las colisiones.
-5. **Grabación para la evaluación**: al terminar la sesión, `GestorSesion` puede pasar
-   `pistola.obtener_grabacion()` a evaluation/ (o evaluation/ grabar por su cuenta desde
-   `EventBus` con `GrabacionTelemetria`).
+1. **`TelemetriaPistola`** (core/) lleva `eje_abanico`, `anchura_abanico_m`, `alto_abanico_m`,
+   `regulacion_caudal` y `regulacion_abanico`. Ya no existe `TelemetriaPistolaAmpliada`:
+   paint/ y evaluation/ leen el abanico real directamente.
+2. **Ajustes de la pistola** en `data/ajustes_pistola/por_defecto.tres` (con sus marcas
+   `PENDIENTE VALIDAR (Fede)`). Siguen siendo `AjustesPistola` y no campos de `FichaPistola`:
+   son el reglaje del gatillo y los reguladores, comunes a todas las pistolas.
+3. **`core/principal.tscn`** instancia `xr/rig.tscn` y `gun/pistola.tscn`, llama a
+   `rig.sujetar_herramienta(pistola)` y `pistola.establecer_fuente_entrada(rig)`.
+4. **Capa de física 2 = "piezas"** nombrada en `project.godot`; pieces/ pone ahí la colisión
+   de cada pieza (`PiezaMontada.CAPA_FISICA_PIEZAS`).
+5. **Grabación para la evaluación:** evaluation/ graba por su cuenta desde `EventBus`
+   (`RegistroSesion`). `obtener_grabacion()` sigue sirviendo para el CSV del banco de prueba.

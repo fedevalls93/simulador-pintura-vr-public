@@ -10,6 +10,7 @@ el simulador. No contiene código.
 | `instalacion-pc.md` | Ejecutar la versión Windows en el PC del centro con las Pico por cable. |
 | `dependencias.md` | Qué programas y plugins usa el proyecto, por qué y cómo se instalan. |
 | `evaluacion.md` | Qué mide el simulador, cómo calcula la nota y dónde están los informes de cada alumno. |
-| `pruebas-pendientes-gafas.md` | Lo que solo se puede comprobar con las gafas puestas. |
+| `pruebas-pendientes-gafas.md` | Lo que solo se puede comprobar con las gafas puestas, empezando por el orden recomendado para la primera sesión. |
+| `capturas/` | Cómo se ve el simulador en modo escritorio: cabina, pieza a medio pintar, resultados con el mapa de espesor sobre la pieza, ventana del profesor y cada pantalla del menú (se rehacen con `tools/capturas.sh`). |
 
 Los valores técnicos pendientes de validar están en `data/README.md`.
