@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://portada/portada.gd" id="1_portada"]
+[ext_resource type="PackedScene" path="res://booth/cabina.tscn" id="2_cabina"]
+
+; Portada dentro de la cabina. Todo lo demás (pieza, aire, rig, título, menú y sonido)
+; lo monta portada.gd por código: ver portada/README.md.
+
+[node name="Portada" type="Node3D"]
+script = ExtResource("1_portada")
+
+[node name="Cabina" parent="." instance=ExtResource("2_cabina")]

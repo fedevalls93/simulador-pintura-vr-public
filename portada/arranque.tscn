@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://portada/arranque.gd" id="1_arranque"]
+
+; Escena de arranque del simulador (project.godot -> run/main_scene).
+; Pone la portada y cambia a la práctica (o a otro destino) con fundido.
+
+[node name="Arranque" type="Node"]
+script = ExtResource("1_arranque")

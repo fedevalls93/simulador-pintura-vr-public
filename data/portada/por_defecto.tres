@@ -1,0 +1,105 @@
+[gd_resource type="Resource" script_class="ConfiguracionPortada" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://portada/configuracion_portada.gd" id="1_config"]
+[ext_resource type="Script" path="res://portada/calidad_portada.gd" id="2_calidad"]
+[ext_resource type="AudioStream" path="res://portada/sonido/musica_portada.ogg" id="3_musica"]
+[ext_resource type="AudioStream" path="res://portada/sonido/titulo.wav" id="4_titulo"]
+[ext_resource type="AudioStream" path="res://portada/sonido/menu.wav" id="5_menu"]
+[ext_resource type="AudioStream" path="res://portada/sonido/foco.wav" id="6_foco"]
+[ext_resource type="AudioStream" path="res://portada/sonido/seleccion.wav" id="7_seleccion"]
+[ext_resource type="AudioStream" path="res://portada/sonido/atras.wav" id="8_atras"]
+[ext_resource type="AudioStream" path="res://portada/sonido/no_disponible.wav" id="9_no_disponible"]
+[ext_resource type="AudioStream" path="res://portada/sonido/transicion.wav" id="10_transicion"]
+
+; Portada y menú principal. Nada de esto son valores técnicos de pintura.
+; Se edita con un editor de texto (si se guarda desde Godot, se borran los comentarios).
+
+; PC con las gafas por cable (RTX 5070, 90 FPS) y modo escritorio.
+[sub_resource type="Resource" id="CalidadAlta"]
+script = ExtResource("2_calidad")
+particulas_neblina = 1400
+particulas_bruma = 48
+haces_luz = true
+particulas_titulo = 90
+niebla = true
+profundidad_campo = true
+divisiones_perfil = 96
+divisiones_envergadura = 32
+luz_recorte = true
+
+; APK en las Pico (72 FPS). Sin capas transparentes grandes (haces y bruma), que es
+; lo que más gasta en el chip de las gafas. PENDIENTE VALIDAR (gafas): FPS reales.
+[sub_resource type="Resource" id="CalidadReducida"]
+script = ExtResource("2_calidad")
+particulas_neblina = 260
+particulas_bruma = 0
+haces_luz = false
+particulas_titulo = 24
+niebla = true
+profundidad_campo = false
+divisiones_perfil = 48
+divisiones_envergadura = 12
+luz_recorte = false
+
+[resource]
+script = ExtResource("1_config")
+id = "por_defecto"
+; Nombre provisional: «Cabina de Pintura VR — IES Vall d'Alba».
+titulo = "Cabina de Pintura"
+distintivo = "VR"
+centro = "IES Vall d'Alba"
+lema = "Simulador de pintura aeronáutica · Formación Profesional"
+escena_practica = "res://core/principal.tscn"
+; Todavía no existen: salen como "Próximamente" y se habilitan solas cuando exista el
+; fichero. Si la escena acaba en otra ruta, cambiarla aquí.
+escena_tutorial = "res://tutorial/tutorial.tscn"
+escena_repeticion = "res://repeticion/repeticion.tscn"
+alumno_practica_rapida = "Invitado"
+pieza_practica_rapida = "panel_plano"
+; Vacío = el producto recomendado por la pieza.
+producto_practica_rapida = ""
+modo_practica_rapida = &"aprendizaje"
+segundos_antes_del_titulo = 1.4
+duracion_titulo_s = 3.6
+segundos_titulo_antes_del_menu = 0.9
+duracion_fundido_s = 0.7
+duracion_transicion_menu_s = 0.32
+; Acabado de poliuretano azul aeronáutico, con la punta en amarillo de seguridad.
+color_pintura = Color(0.09, 0.2, 0.36, 1)
+color_franja = Color(0.949, 0.718, 0.02, 1)
+altura_pieza_m = 1.62
+giro_pieza_amplitud_grados = 55.0
+giro_pieza_periodo_s = 44.0
+distancia_vr_m = 2.5
+; La cabina es de tiro cruzado: el aire va de la puerta (x negativa) a los filtros (x positiva).
+direccion_aire = Vector3(1, 0, 0)
+velocidad_aire_m_s = 0.07
+presets_calidad_reducida = PackedStringArray("pico_standalone")
+calidad_alta = SubResource("CalidadAlta")
+calidad_reducida = SubResource("CalidadReducida")
+sonido_propio = true
+; Si el módulo de audio crea buses "Musica" y "Efectos", se usan; si no, "Master".
+bus_musica = &"Musica"
+bus_efectos = &"Efectos"
+volumen_musica_db = -8.0
+volumen_efectos_db = -3.0
+musica = ExtResource("3_musica")
+sonido_titulo = ExtResource("4_titulo")
+sonido_menu = ExtResource("5_menu")
+sonido_foco = ExtResource("6_foco")
+sonido_seleccion = ExtResource("7_seleccion")
+sonido_atras = ExtResource("8_atras")
+sonido_no_disponible = ExtResource("9_no_disponible")
+sonido_transicion = ExtResource("10_transicion")
+ruta_ajustes = "user://ajustes_jugador.cfg"
+volumen_defecto = 0.8
+estatura_defecto_m = 1.7
+estatura_min_m = 1.4
+estatura_max_m = 2.1
+paso_estatura_m = 0.05
+; Las fichas de piezas ponen la pieza a 1,2 m pensando en un alumno de 1,70 m.
+estatura_referencia_m = 1.7
+; La pieza sube 0,75 m por cada metro de más (3,75 cm cada 5 cm). PENDIENTE VALIDAR (Fede).
+factor_altura_pieza = 0.75
+; Altura de los ojos ≈ 93,6 % de la estatura (tablas de antropometría).
+proporcion_ojos_estatura = 0.936

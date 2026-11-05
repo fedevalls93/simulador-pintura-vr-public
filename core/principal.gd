@@ -88,6 +88,12 @@ func _ready() -> void:
 	_al_cambiar_estado(GestorSesion.estado)
 
 
+## Mano que lleva la pistola ("derecha" o "izquierda"). La pasa la portada
+## (portada/arranque.gd) con la mano dominante de los ajustes del jugador.
+func establecer_mano_pistola(mano: String) -> void:
+	rig.establecer_mano_pistola(mano)
+
+
 ## Pone el caballete y los menús en el sitio de la pieza de la cabina, y al alumno
 ## en el suyo. El puesto mira hacia el alumno (+Z) con el origen en el suelo.
 func colocar_en_la_cabina() -> void:

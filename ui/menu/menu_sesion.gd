@@ -19,6 +19,9 @@ var pantalla_actual: Control = null
 ## fase. Oculto si no hay pausa.
 var aviso_pausa: Label = null
 
+## Botón para volver a la portada (solo en el menú y si hay portada que lo atienda).
+var boton_menu_principal: Button = null
+
 var _contenedor: MarginContainer = null
 var _pasos: HBoxContainer = null
 
@@ -108,6 +111,12 @@ func _al_cambiar_recuperacion(_disponible: bool) -> void:
 		_mostrar_menu()
 
 
+## true si alguien atiende EventBus.menu_principal_pedido (la escena de arranque,
+## portada/arranque.gd). Abriendo core/principal.tscn sola, no hay portada.
+static func hay_portada() -> bool:
+	return not EventBus.menu_principal_pedido.get_connections().is_empty()
+
+
 func _mostrar_menu() -> void:
 	if not GestorSesion.intento_recuperable.is_empty():
 		_poner(PantallaRecuperar.new())
@@ -129,6 +138,7 @@ func _mostrar_menu() -> void:
 func _actualizar_visibilidad_pasos() -> void:
 	_pasos.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU \
 			and GestorSesion.intento_recuperable.is_empty() and not GestorSesion.practica_rapida_lista()
+	boton_menu_principal.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU and hay_portada()
 
 
 func _poner(pantalla: Control) -> void:
@@ -161,6 +171,12 @@ func _crear_cabecera() -> Control:
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 18)
 	barra.add_child(fila)
+	boton_menu_principal = ComponentesUI.boton("Menú", "", 56.0)
+	boton_menu_principal.custom_minimum_size.x = 150.0
+	boton_menu_principal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	boton_menu_principal.visible = false
+	boton_menu_principal.pressed.connect(func() -> void: EventBus.menu_principal_pedido.emit())
+	fila.add_child(boton_menu_principal)
 	var marca := ColorRect.new()
 	marca.color = TemaIndustrial.ACENTO
 	marca.custom_minimum_size = Vector2(14.0, 44.0)

@@ -16,6 +16,8 @@ extends Node
 ##   evaluacion_lista                     -> evaluation/
 ##   boton_pulsado                        -> ui/ (y las pantallas de tutorial/ y replay/,
 ##                                           que usan los botones de ui/)
+##   portada_* / menu_* / ajustes_jugador_cambiados -> portada/ (portada y menú principal)
+##   menu_principal_pedido                -> ui/ (o cualquier pantalla que quiera volver a la portada)
 
 ## Empieza una práctica. Con estas tres fichas cada módulo se configura solo.
 signal sesion_iniciada(id_sesion: String, ficha_pieza: FichaPieza, ficha_producto: FichaProducto, ficha_pistola: FichaPistola)
@@ -57,3 +59,34 @@ signal evaluacion_lista(resultado: ResultadoEvaluacion)
 ## en la ventana del profesor (monitor del PC), que el alumno no debe oír.
 ## audio/ la usa para el clic de los menús.
 signal boton_pulsado(texto: String, ventana_profesor: bool)
+
+# --- Portada y menú principal (portada/) -----------------------------------------
+# Las emite la portada para que el módulo de audio (u otros) se enganchen sin tocar
+# sus nodos. La portada trae su propio sonido; ver portada/README.md.
+
+## La portada cambia de fase: &"intro" (la cabina y la pieza, aún sin título),
+## &"titulo" (empieza a aparecer el título), &"menu" (menú principal a la vista) o
+## &"saliendo" (se ha elegido un destino y se funde a negro).
+signal portada_fase_cambiada(fase: StringName)
+
+## El título de la portada ha terminado de aparecer.
+signal portada_titulo_mostrado
+
+## El rayo del mando o el ratón pasa por encima de un elemento del menú principal.
+## id: nombre del elemento (&"practica", &"ajustes", &"volumen_mas"…).
+signal menu_elemento_resaltado(id: StringName)
+
+## Se pulsa un elemento del menú principal. disponible = false si está deshabilitado
+## (opciones "Próximamente"): no hace nada, pero se puede avisar con un sonido.
+signal menu_elemento_pulsado(id: StringName, disponible: bool)
+
+## Cambia la pantalla dentro del menú principal (&"inicio", &"ajustes", &"salir").
+signal menu_pantalla_cambiada(pantalla: StringName)
+
+## Algo pide volver a la portada (p. ej. el botón "Menú principal" del menú de la
+## práctica). Lo atiende la escena de arranque (portada/arranque.tscn).
+signal menu_principal_pedido
+
+## Han cambiado los ajustes del jugador: volumen general (0–1), mano dominante
+## (&"derecha" o &"izquierda": la que lleva la pistola) y estatura del alumno (m).
+signal ajustes_jugador_cambiados(volumen: float, mano_dominante: StringName, estatura_m: float)
