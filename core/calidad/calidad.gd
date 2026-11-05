@@ -7,11 +7,13 @@ extends Node
 ## - Los valores están en res://data/calidad/<id>.tres (PresetCalidad).
 ##
 ## Lo que aplica él mismo: MSAA, nivel de detalle, atlas y filtro de sombras,
-## frecuencia de la física y, con gafas, foveado y frecuencia de refresco. Con
+## escala de resolución, frecuencia de la física y, con gafas, foveado y
+## frecuencia de refresco. Con
 ## gafas, la física se iguala a la frecuencia de las gafas: una muestra de
 ## telemetría de la pistola por imagen (es el único que toca la física).
 ## Lo que aplica cada módulo al recibir la señal preset_aplicado:
-##   booth/  -> sombras de las luces y "glow" del entorno.
+##   booth/  -> luces (focos o luz simple), sombras, sonda de reflejos, materiales
+##              de la cabina y "glow" del entorno.
 ##   paint/  -> resolución del mapa de espesor (resolucion_mapa_pintura()).
 
 ## Se emite cada vez que se aplica un preset (al arrancar y si se cambia después).
@@ -106,6 +108,9 @@ func aplicar(preset: PresetCalidad) -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality(
 		preset.calidad_filtro_sombras as RenderingServer.ShadowQuality)
 	Engine.physics_ticks_per_second = preset.frecuencia_fisica_hz
+	# Con gafas la escala va en el tamaño de imagen que se pide a OpenXR (_aplicar_xr);
+	# sin gafas, en la ventana.
+	ventana.scaling_3d_scale = 1.0 if _xr_en_marcha() else preset.escala_resolucion
 	_aplicar_xr()
 	_monitor.configurar(preset)
 
@@ -132,11 +137,22 @@ func _interfaz_openxr() -> OpenXRInterface:
 	return XRServer.find_interface("OpenXR") as OpenXRInterface
 
 
-## Ajustes que solo existen con gafas: foveado y frecuencia de refresco.
+func _xr_en_marcha() -> bool:
+	var xr := _interfaz_openxr()
+	return xr != null and xr.is_initialized()
+
+
+## Ajustes que solo existen con gafas: escala de resolución, foveado y frecuencia
+## de refresco.
 func _aplicar_xr() -> void:
 	var xr := _interfaz_openxr()
 	if xr == null or not xr.is_initialized() or preset_actual == null:
 		return
+	if not is_equal_approx(xr.render_target_size_multiplier, preset_actual.escala_resolucion):
+		xr.render_target_size_multiplier = preset_actual.escala_resolucion
+	var tamano := xr.get_render_target_size()
+	print("[calidad] Resolución de render: %d × %d por ojo (escala %.2f)." % [
+		tamano.x, tamano.y, preset_actual.escala_resolucion])
 	if xr.is_foveation_supported():
 		xr.foveation_level = preset_actual.foveacion_nivel
 		xr.foveation_dynamic = preset_actual.foveacion_dinamica

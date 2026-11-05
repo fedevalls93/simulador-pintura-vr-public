@@ -23,6 +23,18 @@ extends Resource
 ## Suavizado del borde de las sombras: 0 = duro … 5 = ultra (RenderingServer.ShadowQuality).
 @export_range(0, 5) var calidad_filtro_sombras: int = 0
 
+@export_group("Iluminación y materiales de la cabina")
+## true: los focos del techo de la cabina no iluminan en tiempo real y en su lugar
+## hay una sola luz direccional sin sombras (Cabina, nodo LuzSimple). Cada foco en
+## tiempo real se calcula en cada píxel de la cabina: con 6 focos, las Pico no llegan.
+@export var iluminacion_simple: bool = false
+## Sonda de reflejos de la cabina (reflejos de paneles y paredes en el barniz).
+## Aunque se capture una sola vez, leerla cuesta en cada píxel de la cabina.
+@export var sonda_reflejos_activada: bool = true
+## true: los materiales de la cabina se iluminan por vértice, sin brillo especular
+## ni aspecto metálico (mucho más baratos). La pieza y la pistola no cambian.
+@export var materiales_cabina_simples: bool = false
+
 @export_group("Antialiasing y detalle")
 ## MSAA 3D: 0 = sin MSAA, 1 = 2×, 2 = 4×, 3 = 8× (Viewport.MSAA).
 @export_range(0, 3) var msaa_3d: int = 0
@@ -34,6 +46,11 @@ extends Resource
 @export var glow_activado: bool = false
 
 @export_group("Gafas (OpenXR)")
+## Escala de la resolución de render respecto a la que recomiendan las gafas
+## (1,0 = la recomendada; 0,8 = 80 % de lado, unos 2/3 de los píxeles). Con gafas
+## es OpenXRInterface.render_target_size_multiplier; sin gafas, la escala 3D de la
+## ventana (para ver en el Mac cómo queda el preset de las Pico).
+@export_range(0.5, 1.5, 0.05) var escala_resolucion: float = 1.0
 ## Frecuencia de refresco que se pide a las gafas (Hz). 0 = no tocar la de la gafa.
 @export var frecuencia_objetivo_hz: float = 0.0
 ## Frecuencia de la física (Hz): la pistola manda telemetría en cada paso de física.
@@ -85,6 +102,8 @@ func validar() -> PackedStringArray:
 		errores.append("El atlas de sombras no puede ser negativo.")
 	if msaa_3d < 0 or msaa_3d > 3:
 		errores.append("msaa_3d debe estar entre 0 y 3.")
+	if escala_resolucion < 0.5 or escala_resolucion > 1.5:
+		errores.append("escala_resolucion debe estar entre 0,5 y 1,5.")
 	if umbral_detalle_px < 0.0:
 		errores.append("El umbral de detalle no puede ser negativo.")
 	if frecuencia_objetivo_hz < 0.0:

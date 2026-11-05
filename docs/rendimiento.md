@@ -12,6 +12,8 @@ standalone**, sin tirones en ningún momento de la clase.
 | Trabajo repartido entre frames, por frame | 2 ms | 2 ms |
 | Redibujado del panel de menú 3D | cada frame | 36 veces/s |
 | Vista en directo del profesor | 30 veces/s | (no hay) |
+| Escala de resolución de render | 1,0 | 0,8 |
+| Luces en tiempo real / sonda de reflejos | 6 focos con sombra / sí | 1 direccional sin sombra / no |
 
 Todos los valores están en `data/calidad/*.tres` (marcados PENDIENTE VALIDAR con gafas).
 
@@ -46,6 +48,76 @@ la GPU se reparte entre frames (`TrabajoRepartido`).
 En las Pico el procesador es bastante más lento: hay que multiplicar estos tiempos.
 Las medidas de GPU (render de cabina, pintura, panel) **solo se pueden tomar con gafas**:
 F3 en el PC o las líneas `[rendimiento]` de `adb logcat` en las Pico.
+
+## Pico: lo que se ha recortado (primera prueba con gafas, 5 nov 2026)
+
+**Qué pasó:** en la primera prueba del APK en una Pico 4 Enterprise, en el menú y sin pintar,
+el monitor daba `Pico standalone · objetivo 72 Hz (13.9 ms) | FPS 24.0 · frame 41.7 ms |
+render: GPU 35.5 ms · CPU 0.2 ms`. La CPU casi no trabaja (0,2 ms): **la que no llega es la
+tarjeta gráfica**, y por mucho (35,5 ms para un presupuesto de 13,9 ms).
+
+**Qué se ha medido aquí** (`tests/rendimiento/medicion_escena_pico.gd`, renderizador de las
+Pico —Mobile— con Vulkan por software, un ojo de 1080 × 1080):
+
+| | Antes | Después |
+|---|---|---|
+| Luces en tiempo real | 6 focos (todos iluminando toda la cabina) | 1 luz direccional |
+| Luces con sombra | 0 (ya estaban apagadas en las Pico) | 0 |
+| Sondas de reflejos | 1 | 0 |
+| Materiales que se iluminan por píxel | 15 de 18 | 8 de 18 (pieza, caballete, pistola, marco del panel) |
+| Decals, partículas, niebla volumétrica | 0 | 0 |
+| Mallas / triángulos en escena | 77 / 2864 | 77 / 2864 |
+| **Llamadas de dibujo por ojo** | **40** | **40** |
+| **Triángulos dibujados por ojo** | **2420** | **2420** |
+| Resolución de render | la que recomiendan las gafas | 80 % de lado (unos 2/3 de los píxeles) |
+| GPU por software (solo para comparar) | 154 ms | 41 ms con escala 1; **32 ms** con escala 0,8 |
+
+**Conclusión:** 40 llamadas y 2400 triángulos son muy pocos: **el problema no era la
+geometría, sino lo que cuesta cada píxel**. Cada foco en tiempo real se calcula en cada píxel
+de la cabina que toca (y los 6 tocaban toda la cabina), la sonda de reflejos se lee en cada
+píxel aunque se capture una sola vez, y las Pico dibujan dos imágenes de unos 2000 × 2000.
+El tiempo de GPU por software lo hace la CPU del servidor y **no dice cuántos FPS dará la
+gafa**: solo que los recortes quitan unas tres cuartas partes del trabajo por píxel. Hay
+que medirlo en las gafas (ver *Qué tiene que comprobar Fede* abajo).
+
+**Lo que se ha recortado en el preset de las Pico** (`data/calidad/pico_standalone.tres`; el
+del PC no cambia):
+
+1. **Luces:** los 6 focos del techo se apagan y en su lugar hay **una sola luz direccional sin
+   sombras** (`LuzSimple` en `booth/cabina.tscn`), que viene de detrás del alumno y desde
+   arriba. Opción `iluminacion_simple`.
+2. **Sombras dinámicas:** ninguna (ya estaban apagadas; ahora un test lo vigila).
+3. **Sonda de reflejos:** apagada (`sonda_reflejos_activada = false`). Lo que se pierde: en
+   el barniz ya no se ven reflejadas las luminarias de la cabina, solo el brillo de la luz
+   direccional. Si sobra margen, es lo primero que conviene volver a probar.
+4. **Materiales de la cabina:** iluminados **por vértice**, sin brillo especular ni metal
+   (`materiales_cabina_simples`). En cajas planas con una sola luz direccional se ven
+   prácticamente igual. La pieza, la pintura y la pistola no cambian.
+5. **Resolución de render:** **80 %** de la que piden las gafas (`escala_resolucion = 0.8`,
+   que con gafas es el tamaño de imagen que se pide a OpenXR). Es el mando principal: 0,7 si
+   no llega, 0,9 o 1,0 si sobra.
+6. **MSAA:** se queda en **2×** (`msaa_3d = 1`), lo más bajo antes de quitarlo. Sin MSAA los
+   bordes "bailan" mucho en las gafas; si con todo lo demás aún no llega, probar `msaa_3d = 0`.
+7. **Lo que ya estaba bien y se ha revisado:** sin *glow* ni otro post-procesado, sin niebla
+   (ni del entorno ni de overspray: el decal de niebla va apagado en las Pico,
+   `data/ajustes_pintura/calidad/pico_standalone.tres`), sin partículas, foveado medio
+   dinámico, panel de menú redibujado a 36 veces/s y sin ventana del profesor.
+
+**Lo que aún se puede recortar si hace falta** (por orden): escala 0,7 → MSAA 0 → foveado
+alto (`foveacion_nivel = 3`) → panel de menú a 24 veces/s (`frecuencia_panel_menu_hz`). Y,
+cuando llegue la cabina de Blender **horneada**, se podría quitar también la luz simple de la
+cabina y dejarla solo para la pieza y la pistola.
+
+**Nuevo en `adb logcat`:** la línea `[rendimiento]` lleva ahora
+`dibujo: N llamadas · N triángulos · N objetos · escala 0.80` (los dos ojos y el panel de
+menú juntos) y al arrancar sale `[calidad] Resolución de render: … × … por ojo (escala 0.80).`
+
+**Qué tiene que comprobar Fede:** ver `docs/pruebas-pendientes-gafas.md`, apartado
+*Rendimiento en las Pico (tras los recortes)*.
+
+**Tests:** `tests/rendimiento/test_coste_escena_pico.gd` (en headless, cuenta luces, sombras,
+sondas, decals, partículas, mallas y triángulos del menú con el preset de las Pico y falla si
+vuelve a entrar algo caro), `tests/test_cabina.gd` y `tests/test_calidad.gd`.
 
 ## paint/: horneado de la pieza y mapa al terminar (antes y después)
 

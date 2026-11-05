@@ -18,12 +18,25 @@ resolucion_mapa_pintura_max = 512
 sombras_activadas = false
 tamano_atlas_sombras = 0
 calidad_filtro_sombras = 0
-; 1 = MSAA 2× (en el chip de las gafas el MSAA es barato; probar 4× = 2).
+; --- Recortes tras la primera prueba en las gafas (24 FPS en el menú, GPU 35,5 ms;
+; lista y motivo en docs/rendimiento.md, «Pico: lo que se ha recortado») ---
+; Una sola luz direccional sin sombras en vez de los 6 focos del techo.
+iluminacion_simple = true
+; Sin sonda de reflejos: el barniz solo refleja la luz direccional.
+sonda_reflejos_activada = false
+; Cabina iluminada por vértice, sin brillo ni metal.
+materiales_cabina_simples = true
+; 1 = MSAA 2× (lo más bajo antes de quitarlo: sin MSAA los bordes "bailan" mucho en
+; las gafas). Si aún no llega a 72 FPS, probar 0. PENDIENTE VALIDAR (gafas).
 msaa_3d = 1
 ; Simplifica antes las mallas lejanas.
 umbral_detalle_px = 2.0
 ; Sin post-procesado pesado en Android.
 glow_activado = false
+; Escala de resolución: 0,8 = 80 % de lado de lo que recomiendan las gafas (unos 2/3
+; de los píxeles). Subir a 0,9 o 1,0 si hay margen; bajar a 0,7 si no llega a 72 FPS.
+; PENDIENTE VALIDAR (gafas).
+escala_resolucion = 0.8
 frecuencia_objetivo_hz = 72.0
 frecuencia_fisica_hz = 72
 ; 2 = foveado medio; dinámico: la gafa lo sube si va justa de GPU.

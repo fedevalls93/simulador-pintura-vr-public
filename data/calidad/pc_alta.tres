@@ -18,10 +18,16 @@ sombras_activadas = true
 tamano_atlas_sombras = 4096
 ; 3 = alta.
 calidad_filtro_sombras = 3
+; Los 6 focos del techo en tiempo real, sonda de reflejos y materiales completos.
+iluminacion_simple = false
+sonda_reflejos_activada = true
+materiales_cabina_simples = false
 ; 2 = MSAA 4×.
 msaa_3d = 2
 umbral_detalle_px = 1.0
 glow_activado = true
+; Resolución recomendada por las gafas (el streaming la ajusta por su cuenta).
+escala_resolucion = 1.0
 ; Pico 4 por streaming admite 72 o 90 Hz. PENDIENTE VALIDAR (gafas).
 frecuencia_objetivo_hz = 90.0
 frecuencia_fisica_hz = 90

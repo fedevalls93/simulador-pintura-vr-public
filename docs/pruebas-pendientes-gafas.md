@@ -110,8 +110,29 @@ La cabina ya está en la escena principal. Esto se comprueba con las gafas:
   copiar la lista de frecuencias que ofrece.
 - [ ] **Foveado en las Pico:** comprobar que **no** sale `Estas gafas no admiten
   renderizado foveado desde el simulador.` Si sale, el foveado no está activo.
-- [ ] **Rendimiento en las Pico:** las líneas `[rendimiento]` (cada 5 s) deben dar FPS
-  cercanos a 72 y frame por debajo de 13,9 ms, también mientras se pinta.
+- [x] **El APK arranca en VR** (primera prueba, 5 nov 2026): OpenXR, Vulkan Forward Mobile,
+  Adreno 650, 72 Hz. Hizo falta `xr/openxr/foveation_eye_tracked=false` (ya en `project.godot`).
+- [ ] **Rendimiento en las Pico (tras los recortes):** la primera prueba dio **24 FPS en el
+  menú** (GPU 35,5 ms). Se han recortado luces, sonda de reflejos, materiales de la cabina y
+  resolución (`docs/rendimiento.md`, *Pico: lo que se ha recortado*). Comprobar:
+  - [ ] En el menú, las líneas `[rendimiento]` (cada 5 s) dan **FPS cercanos a 72** y
+    **GPU por debajo de ~11 ms** (margen sobre 13,9 ms). Copiar 3 o 4 líneas seguidas.
+  - [ ] Lo mismo **pintando** el panel plano y la sección de fuselaje.
+  - [ ] Al arrancar sale `[calidad] Resolución de render: … × … por ojo (escala 0.80).`
+    Copiar la línea (dice qué resolución recomiendan las gafas).
+  - [ ] **Si sobra margen** (GPU < 10 ms): probar `escala_resolucion = 0.9` y después
+    `sonda_reflejos_activada = true` en `data/calidad/pico_standalone.tres` (volver a generar
+    el APK) y apuntar los FPS de cada cambio.
+  - [ ] **Si no llega a 72:** `escala_resolucion = 0.7`; si aún no, `msaa_3d = 0`.
+  - [ ] **Aspecto con una sola luz:** la cabina no queda ni muy oscura ni plana; la pieza se
+    ve bien iluminada de frente y la pintura tiene brillo. Si la luz es floja o fuerte, se
+    ajusta `light_energy` de `LuzSimple` en `booth/cabina.tscn` (ahora 1).
+  - [ ] **Nitidez con escala 0,8:** los textos del menú y del teclado se leen bien.
+- [ ] **Teclado en las Pico:** al tocar el campo del nombre **no** se abre el teclado de
+  Android/Pico (en la primera prueba tapaba la escena y bloqueaba el simulador). Se escribe
+  con el teclado del simulador, con el rayo del mando.
+- [ ] **Sin aviso de `hand_tracking`:** en `adb logcat -s godot` ya no sale
+  `Property not found: 'xr/openxr/extensions/hand_tracking'`.
 - [ ] **PC + Pico por cable:** con `SimuladorPinturaVR.console.exe` (ver
   `docs/instalacion-pc.md`), deben salir `[calidad] Preset 'PC alta' aplicado.` y
   `[calidad] Frecuencia de las gafas: 90 Hz.` (o el aviso con las frecuencias que ofrece
@@ -296,6 +317,7 @@ Capturas de cómo debe verse: `capturas/reflejos-barniz-antes.png` (antes),
   luminarias verticales de la puerta y de los laterales, deformadas por la piel de naranja.
 - [ ] Las luminarias no deslumbran ni hacen que la cabina parezca irreal. Si molestan, bajar
   `energia_emision_paneles` en `booth/provisional/cabina_provisional.gd` (ahora 40).
-- [ ] En el APK (Pico): los reflejos se ven, aunque más suaves que en el PC (no hay clearcoat).
-- [ ] Rendimiento: con la sonda a 256 en las Pico siguen los 72 FPS (debería: se captura una
-  vez al arrancar).
+- [ ] En el APK (Pico): **ahora no hay sonda de reflejos** (recorte de rendimiento, ver
+  `docs/rendimiento.md`): el barniz solo refleja el brillo de la luz direccional, no las
+  luminarias. Si al probar `sonda_reflejos_activada = true` siguen los 72 FPS, comprobar que
+  los reflejos se ven, aunque más suaves que en el PC (no hay clearcoat).

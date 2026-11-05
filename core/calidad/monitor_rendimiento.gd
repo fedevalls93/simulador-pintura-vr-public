@@ -1,6 +1,8 @@
 class_name MonitorRendimiento
 extends CanvasLayer
-## Monitor de rendimiento: FPS, tiempo de frame (medio y peor) y tiempo de GPU.
+## Monitor de rendimiento: FPS, tiempo de frame (medio y peor), tiempo de GPU y lo
+## que se dibuja (llamadas de dibujo, triángulos y objetos, de los dos ojos juntos
+## con gafas) y la escala de resolución del preset.
 ##
 ## - En pantalla (esquina superior izquierda de la ventana). Se muestra u oculta
 ##   con la tecla F3 o con Calidad.mostrar_monitor(true/false).
@@ -20,6 +22,7 @@ signal visibilidad_cambiada(visible_ahora: bool)
 
 var _estadisticas := EstadisticasFrame.new(0.5)
 var _nombre_preset: String = ""
+var _escala_resolucion: float = 1.0
 var _frecuencia_objetivo_hz: float = 0.0
 var _intervalo_consola_s: float = 0.0
 var _tiempo_desde_consola_s: float = 0.0
@@ -58,6 +61,7 @@ func _ready() -> void:
 ## Toma del preset la frecuencia objetivo, la visibilidad inicial y el intervalo de consola.
 func configurar(preset: PresetCalidad) -> void:
 	_nombre_preset = preset.nombre
+	_escala_resolucion = preset.escala_resolucion
 	_frecuencia_objetivo_hz = preset.frecuencia_objetivo_hz
 	_intervalo_consola_s = preset.monitor_intervalo_consola_s
 	_tiempo_desde_consola_s = 0.0
@@ -113,8 +117,13 @@ func _texto() -> String:
 	var objetivo := "sin objetivo"
 	if _frecuencia_objetivo_hz > 0.0:
 		objetivo = "objetivo %d Hz (%.1f ms)" % [roundi(_frecuencia_objetivo_hz), 1000.0 / _frecuencia_objetivo_hz]
-	return "%s · %s\nFPS %.1f · frame %.1f ms (peor %.1f ms)\nrender: GPU %.1f ms · CPU %.1f ms" % [
+	var llamadas := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	var triangulos := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	var objetos := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
+	return ("%s · %s\nFPS %.1f · frame %.1f ms (peor %.1f ms)\nrender: GPU %.1f ms · CPU %.1f ms"
+			+ "\ndibujo: %d llamadas · %d triángulos · %d objetos · escala %.2f") % [
 		_nombre_preset, objetivo,
 		_estadisticas.fps, _estadisticas.media_ms, _estadisticas.max_ms,
 		gpu_ms, cpu_ms,
+		llamadas, triangulos, objetos, _escala_resolucion,
 	]

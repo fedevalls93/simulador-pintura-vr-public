@@ -32,6 +32,12 @@ Un puntero calcula dónde corta su rayo al panel y le envía eventos de ratón:
   acciones `trigger_click` / `select_button`). Se añade con `InterfazSesion.crear_puntero_mando(mando)`.
 - **Escritorio**: `PunteroRaton` usa la cámara activa y el ratón (clic, rueda y teclado en los campos de texto).
 
+**Campos de texto:** se crean siempre con `ComponentesUI.campo_texto()`, que apaga el teclado
+del sistema (`virtual_keyboard_enabled = false`): en las Pico, el teclado de Android tapaba la
+escena y dejaba el simulador bloqueado. En VR se escribe con `TecladoVirtual`. Además,
+`PanelMenu3D` se lo quita a cualquier `LineEdit`/`TextEdit` que aparezca dentro del panel, y
+`tests/test_teclado_sistema.gd` falla si algún fichero crea un campo de otra manera.
+
 Los dos usan la misma lógica (`PunteroMenu`), así que lo que funciona con el ratón funciona con el mando.
 
 **Sonido de los botones:** todos los botones se crean con `ComponentesUI.boton()` u

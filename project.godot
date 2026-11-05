@@ -65,4 +65,12 @@ reflections/reflection_atlas/reflection_count=4
 
 openxr/enabled=true
 openxr/startup_alert=false
+; Foveado sin seguimiento de ojos: la Pico 4 Enterprise no tiene cámaras de ojos y,
+; con el valor por defecto (true), el runtime de Pico se cae al arrancar.
+; Ver docs/dependencias.md («Ajustes de OpenXR necesarios para las Pico»).
+openxr/foveation_eye_tracked=false
+; Seguimiento de manos apagado (se usan los mandos). Se escribe aunque sea el valor
+; por defecto: el plugin OpenXR Vendors lo lee antes de que Godot lo declare y, si no
+; está en este fichero, avisa "Property not found: 'xr/openxr/extensions/hand_tracking'".
+openxr/extensions/hand_tracking=false
 shaders/enabled=true

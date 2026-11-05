@@ -31,6 +31,26 @@ static func notificar_pulsacion(boton: BaseButton) -> void:
 	EventBus.boton_pulsado.emit(texto, de_profesor)
 
 
+## Campo de texto de una línea. Nunca abre el teclado del sistema (el de Android en
+## las Pico tapa la escena y deja el simulador bloqueado): en VR se escribe con el
+## teclado propio (TecladoVirtual) y en el PC con el teclado físico.
+static func campo_texto(texto_vacio: String = "") -> LineEdit:
+	var campo := LineEdit.new()
+	campo.placeholder_text = texto_vacio
+	campo.virtual_keyboard_enabled = false
+	return campo
+
+
+## Quita el teclado del sistema a `raiz` y a todos los LineEdit y TextEdit que tenga
+## dentro. Red de seguridad para campos creados sin campo_texto() (lo usa PanelMenu3D).
+static func sin_teclado_del_sistema(raiz: Node) -> void:
+	for nodo: Node in [raiz] + raiz.find_children("*", "", true, false):
+		if nodo is LineEdit:
+			(nodo as LineEdit).virtual_keyboard_enabled = false
+		elif nodo is TextEdit:
+			(nodo as TextEdit).virtual_keyboard_enabled = false
+
+
 static func etiqueta(texto: String, variacion: String = "", ajustar: bool = false) -> Label:
 	var label := Label.new()
 	label.text = texto

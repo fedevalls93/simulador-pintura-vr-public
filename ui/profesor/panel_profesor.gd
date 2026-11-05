@@ -184,8 +184,7 @@ func _crear_barra_puesto() -> Control:
 	fila.add_theme_constant_override("separation", 12)
 	margen.add_child(fila)
 	fila.add_child(ComponentesUI.etiqueta("SIGUIENTE ALUMNO", "Rotulo"))
-	_campo_siguiente = LineEdit.new()
-	_campo_siguiente.placeholder_text = "Nombre y apellidos"
+	_campo_siguiente = ComponentesUI.campo_texto("Nombre y apellidos")
 	_campo_siguiente.max_length = GestorSesion.LONGITUD_MAXIMA_NOMBRE
 	_campo_siguiente.custom_minimum_size.x = 300.0
 	_campo_siguiente.text_submitted.connect(func(_t: String) -> void: _preparar_siguiente())
@@ -286,8 +285,7 @@ func _crear_historial() -> Control:
 	columna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columna.add_theme_constant_override("separation", 10)
 	columna.add_child(ComponentesUI.etiqueta("HISTORIAL DE INTENTOS", "Rotulo"))
-	_filtro = LineEdit.new()
-	_filtro.placeholder_text = "Filtrar por alumno o pieza"
+	_filtro = ComponentesUI.campo_texto("Filtrar por alumno o pieza")
 	_filtro.clear_button_enabled = true
 	_filtro.text_changed.connect(func(_t: String) -> void: _rellenar_tabla())
 	columna.add_child(_filtro)

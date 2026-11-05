@@ -32,8 +32,7 @@ func _init(menu: MenuSesion) -> void:
 	izquierda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	izquierda.size_flags_stretch_ratio = 2.2
 	izquierda.add_theme_constant_override("separation", 16)
-	campo = LineEdit.new()
-	campo.placeholder_text = "Nombre y apellidos"
+	campo = ComponentesUI.campo_texto("Nombre y apellidos")
 	campo.max_length = GestorSesion.LONGITUD_MAXIMA_NOMBRE
 	campo.text = GestorSesion.alumno
 	campo.custom_minimum_size = Vector2(0.0, 74.0)

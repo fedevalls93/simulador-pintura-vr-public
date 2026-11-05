@@ -24,6 +24,7 @@ los demás.
 | `calidad/calidad.gd` | Autoload `Calidad`: elige el preset de la plataforma y lo aplica. |
 | `calidad/monitor_rendimiento.gd` | `MonitorRendimiento`: FPS y tiempo de frame en pantalla (F3) y en consola. |
 | `calidad/estadisticas_frame.gd` | `EstadisticasFrame`: cálculo de FPS, tiempo medio y peor frame. |
+| `calidad/coste_escena.gd` | `CosteEscena`: recuento de lo que cuesta dibujar una escena (luces, sombras, sondas, mallas, triángulos…), también sin tarjeta. |
 | `rendimiento/rendimiento.gd` | Autoload `Rendimiento`: presupuesto de frame, contador de tirones, coste por sistema (ver `docs/rendimiento.md`). |
 | `rendimiento/tarea_segundo_plano.gd` | `TareaSegundoPlano`: trabajo en otro hilo con aviso en el principal; carriles en orden. |
 | `rendimiento/trabajo_repartido.gd` | `TrabajoRepartido`: trabajo del hilo principal repartido entre frames con presupuesto en ms. |
@@ -66,10 +67,13 @@ los demás.
 
 - Al arrancar elige `pico_standalone` en Android y `pc_alta` en el resto
   (`data/calidad/`). Para forzar otro: arrancar con `-- --calidad=<id>`.
-- Aplica él mismo: MSAA, nivel de detalle, atlas y filtro de sombras, frecuencia de la
-  física y, con gafas, foveado y frecuencia de refresco.
+- Aplica él mismo: MSAA, nivel de detalle, atlas y filtro de sombras, escala de
+  resolución (`escala_resolucion`: con gafas, el tamaño de imagen que se pide a OpenXR;
+  sin gafas, la escala 3D de la ventana), frecuencia de la física y, con gafas, foveado y
+  frecuencia de refresco.
 - Señal `preset_aplicado(preset: PresetCalidad)`: cada módulo ajusta lo suyo
-  (booth/: sombras y glow).
+  (booth/: focos del techo o luz simple, sombras, sonda de reflejos, materiales de la
+  cabina y glow).
 - `Calidad.preset_actual`, `Calidad.aplicar(preset)`.
 - `Calidad.resolucion_mapa_pintura(ficha_pieza) -> int`: resolución del mapa de espesor
   para esa pieza en esta plataforma (para paint/).

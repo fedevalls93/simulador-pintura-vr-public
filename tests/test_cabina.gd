@@ -172,3 +172,49 @@ func test_responde_a_los_presets_de_calidad() -> void:
 	for luz: Light3D in _cabina.luces():
 		assert_eq(luz.shadow_enabled, pc.sombras_activadas, "sombras de %s (PC)" % luz.name)
 	assert_eq(entorno.glow_enabled, pc.glow_activado)
+
+
+func test_en_las_pico_una_sola_luz_sin_sonda_y_materiales_simples() -> void:
+	var pico := Calidad.cargar_preset(Calidad.PRESET_PICO)
+	var pc := Calidad.cargar_preset(Calidad.PRESET_PC)
+	var sonda := _cabina.get_node("SondaReflejos") as ReflectionProbe
+	var luz := _cabina.luz_simple()
+	assert_not_null(luz)
+	assert_eq(luz.light_bake_mode, Light3D.BAKE_DISABLED, "la luz simple no entra en el horneado")
+	assert_lt((-luz.global_basis.z).y, -0.5, "la luz simple ilumina desde arriba")
+	var hacia_pieza := (_cabina.obtener_punto_pieza().origin - _cabina.obtener_punto_alumno().origin)
+	hacia_pieza.y = 0.0
+	assert_gt((-luz.global_basis.z).dot(hacia_pieza.normalized()), 0.3,
+		"y desde detrás del alumno, para que se vea la cara de la pieza")
+
+	Calidad.aplicar(pico)
+	for foco: Light3D in _cabina.luces():
+		assert_false(foco.visible, "%s apagada en las Pico" % foco.name)
+	assert_true(luz.visible)
+	assert_false(luz.shadow_enabled, "luz simple sin sombras")
+	assert_false(sonda.visible, "sin sonda de reflejos en las Pico")
+	var materiales := 0
+	for malla: Node in _mallas():
+		var material := (malla as MeshInstance3D).get_active_material(0) as BaseMaterial3D
+		if material == null:
+			continue
+		materiales += 1
+		assert_eq(material.shading_mode, BaseMaterial3D.SHADING_MODE_PER_VERTEX, "%s por vértice" % malla.name)
+		assert_eq(material.specular_mode, BaseMaterial3D.SPECULAR_DISABLED)
+		assert_eq(material.metallic, 0.0)
+	assert_gt(materiales, 0)
+
+	Calidad.aplicar(pc)
+	for foco: Light3D in _cabina.luces():
+		assert_true(foco.visible, "%s encendida en el PC" % foco.name)
+	assert_false(luz.visible)
+	assert_true(sonda.visible)
+	var metalicos := 0
+	for malla: Node in _mallas():
+		var material := (malla as MeshInstance3D).get_active_material(0) as BaseMaterial3D
+		if material == null:
+			continue
+		assert_eq(material.shading_mode, BaseMaterial3D.SHADING_MODE_PER_PIXEL, "%s vuelve a por píxel" % malla.name)
+		if material.metallic > 0.0:
+			metalicos += 1
+	assert_gt(metalicos, 0, "los materiales metálicos recuperan su metal")
