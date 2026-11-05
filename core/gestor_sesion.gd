@@ -38,6 +38,8 @@ const ESTADO_RESULTADOS := &"resultados"
 ## Aprendizaje: con ayudas visuales. Examen: sin ayudas.
 const MODO_APRENDIZAJE := &"aprendizaje"
 const MODO_EXAMEN := &"examen"
+## Tutorial para principiantes (tutorial/): con ayudas; cada intento es un paso del tutorial.
+const MODO_TUTORIAL := &"tutorial"
 
 const VISTA_ACABADO := &"acabado"
 const VISTA_ESPESOR := &"espesor"
@@ -104,8 +106,9 @@ func _process(delta: float) -> void:
 
 # --- Preparación ---------------------------------------------------------------
 
+## Ayudas visuales en aprendizaje y tutorial; nunca en examen.
 func ayudas_visuales_activas() -> bool:
-	return modo == MODO_APRENDIZAJE
+	return modo != MODO_EXAMEN
 
 
 ## Nombre del alumno (sin espacios sobrantes). Devuelve false si está vacío.
@@ -131,7 +134,7 @@ func seleccionar_producto(producto_id: String) -> bool:
 
 
 func establecer_modo(nuevo_modo: StringName) -> bool:
-	if nuevo_modo != MODO_APRENDIZAJE and nuevo_modo != MODO_EXAMEN:
+	if nuevo_modo != MODO_APRENDIZAJE and nuevo_modo != MODO_EXAMEN and nuevo_modo != MODO_TUTORIAL:
 		return false
 	modo = nuevo_modo
 	configuracion_cambiada.emit()

@@ -47,10 +47,30 @@ func _ready() -> void:
 func ir_a_paso(nuevo_paso: int) -> void:
 	paso = clampi(nuevo_paso, PASO_ALUMNO, PASO_PRODUCTO)
 	if GestorSesion.estado == GestorSesion.ESTADO_MENU:
-		_mostrar_menu()
+		_al_cambiar_estado(GestorSesion.estado)
+
+
+## true si la escena tiene el tutorial para principiantes (tutorial/).
+func tutorial_disponible() -> bool:
+	return is_inside_tree() and ControladorTutorial.buscar(get_tree()) != null
+
+
+## Entra en el tutorial con este alumno. Devuelve false si no se puede.
+func abrir_tutorial(nombre_alumno: String) -> bool:
+	var tutorial: ControladorTutorial = ControladorTutorial.buscar(get_tree()) if is_inside_tree() else null
+	if tutorial == null or not GestorSesion.establecer_alumno(nombre_alumno) or not tutorial.entrar():
+		return false
+	_al_cambiar_estado(GestorSesion.estado)
+	return true
 
 
 func _al_cambiar_estado(estado: StringName) -> void:
+	# En el tutorial, sus pantallas sustituyen a las del menú, pintando y resultados.
+	var pantalla_tutorial := PantallasTutorial.para_estado(estado, self)
+	if pantalla_tutorial != null:
+		_poner(pantalla_tutorial)
+		_pasos.visible = false
+		return
 	match estado:
 		GestorSesion.ESTADO_CUENTA_ATRAS:
 			_poner(PantallaCuentaAtras.new())

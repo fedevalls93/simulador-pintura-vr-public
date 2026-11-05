@@ -107,6 +107,13 @@ Si se pulsa R, el abanico queda tumbado y las pasadas horizontales salen estrech
 El historial de intentos se guarda en la carpeta de datos del usuario, en
 `historial/intentos.json`.
 
+### Tutorial para principiantes
+
+En la primera pantalla, con el nombre escrito, el botón **Tutorial** (junto a **Siguiente**)
+abre el tutorial por pasos: distancia, pasada recta, solape y pieza entera, con guías sobre
+la pieza (anillo de distancia en colores, bola de ritmo y línea de la siguiente pasada).
+Cómo se prueba cada paso con el ratón: `docs/tutorial.md`, apartado *Probarlo sin gafas*.
+
 ## 5 bis. Bancos de prueba de un solo módulo (opcional)
 
 Además del simulador completo hay dos escenas para probar una parte suelta. Se abren con

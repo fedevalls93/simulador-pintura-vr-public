@@ -24,7 +24,7 @@ los demás.
 | `calidad/calidad.gd` | Autoload `Calidad`: elige el preset de la plataforma y lo aplica. |
 | `calidad/monitor_rendimiento.gd` | `MonitorRendimiento`: FPS y tiempo de frame en pantalla (F3) y en consola. |
 | `calidad/estadisticas_frame.gd` | `EstadisticasFrame`: cálculo de FPS, tiempo medio y peor frame. |
-| `principal.tscn` / `.gd` | Escena principal: monta cabina, caballete, menús, rig con la pistola y evaluación, y los conecta. |
+| `principal.tscn` / `.gd` | Escena principal: monta cabina, caballete, menús, rig con la pistola, evaluación y tutorial, y los conecta. |
 
 ## Interfaz pública
 
@@ -80,7 +80,7 @@ Fases: `menu` → `cuenta_atras` → `pintando` → `evaluando` → `resultados`
 
 - Preparar: `establecer_alumno(nombre)`, la pieza llega por `EventBus.pieza_seleccionada`
   (pone el producto recomendado y la altura de trabajo de la ficha), `seleccionar_producto(id)`,
-  `establecer_modo(&"aprendizaje" | &"examen")`, `establecer_altura_soporte(m)` /
+  `establecer_modo(&"aprendizaje" | &"examen" | &"tutorial")` (`MODO_TUTORIAL`: lo pone tutorial/), `establecer_altura_soporte(m)` /
   `ajustar_altura_soporte(pasos)`, `requisitos_pendientes()`.
 - Práctica: `iniciar_sesion(pieza_id = "")` (cuenta atrás y después `EventBus.sesion_iniciada`),
   `terminar_sesion(&"completada" | &"cancelada")` (emite `EventBus.sesion_terminada`),
@@ -98,7 +98,8 @@ Fases: `menu` → `cuenta_atras` → `pintando` → `evaluando` → `resultados`
 ### Escena principal (`principal.tscn`)
 
 Monta `booth/cabina.tscn`, `pieces/puesto_pieza.tscn`, `ui/interfaz_sesion.tscn`,
-`xr/rig.tscn`, `gun/pistola.tscn` y un `RegistroSesion` (evaluation/). Al arrancar
+`xr/rig.tscn`, `gun/pistola.tscn`, un `RegistroSesion` (evaluation/) y un
+`ControladorTutorial` (tutorial/, nodo `Tutorial`). Al arrancar
 (`principal.gd`):
 
 - Coloca el caballete y los menús en `Cabina.obtener_punto_pieza()` y el rig en
@@ -107,7 +108,7 @@ Monta `booth/cabina.tscn`, `pieces/puesto_pieza.tscn`, `ui/interfaz_sesion.tscn`
 - Con gafas, cuelga un rayo de menú (`PunteroMando`) de cada mando.
 - **Clic sobre el menú:** mientras el ratón, o el rayo del mando de la pistola, apunta a un
   panel, bloquea el gatillo (`RigAlumno.establecer_gatillo_bloqueado`): ese clic es del menú.
-- El cono de pulverización solo se ve en modo aprendizaje.
+- El cono de pulverización solo se ve con ayudas (aprendizaje y tutorial), nunca en examen.
 - Sin gafas, encuadra la cámara mirando la pieza de frente, con el menú a la vista, y deja la
   pistola a `distancia_inicial_boquilla_m` (17 cm) de la pieza.
 - Si se desconectan las gafas, pasa el manejo del menú al ratón.

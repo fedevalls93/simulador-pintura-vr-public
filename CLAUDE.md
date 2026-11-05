@@ -47,6 +47,7 @@ evaluation/              # métricas, detección de defectos, nota, informes
 pieces/                  # sistema de piezas: definiciones, generadores procedurales, modelos
 booth/                   # cabina de pintura (escena estática)
 ui/                      # menús VR y de escritorio
+tutorial/                # tutorial por pasos para principiantes y guías visuales
 data/                    # fichas: productos, pistolas, piezas, criterios de evaluación
 assets/                  # modelos .glb, texturas, HDRI
 tests/                   # tests automatizados

@@ -7,6 +7,9 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
 ## Flujo (lo dirige `GestorSesion`, de core/)
 
 1. **Alumno**: nombre con el teclado en pantalla (o el físico en escritorio) o uno reciente.
+   Desde aquí, el botón **Tutorial** (junto a Siguiente) abre el tutorial para principiantes
+   (tutorial/): mientras se está en él, `MenuSesion` enseña sus pantallas
+   (`PantallasTutorial.para_estado()`) en lugar de las del menú, pintando y resultados.
 2. **Pieza**: lista de `data/piezas/`; al elegir, se monta en el caballete. Altura con − / +.
 3. **Producto y modo**: productos permitidos por la pieza; *aprendizaje* (con ayudas) o *examen*.
 4. **Cuenta atrás** → **Pintando** (el panel se aparta y se encoge; en aprendizaje muestra
@@ -59,6 +62,7 @@ Todo en `estilo/tema_industrial.gd`.
 - Escena `interfaz_sesion.tscn` (`InterfazSesion`): se pone en la escena principal con el mismo
   origen que el caballete. Marcadores `PosicionMenu` y `PosicionPintando` para colocar el panel.
 - `InterfazSesion.crear_puntero_mando(mando: XRController3D) -> PunteroMando`.
+- `MenuSesion.abrir_tutorial(nombre) -> bool`, `MenuSesion.tutorial_disponible()`.
 - `InterfazSesion.usar_raton(activo) -> PunteroRaton` (lo crea sola sin gafas; core/principal la
   llama si se desconectan las gafas). Variables públicas `panel`, `menu`, `panel_profesor`,
   `puntero_raton`.

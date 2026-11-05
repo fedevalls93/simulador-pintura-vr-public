@@ -6,6 +6,8 @@ const MAX_RECIENTES := 6
 
 var campo: LineEdit = null
 var boton_siguiente: Button = null
+## Entra en el tutorial para principiantes (solo se ve si la escena lo tiene).
+var boton_tutorial: Button = null
 var _menu: MenuSesion = null
 
 
@@ -58,19 +60,29 @@ func _init(menu: MenuSesion) -> void:
 	var tarjeta := ComponentesUI.tarjeta(recientes)
 	tarjeta.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	derecha.add_child(tarjeta)
+	var botones := HBoxContainer.new()
+	botones.add_theme_constant_override("separation", 12)
+	boton_tutorial = ComponentesUI.boton("Tutorial", "", 86.0)
+	boton_tutorial.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boton_tutorial.pressed.connect(func() -> void: _menu.abrir_tutorial(campo.text))
+	botones.add_child(boton_tutorial)
 	boton_siguiente = ComponentesUI.boton("Siguiente", "BotonPrimario", 86.0)
+	boton_siguiente.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton_siguiente.pressed.connect(_siguiente)
-	derecha.add_child(boton_siguiente)
+	botones.add_child(boton_siguiente)
+	derecha.add_child(botones)
 	cuerpo.add_child(derecha)
 	_al_cambiar_texto(campo.text)
 
 
 func _ready() -> void:
+	boton_tutorial.visible = _menu.tutorial_disponible()
 	campo.grab_focus()
 
 
 func _al_cambiar_texto(texto: String) -> void:
 	boton_siguiente.disabled = texto.strip_edges().is_empty()
+	boton_tutorial.disabled = boton_siguiente.disabled
 
 
 func _elegir_reciente(nombre: String) -> void:
