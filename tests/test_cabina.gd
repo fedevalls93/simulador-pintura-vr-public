@@ -127,6 +127,39 @@ func _rutas(raiz: Node) -> PackedStringArray:
 	return rutas
 
 
+func test_luminarias_que_se_reflejan_en_el_barniz() -> void:
+	var geometria := _cabina.get_node("Geometria")
+	var interior := _cabina.obtener_aabb_interior()
+	var sonda := _cabina.get_node("SondaReflejos") as ReflectionProbe
+	var caja_sonda := AABB(sonda.global_position - sonda.size / 2.0, sonda.size)
+	var luminarias := geometria.get_node("Luminarias").get_children()
+	assert_eq(luminarias.size(), 2 + 2 * 3, "dos junto a la puerta y tres por lateral")
+	for nodo: Node in luminarias:
+		var malla := nodo as MeshInstance3D
+		var material := (malla.mesh as PrimitiveMesh).material as StandardMaterial3D
+		assert_true(material.emission_enabled, "%s emite luz" % malla.name)
+		assert_gt(material.emission_energy_multiplier, 10.0, "%s es mucho más brillante que la chapa" % malla.name)
+		assert_true(caja_sonda.grow(0.01).has_point(malla.global_position), "%s queda dentro de la sonda" % malla.name)
+		assert_true(interior.grow(0.01).has_point(malla.global_position), "%s queda dentro de la cabina" % malla.name)
+	# Las de la puerta están en la pared que el alumno tiene detrás: son las que ve
+	# reflejadas en una chapa vertical mirándola de frente.
+	var hacia_la_pieza := -_cabina.obtener_punto_alumno().basis.z
+	var puerta := geometria.get_node("Luminarias/PuertaIzquierda") as Node3D
+	assert_lt((puerta.global_position - _cabina.obtener_punto_pieza().origin).dot(hacia_la_pieza), 0.0,
+			"la luminaria de la puerta está detrás del alumno")
+	assert_eq(geometria.find_children("*", "Light3D", true, false).size(), _cabina.luces().size(),
+			"las luminarias no añaden luces en tiempo real")
+
+
+func test_la_sonda_da_reflejos_sin_disparar_la_luz_ambiente() -> void:
+	var sonda := _cabina.get_node("SondaReflejos") as ReflectionProbe
+	assert_eq(sonda.update_mode, ReflectionProbe.UPDATE_ONCE, "se captura una sola vez (no cuesta por frame)")
+	assert_true(sonda.box_projection)
+	assert_eq(sonda.ambient_mode, ReflectionProbe.AMBIENT_COLOR,
+			"la luz ambiente es un color fijo: las luminarias brillantes no iluminan toda la pieza")
+	assert_eq(int(ProjectSettings.get_setting("rendering/reflections/reflection_atlas/reflection_count")), 4)
+
+
 func test_responde_a_los_presets_de_calidad() -> void:
 	var pico := Calidad.cargar_preset(Calidad.PRESET_PICO)
 	var pc := Calidad.cargar_preset(Calidad.PRESET_PC)

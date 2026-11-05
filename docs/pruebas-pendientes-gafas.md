@@ -280,3 +280,16 @@ evalúa sola). Con gafas falta todo lo que depende de la vista y de la mano:
   mitad de una práctica: al abrirlo, ofrece recuperar y la pieza queda como estaba.
 - [ ] **F10 y botones del profesor** con las gafas puestas.
 - [ ] **Siguiente alumno** con el nombre escrito desde la ventana del profesor.
+
+## Reflejos del barniz (booth/ y paint/)
+
+Capturas de cómo debe verse: `capturas/reflejos-barniz-antes.png` (antes),
+`capturas/reflejos-barniz-pc.png` (PC) y `capturas/reflejos-barniz-pico.png` (Pico, aproximado).
+
+- [ ] Pintar entero un panel con acabado y mirarlo de frente y de lado: se ven reflejadas las
+  luminarias verticales de la puerta y de los laterales, deformadas por la piel de naranja.
+- [ ] Las luminarias no deslumbran ni hacen que la cabina parezca irreal. Si molestan, bajar
+  `energia_emision_paneles` en `booth/provisional/cabina_provisional.gd` (ahora 40).
+- [ ] En el APK (Pico): los reflejos se ven, aunque más suaves que en el PC (no hay clearcoat).
+- [ ] Rendimiento: con la sonda a 256 en las Pico siguen los 72 FPS (debería: se captura una
+  vez al arrancar).

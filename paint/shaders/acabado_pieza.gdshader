@@ -14,7 +14,7 @@
 //   - Húmedo frente a seco: la pintura húmeda brilla más y es algo más oscura.
 //   - Pulverizado seco: arenoso, sin brillo y algo más claro (aspecto harinoso).
 //   - Presión de aire: con poco aire la atomización es mala y hay más piel de naranja.
-//   - Clearcoat solo en PC (Forward+).
+//   - Clearcoat solo en PC (Forward+); en las Pico (Mobile), más reflejo especular en su lugar.
 //
 // El relieve usa el "gradiente de superficie" (Mikkelsen 2010) con derivadas de
 // pantalla: no necesita tangentes en la malla.
@@ -149,8 +149,15 @@ void fragment() {
 	// La pintura que llegó seca no brilla ni recién aplicada.
 	rugosidad_pintura = mix(rugosidad_pintura, rugosidad_pulverizado_seco, seca);
 	ROUGHNESS = mix(rugosidad_metal, rugosidad_pintura, opacidad);
+	// Capa transparente brillante (barniz o película húmeda): 0 = sin ella.
+	float capa_brillante = opacidad * max(clearcoat_seco * brillo, humedad) * (1.0 - seca);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-	CLEARCOAT = opacidad * max(clearcoat_seco * brillo, humedad) * (1.0 - seca);
+	CLEARCOAT = capa_brillante;
 	CLEARCOAT_ROUGHNESS = clearcoat_rugosidad;
+#else
+	// Mobile (Pico) no tiene clearcoat: la película refleja lo que reflejarían las dos
+	// capas juntas (SPECULAR 0,5 = 4 % de reflejo de frente; 1,0 = 8 %). No cuesta nada
+	// y deja ver los paneles de luz de la cabina en el barniz.
+	SPECULAR = mix(0.5, 1.0, capa_brillante);
 #endif
 }

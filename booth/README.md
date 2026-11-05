@@ -42,7 +42,24 @@ No usa `EventBus`. El soporte de la pieza lo pone `pieces/` (depende del tamaño
 - **LightmapGI** (`IluminacionHorneada`): modo interior, 3 rebotes, sondas de luz para
   los objetos móviles.
 - **ReflectionProbe** (`SondaReflejos`): cubre justo el interior, con proyección de caja,
-  se captura una vez al arrancar. Da los reflejos de paneles y paredes en la pieza.
+  se captura una vez al arrancar (no cuesta nada por frame). Da los reflejos de paneles y
+  paredes en la pieza. Su luz ambiente es un **color fijo** (`ambient_mode = Color`, el de las
+  paredes): si la tomara de lo que captura, las luminarias, muy brillantes, iluminarían toda
+  la pieza. Resolución en `project.godot` (`rendering/reflections/reflection_atlas/`): 512 en
+  el PC, 256 en las Pico, y solo 4 huecos en el atlas (hay una sonda) para ahorrar memoria.
+- **Luminarias verticales** (`Geometria/Luminarias`): dos a los lados de la puerta doble y
+  tres en cada lateral. Solo son superficies que emiten luz (no luces en tiempo real). Están
+  para que el barniz las refleje: en una chapa vertical, el alumno ve reflejado lo que tiene
+  **detrás y por debajo de los ojos** (la pared de la puerta), nunca el techo; de lado, ve las
+  de los laterales. Su brillo (`energia_emision_paneles` de `cabina_provisional.gd`, también
+  el de los paneles del techo) es muy alto a propósito: un barniz refleja ~4 % de lo que
+  tiene delante, y sobre pintura blanca solo se ve el reflejo de algo muy brillante, como un
+  fluorescente. **PENDIENTE VALIDAR (gafas):** si deslumbran o si al hornear la luz la cabina
+  queda demasiado clara, bajarlo (y volver a hornear).
+- En las Pico (renderizador Mobile) no hay *clearcoat*: el material de acabado de paint/
+  sube en su lugar el reflejo especular de la película brillante (ver
+  `paint/shaders/acabado_pieza.gdshader`). Capturas de cómo queda:
+  `docs/capturas/reflejos-barniz-pc.png` y `reflejos-barniz-pico.png`.
 - Las mallas generadas llevan UV2 (`add_uv2`) y su "dueño" (owner): sin dueño, LightmapGI
   no las hornea. La resolución del horneado está en `project.godot`
   (`rendering/lightmapping/primitive_meshes/texel_size`).

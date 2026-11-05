@@ -52,6 +52,14 @@ anti_aliasing/quality/msaa_3d=2
 anti_aliasing/quality/msaa_3d.mobile=1
 ; Resolución del horneado de luz de las mallas generadas por código (m por texel).
 lightmapping/primitive_meshes/texel_size=0.05
+; Reflejos: la cabina tiene una sola sonda (booth/), capturada una vez al arrancar.
+; Con 4 huecos en el atlas (en vez de 64) se ahorra mucha memoria de vídeo, y con
+; ella se puede subir la resolución para que los paneles de luz se vean nítidos en
+; el barniz: 512 en el PC y 256 en las Pico (el coste por frame no cambia: solo se
+; lee la textura).
+reflections/reflection_atlas/reflection_size=512
+reflections/reflection_atlas/reflection_size.mobile=256
+reflections/reflection_atlas/reflection_count=4
 
 [xr]
 
