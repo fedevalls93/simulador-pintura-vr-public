@@ -24,15 +24,94 @@ fraccion_paso_subpaso = 0.5
 subpasos_maximos = 16
 intervalo_maximo_s = 0.1
 incremento_minimo_humedo_um = 0.05
-; --- Descuelgues (solo visual) ---
-; PENDIENTE VALIDAR (Fede): 60 µm húmedos de exceso dan un descuelgue de 3 cm.
+; --- Distancia: pulverizado seco y exceso de humedad ---
+; Las gotas pierden disolvente en el aire: lejos llegan secas (pulverizado seco,
+; rugoso y mate) y muy cerca llegan muy húmedas (más riesgo de descuelgue).
+; Distancias con la presión de aire recomendada.
+; PENDIENTE VALIDAR (Fede): desde 25 cm (fin de la distancia aceptable) empieza el pulverizado seco.
+distancia_inicio_seco_m = 0.25
+; PENDIENTE VALIDAR (Fede): a 45 cm o más toda la pintura llega seca.
+distancia_seco_total_m = 0.45
+; PENDIENTE VALIDAR (Fede): por debajo de 12 cm (inicio de la distancia aceptable) llega más húmeda.
+distancia_humeda_m = 0.12
+; PENDIENTE VALIDAR (Fede): a 6 cm o menos, humedad máxima.
+distancia_muy_humeda_m = 0.06
+; PENDIENTE VALIDAR (Fede): muy cerca, la película es un 60 % más propensa a descolgar.
+humedad_maxima_cerca = 1.6
+; --- Presión de aire ---
+; PENDIENTE VALIDAR (Fede): presión con la que se pinta (bar) mientras la pistola no tenga regulador de aire.
+presion_aire_bar = 2.0
+; PENDIENTE VALIDAR (Fede): presión de entrada recomendada para la HVLP (bar).
+presion_recomendada_bar = 2.0
+; PENDIENTE VALIDAR (Fede): rango del regulador (bar).
+presion_minima_bar = 0.5
+presion_maxima_bar = 4.0
+; PENDIENTE VALIDAR (Fede): con 3 bar la eficiencia baja un 15 %; con 1 bar sube un 32 % (hasta el 100 %).
+exponente_presion_eficiencia = 0.4
+; PENDIENTE VALIDAR (Fede): con 3 bar el pulverizado seco empieza a 20 cm; con 1 bar, a 38 cm.
+exponente_presion_seco = 0.6
+; PENDIENTE VALIDAR (Fede): con 1 bar la película llega un 41 % más húmeda; con 3 bar, un 18 % menos.
+exponente_presion_humedad = 0.5
+; PENDIENTE VALIDAR (Fede): con 3 bar el abanico es un 6 % más ancho.
+exponente_presion_abanico = 0.15
+; PENDIENTE VALIDAR (Fede): con 1 bar la piel de naranja es el doble (mala atomización).
+exponente_presion_piel_naranja = 1.0
+; --- Manos y oreo ---
+; PENDIENTE VALIDAR (Fede): espera mínima entre manos de la imprimación epoxi (10 min).
+espera_entre_manos_imprimacion_s = 600.0
+; PENDIENTE VALIDAR (Fede): espera mínima entre manos del acabado de poliuretano (7 min).
+espera_entre_manos_acabado_s = 420.0
+; PENDIENTE VALIDAR (Fede): la imprimación se da en 1 mano y el acabado en 2.
+manos_recomendadas_imprimacion = 1
+manos_recomendadas_acabado = 2
+; PENDIENTE VALIDAR (Fede): al acabar la espera queda fluido un 5 % de la mano anterior.
+fraccion_fluida_tras_espera = 0.05
+; PENDIENTE VALIDAR (Fede): volver a pintar un sitio tras más de 20 s sin pintarlo es otra mano.
+separacion_manos_s = 20.0
+; --- Descuelgues ---
+; Descuelga la película FLUIDA que pasa de factor_descuelgue (criterios) × húmedo
+; objetivo / manos recomendadas (imprimación: 114 µm; acabado: 133 µm húmedos).
+; PENDIENTE VALIDAR (Fede): con 50 µm de exceso la pintura cae a 2 mm/s (más rápido
+; cuanto más exceso; se para cuando la película orea).
+velocidad_descuelgue_m_s = 0.002
+exceso_referencia_um = 50.0
+; PENDIENTE VALIDAR (Fede): 60 µm húmedos de exceso dan como mucho un descuelgue de 3 cm.
 metros_por_micra_exceso = 0.0005
 ; PENDIENTE VALIDAR (Fede): provisional.
 longitud_maxima_descuelgue_m = 0.06
-muestras_descuelgue = 24
 pendiente_minima_descuelgue = 0.3
 ; PENDIENTE VALIDAR (Fede): ajuste visual, revisar con gafas.
 abultamiento_labio_descuelgue = 0.5
+; --- Bordes y cantos ---
+; PENDIENTE VALIDAR (Fede): en una arista viva queda el 30 % del espesor; con 1 mm de
+; radio, ~56 %; en el plegado de 6 mm de las pestañas, ~89 %.
+espesor_arista_viva = 0.3
+radio_referencia_arista_m = 0.001
+; PENDIENTE VALIDAR (Fede): en un rincón cerrado se acumula hasta un 50 % más.
+acumulacion_rincon_maxima = 1.5
+; PENDIENTE VALIDAR (Fede): junto al borde libre de la chapa, labio de +30 % en los 4 mm del borde.
+acumulacion_borde_libre = 0.3
+anchura_labio_borde_m = 0.004
+; PENDIENTE VALIDAR (Fede): en el canto mismo se pierde la mitad del espesor (último 0,5 mm).
+adelgazamiento_canto = 0.5
+anchura_adelgazamiento_canto_m = 0.0005
+; --- Oclusión (ajuste del algoritmo, no de pintura) ---
+sesgo_oclusion_m = 0.0015
+sesgo_oclusion_pendiente = 1.5
+huella_oclusion = 0.75
+margen_oclusion = 0.15
+; --- Overspray (niebla sobre el caballete y lo que hay alrededor; solo visual) ---
+; PENDIENTE VALIDAR (Fede): se posa cerca de la pieza el 30 % del overspray.
+niebla_fraccion_que_se_posa = 0.3
+; PENDIENTE VALIDAR (Fede): la niebla de rebote se reparte unos 25 cm alrededor.
+niebla_sigma_rebote_m = 0.25
+niebla_tamano_m = Vector2(2.4, 2.4)
+niebla_fondo_m = 1.0
+; Más o menos donde está la columna del caballete (30 cm detrás de la pieza).
+niebla_distancia_plano_m = 0.3
+; PENDIENTE VALIDAR (Fede): ajuste visual; 10 µm secos de niebla tapan el 63 %.
+niebla_espesor_cubricion_um = 10.0
+niebla_opacidad_maxima = 0.8
 ; --- Acabado: imprimación ---
 ; PENDIENTE VALIDAR (Fede): provisional, tiempo hasta perder el aspecto húmedo.
 tiempo_oreo_imprimacion_s = 90.0
@@ -76,4 +155,11 @@ piel_naranja_ganancia_gradiente = 0.5
 ; PENDIENTE VALIDAR (Fede): ajuste visual.
 piel_naranja_factor_humedo = 0.3
 clearcoat_rugosidad = 0.03
-frecuencia_acabado_hz = 30.0
+; --- Acabado: pulverizado seco (ajustes visuales, revisar con gafas) ---
+; PENDIENTE VALIDAR (Fede): ajuste visual (arenoso, sin brillo).
+rugosidad_pulverizado_seco = 0.95
+; PENDIENTE VALIDAR (Fede): ajuste visual (aspecto harinoso, más claro).
+aclarado_pulverizado_seco = 0.15
+; PENDIENTE VALIDAR (Fede): ajuste visual (grano de arena de 0,8 mm).
+arena_amplitud_um = 4.0
+arena_longitud_onda_m = 0.0008

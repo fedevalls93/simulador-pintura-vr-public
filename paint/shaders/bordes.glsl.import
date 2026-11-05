@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dbu5cvqfwc7yv"
+path="res://.godot/imported/bordes.glsl-5737c5ccbffc50d994a5b86689b47f16.res"
+
+[deps]
+
+source_file="res://paint/shaders/bordes.glsl"
+dest_files=["res://.godot/imported/bordes.glsl-5737c5ccbffc50d994a5b86689b47f16.res"]
+
+[params]
+
