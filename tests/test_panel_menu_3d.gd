@@ -99,3 +99,22 @@ func test_sin_panel_no_hay_pulsacion() -> void:
 	var puntero := PunteroMenu.new()
 	puntero.actualizar(get_tree(), Vector3(5.0, 5.0, 5.0), Vector3.UP)
 	assert_false(puntero.pulsar(true))
+
+
+func test_rayo_del_mando_avisa_al_entrar_y_salir_del_panel() -> void:
+	# Con gafas, core/principal bloquea el gatillo de la pistola mientras el rayo
+	# de su mano apunta a un panel: se fía de esta señal.
+	await wait_process_frames(2)
+	var mando := Node3D.new()
+	add_child_autofree(mando)
+	var puntero := PunteroMando.new()
+	mando.add_child(puntero)
+	watch_signals(puntero)
+	mando.position = _panel.position + Vector3(0.0, 0.0, 1.0)  # delante del panel, mirando a −Z
+	await wait_process_frames(2)
+	assert_true(puntero.apunta_a_panel())
+	assert_signal_emitted_with_parameters(puntero, "apuntando_a_panel_cambiado", [true])
+	mando.rotation_degrees = Vector3(0.0, 180.0, 0.0)  # de espaldas al panel
+	await wait_process_frames(2)
+	assert_false(puntero.apunta_a_panel())
+	assert_signal_emitted_with_parameters(puntero, "apuntando_a_panel_cambiado", [false])

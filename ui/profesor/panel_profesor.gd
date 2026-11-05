@@ -265,6 +265,8 @@ func _al_seleccionar_intento() -> void:
 			FormatoUI.micras(float(i["espesor_medio_um"])), FormatoUI.porcentaje(float(i.get("porcentaje_en_tolerancia", 0.0))),
 			FormatoUI.porcentaje(float(i.get("eficiencia_transferencia", 0.0)) * 100.0), int(i.get("defectos", 0))])
 	lineas.append("Sesión: %s" % i.get("id_sesion", ""))
+	if not str(i.get("informe", "")).is_empty():
+		lineas.append("Informe: %s" % ProjectSettings.globalize_path(str(i["informe"])))
 	_detalle.text = "\n".join(lineas)
 
 

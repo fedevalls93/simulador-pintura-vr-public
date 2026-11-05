@@ -9,17 +9,22 @@ los demás.
 | Fichero | Qué es |
 |---|---|
 | `event_bus.gd` | Autoload `EventBus`: las señales con las que se hablan los módulos. |
-| `tipos/telemetria_pistola.gd` | `TelemetriaPistola`: estado de la pistola en un instante. |
+| `tipos/telemetria_pistola.gd` | `TelemetriaPistola`: estado de la pistola en un instante (también el eje y las medidas del abanico y los reguladores). |
+| `tipos/mapa_espesor.gd` | `MapaEspesor`: el mapa de espesor de la pieza, la única fuente de verdad (lo produce paint/ y lo usa evaluation/). |
 | `tipos/ficha_producto.gd` | `FichaProducto`: producto de pintura (sólidos, espesores). |
 | `tipos/ficha_pistola.gd` | `FichaPistola`: pistola y su abanico. |
 | `tipos/ficha_pieza.gd` | `FichaPieza`: pieza a pintar y su especificación. |
-| `tipos/criterios_evaluacion.gd` | `CriteriosEvaluacion`: rangos de técnica, defectos y pesos de la nota. |
+| `tipos/criterios_evaluacion.gd` | `CriteriosEvaluacion`: todo lo que decide la nota (técnica, defectos, pesos, niveles, informes), en un solo fichero de `data/evaluacion/`. |
 | `tipos/zona_evaluacion.gd` | `ZonaEvaluacion`: zona de una pieza (bordes, remaches…) en UV, con peso. |
 | `tipos/configuracion_sesion.gd` | `ConfiguracionSesion`: cuenta atrás, rango del caballete, historial. |
 | `gestor_sesion.gd` | Autoload `GestorSesion`: flujo de la práctica e historial de intentos. |
 | `tipos/resultado_evaluacion.gd` | `ResultadoEvaluacion`: nota, métricas y defectos de una práctica. |
+| `tipos/preset_calidad.gd` | `PresetCalidad`: preset de calidad gráfica de una plataforma. |
 | `fichas.gd` | `Fichas`: carga las fichas de `data/` por identificador. |
-| `principal.tscn` / `.gd` | Escena de arranque: detecta si hay gafas o modo escritorio. |
+| `calidad/calidad.gd` | Autoload `Calidad`: elige el preset de la plataforma y lo aplica. |
+| `calidad/monitor_rendimiento.gd` | `MonitorRendimiento`: FPS y tiempo de frame en pantalla (F3) y en consola. |
+| `calidad/estadisticas_frame.gd` | `EstadisticasFrame`: cálculo de FPS, tiempo medio y peor frame. |
+| `principal.tscn` / `.gd` | Escena principal: monta cabina, caballete, menús, rig con la pistola y evaluación, y los conecta. |
 
 ## Interfaz pública
 
@@ -32,8 +37,36 @@ los demás.
 | `pieza_seleccionada(ficha_pieza)` | ui | core, pieces |
 | `gatillo_cambiado(pulsado, telemetria)` | gun | evaluation, ui |
 | `telemetria_pistola_actualizada(telemetria)` | gun | paint, evaluation |
-| `pintura_aplicada(telemetria, volumen_emitido_ml, volumen_depositado_ml)` | paint | evaluation |
-| `evaluacion_lista(resultado)` | evaluation | ui |
+| `pintura_aplicada(telemetria, volumen_emitido_ml, volumen_depositado_ml)` | paint | evaluation, ui |
+| `mapa_espesor_listo(id_sesion, mapa)` | paint (al completarse la práctica) | evaluation |
+| `evaluacion_lista(resultado)` | evaluation | core, ui, pieces |
+
+### Tipos compartidos que viajan por el bus
+
+- `TelemetriaPistola`: posición, eje, velocidad, gatillo, caudal, impacto en la pieza y, del
+  abanico, `eje_abanico` (eje mayor real, dice si va vertical u horizontal),
+  `anchura_abanico_m` / `alto_abanico_m` (con el regulador) y `regulacion_caudal` /
+  `regulacion_abanico`. paint/ y evaluation/ usan el abanico real, no lo suponen.
+- `MapaEspesor`: por texel, espesor húmedo (µm), área de pieza (m²; 0 = fuera) y punto de la
+  pieza (m); además `fraccion_solidos`, `tamano_m` (metros del cuadrado UV) y
+  `volumen_emitido_ml`. `desde_texels()` agrupa en bloques conservando el volumen;
+  `proyectar(punto)` pasa un punto de la pieza a UV (sirve para cualquier forma de pieza).
+- `ResultadoEvaluacion`: nota, apartados, métricas, defectos con causa, `recomendaciones`,
+  `motivo_tope_nota`, `mapa_calor` (imagen en UV para pintar sobre la pieza) y
+  `rutas_informe` (dónde se guardó el informe).
+
+### Calidad gráfica (autoload `Calidad`)
+
+- Al arrancar elige `pico_standalone` en Android y `pc_alta` en el resto
+  (`data/calidad/`). Para forzar otro: arrancar con `-- --calidad=<id>`.
+- Aplica él mismo: MSAA, nivel de detalle, atlas y filtro de sombras, frecuencia de la
+  física y, con gafas, foveado y frecuencia de refresco.
+- Señal `preset_aplicado(preset: PresetCalidad)`: cada módulo ajusta lo suyo
+  (booth/: sombras y glow).
+- `Calidad.preset_actual`, `Calidad.aplicar(preset)`.
+- `Calidad.resolucion_mapa_pintura(ficha_pieza) -> int`: resolución del mapa de espesor
+  para esa pieza en esta plataforma (para paint/).
+- `Calidad.mostrar_monitor(bool)`, `Calidad.monitor_visible()`; tecla **F3**.
 
 ### Métodos
 
@@ -62,11 +95,30 @@ Fases: `menu` → `cuenta_atras` → `pintando` → `evaluando` → `resultados`
 - `id_sesion` legible: `AAAAMMDD-HHMMSS_nombre-del-alumno`.
 - Configuración en `data/sesion/por_defecto.tres`.
 
-### Previsto (aún no existe)
+### Escena principal (`principal.tscn`)
 
-- `principal.tscn` montará rig (xr/), cabina (booth/), pieza (`pieces/puesto_pieza.tscn`),
-  menús (`ui/interfaz_sesion.tscn`) y pistola (gun/). Mientras tanto, todo se prueba en
-  `ui/demo/prueba_flujo.tscn`.
+Monta `booth/cabina.tscn`, `pieces/puesto_pieza.tscn`, `ui/interfaz_sesion.tscn`,
+`xr/rig.tscn`, `gun/pistola.tscn` y un `RegistroSesion` (evaluation/). Al arrancar
+(`principal.gd`):
+
+- Coloca el caballete y los menús en `Cabina.obtener_punto_pieza()` y el rig en
+  `Cabina.obtener_punto_alumno()`.
+- El rig sujeta la pistola y la pistola lee el gatillo del rig.
+- Con gafas, cuelga un rayo de menú (`PunteroMando`) de cada mando.
+- **Clic sobre el menú:** mientras el ratón, o el rayo del mando de la pistola, apunta a un
+  panel, bloquea el gatillo (`RigAlumno.establecer_gatillo_bloqueado`): ese clic es del menú.
+- El cono de pulverización solo se ve en modo aprendizaje.
+- Sin gafas, encuadra la cámara mirando la pieza de frente, con el menú a la vista, y deja la
+  pistola a `distancia_inicial_boquilla_m` (17 cm) de la pieza.
+- Si se desconectan las gafas, pasa el manejo del menú al ratón.
+
+paint/ no aparece: pieces/ añade a cada pieza su `SuperficiePintable`.
+
+### Calidad y frecuencia de la física
+
+El autoload `Calidad` es el **único** que cambia `Engine.physics_ticks_per_second`: el valor
+del preset al arrancar y, con gafas, la frecuencia real de las gafas (una muestra de
+telemetría por imagen).
 
 ## Convenciones
 

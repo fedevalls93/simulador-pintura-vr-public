@@ -27,6 +27,19 @@ func test_monta_la_pieza_con_el_anclaje_a_la_altura_pedida() -> void:
 	assert_eq(_puesto.obtener_pieza(), pieza)
 
 
+func test_colision_en_la_capa_piezas() -> void:
+	var pieza := _puesto.montar_pieza(Fichas.pieza("panel_plano"))
+	var cuerpo := pieza.find_child("Cuerpo", false, false) as StaticBody3D
+	assert_not_null(cuerpo)
+	assert_eq(cuerpo.collision_layer, 1 << (PiezaMontada.CAPA_FISICA_PIEZAS - 1), "solo en la capa 2")
+	assert_eq(cuerpo.collision_mask, 0)
+	assert_eq(ProjectSettings.get_setting("layer_names/3d_physics/layer_2"), "piezas")
+	# El rayo de la pistola (capas_piezas de gun/) busca justo esa capa.
+	var pistola := (load("res://gun/pistola.tscn") as PackedScene).instantiate() as Pistola
+	assert_eq(pistola.capas_piezas, cuerpo.collision_layer)
+	pistola.free()
+
+
 func test_altura_limitada_a_la_mecanica_del_caballete() -> void:
 	watch_signals(_puesto)
 	_puesto.establecer_altura(10.0)

@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://core/tipos/criterios_evaluacion.gd" id="1_criterios"]
 
+; Criterios de evaluación: todo lo que decide la nota, en un solo fichero.
+; El peso y la importancia de cada zona (bordes, remaches…) están en la ficha de
+; cada pieza (data/piezas/), no aquí. Explicación completa en docs/evaluacion.md.
+
 [resource]
 script = ExtResource("1_criterios")
 id = "por_defecto"
@@ -25,6 +29,22 @@ angulo_maximo_grados = 10.0
 factor_descuelgue = 2.0
 ; PENDIENTE VALIDAR (Fede): valor provisional, no viene de CLAUDE.md.
 fraccion_sin_cubrir = 0.1
+; PENDIENTE VALIDAR (Fede): una mancha de menos de 2 cm² no se cuenta como defecto.
+area_minima_defecto_cm2 = 2.0
+area_severidad_maxima_pct = 5.0
+maximo_defectos_por_tipo = 5
+; PENDIENTE VALIDAR (Fede): lo que resta cada defecto de severidad máxima (0–1).
+penalizacion_defectos = {
+"descuelgue": 0.5,
+"exceso_espesor": 0.2,
+"falta_espesor": 0.2,
+"sin_cubrir": 0.4
+}
+velocidad_parada_m_s = 0.05
+; PENDIENTE VALIDAR (Fede): pararse 0,5 s encima de una zona se señala como causa.
+tiempo_parada_causa_s = 0.5
+; PENDIENTE VALIDAR (Fede): 3 pasadas o más sobre la misma zona = solape excesivo.
+pasadas_excesivas = 3
 nota_maxima = 10.0
 ; PENDIENTE VALIDAR (Fede): pesos provisionales, no vienen de CLAUDE.md.
 peso_espesor = 0.35
@@ -32,3 +52,34 @@ peso_uniformidad = 0.2
 peso_tecnica = 0.25
 peso_eficiencia = 0.1
 peso_defectos = 0.1
+; PENDIENTE VALIDAR (Fede): uniformidad 0 si la desviación es el 50 % de la media.
+coeficiente_variacion_maximo = 0.5
+; PENDIENTE VALIDAR (Fede): reparto de la técnica (distancia, velocidad, ángulo, solape, gatillo).
+peso_tecnica_distancia = 0.3
+peso_tecnica_velocidad = 0.25
+peso_tecnica_angulo = 0.15
+peso_tecnica_solape = 0.2
+peso_tecnica_gatillo = 0.1
+; PENDIENTE VALIDAR (Fede): estar en distancia aceptable (no óptima) vale la mitad.
+credito_distancia_aceptable = 0.5
+; Detección de pasadas (ajuste del programa, no de pintura).
+intervalo_maximo_muestra_s = 0.25
+velocidad_minima_direccion_m_s = 0.05
+angulo_cambio_pasada_grados = 60.0
+; PENDIENTE VALIDAR (Fede): una pasada recorre al menos 15 cm de pieza.
+longitud_minima_pasada_m = 0.15
+angulo_maximo_pasadas_paralelas_grados = 30.0
+; PENDIENTE VALIDAR (Fede): si una zona crítica queda más de un 5 % sin cubrir, nota máxima 4,5.
+aplicar_tope_zona_critica = true
+porcentaje_sin_cubrir_zona_critica = 5.0
+nota_tope_zona_critica = 4.5
+; PENDIENTE VALIDAR (Fede): niveles sobre 10.
+umbral_apto = 5.0
+umbral_bien = 7.0
+umbral_excelente = 9.0
+numero_recomendaciones = 3
+perdida_minima_recomendacion = 0.1
+; Lado máximo del mapa con el que se evalúa (texels). 256 = celdas de unos 2,5 mm en
+; las piezas actuales: suficiente para defectos de 2 cm² y rápido de calcular.
+resolucion_mapa_evaluacion = 256
+carpeta_informes = "user://informes"

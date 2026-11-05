@@ -11,11 +11,14 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
 3. **Producto y modo**: productos permitidos por la pieza; *aprendizaje* (con ayudas) o *examen*.
 4. **Cuenta atrás** → **Pintando** (el panel se aparta y se encoge; en aprendizaje muestra
    distancia, velocidad y ángulo con semáforo) → **Terminar**.
-5. **Resultados**: nota, apartados, 8 métricas con semáforo, 3 consejos y el mapa de espesor
-   sobre la propia pieza (alterna solo con el acabado; los botones lo fijan).
+5. **Resultados**: nota (con el motivo si se ha limitado por una zona crítica sin cubrir),
+   apartados, 8 métricas con semáforo, los 3 consejos de evaluation/ y el mapa de espesor
+   sobre la propia pieza (alterna solo con el acabado; los botones lo fijan). La leyenda usa
+   los colores del mapa de calor de evaluation/ (azul = falta, gris claro = bien, rojo = sobra).
    Botones: Repetir, Cambiar pieza, Otro alumno.
 
-Capturas de cada pantalla (renderizadas en escritorio): `docs/capturas/`.
+Capturas de cada pantalla (renderizadas con la escena principal y una práctica pintada con el
+ratón, `tools/capturas.sh`): `docs/capturas/menu-1-alumno.png` … `menu-5-resultados.png`.
 
 ## Cómo se maneja el panel 3D
 
@@ -27,6 +30,12 @@ Un puntero calcula dónde corta su rayo al panel y le envía eventos de ratón:
 - **Escritorio**: `PunteroRaton` usa la cámara activa y el ratón (clic, rueda y teclado en los campos de texto).
 
 Los dos usan la misma lógica (`PunteroMenu`), así que lo que funciona con el ratón funciona con el mando.
+
+**El clic del menú no dispara la pistola:** los dos punteros emiten
+`apuntando_a_panel_cambiado(apuntando)` y core/principal bloquea el gatillo de la pistola
+mientras el ratón (o el rayo del mando de la pistola) está sobre un panel. Además, el ratón se
+queda los clics que empiezan sobre un panel; un clic que empieza fuera (pintando) y se suelta
+encima sigue siendo de la pistola, para que el gatillo no se quede apretado.
 
 ## Panel del profesor (`PanelProfesor`)
 
@@ -50,17 +59,22 @@ Todo en `estilo/tema_industrial.gd`.
 - Escena `interfaz_sesion.tscn` (`InterfazSesion`): se pone en la escena principal con el mismo
   origen que el caballete. Marcadores `PosicionMenu` y `PosicionPintando` para colocar el panel.
 - `InterfazSesion.crear_puntero_mando(mando: XRController3D) -> PunteroMando`.
-- `PantallaResultados.mostrar(resultado: ResultadoEvaluacion)`.
+- `InterfazSesion.usar_raton(activo) -> PunteroRaton` (lo crea sola sin gafas; core/principal la
+  llama si se desconectan las gafas). Variables públicas `panel`, `menu`, `panel_profesor`,
+  `puntero_raton`.
+- `PunteroRaton` / `PunteroMando`: señal `apuntando_a_panel_cambiado(apuntando: bool)`,
+  `apunta_a_panel()`.
+- `PantallaResultados.mostrar(resultado: ResultadoEvaluacion)`: usa `resultado.recomendaciones`
+  (si no trae, las saca de sus métricas con `Recomendaciones`) y `resultado.motivo_tope_nota`.
 - Emite en `EventBus`: `pieza_seleccionada(ficha_pieza)`.
 - Escucha en `EventBus`: `telemetria_pistola_actualizada`, `gatillo_cambiado`, `pintura_aplicada`,
   `sesion_iniciada`; y las señales de `GestorSesion`.
 
-## Escena de prueba (`demo/prueba_flujo.tscn`)
+## Probarlo sin gafas
 
-Para probar todo en el Mac sin gafas: caballete, menús, ventana del profesor y dos simuladores
-que **solo existen en esta escena** mientras no estén gun/, paint/ y evaluation/:
-`telemetria_simulada.gd` (una pistola que barre la pieza) y `evaluador_simulado.gd`
-(un resultado inventado con mapa de calor de ejemplo). Ver `docs/como-ejecutar.md`.
+En el simulador completo (`core/principal.tscn`, botón ▶ del editor): ver `docs/como-ejecutar.md`.
+Ya no hay escena de prueba con pistola y nota simuladas: se ha retirado al montar la escena
+principal con gun/, paint/ y evaluation/ de verdad.
 
 ## Ficheros
 
@@ -72,5 +86,4 @@ que **solo existen en esta escena** mientras no estén gun/, paint/ y evaluation
 | `puntero/` | `PunteroMenu`, `PunteroMando` (VR), `PunteroRaton` (escritorio). |
 | `menu/` | `MenuSesion` y las pantallas del flujo, teclado en pantalla. |
 | `resultados/` | `PantallaResultados`. |
-| `profesor/` | `PanelProfesor` y la gráfica de distancia. |
-| `demo/` | Escena de prueba y simuladores. |
+| `profesor/` | `PanelProfesor` y la gráfica de distancia. El detalle de cada intento dice dónde está su informe. |

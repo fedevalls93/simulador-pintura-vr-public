@@ -1,0 +1,90 @@
+class_name PresetCalidad
+extends Resource
+## Preset de calidad gráfica de una plataforma ("PC alta", "Pico standalone").
+##
+## Valores reales en res://data/calidad/<id>.tres. Lo aplica el autoload
+## Calidad (res://core/calidad/calidad.gd) al arrancar.
+
+## Identificador único; debe coincidir con el nombre del fichero .tres.
+@export var id: String = ""
+## Nombre legible (monitor de rendimiento, informes).
+@export var nombre: String = ""
+
+@export_group("Mapa de pintura")
+## Lado máximo (texels) del mapa de espesor. Cada pieza pide su resolución en su
+## ficha (resolucion_mapa_espesor); se usa la menor de las dos.
+@export var resolucion_mapa_pintura_max: int = 0
+
+@export_group("Sombras")
+## Si las luces de la cabina proyectan sombras en tiempo real sobre la pieza y la pistola.
+@export var sombras_activadas: bool = false
+## Lado (px) del atlas de sombras de luces focales y omnidireccionales.
+@export var tamano_atlas_sombras: int = 0
+## Suavizado del borde de las sombras: 0 = duro … 5 = ultra (RenderingServer.ShadowQuality).
+@export_range(0, 5) var calidad_filtro_sombras: int = 0
+
+@export_group("Antialiasing y detalle")
+## MSAA 3D: 0 = sin MSAA, 1 = 2×, 2 = 4×, 3 = 8× (Viewport.MSAA).
+@export_range(0, 3) var msaa_3d: int = 0
+## Nivel de detalle: tamaño en píxeles por debajo del cual se simplifica una malla
+## (Viewport.mesh_lod_threshold). Más alto = más simplificación y más rendimiento.
+@export var umbral_detalle_px: float = 1.0
+## Brillo suave alrededor de los paneles de luz (post-procesado "glow").
+## Apagado en Android: allí no se usa post-procesado pesado.
+@export var glow_activado: bool = false
+
+@export_group("Gafas (OpenXR)")
+## Frecuencia de refresco que se pide a las gafas (Hz). 0 = no tocar la de la gafa.
+@export var frecuencia_objetivo_hz: float = 0.0
+## Frecuencia de la física (Hz): la pistola manda telemetría en cada paso de física.
+@export var frecuencia_fisica_hz: int = 60
+## Renderizado foveado: 0 = apagado, 1 = bajo, 2 = medio, 3 = alto.
+## Solo tiene efecto en Android (renderer Mobile) con gafas que lo soporten.
+@export_range(0, 3) var foveacion_nivel: int = 0
+## Si la gafa sube o baja el foveado según la carga de la GPU.
+@export var foveacion_dinamica: bool = false
+
+@export_group("Monitor de rendimiento")
+## Si el monitor (FPS y tiempo de frame) sale en pantalla al arrancar. Se alterna con F3.
+@export var monitor_visible: bool = false
+## Cada cuántos segundos se escriben FPS y tiempos en la consola (0 = nunca).
+## En las Pico se leen con "adb logcat".
+@export var monitor_intervalo_consola_s: float = 0.0
+
+
+## Lista de problemas de coherencia (vacía si el preset es correcto).
+func validar() -> PackedStringArray:
+	var errores := PackedStringArray()
+	if id.is_empty():
+		errores.append("Falta el id.")
+	if nombre.is_empty():
+		errores.append("Falta el nombre.")
+	if resolucion_mapa_pintura_max <= 0:
+		errores.append("La resolución máxima del mapa de pintura debe ser mayor que 0.")
+	elif resolucion_mapa_pintura_max & (resolucion_mapa_pintura_max - 1) != 0:
+		errores.append("La resolución máxima del mapa de pintura debe ser potencia de 2.")
+	if sombras_activadas and tamano_atlas_sombras <= 0:
+		errores.append("Con sombras activadas, el atlas de sombras debe ser mayor que 0.")
+	if tamano_atlas_sombras < 0:
+		errores.append("El atlas de sombras no puede ser negativo.")
+	if msaa_3d < 0 or msaa_3d > 3:
+		errores.append("msaa_3d debe estar entre 0 y 3.")
+	if umbral_detalle_px < 0.0:
+		errores.append("El umbral de detalle no puede ser negativo.")
+	if frecuencia_objetivo_hz < 0.0:
+		errores.append("La frecuencia objetivo no puede ser negativa.")
+	if frecuencia_fisica_hz <= 0:
+		errores.append("La frecuencia de la física debe ser mayor que 0.")
+	if foveacion_nivel < 0 or foveacion_nivel > 3:
+		errores.append("foveacion_nivel debe estar entre 0 y 3.")
+	if monitor_intervalo_consola_s < 0.0:
+		errores.append("El intervalo de consola del monitor no puede ser negativo.")
+	return errores
+
+
+## Resolución del mapa de espesor para una pieza: la que pide su ficha, sin pasar
+## del máximo de este preset.
+func resolucion_mapa_para(ficha_pieza: FichaPieza) -> int:
+	if ficha_pieza == null or ficha_pieza.resolucion_mapa_espesor <= 0:
+		return resolucion_mapa_pintura_max
+	return mini(ficha_pieza.resolucion_mapa_espesor, resolucion_mapa_pintura_max)

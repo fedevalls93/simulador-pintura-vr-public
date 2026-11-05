@@ -1,0 +1,42 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://booth/vista_previa.gd" id="1_vista"]
+[ext_resource type="PackedScene" path="res://booth/cabina.tscn" id="2_cabina"]
+
+[sub_resource type="StandardMaterial3D" id="Material_pintura"]
+albedo_color = Color(0.62, 0.05, 0.04, 1)
+roughness = 0.12
+clearcoat_enabled = true
+clearcoat_roughness = 0.05
+
+[sub_resource type="BoxMesh" id="BoxMesh_panel"]
+material = SubResource("Material_pintura")
+size = Vector3(1, 0.5, 0.002)
+
+[sub_resource type="StandardMaterial3D" id="Material_cromo"]
+metallic = 1.0
+roughness = 0.05
+
+[sub_resource type="SphereMesh" id="SphereMesh_cromo"]
+material = SubResource("Material_cromo")
+radius = 0.1
+height = 0.2
+
+[node name="VistaPrevia" type="Node3D"]
+script = ExtResource("1_vista")
+
+[node name="Cabina" parent="." instance=ExtResource("2_cabina")]
+
+[node name="Camara" type="Camera3D" parent="."]
+fov = 90.0
+
+[node name="MuestraPieza" type="Node3D" parent="."]
+
+[node name="Panel" type="MeshInstance3D" parent="MuestraPieza"]
+gi_mode = 2
+mesh = SubResource("BoxMesh_panel")
+
+[node name="EsferaCromo" type="MeshInstance3D" parent="MuestraPieza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.4, 0)
+gi_mode = 2
+mesh = SubResource("SphereMesh_cromo")

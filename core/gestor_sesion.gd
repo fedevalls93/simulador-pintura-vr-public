@@ -399,6 +399,8 @@ func _resumen_intento(resultado: ResultadoEvaluacion, estado_intento: String) ->
 		resumen["espesor_medio_um"] = resultado.espesor_medio_um
 		resumen["eficiencia_transferencia"] = resultado.eficiencia_transferencia
 		resumen["defectos"] = resultado.defectos.size()
+		if resultado.rutas_informe.has("json"):
+			resumen["informe"] = resultado.rutas_informe["json"]
 	return resumen
 
 

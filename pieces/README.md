@@ -26,7 +26,8 @@ Solo una **forma** nueva de pieza necesita un generador nuevo (un script).
   uniforme**: 1 unidad UV = `lado_uv_m` metros en U y en V. La pieza queda centrada en el cuadrado UV.
 - **Superficie 1** = trasera y cantos de la chapa (UV = (-1, -1): no se pinta).
 - UV (0, 0) es la esquina superior izquierda vista de frente (convención de Godot).
-- Colisión: `StaticBody3D` con la forma exacta de la malla (capa 1), para el rayo de gun/.
+- Colisión: `StaticBody3D` con la forma exacta de la malla en la **capa de física 2, "piezas"**
+  (`PiezaMontada.CAPA_FISICA_PIEZAS`), que es la única con la que choca el rayo de medida de gun/.
 
 ## Generadores (`generadores/generador_<nombre>.gd`)
 
@@ -49,7 +50,10 @@ Cada ficha lleva una lista de `ZonaEvaluacion` (tipo en `core/tipos/`): `id`, `n
 (general, borde, remaches, pliegue, otra), `peso`, `critica`, `regiones_uv` (rectángulos) o
 `mascara` (imagen, blanco = dentro) y un `consejo` para el alumno. Para pasar de metros a UV:
 `uv = (posición en la chapa desarrollada + margen) / lado_uv_m`; cada ficha lleva un comentario
-con los números de esa pieza. evaluation/ obtiene la máscara con `zona.rasterizar(lado_mapa)`.
+con los números de esa pieza. evaluation/ obtiene la máscara con `zona.rasterizar(ancho, alto)`
+del mapa de espesor y usa el `peso` y `critica` de cada zona en la nota. **Orden:** donde dos
+zonas se solapan cuenta la última de la lista, así que la zona general va primero y las
+particulares (bordes, nervio, remaches) después.
 
 ## Interfaz pública
 
@@ -58,12 +62,13 @@ con los números de esa pieza. evaluation/ obtiene la máscara con `zona.rasteri
 - `PiezaMontada` (grupo `"pieza"`): `obtener_malla()`, `metros_por_unidad_uv`, `anclaje_m`,
   `mostrar_superposicion(textura, opacidad)`, `ocultar_superposicion()`.
   Si existe la clase global `SuperficiePintable` (paint/), se añade sola como hija de la malla.
+  Colisión en la capa de física 2, "piezas" (`PiezaMontada.CAPA_FISICA_PIEZAS`).
 - Escena `puesto_pieza.tscn` (`PuestoPieza`, grupo `"puesto_pieza"`): caballete + pieza.
   - `montar_pieza(ficha)`, `obtener_pieza()`, `establecer_altura(m)` (centro de la pieza sobre el suelo),
     `establecer_vista(&"acabado" | &"espesor")`, `mostrar_mapa_calor(imagen)`, `mostrar_zonas(modo)`.
   - Señales locales: `pieza_cambiada(pieza)`, `altura_cambiada(altura_m)`.
   - Escucha en `EventBus`: `pieza_seleccionada`, `sesion_iniciada`, `evaluacion_lista`
-    (toma `resultado.mapa_calor`). Escucha a `GestorSesion`: `altura_soporte_cambiada`,
+    (toma `resultado.mapa_calor`, el mapa de calor en el espacio UV de la pieza que dibuja evaluation/). Escucha a `GestorSesion`: `altura_soporte_cambiada`,
     `vista_pieza_cambiada` y `estado_cambiado` (en aprendizaje marca las zonas críticas:
     rellenas en la cuenta atrás, solo el contorno mientras se pinta).
 - `Caballete`: base en H, columna telescópica y brazo que sujeta la pieza por detrás.

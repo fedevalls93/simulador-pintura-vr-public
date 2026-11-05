@@ -32,6 +32,20 @@ extends Resource
 ## Normal de la superficie en el punto de impacto. Solo válida si apunta_a_pieza.
 @export var normal_superficie: Vector3 = Vector3.ZERO
 
+@export_group("Abanico y reguladores")
+## Eje mayor del abanico (vector unitario, perpendicular a `direccion`). Dice si el
+## abanico va en horizontal o en vertical: paint/ y evaluation/ lo usan tal cual.
+@export var eje_abanico: Vector3 = Vector3.RIGHT
+## Anchura del abanico (eje mayor) a la distancia de referencia de la ficha de la
+## pistola, con el regulador de abanico aplicado (m).
+@export var anchura_abanico_m: float = 0.0
+## Alto del abanico (eje menor) a la distancia de referencia de la ficha (m).
+@export var alto_abanico_m: float = 0.0
+## Posición del regulador de caudal: fracción del caudal máximo de la ficha (0–1).
+@export var regulacion_caudal: float = 0.0
+## Posición del regulador de abanico: fracción de la anchura de la ficha (0–1).
+@export var regulacion_abanico: float = 0.0
+
 
 ## Módulo de la velocidad (m/s).
 func rapidez_m_s() -> float:
@@ -53,6 +67,11 @@ func a_diccionario() -> Dictionary:
 		"angulo_normal_grados": angulo_normal_grados,
 		"punto_impacto_m": _vector(punto_impacto_m),
 		"normal_superficie": _vector(normal_superficie),
+		"eje_abanico": _vector(eje_abanico),
+		"anchura_abanico_m": anchura_abanico_m,
+		"alto_abanico_m": alto_abanico_m,
+		"regulacion_caudal": regulacion_caudal,
+		"regulacion_abanico": regulacion_abanico,
 	}
 
 

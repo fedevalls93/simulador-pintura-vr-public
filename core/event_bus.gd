@@ -5,12 +5,13 @@ extends Node
 ## estas señales y nunca toca los nodos internos de otro módulo.
 ## Los datos viajan como Resources definidos en res://core/tipos/.
 ##
-## Quién emite cada señal (previsto):
-##   sesion_iniciada / sesion_terminada  -> core/ (gestor de sesión)
+## Quién emite cada señal:
+##   sesion_iniciada / sesion_terminada  -> core/ (GestorSesion)
 ##   pieza_seleccionada                   -> ui/
 ##   gatillo_cambiado                     -> gun/
 ##   telemetria_pistola_actualizada       -> gun/
 ##   pintura_aplicada                     -> paint/
+##   mapa_espesor_listo                   -> paint/
 ##   evaluacion_lista                     -> evaluation/
 
 ## Empieza una práctica. Con estas tres fichas cada módulo se configura solo.
@@ -34,6 +35,10 @@ signal telemetria_pistola_actualizada(telemetria: TelemetriaPistola)
 ## volumen_emitido_ml: lo que salió por la boquilla.
 ## volumen_depositado_ml: lo que llegó a la pieza (el resto es overspray).
 signal pintura_aplicada(telemetria: TelemetriaPistola, volumen_emitido_ml: float, volumen_depositado_ml: float)
+
+## paint/ ha leído el mapa de espesor de la práctica que acaba de completarse
+## (no se emite si se cancela). evaluation/ lo usa para calcular la nota.
+signal mapa_espesor_listo(id_sesion: String, mapa: MapaEspesor)
 
 ## evaluation/ ha terminado de calcular la nota y las métricas.
 signal evaluacion_lista(resultado: ResultadoEvaluacion)

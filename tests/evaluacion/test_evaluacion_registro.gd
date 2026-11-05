@@ -1,0 +1,103 @@
+extends GutTest
+## RegistroSesion escucha EventBus, acumula la sesión, evalúa al llegar el mapa
+## de paint/ y publica el resultado.
+
+const Fabrica := preload("res://tests/evaluacion/fabrica_sesiones.gd")
+
+var _bus: Node
+var _registro: RegistroSesion
+var _recibido: ResultadoEvaluacion = null
+
+
+func before_each() -> void:
+	_bus = get_tree().root.get_node("EventBus")
+	_registro = RegistroSesion.new()
+	_registro.exportar_informe = false
+	add_child_autofree(_registro)
+	_recibido = null
+	_bus.connect(&"evaluacion_lista", _al_recibir)
+
+
+func after_each() -> void:
+	_bus.disconnect(&"evaluacion_lista", _al_recibir)
+
+
+func _al_recibir(resultado: ResultadoEvaluacion) -> void:
+	_recibido = resultado
+
+
+func _jugar_sesion(motivo: StringName) -> Array[TelemetriaPistola]:
+	var muestras := Fabrica.zigzag(Fabrica.alturas_buenas())
+	_bus.emit_signal(&"sesion_iniciada", "s1", Fabrica.pieza(), Fabrica.producto(), Fabrica.pistola())
+	for m in muestras:
+		_bus.emit_signal(&"telemetria_pistola_actualizada", m)
+		if m.gatillo_pulsado:
+			_bus.emit_signal(&"pintura_aplicada", m, 0.01, 0.0065)
+	_bus.emit_signal(&"sesion_terminada", "s1", motivo)
+	# Después de terminar no se graba nada más.
+	_bus.emit_signal(&"telemetria_pistola_actualizada", muestras[0])
+	return muestras
+
+
+func test_acumula_la_sesion() -> void:
+	var muestras := _jugar_sesion(&"completada")
+	var datos := _registro.datos_sesion()
+	assert_not_null(datos)
+	assert_false(_registro.esta_grabando())
+	assert_eq(datos.muestras.size(), muestras.size())
+	assert_not_same(datos.muestras[0], muestras[0], "guarda copias de la telemetría")
+	assert_not_null(datos.criterios, "carga los criterios de la pieza desde data/")
+	var pulsadas := 0
+	for m in muestras:
+		pulsadas += 1 if m.gatillo_pulsado else 0
+	assert_almost_eq(datos.volumen_emitido_ml, 0.01 * pulsadas, 0.0001)
+
+
+func test_evalua_y_publica_en_el_bus() -> void:
+	_jugar_sesion(&"completada")
+	_registro.alumno = "Alumno de Prueba"
+	var resultado := _registro.evaluar(Fabrica.mapa_uniforme(20.0))
+	assert_not_null(resultado)
+	assert_same(_recibido, resultado, "debe emitir EventBus.evaluacion_lista")
+	assert_eq(resultado.alumno, "Alumno de Prueba")
+	assert_eq(resultado.id_sesion, "s1")
+
+
+func test_sesion_cancelada_no_se_evalua() -> void:
+	_jugar_sesion(&"cancelada")
+	assert_null(_registro.evaluar(Fabrica.mapa_uniforme(20.0)))
+	assert_null(_recibido)
+
+
+func test_evalua_sola_al_llegar_el_mapa_de_paint() -> void:
+	_jugar_sesion(&"completada")
+	_registro.alumno = "Alumno de Prueba"
+	_bus.emit_signal(&"mapa_espesor_listo", "otra_sesion", Fabrica.mapa_uniforme(20.0))
+	assert_null(_recibido, "el mapa de otra sesión no se evalúa")
+	_bus.emit_signal(&"mapa_espesor_listo", "s1", Fabrica.mapa_uniforme(20.0))
+	assert_not_null(_recibido, "evalúa con el mapa de su sesión y publica el resultado")
+	if _recibido != null:
+		assert_eq(_recibido.id_sesion, "s1")
+
+
+func test_guarda_el_informe_y_anota_sus_rutas() -> void:
+	_registro.exportar_informe = true
+	_jugar_sesion(&"completada")
+	_registro.alumno = "Alumno de Prueba"
+	var resultado := _registro.evaluar(Fabrica.mapa_uniforme(20.0))
+	assert_not_null(resultado)
+	if resultado == null:
+		return
+	assert_true(resultado.rutas_informe.has("json"), "el resultado dice dónde está el informe")
+	assert_true(FileAccess.file_exists(resultado.rutas_informe["json"]))
+	assert_true(FileAccess.file_exists(resultado.rutas_informe["png"]))
+	_borrar(ProjectSettings.globalize_path(String(resultado.rutas_informe["json"]).get_base_dir()))
+
+
+func _borrar(ruta: String) -> void:
+	var dir := DirAccess.open(ruta)
+	if dir == null:
+		return
+	for fichero in dir.get_files():
+		dir.remove(fichero)
+	DirAccess.remove_absolute(ruta)

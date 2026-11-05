@@ -3,7 +3,8 @@
 **Responsabilidad:** comprobar en headless (sin ventana ni gafas) la lógica de pintura,
 evaluación, informes y la coherencia de las fichas de `data/`.
 
-- Framework: **GUT** (se instala en `addons/gut/` con `tools/instalar_dependencias.sh`).
+- Framework: **GUT 9.7.1** con **Godot 4.7.2** (se instala en `addons/gut/` con
+  `tools/instalar_dependencias.sh`).
 - Cada fichero se llama `test_*.gd` y empieza por `extends GutTest`.
 - Cada función de test se llama `test_*`.
 - Se ejecutan todos con `tools/check.sh`.
@@ -13,6 +14,7 @@ Tests actuales:
 | Fichero | Qué comprueba |
 |---|---|
 | `test_esqueleto.gd` | Que GUT funciona y la configuración básica del proyecto (OpenXR, renderers). |
+| `test_escena_principal.gd` | **La escena principal en escritorio, de principio a fin**: módulos colocados en la cabina, pistola delante de la pieza, el clic sobre el menú no dispara la pistola, y una práctica completa (menús → pintar moviendo el ratón → terminar → evaluación → mapa de espesor sobre la pieza → informe JSON + CSV + PNG). |
 | `test_event_bus.gd` | Que `EventBus` está registrado y declara todas las señales acordadas. |
 | `test_fichas_por_defecto.gd` | Que todas las fichas de `data/` cargan y son coherentes. |
 | `test_tipos.gd` | Cálculos y serialización a JSON de los tipos de `core/tipos/`. |
@@ -23,6 +25,30 @@ Tests actuales:
 | `test_panel_menu_3d.gd` | Paneles 3D: cálculo del rayo y clic simulado que llega a los botones. |
 | `test_flujo_menus.gd` | Recorre los menús reales de principio a fin (nombre → resultados → repetir). |
 | `test_monitor_y_recomendaciones.gd` | Indicadores en directo, recomendaciones y formato de números en español. |
+| `test_calidad.gd` | Presets de calidad, elección por plataforma, autoload `Calidad` y monitor de rendimiento. |
+| `test_cabina.gd` | Cabina: medidas, preparación para el horneado, reflejos, puntos de pieza/alumno y calidad. |
+| `test_rampa_gatillo.gd` | La rampa que convierte el clic en gatillo analógico (xr/). |
+| `test_calculador_velocidad.gd` | El cálculo de la velocidad de la boquilla y su suavizado (gun/). |
+| `test_grabacion_telemetria.gd` | La grabación de la telemetría de una sesión y su CSV (gun/). |
+| `test_calculos_pistola.gd` | Caudal, abanico, ángulo, vibración, reguladores y gatillo del mando (gun/, xr/). |
+| `test_pistola.gd` | La escena de la pistola: telemetría por EventBus, gatillo, reguladores, rayo y grabación por sesión. |
+| `test_rig_escritorio.gd` | El rig sin gafas: modo escritorio, clic con rampa, teclas y rueda. |
+| `paint/test_modelo_pulverizacion.gd` | Modelo de depósito con valores conocidos: tasa en el centro, simetría, integral = eficiencia, coseno, 1/z², subpasos. |
+| `paint/test_mapa_geometria.gd` | Horneado de la malla en espacio UV: posiciones, normales, áreas, relleno. |
+| `paint/test_superficie_pintable.gd` | Pieza completa (motor de CPU): 1 s parado a 15 cm, pasada a 0,45 m/s, overspray, reinicio, guardar/cargar, datos para evaluation/, descuelgues, bus de eventos. |
+| `paint/test_motor_gpu.gd` | El motor de GPU da lo mismo que el de CPU. Necesita GPU: en headless queda pendiente (ver `paint/README.md`). |
+| `evaluacion/test_evaluacion_espesor.gd` | Métricas de espesor por zona con un mapa de manchas conocidas. |
+| `evaluacion/test_evaluacion_tecnica.gd` | Distancia, velocidad, ángulo, pasadas, solape y gatillo con telemetría fabricada. |
+| `evaluacion/test_evaluacion_defectos.gd` | Que cada defecto fabricado se detecta, en su zona y con la causa correcta. |
+| `evaluacion/test_evaluacion_nota.gd` | Nota ponderada, niveles, tope por borde sin cubrir y recomendaciones. |
+| `evaluacion/test_evaluacion_informe.gd` | Informe JSON + CSV + PNG, histórico de intentos y colores del mapa de calor. |
+| `evaluacion/test_evaluacion_registro.gd` | `RegistroSesion` con `EventBus`: acumula la práctica, evalúa sola al llegar el mapa de paint/ (`mapa_espesor_listo`) y anota dónde guardó el informe. |
+
+`paint/ayudas_pintura.gd` no es un test: son utilidades compartidas por los de paint/.
+`capturas/` tampoco son tests: es el guion de `tools/capturas.sh` que renderiza las capturas
+de `docs/capturas/` con la escena principal (necesita pantalla y GPU o Vulkan por software).
+`evaluacion/fabrica_sesiones.gd` no es un test: fabrica las fichas, mapas y telemetría
+sintéticos que usan los tests de evaluación.
 
 GUT hace fallar un test si aparece un error (`push_error`) o un aviso del motor que el
 test no espera; los avisos esperados se declaran con `assert_engine_error` / `assert_push_error`.

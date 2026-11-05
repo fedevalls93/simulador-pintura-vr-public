@@ -1,0 +1,84 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://paint/demo/demo_pintura.gd" id="1_demo"]
+[ext_resource type="Script" path="res://paint/superficie_pintable.gd" id="2_superficie"]
+
+[sub_resource type="ProceduralSkyMaterial" id="cielo_material"]
+sky_top_color = Color(0.55, 0.6, 0.68, 1)
+sky_horizon_color = Color(0.8, 0.8, 0.8, 1)
+ground_bottom_color = Color(0.25, 0.25, 0.27, 1)
+ground_horizon_color = Color(0.6, 0.6, 0.6, 1)
+
+[sub_resource type="Sky" id="cielo"]
+sky_material = SubResource("cielo_material")
+
+[sub_resource type="Environment" id="entorno"]
+background_mode = 2
+sky = SubResource("cielo")
+ambient_light_source = 3
+reflected_light_source = 2
+tonemap_mode = 2
+
+[sub_resource type="QuadMesh" id="malla_panel"]
+size = Vector2(1, 0.5)
+
+[sub_resource type="CylinderMesh" id="malla_pistola"]
+top_radius = 0.004
+bottom_radius = 0.012
+height = 0.06
+
+[sub_resource type="StandardMaterial3D" id="material_pistola"]
+albedo_color = Color(0.15, 0.15, 0.17, 1)
+metallic = 0.6
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="malla_soporte"]
+size = Vector3(1.1, 0.02, 0.1)
+
+[sub_resource type="StandardMaterial3D" id="material_soporte"]
+albedo_color = Color(0.3, 0.3, 0.32, 1)
+
+[node name="DemoPintura" type="Node3D"]
+script = ExtResource("1_demo")
+
+[node name="Entorno" type="WorldEnvironment" parent="."]
+environment = SubResource("entorno")
+
+[node name="Luz" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 0, 2, 2)
+light_energy = 1.2
+
+[node name="Camara" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.995004, 0.0998334, 0, -0.0998334, 0.995004, 0, 0.08, 0.85)
+fov = 60.0
+
+[node name="Panel" type="MeshInstance3D" parent="."]
+mesh = SubResource("malla_panel")
+
+[node name="SuperficiePintable" type="Node" parent="Panel"]
+script = ExtResource("2_superficie")
+escuchar_bus = false
+
+[node name="Soporte" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.26, -0.03)
+mesh = SubResource("malla_soporte")
+surface_material_override/0 = SubResource("material_soporte")
+
+[node name="Pistola" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.15)
+
+[node name="Boquilla" type="MeshInstance3D" parent="Pistola"]
+transform = Transform3D(1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0.03)
+mesh = SubResource("malla_pistola")
+surface_material_override/0 = SubResource("material_pistola")
+
+[node name="Interfaz" type="CanvasLayer" parent="."]
+
+[node name="Texto" type="Label" parent="Interfaz"]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 900.0
+offset_bottom = 140.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4

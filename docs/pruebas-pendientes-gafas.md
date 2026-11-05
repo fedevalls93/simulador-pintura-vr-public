@@ -3,18 +3,64 @@
 Cosas que no se pueden comprobar en el Mac ni con tests automáticos. Cuando Fede las
 pruebe, que apunte el resultado (y los errores de consola si los hay).
 
+Ya está todo montado en la escena principal (`core/principal.tscn`): cabina, caballete con
+la pieza, menús, rig de VR con la pistola, pintura y evaluación. En modo escritorio se ha
+recorrido una práctica completa (ver `docs/como-ejecutar.md`); con gafas no se ha podido
+probar nada todavía.
+
+## Orden recomendado para la primera sesión con gafas
+
+Conviene seguir este orden: cada paso necesita que funcione el anterior. Si uno falla,
+parar y pasar a Claude los mensajes de la consola.
+
+1. **Arranque en el PC con las Pico por cable** (SteamVR o PICO Business Streaming en
+   marcha, ver `docs/instalacion-pc.md`). En la consola deben salir
+   `[principal] Gafas detectadas (OpenXR): modo VR.`, `[xr] Modo VR: pistola en la mano derecha.`,
+   `[calidad] Preset 'PC alta' aplicado.` y `[calidad] Física a 90 Hz (frecuencia de las gafas).`
+   (o 72 Hz). En las gafas se ve la cabina, el caballete y el panel de menú a la izquierda,
+   con el suelo a la altura correcta.
+2. **Seguimiento y pistola en la mano:** cabeza y mandos sin retraso; la pistola en la mano
+   derecha, con la boquilla apuntando hacia donde apunta el mando; en la otra mano, una
+   bolita azul.
+3. **Menú con el rayo del mando:** al apuntar al panel sale un rayo amarillo; el gatillo pulsa
+   los botones (también los pequeños y las teclas del teclado en pantalla). Completar alumno,
+   pieza (*Panel plano de calibración*), producto y modo *aprendizaje*.
+4. **El clic del menú no pinta:** mientras el rayo de la mano de la pistola apunta al panel,
+   apretar el gatillo pulsa el botón pero **no sale pintura** (en la ventana del profesor,
+   "Gatillo: cerrado"). Fuera del panel, el gatillo pinta.
+5. **Primera práctica:** tras la cuenta atrás (zonas críticas coloreadas), pintar con pasadas
+   horizontales de fuera a fuera. La pintura cae donde apunta el cono; con la pistola
+   derecha el abanico es **vertical**; recién pintado brilla (húmedo). Las ayudas de
+   distancia, velocidad y ángulo del panel se leen de un vistazo.
+6. **Terminar y resultados:** botón **Terminar** del panel (que se ha apartado a un lado). En
+   pocos segundos: nota, apartados, tres consejos y el **mapa de espesor sobre la pieza**,
+   alternando con el acabado (botones **Acabado** / **Espesor**). Comprobar que el informe se
+   ha guardado: en la ventana del profesor, el detalle del intento dice la ruta.
+7. **Ventana del profesor** en el monitor del PC durante la práctica: vista en directo,
+   métricas y gráfica de distancia, sin que bajen los FPS de las gafas. F2 la oculta.
+8. **Rendimiento en el PC:** con el monitor (F3) o las líneas `[rendimiento]`, unos 90 FPS
+   (frame < 11,1 ms) también mientras se pinta.
+9. **Medidas de la pistola:** una pasada de 1 m contando 2 s debe dar unos 0,5 m/s en el
+   panel; con la boquilla a un palmo, unos 20 cm. Girar la pistola 90° sobre su eje: la
+   franja pintada pasa a ser estrecha (abanico tumbado).
+10. **Modo examen:** sin zonas coloreadas, sin indicadores y sin cono.
+11. **APK en las Pico (standalone):** generar e instalar el APK (`docs/instalacion-mac.md`) y
+    repetir los pasos 1–6 en las gafas sin cable: 72 Hz, foveado activo, la pintura va
+    fluida (mapa de 512 × 512) y no aparece la ventana del profesor.
+12. Con todo lo anterior funcionando, el resto de apartados de abajo: aspecto visual de la
+    pintura, valores técnicos con una pistola real y si las notas coinciden con el criterio
+    de Fede.
+
 ## Esqueleto del proyecto
 
 - [ ] **PC Windows + Pico 4 Enterprise por cable:** al ejecutar el proyecto con las gafas
   conectadas (SteamVR o Pico Business Streaming activo), la consola debe mostrar
   `[principal] Gafas detectadas (OpenXR): modo VR.`
   Sin gafas debe mostrar `[principal] Sin gafas: modo escritorio.` y seguir funcionando.
-  (Todavía no se ve nada en las gafas: falta el rig de xr/.)
 
 ## Piezas, caballete y menús (pieces/, ui/, GestorSesion)
 
-Se podrán probar con gafas cuando la escena principal monte el rig de xr/ junto con
-`pieces/puesto_pieza.tscn` y `ui/interfaz_sesion.tscn` (con un `PunteroMando` en un mando).
+Están en la escena principal: el panel de menú lleva un rayo en cada mando.
 
 - [ ] **Legibilidad del panel de menú** a la distancia normal de trabajo (≈ 1–1,5 m): textos
   pequeños (rótulos en mayúsculas), números de las métricas y teclado en pantalla. Si cuesta
@@ -22,6 +68,9 @@ Se podrán probar con gafas cuando la escena principal monte el rig de xr/ junto
 - [ ] **Rayo del mando:** se ve al apuntar al panel, el punto amarillo cae donde se espera y el
   gatillo pulsa los botones (también los pequeños: − / + de la altura, teclas del teclado).
   Apuntar qué botón del mando se ha usado (se esperan `trigger_click` o `select_button`).
+- [ ] **Clic del menú y pistola:** con el rayo de la mano de la pistola sobre el panel, el gatillo
+  no pinta; con el de la mano libre, el menú funciona igual. Decir si resulta natural o si
+  es mejor que solo la mano libre maneje el menú.
 - [ ] **Posición del panel:** en el menú, a la izquierda de la pieza sin taparla; mientras se
   pinta, apartado y más pequeño, sin estorbar a la pistola. Si molesta, decir hacia dónde moverlo.
 - [ ] **Altura del caballete:** los botones − / + suben y bajan la pieza de forma cómoda;
@@ -30,12 +79,131 @@ Se podrán probar con gafas cuando la escena principal monte el rig de xr/ junto
   creíbles; el carenado tiene una curvatura razonable.
 - [ ] **Ayudas del modo aprendizaje:** zonas críticas en color durante la cuenta atrás y solo el
   contorno mientras se pinta (se ven, pero no estorban); indicadores de distancia, velocidad y
-  ángulo legibles de un vistazo. En modo examen no debe aparecer nada de esto.
+  ángulo legibles de un vistazo. En modo examen no debe aparecer nada de esto (ni el cono).
 - [ ] **Resultados:** el mapa de espesor sobre la pieza se distingue bien y alterna con el acabado
-  cada 4 s; los botones Acabado / Espesor lo fijan.
+  cada 4 s; los botones Acabado / Espesor lo fijan. Si la nota se ha limitado por una zona
+  crítica sin cubrir, el motivo sale bajo la nota.
 - [ ] **PC con gafas por cable:** la ventana del profesor aparece en el monitor (en una segunda
   pantalla si la hay), muestra la vista en directo y las métricas, y no baja la fluidez en las
   gafas. F2 la oculta y la vuelve a mostrar.
 - [ ] **APK en las Pico (standalone):** el menú va fluido (el panel se redibuja en cada frame) y no
   hay tirón al empezar la cuenta atrás (se dibuja la imagen de zonas críticas). No debe aparecer
   la ventana del profesor.
+
+## Cabina, calidad y exportación
+
+La cabina ya está en la escena principal. Esto se comprueba con las gafas:
+
+- [ ] **APK en las Pico (Mac):** `export/preparar_mac.sh`, `export/exportar_android.sh` y
+  `export/instalar_apk.sh` funcionan siguiendo `docs/instalacion-mac.md` (en el entorno
+  de Claude no se pudo instalar el SDK de Android, así que la generación del APK no se
+  ha probado de principio a fin). Anotar cualquier paso de la guía que no coincida con
+  lo que se ve en pantalla.
+- [ ] **El APK arranca en las Pico** y no se cierra solo. Con
+  `adb logcat -s godot` deben salir `[calidad] Preset 'Pico standalone' aplicado.` y
+  `[principal] Gafas detectadas (OpenXR): modo VR.`
+- [ ] **72 Hz en las Pico:** en el registro debe salir `[calidad] Frecuencia de las gafas: 72 Hz.`
+  y `[calidad] Física a 72 Hz (frecuencia de las gafas).` Si sale `No se puede pedir 72 Hz…`,
+  copiar la lista de frecuencias que ofrece.
+- [ ] **Foveado en las Pico:** comprobar que **no** sale `Estas gafas no admiten
+  renderizado foveado desde el simulador.` Si sale, el foveado no está activo.
+- [ ] **Rendimiento en las Pico:** las líneas `[rendimiento]` (cada 5 s) deben dar FPS
+  cercanos a 72 y frame por debajo de 13,9 ms, también mientras se pinta.
+- [ ] **PC + Pico por cable:** con `SimuladorPinturaVR.console.exe` (ver
+  `docs/instalacion-pc.md`), deben salir `[calidad] Preset 'PC alta' aplicado.` y
+  `[calidad] Frecuencia de las gafas: 90 Hz.` (o el aviso con las frecuencias que ofrece
+  el streaming: es normal que por streaming la frecuencia la fije el programa de Pico).
+- [ ] **Monitor de rendimiento en el PC:** sale arriba a la derecha de la ventana del
+  escritorio y F3 lo oculta/muestra. Mirar también si se ve **dentro de las gafas** pegado a
+  la vista (Godot no garantiza cómo se ven los elementos 2D en RV); si molesta, apuntarlo.
+- [ ] **Aspecto de la cabina** en las gafas (escala, altura del techo, luz, rejilla del
+  suelo sin parpadeos ni "moiré" al mover la cabeza).
+- [ ] **Reflejos** de los paneles de luz en la pieza brillante.
+- [ ] **Iluminación horneada:** tras hornear (ver `booth/README.md`), la cabina se ve
+  igual o mejor y el rendimiento en las Pico sube.
+
+## Rig de VR y pistola (xr/ y gun/)
+
+Se prueba en la escena principal. Para guardar la telemetría en un CSV hay además un banco
+de prueba: `xr/demo/demo_rig_pistola.tscn` (F6 con las gafas conectadas; la tecla **G** del
+teclado del PC guarda el CSV y la consola dice dónde).
+
+- [ ] **Arranque en VR:** la consola muestra `[xr] Modo VR: pistola en la mano derecha.` y
+  `[calidad] Física a 72 Hz` (o 90 Hz, según la frecuencia de las gafas). Se ve la escena en las gafas
+  y la altura del suelo es correcta.
+- [ ] **Seguimiento:** la cabeza y los dos mandos se mueven sin retraso. En la mano libre se ve
+  una bolita azul.
+- [ ] **Postura de la pistola en la mano:** la boquilla apunta hacia donde apunta el mando y la
+  empuñadura queda más o menos en la mano. Si no, decir cuánto hay que girarla/moverla
+  (se corrige en `xr/rig.tscn`, nodo `AnclajeHerramienta`).
+- [ ] **Gatillo analógico:** con el gatillo suelto no sale nada; al apretar poco, solo "aire"
+  (el cono se ve un poco más fuerte pero el caudal es 0 en el CSV); a fondo, caudal máximo.
+  Comprobar que el gatillo del Pico llega a "a fondo" (columna `apertura_gatillo` = 1 en el CSV).
+- [ ] **Botones:** en la mano de la pistola A/B cierran/abren el caudal; en la otra mano X/Y
+  cierran/abren el abanico (el cono se estrecha). Pulsar el joystick de la mano de la pistola
+  oculta/muestra el cono.
+- [ ] **Abanico:** con la pistola derecha el abanico (y el cono) es vertical; al girar la muñeca
+  90° pasa a horizontal y la franja pintada cambia con él.
+- [ ] **Vibración:** el mando vibra al apretar el gatillo, más cuanto más se aprieta. Decir si la
+  intensidad es cómoda (se cambia en `data/ajustes_pistola/por_defecto.tres`,
+  `amplitud_vibracion_maxima`) y si se nota "a tirones".
+- [ ] **Cono:** se ve igual en los dos ojos, llega hasta la pieza y no molesta.
+- [ ] **Mano izquierda:** en `core/principal.tscn` seleccionar el nodo `Rig` y poner
+  *Mano Pistola* = `izquierda`. La pistola pasa a la mano izquierda y los botones se intercambian.
+- [ ] **Velocidad:** hacer una pasada de 1 m contando 2 segundos y guardar con G (banco de
+  prueba). En el CSV, la columna `rapidez_m_s` durante la pasada debería rondar 0,5.
+- [ ] **Distancia:** con la boquilla a un palmo (unos 20 cm) de la pieza, `distancia_superficie_m`
+  (o el indicador del panel) debería rondar 0,20.
+- [ ] **Desconexión:** desconectar las gafas con la escena en marcha: debe pasar a modo
+  escritorio sin cerrarse, y el ratón debe manejar el menú.
+- [ ] **Recentrar:** al recentrar la vista desde el menú de las gafas, la escena se recoloca.
+- [ ] **APK Android (Pico standalone):** los puntos anteriores, también sin cable.
+
+## Sistema de pintura (paint/)
+
+En el Mac y en un Vulkan por software ya se ha comprobado que funciona en Forward+ y en
+Mobile, y en la escena principal en escritorio; falta en el hardware real. Para probar solo la
+pintura hay además un banco de prueba: `paint/demo/demo_pintura.tscn` (ver `paint/README.md`).
+
+- [ ] **PC Windows (RTX 5070):** pintar en la escena principal y comprobar que va fluido. En la
+  demo de pintura, la línea de arriba debe poner **GPU** (no "CPU (lento)"). Apuntar los
+  errores de la pestaña Salida si los hay.
+- [ ] **Pico standalone (APK, renderer Mobile):** comprobar que la pieza se pinta (motor de GPU
+  con mapa de 512 × 512) y que la tasa de frames se mantiene. Si va justo, bajar
+  `resolucion_mapa_pintura_max` en `data/calidad/pico_standalone.tres` o
+  `frecuencia_acabado_hz` en `data/ajustes_pintura/por_defecto.tres`.
+- [ ] **Aspecto con las gafas puestas** (ajustes visuales de `data/ajustes_pintura/por_defecto.tres`):
+  - ¿Se distingue bien el metal desnudo, la película fina (mate, con poros) y la correcta?
+  - ¿El brillo húmedo y el tiempo que tarda en apagarse (`tiempo_oreo_*`) se parecen a la realidad?
+  - ¿La piel de naranja y el relieve de las pasadas (`exageracion_relieve`,
+    `piel_naranja_*`) se ven a la distancia de trabajo sin parecer exagerados?
+  - ¿Los descuelgues tienen un tamaño creíble (`metros_por_micra_exceso`,
+    `longitud_maxima_descuelgue_m`)?
+  - ¿El borde del abanico real es nítido o difuso (`suavizado_borde_abanico`)?
+- [ ] **Valores técnicos:** con una pistola real, comparar el espesor de una pasada a
+  15 cm y 0,45 m/s (unas 47 µm húmedas en la demo) y el ancho de la banda pintada con lo
+  que da el simulador. Ajustar `caudal_maximo_ml_min`, `anchura_abanico_m` y
+  `sigma_relativa_abanico` en `data/pistolas/` si no coincide.
+- [ ] **Regulador de abanico:** con X/Y cerrar el abanico: la franja pintada se estrecha y
+  carga más pintura (el modelo usa el abanico real de la pistola, con su giro y su regulador).
+
+## Evaluación (evaluation/)
+
+La lógica está probada con datos fabricados y con prácticas pintadas con el ratón en la
+escena principal. Falta comprobarla con prácticas de verdad, con las gafas:
+
+- [ ] **Solape:** pintar el panel en zigzag con un solape "a ojo" del 50 % y comprobar que
+  el informe da un solape medio parecido. Se calcula con la franja real del abanico (su giro
+  y su regulador); si el alumno gira la pistola 90°, el solape baja, como en la realidad.
+- [ ] **Pasadas:** con el pulso real de la mano, comprobar que el número de pasadas del
+  informe coincide con las que se han dado.
+- [ ] **Causas de defectos:** provocar un descuelgue parándose 1–2 s cerca de la pieza y
+  comprobar que el informe dice "te paraste … s a … cm" en la zona correcta.
+- [ ] **Zonas de las piezas:** en el panel con pestañas, que los defectos de pestañas, nervio
+  y remaches salgan en su zona y que el tope de nota por zona crítica sin cubrir sea justo.
+- [ ] **Nota:** que Fede valore si las notas de varias prácticas (buena, regular, mala)
+  coinciden con su criterio, y ajustar pesos en `data/evaluacion/por_defecto.tres` y en las
+  zonas de `data/piezas/` si no.
+- [ ] **Tiempo de cálculo** en las Pico (APK): la evaluación usa un mapa de hasta 256 × 256 y
+  en el PC tarda menos de medio segundo; medir cuánto tarda en las gafas (pantalla
+  "Evaluando…" entre Terminar y los resultados).

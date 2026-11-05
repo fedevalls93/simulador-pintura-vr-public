@@ -59,3 +59,16 @@ func test_piezas_y_sus_referencias() -> void:
 		if producto != null:
 			assert_true(ficha.minimo_seco_um(producto) <= ficha.objetivo_seco_um(producto))
 			assert_true(ficha.objetivo_seco_um(producto) <= ficha.maximo_seco_um(producto))
+
+
+func test_ajustes_de_pistola_y_pintura() -> void:
+	# Ajustes técnicos que no son de una ficha concreta: también viven en data/.
+	var pistola := load("res://data/ajustes_pistola/por_defecto.tres") as AjustesPistola
+	assert_not_null(pistola, "data/ajustes_pistola/por_defecto.tres debe ser unos AjustesPistola")
+	if pistola != null:
+		_sin_errores(pistola.validar(), "ajustes_pistola/por_defecto")
+	var pintura := AjustesPintura.por_defecto()
+	assert_not_null(pintura, "data/ajustes_pintura/por_defecto.tres debe ser unos AjustesPintura")
+	if pintura != null:
+		_sin_errores(pintura.validar(), "ajustes_pintura/por_defecto")
+	assert_eq(AjustesPintura.RUTA_POR_DEFECTO, "res://data/ajustes_pintura/por_defecto.tres")

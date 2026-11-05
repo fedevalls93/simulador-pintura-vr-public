@@ -173,7 +173,7 @@ func test_sin_respuesta_de_evaluacion_muestra_resultados_sin_nota() -> void:
 	_preparar()
 	_pintar_y_terminar()
 	_gestor.avanzar(_config.segundos_max_espera_evaluacion + 0.1)
-	assert_engine_error("no ha respondido", "avisa por consola de que evaluation/ no contestó")
+	assert_push_warning("no ha respondido", "avisa por consola de que evaluation/ no contestó")
 	assert_eq(_gestor.estado, &"resultados")
 	assert_null(_gestor.ultimo_resultado)
 	assert_eq(_gestor.historial[0]["estado"], "sin_evaluacion")

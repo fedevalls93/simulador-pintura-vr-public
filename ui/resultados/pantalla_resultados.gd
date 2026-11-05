@@ -5,11 +5,12 @@ extends VBoxContainer
 ## Interfaz pública prevista en ui/README.md: mostrar(resultado).
 
 const MAX_RECOMENDACIONES := 3
-## Colores de la leyenda: los que se acuerden con evaluation/ para el mapa de calor
-## (de momento la convención habitual azul–verde–rojo).
-const COLOR_LEYENDA_FALTA := Color(0.15, 0.4, 0.95)
-const COLOR_LEYENDA_BIEN := Color(0.25, 0.8, 0.3)
-const COLOR_LEYENDA_SOBRA := Color(0.95, 0.25, 0.2)
+## Colores de la leyenda: los del mapa de calor que pinta evaluation/ sobre la
+## pieza (evaluation/mapa_calor.gd): azul = falta, gris claro = bien, rojo = sobra.
+## tests/test_monitor_y_recomendaciones.gd comprueba que siguen coincidiendo.
+const COLOR_LEYENDA_FALTA := Color("#2a78d6")
+const COLOR_LEYENDA_BIEN := Color("#e9e8e3")
+const COLOR_LEYENDA_SOBRA := Color("#e34948")
 
 var nota: Label = null
 var boton_acabado: Button = null
@@ -112,8 +113,19 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 	derecha.add_child(rejilla)
 	var consejos := VBoxContainer.new()
 	consejos.add_theme_constant_override("separation", 8)
+	if not r.motivo_tope_nota.is_empty():
+		# Por qué la nota es más baja de lo que dicen los apartados (zona crítica sin cubrir).
+		consejos.add_child(ComponentesUI.etiqueta("NOTA LIMITADA", "Rotulo"))
+		var tope := ComponentesUI.etiqueta(r.motivo_tope_nota, "Secundario", true)
+		tope.add_theme_color_override("font_color", TemaIndustrial.AVISO)
+		consejos.add_child(tope)
 	consejos.add_child(ComponentesUI.etiqueta("PARA MEJORAR", "Rotulo"))
-	recomendaciones = Recomendaciones.principales(r, criterios, pieza, producto, MAX_RECOMENDACIONES)
+	# Los consejos los decide evaluation/ (los fallos que más nota han costado); si
+	# el resultado no los trae, se sacan de sus métricas.
+	if not r.recomendaciones.is_empty():
+		recomendaciones = r.recomendaciones.slice(0, MAX_RECOMENDACIONES)
+	else:
+		recomendaciones = Recomendaciones.principales(r, criterios, pieza, producto, MAX_RECOMENDACIONES)
 	for k in recomendaciones.size():
 		var linea := HBoxContainer.new()
 		linea.add_theme_constant_override("separation", 12)

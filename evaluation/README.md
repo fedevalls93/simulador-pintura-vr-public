@@ -1,20 +1,82 @@
 # evaluation/ — métricas, defectos, nota e informes
 
-**Responsabilidad:** convertir el mapa de espesor y la telemetría de la sesión en un
-`ResultadoEvaluacion`: espesor por zona frente a especificación, uniformidad, % en
-tolerancia, zonas sin cubrir o sobrecargadas, técnica (distancia, velocidad, ángulo,
-solape, arranque/parada del gatillo), eficiencia de transferencia, pintura gastada,
-defectos con su causa probable y nota final ponderada según `CriteriosEvaluacion`.
-Exporta el informe (JSON + CSV + PNG del mapa de calor).
+**Responsabilidad:** convertir una práctica (telemetría de la pistola + mapa de espesor
++ fichas) en un resultado objetivo: métricas de espesor por zona, técnica, eficiencia,
+defectos con su causa probable, nota 0–10 con nivel, recomendaciones y el informe
+exportable (JSON + CSV + PNG) con histórico por alumno.
 
-## Interfaz pública prevista
+Solo usa los tipos de `core/` (`TelemetriaPistola`, `MapaEspesor`, `FichaPieza`,
+`ZonaEvaluacion`, `FichaProducto`, `FichaPistola`, `CriteriosEvaluacion`,
+`ResultadoEvaluacion`), `EventBus` y el nombre del alumno de `GestorSesion`. No conoce
+nada interno de `paint/` ni de `gun/`.
 
-- `Evaluador.evaluar(mapa_espesor: Image, muestras: Array[TelemetriaPistola], pieza: FichaPieza, producto: FichaProducto, criterios: CriteriosEvaluacion) -> ResultadoEvaluacion`
-  — función pura, sin escena: es lo que se prueba en headless.
-- `Informe.exportar(resultado: ResultadoEvaluacion, carpeta: String) -> Error`
-  — escribe `<id_sesion>.json`, `.csv` y `.png` (por defecto en `user://informes/`).
-- Nodo `RegistroSesion`: escucha en `EventBus` `sesion_iniciada`, `gatillo_cambiado`,
-  `telemetria_pistola_actualizada`, `pintura_aplicada` y `sesion_terminada`, y acumula
-  las muestras.
+Explicación para Fede (qué mide, cómo se calcula la nota, dónde están los informes):
+[docs/evaluacion.md](../docs/evaluacion.md).
 
-Emite en `EventBus`: `evaluacion_lista(resultado)`.
+## Ficheros
+
+| Fichero | Qué es |
+|---|---|
+| `evaluador.gd` | `Evaluador.evaluar(sesion, mapa)`: función pura que lo calcula todo. |
+| `zonas_mapa.gd` | `ZonasMapa`: la zona de cada texel, sacada de las zonas de la ficha de la pieza (`ZonaEvaluacion.rasterizar`). |
+| `datos_sesion_evaluacion.gd` | `DatosSesionEvaluacion`: fichas (con los criterios), alumno, intento, telemetría y pintura emitida. |
+| `resultado_evaluacion_completo.gd` | `ResultadoEvaluacionCompleto extends ResultadoEvaluacion`: añade alumno, nivel, zonas, pasadas e imagen del informe. |
+| `metricas_espesor.gd` | Espesor medio/mín/máx/desviación y % en tolerancia, sin cubrir, bajo, sobrecargado, por zona (ponderado por área). |
+| `metricas_tecnica.gd` | Distancia, velocidad, ángulo, detección de pasadas, solape (con el abanico real) y gatillo. |
+| `detector_defectos.gd` | Manchas defectuosas del mapa y su causa según la telemetría de ese momento. |
+| `calificador.gd` | Puntuaciones parciales, nota ponderada, tope por zona crítica y nivel. |
+| `recomendador.gd` | Las 3 mejoras que más nota han costado, en frases para el alumno. |
+| `mapa_calor.gd` | Mapa de calor: en UV para pintarlo sobre la pieza y en PNG con leyenda en µm (sin GPU, funciona en headless). |
+| `exportador_informe.gd` | JSON + CSV + PNG en `user://informes/<alumno>/` y `historial.csv`. |
+| `registro_sesion.gd` | Nodo `RegistroSesion`: escucha `EventBus`, acumula la sesión y la evalúa al llegar el mapa. |
+| `formato_es.gd` | Números con coma decimal para los textos. |
+
+## Interfaz pública
+
+```gdscript
+# Evaluación pura (es lo que se prueba en headless). Los criterios son los de la
+# sesión (sesion.criterios, de data/evaluacion/) y las zonas, las de sesion.pieza.
+var resultado := Evaluador.evaluar(datos_sesion, mapa)
+var errores := Evaluador.validar_entrada(datos_sesion, mapa)
+
+# Informe:
+var rutas := ExportadorInforme.exportar(resultado)                # user://informes
+var historial := ExportadorInforme.leer_historial("user://informes", "Nombre Alumno")
+```
+
+En la escena principal hay un `RegistroSesion` y no hay que hacer nada más: escucha el bus,
+y cuando paint/ publica el mapa (`EventBus.mapa_espesor_listo`) evalúa, guarda el informe,
+anota sus rutas en `resultado.rutas_informe` y publica `EventBus.evaluacion_lista`. El nombre
+del alumno lo toma del autoload `GestorSesion`. `registro.evaluar(mapa)` también se puede
+llamar a mano (tests).
+
+### El mapa de espesor
+
+Es el `MapaEspesor` de core/ (`core/tipos/mapa_espesor.gd`), el mismo que produce paint/:
+
+- `ancho`, `alto`; `humedo_um`: **película húmeda en µm** por texel (índice `y * ancho + x`);
+  `area_m2`: superficie de pieza de cada texel (0 = fuera de la pieza). Los porcentajes son de
+  área real y las medias, ponderadas por área.
+- `posicion_m`: el punto de la pieza de cada texel. Con él, `proyectar(punto)` pasa el punto
+  de impacto de la pistola a UV en cualquier forma de pieza (para saber qué hizo la pistola
+  encima de cada defecto). Para piezas planas y tests basta `configurar_plano(...)`.
+- `tamano_m`: metros que abarca el cuadrado UV; `volumen_emitido_ml`: la pintura que salió
+  por la boquilla según paint/ (con lo que hay en el mapa da la eficiencia).
+
+### Zonas
+
+Las de la ficha de la pieza (`FichaPieza.zonas`): cada una con su `peso` en la nota y si es
+`critica`. Donde se solapan cuenta la última de la lista (la ficha pone primero la general y
+después bordes, nervio, remaches…). Los texels de la pieza fuera de toda zona van a "resto".
+
+### Criterios
+
+Un solo fichero, `data/evaluacion/por_defecto.tres` (`CriteriosEvaluacion` de core/): rangos
+de técnica, defectos, pesos de la nota y de la técnica, tope por zona crítica, niveles,
+recomendaciones, resolución del mapa de evaluación (256) y carpeta de informes.
+
+### Señales
+
+- Escucha: `sesion_iniciada`, `telemetria_pistola_actualizada`, `pintura_aplicada`,
+  `sesion_terminada`, `mapa_espesor_listo`.
+- Emite: `evaluacion_lista(resultado)` (un `ResultadoEvaluacionCompleto`).

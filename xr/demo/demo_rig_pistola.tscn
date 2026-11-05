@@ -1,0 +1,68 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://xr/demo/demo_rig_pistola.gd" id="1_demo"]
+[ext_resource type="PackedScene" path="res://xr/rig.tscn" id="2_rig"]
+[ext_resource type="PackedScene" path="res://gun/pistola.tscn" id="3_pistola"]
+
+[sub_resource type="Environment" id="Entorno"]
+background_mode = 1
+background_color = Color(0.32, 0.34, 0.38, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.8, 0.82, 0.85, 1)
+ambient_light_energy = 0.6
+
+[sub_resource type="PlaneMesh" id="Malla_suelo"]
+size = Vector2(6, 6)
+
+[sub_resource type="StandardMaterial3D" id="Mat_suelo"]
+albedo_color = Color(0.45, 0.45, 0.47, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="Malla_panel"]
+size = Vector3(1, 0.7, 0.01)
+
+[sub_resource type="StandardMaterial3D" id="Mat_panel"]
+albedo_color = Color(0.62, 0.64, 0.66, 1)
+metallic = 0.6
+roughness = 0.45
+
+[sub_resource type="BoxShape3D" id="Forma_panel"]
+size = Vector3(1, 0.7, 0.01)
+
+[sub_resource type="StandardMaterial3D" id="Mat_soporte"]
+albedo_color = Color(0.2, 0.2, 0.22, 1)
+
+[node name="DemoRigPistola" type="Node3D"]
+script = ExtResource("1_demo")
+
+[node name="Entorno" type="WorldEnvironment" parent="."]
+environment = SubResource("Entorno")
+
+[node name="Luz" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, 0.25, -0.433013, 0, 0.866025, 0.5, 0.5, -0.433013, 0.75, 0, 3, 0)
+light_energy = 1.2
+
+[node name="Suelo" type="MeshInstance3D" parent="."]
+mesh = SubResource("Malla_suelo")
+surface_material_override/0 = SubResource("Mat_suelo")
+
+[node name="PanelPrueba" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -0.9)
+collision_layer = 2
+collision_mask = 0
+
+[node name="Malla" type="MeshInstance3D" parent="PanelPrueba"]
+mesh = SubResource("Malla_panel")
+surface_material_override/0 = SubResource("Mat_panel")
+
+[node name="Colision" type="CollisionShape3D" parent="PanelPrueba"]
+shape = SubResource("Forma_panel")
+
+[node name="Soporte" type="MeshInstance3D" parent="PanelPrueba"]
+transform = Transform3D(0.04, 0, 0, 0, 1.5, 0, 0, 0, 2, 0, -0.875, -0.02)
+mesh = SubResource("Malla_panel")
+surface_material_override/0 = SubResource("Mat_soporte")
+
+[node name="Rig" parent="." instance=ExtResource("2_rig")]
+
+[node name="Pistola" parent="." instance=ExtResource("3_pistola")]

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Descarga lo necesario para comprobar el proyecto, si no está ya:
-#   - Godot 4 (última estable de github.com/godotengine/godot) en tools/bin/
-#     (solo si no se encuentra otro Godot: ver localizar_godot en tools/comun.sh).
-#   - GUT, el framework de tests (última versión de github.com/bitwes/Gut) en addons/gut/.
+#   - Godot 4.7.2 (github.com/godotengine/godot) en tools/bin/, si no se encuentra
+#     otro Godot 4.7 (ver localizar_godot en tools/comun.sh).
+#   - GUT 9.7.1, el framework de tests (github.com/bitwes/Gut), en addons/gut/.
+#     Si hay otra versión de GUT instalada, la cambia (con Godot 4.7 hace falta la 9.7).
 #
-# Para fijar versiones concretas:
-#   GODOT_VERSION=4.5.1-stable GUT_VERSION=v9.5.0 tools/instalar_dependencias.sh
+# Las versiones están en tools/comun.sh. Para probar otras:
+#   GODOT_VERSION=4.7.1-stable GUT_VERSION=v9.7.0 tools/instalar_dependencias.sh
 #
 # Funciona en Linux (x86_64 y arm64) y en Mac. Necesita curl y unzip.
 
@@ -16,19 +17,17 @@ TEMPORAL="$(mktemp -d)"
 trap 'rm -rf "$TEMPORAL"' EXIT
 
 instalar_godot() {
-	if GODOT_EXISTENTE="$(localizar_godot)"; then
+	if GODOT_EXISTENTE="$(localizar_godot)" && godot_es_de_la_version_del_proyecto "$GODOT_EXISTENTE"; then
 		echo "Godot ya disponible: $GODOT_EXISTENTE"
 		return 0
 	fi
+	if [[ -n "${GODOT:-}" ]]; then
+		# Si se pide un Godot concreto con GODOT=…, no se descarga otro.
+		echo "Se usa el Godot indicado en GODOT: $GODOT"
+		return 0
+	fi
 
-	local version="${GODOT_VERSION:-}"
-	if [[ -z "$version" ]]; then
-		version="$(ultima_version_github godotengine/godot || true)"
-	fi
-	if [[ -z "$version" ]]; then
-		echo "ERROR: no se pudo averiguar la última versión de Godot (¿hay acceso a api.github.com?)." >&2
-		return 1
-	fi
+	local version="${GODOT_VERSION:-$GODOT_VERSION_PROYECTO}"
 
 	local sistema maquina paquete
 	sistema="$(uname -s)"
@@ -68,18 +67,16 @@ LANZADOR
 }
 
 instalar_gut() {
+	local version="${GUT_VERSION:-$GUT_VERSION_PROYECTO}"
 	if [[ -f "$DIR_GUT/gut_cmdln.gd" ]]; then
-		echo "GUT ya instalado en addons/gut/"
-		return 0
-	fi
-
-	local version="${GUT_VERSION:-}"
-	if [[ -z "$version" ]]; then
-		version="$(ultima_version_github bitwes/Gut || true)"
-	fi
-	if [[ -z "$version" ]]; then
-		echo "ERROR: no se pudo averiguar la última versión de GUT (¿hay acceso a api.github.com?)." >&2
-		return 1
+		local instalada=""
+		[[ -f "$DIR_GUT/VERSION_INSTALADA" ]] && instalada="$(cat "$DIR_GUT/VERSION_INSTALADA")"
+		if [[ "$instalada" == "$version" ]]; then
+			echo "GUT $version ya instalado en addons/gut/"
+			return 0
+		fi
+		echo "En addons/gut/ hay otra versión de GUT (${instalada:-desconocida}); se cambia por la $version."
+		rm -rf "$DIR_GUT"
 	fi
 
 	echo "Descargando GUT $version…"

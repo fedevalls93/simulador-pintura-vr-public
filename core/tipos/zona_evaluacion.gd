@@ -11,7 +11,9 @@ extends Resource
 ## derecha (convención de Godot).
 ##
 ## evaluation/ usa rasterizar() para obtener la máscara a la resolución del mapa
-## de espesor y pondera cada zona con su `peso`.
+## de espesor (ZonasMapa) y pondera cada zona con su `peso`. Si las zonas de una
+## ficha se solapan, cada texel cuenta en la última de la lista que lo contiene:
+## primero la zona general y después las particulares (bordes, remaches…).
 
 ## Identificador dentro de la pieza (p. ej. "bordes").
 @export var id: String = ""
@@ -46,14 +48,18 @@ func contiene_uv(uv: Vector2) -> bool:
 
 
 ## Máscara de la zona a una resolución dada (formato L8: 255 = dentro, 0 = fuera).
-## Es la máscara que usa evaluation/ sobre el mapa de espesor (mismo lado en texels).
-func rasterizar(lado: int) -> Image:
-	var imagen := Image.create(lado, lado, false, Image.FORMAT_L8)
+## Es la máscara que usa evaluation/ sobre el mapa de espesor (misma resolución).
+## alto = 0: máscara cuadrada de lado × lado.
+func rasterizar(lado: int, alto: int = 0) -> Image:
+	var ancho_px := lado
+	var alto_px := alto if alto > 0 else lado
+	var escala := Vector2(ancho_px, alto_px)
+	var imagen := Image.create(ancho_px, alto_px, false, Image.FORMAT_L8)
 	imagen.fill(Color.BLACK)
 	for region: Rect2 in regiones_uv:
-		var desde := Vector2i((region.position * lado).round())
-		var hasta := Vector2i((region.end * lado).round())
-		var rect := Rect2i(desde, hasta - desde).intersection(Rect2i(0, 0, lado, lado))
+		var desde := Vector2i((region.position * escala).round())
+		var hasta := Vector2i((region.end * escala).round())
+		var rect := Rect2i(desde, hasta - desde).intersection(Rect2i(0, 0, ancho_px, alto_px))
 		if rect.has_area():
 			imagen.fill_rect(rect, Color.WHITE)
 	if mascara != null:
@@ -61,9 +67,9 @@ func rasterizar(lado: int) -> Image:
 		if fuente != null and not fuente.is_empty():
 			var escalada := fuente.duplicate() as Image
 			escalada.convert(Image.FORMAT_L8)
-			escalada.resize(lado, lado, Image.INTERPOLATE_NEAREST)
-			for y in lado:
-				for x in lado:
+			escalada.resize(ancho_px, alto_px, Image.INTERPOLATE_NEAREST)
+			for y in alto_px:
+				for x in ancho_px:
 					if escalada.get_pixel(x, y).r >= 0.5:
 						imagen.set_pixel(x, y, Color.WHITE)
 	return imagen
