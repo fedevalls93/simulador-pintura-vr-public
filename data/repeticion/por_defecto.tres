@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AjustesRepeticion" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://replay/ajustes_repeticion.gd" id="1_ajustes"]
+
+[resource]
+script = ExtResource("1_ajustes")
+; Repetición de prácticas (replay/). No son valores de pintura: son de manejo,
+; aspecto y rendimiento. Provisionales: ajustables por Fede.
+; --- Reproducción ---
+; Velocidades que se ofrecen (1 = tiempo real), de menor a mayor.
+velocidades = PackedFloat32Array(0.25, 0.5, 1, 2, 4)
+velocidad_inicial = 1.0
+; Lo que avanzan o retroceden los botones de salto (s).
+salto_s = 5.0
+; Al pulsar un defecto, la repetición empieza 3 s antes y se para justo en el
+; momento en que se produjo.
+antelacion_defecto_s = 3.0
+pausar_en_defecto = true
+; --- Pintura de la repetición ---
+; Lado máximo del mapa de espesor que se repinta (también lo limita la plataforma).
+resolucion_maxima_mapa = 1024
+; Tiempo por frame para repintar la pieza tras un salto atrás (ms). Con gafas, ≤ 4 ms.
+presupuesto_reconstruccion_ms = 4.0
+; --- Aspecto ---
+; Pistola de la repetición: azul semitransparente (la del alumno es gris metálica).
+color_pistola = Color(0.345, 0.651, 1, 0.55)
+mostrar_cono = true
+; Anillo amarillo sobre la pieza en el sitio del defecto elegido.
+color_marca_defecto = Color(0.949, 0.718, 0.0196, 1)
+radio_marca_defecto_m = 0.04

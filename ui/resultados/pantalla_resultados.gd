@@ -1,8 +1,12 @@
 class_name PantallaResultados
 extends VBoxContainer
-## Resultados en VR: nota, métricas clave con semáforo, recomendaciones y el
-## mapa de espesor sobre la propia pieza (alternando con el acabado).
+## Resultados en VR: nota, métricas clave con semáforo, recomendaciones, defectos
+## y el mapa de espesor sobre la propia pieza (alternando con el acabado).
 ## Interfaz pública prevista en ui/README.md: mostrar(resultado).
+##
+## Repetición (replay/): si la escena tiene un nodo Repeticion, el botón
+## "Repetición" y cada defecto la abren (el defecto, en el momento en que se
+## produjo) y mientras está abierta esta pantalla enseña sus controles.
 
 const MAX_RECOMENDACIONES := 3
 ## Colores de la leyenda: los del mapa de calor que pinta evaluation/ sobre la
@@ -17,21 +21,39 @@ var boton_acabado: Button = null
 var boton_espesor: Button = null
 var boton_repetir: Button = null
 var recomendaciones: PackedStringArray = PackedStringArray()
+## Abre la repetición de la práctica desde el principio (oculto si no hay repetición).
+var boton_repeticion: Button = null
+## Un botón por defecto del resultado (mismo orden y número que el informe): lleva al
+## momento de la repetición en que se produjo.
+var botones_defecto: Array[Button] = []
+## Controles de la repetición, en lugar de los resultados mientras hay una abierta.
+var panel_repeticion: PanelRepeticion = null
 
 var _menu: MenuSesion = null
 var _cuerpo: Control = null
+var _repeticion: Repeticion = null
+var _resultado: ResultadoEvaluacion = null
 
 
 func _init(menu: MenuSesion = null) -> void:
 	_menu = menu
 	add_theme_constant_override("separation", 14)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_repeticion = Repeticion.buscar(Engine.get_main_loop() as SceneTree)
 	_cuerpo = VBoxContainer.new()
 	_cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(_cuerpo)
+	if _repeticion != null:
+		panel_repeticion = PanelRepeticion.new(_repeticion, "Volver a resultados")
+		panel_repeticion.visible = false
+		add_child(panel_repeticion)
+		_repeticion.abierta.connect(_al_abrir_repeticion)
+		_repeticion.cerrada.connect(_al_cerrar_repeticion)
 	add_child(_crear_pie())
 	GestorSesion.vista_pieza_cambiada.connect(_al_cambiar_vista)
 	mostrar(GestorSesion.ultimo_resultado)
+	if _repeticion != null and _repeticion.esta_abierta():
+		_al_abrir_repeticion(_repeticion.grabacion)
 
 
 ## Rellena la pantalla con un resultado (null = no hubo evaluación).
@@ -39,6 +61,9 @@ func mostrar(resultado: ResultadoEvaluacion) -> void:
 	for hijo in _cuerpo.get_children():
 		_cuerpo.remove_child(hijo)
 		hijo.queue_free()
+	_resultado = resultado
+	botones_defecto.clear()
+	boton_repeticion.disabled = _repeticion == null or not _repeticion.hay_grabacion_de(resultado)
 	if resultado == null:
 		_mostrar_sin_resultado()
 	else:
@@ -138,6 +163,7 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 		texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linea.add_child(texto)
 		consejos.add_child(linea)
+	_anadir_defectos(consejos, r)
 	# Con desplazamiento: un consejo muy largo no empuja los botones fuera del panel.
 	var desplazable := ScrollContainer.new()
 	desplazable.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -150,6 +176,30 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 	derecha.add_child(tarjeta)
 	fila.add_child(derecha)
 	boton_espesor.disabled = r.mapa_calor == null
+
+
+## Defectos con el número del informe. Si hay repetición, cada uno lleva al momento
+## en que se produjo (si se sabe).
+func _anadir_defectos(contenedor: VBoxContainer, r: ResultadoEvaluacion) -> void:
+	if r.defectos.is_empty():
+		return
+	var hay_repeticion := not boton_repeticion.disabled
+	contenedor.add_child(ComponentesUI.etiqueta(
+		"DEFECTOS · PULSA UNO PARA VERLO EN LA REPETICIÓN" if hay_repeticion else "DEFECTOS", "Rotulo"))
+	for k in r.defectos.size():
+		var defecto: Dictionary = r.defectos[k]
+		var tipo := str(defecto.get("tipo", ""))
+		var momento := float(defecto.get("momento_s", -1.0))
+		var titulo := "%d · %s" % [k + 1, DetectorDefectos.NOMBRES.get(tipo, tipo.capitalize())]
+		if momento >= 0.0:
+			titulo += " · %s" % FormatoUI.reloj(momento)
+		var boton := ComponentesUI.opcion(titulo, str(defecto.get("descripcion", defecto.get("causa", ""))))
+		boton.toggle_mode = false
+		boton.name = "Defecto%d" % (k + 1)
+		boton.disabled = not hay_repeticion or momento < 0.0
+		boton.pressed.connect(_ir_a_defecto.bind(k))
+		botones_defecto.append(boton)
+		contenedor.add_child(boton)
 
 
 func _indicadores(r: ResultadoEvaluacion, c: CriteriosEvaluacion, pieza: FichaPieza, producto: FichaProducto) -> Array[ComponentesUI.Indicador]:
@@ -218,6 +268,10 @@ func _crear_pie() -> Control:
 	boton_espesor.pressed.connect(func() -> void: GestorSesion.establecer_vista_pieza(GestorSesion.VISTA_ESPESOR, true))
 	pie.add_child(boton_acabado)
 	pie.add_child(boton_espesor)
+	boton_repeticion = ComponentesUI.boton("Repetición", "Opcion")
+	boton_repeticion.visible = _repeticion != null
+	boton_repeticion.pressed.connect(func() -> void: _repeticion.abrir_resultado(_resultado))
+	pie.add_child(boton_repeticion)
 	pie.add_child(ComponentesUI.expansor())
 	var otro := ComponentesUI.boton("Otro alumno")
 	otro.pressed.connect(func() -> void: GestorSesion.cambiar_alumno())
@@ -236,6 +290,26 @@ func _cambiar_pieza() -> void:
 	if _menu != null:
 		_menu.paso = MenuSesion.PASO_PIEZA
 	GestorSesion.volver_al_menu()
+
+
+func _ir_a_defecto(k: int) -> void:
+	if _repeticion != null:
+		_repeticion.abrir_resultado(_resultado, k)
+
+
+## Mientras hay una repetición abierta, sus controles ocupan el sitio de los resultados.
+func _al_abrir_repeticion(_grabacion: GrabacionRepeticion) -> void:
+	_cuerpo.visible = false
+	panel_repeticion.visible = true
+	for boton in [boton_acabado, boton_espesor, boton_repeticion]:
+		boton.visible = false
+
+
+func _al_cerrar_repeticion() -> void:
+	_cuerpo.visible = true
+	panel_repeticion.visible = false
+	for boton in [boton_acabado, boton_espesor, boton_repeticion]:
+		boton.visible = true
 
 
 func _al_cambiar_vista(vista: StringName) -> void:
