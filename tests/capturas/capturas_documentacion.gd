@@ -15,6 +15,7 @@ const ESCENA := "res://core/principal.tscn"
 const CARPETA := "res://docs/capturas"
 const RUTA_HISTORIAL := "user://capturas/historial.json"
 const CARPETA_INFORMES := "user://capturas/informes"
+const CARPETA_RECUPERACION := "user://capturas/recuperacion"
 const PIEZA := "panel_remachado"
 const ALUMNO := "Alumno de ejemplo"
 ## Velocidad de las pasadas (m/s) y separación entre ellas (m).
@@ -23,6 +24,9 @@ const SEPARACION := 0.085
 
 var _principal: Node3D
 var _gestor: Node
+## Se retienen los criterios cambiados: si nadie los guarda, Godot los descarga y al
+## volver a cargarlos traen la carpeta real de informes.
+var _criterios: CriteriosEvaluacion
 var root: Window
 
 
@@ -37,8 +41,10 @@ func _hacer() -> void:
 	config.ruta_historial = RUTA_HISTORIAL
 	config.segundos_cuenta_atras = 0.0
 	config.segundos_alternar_vista = 0.0
+	config.carpeta_recuperacion = CARPETA_RECUPERACION
 	_gestor.inicializar(config)
-	Fichas.criterios("por_defecto").carpeta_informes = CARPETA_INFORMES
+	_criterios = Fichas.criterios("por_defecto")
+	_criterios.carpeta_informes = CARPETA_INFORMES
 
 	_principal = (load(ESCENA) as PackedScene).instantiate()
 	root.add_child(_principal)
