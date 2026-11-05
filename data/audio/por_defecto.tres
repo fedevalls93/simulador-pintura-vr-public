@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="AjustesAudio" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://audio/ajustes_audio.gd" id="1_ajustes"]
+
+[resource]
+script = ExtResource("1_ajustes")
+; Sonido del simulador (audio/). Volúmenes: 0 = apagado, 1 = normal, 2 = el doble (+6 dB).
+; Ninguno es un valor técnico de pintura: son de comodidad y realismo y hay que
+; ajustarlos con las gafas puestas (docs/pruebas-pendientes-gafas.md).
+; --- Volúmenes generales ---
+volumen_general = 1.0
+volumen_pistola = 1.0
+volumen_ambiente = 1.0
+volumen_menus = 1.0
+; --- Volumen de cada sonido ---
+; Ajustar con gafas: la pistola es lo que más suena; el ambiente, de fondo.
+volumen_aire = 1.0
+volumen_pintura = 0.8
+volumen_compresor = 0.25
+volumen_extraccion = 0.35
+volumen_clic = 0.5
+; --- Pistola: gatillo y caudal ---
+; PENDIENTE VALIDAR (Fede): el aire sale a tope con el primer 10 % del gatillo
+; (el mismo tramo de solo aire que umbral_apertura_pintura en data/ajustes_pistola/).
+apertura_aire_pleno = 0.1
+; Solo se usa antes de empezar la práctica; durante la práctica manda el caudal
+; máximo de la ficha de la pistola (data/pistolas/).
+caudal_referencia_ml_min = 200.0
+; Ajuste de oído: con poco caudal ya se oye que sale pintura.
+exponente_volumen_pintura = 0.5
+; PENDIENTE VALIDAR (Fede): ¿el siseo se apaga un poco cuando empieza a salir pintura?
+atenuacion_aire_con_pintura_db = 2.0
+; --- Pistola: tono (1 = original) ---
+; Ajuste de oído.
+tono_aire_poco_abierto = 0.85
+tono_aire_abierto = 1.0
+tono_pintura_poco_caudal = 1.1
+tono_pintura_caudal_maximo = 0.95
+; --- Pistola: respuesta ---
+tiempo_subida_s = 0.03
+; PENDIENTE VALIDAR (Fede): el aire que queda tarda unas décimas en dejar de sonar al soltar.
+tiempo_bajada_s = 0.08
+; PENDIENTE VALIDAR (Fede): ¿la pistola "escupe" al abrirse la aguja? 0 = sin golpe.
+volumen_golpe_aguja = 0.5
+duracion_golpe_aguja_s = 0.12
+; --- Pistola: sonido 3D en la boquilla ---
+; A medio metro del oído suena a su volumen; a 25 cm, +6 dB; a 1 m, −6 dB.
+distancia_referencia_m = 0.5
+refuerzo_maximo_cerca_db = 6.0
+distancia_maxima_m = 20.0
+; Ajustar con gafas: eco de la cabina de chapa.
+eco_cabina = 0.12
+tamano_sala_eco = 0.35
+; --- Ambiente: compresor ---
+; PENDIENTE VALIDAR (Fede): compresor de calderín que arranca al abrir el
+; simulador, se para al llenarse en 25 s y vuelve a arrancar tras 45 s de aire a tope.
+compresor_ciclico = true
+calderin_inicial = 0.0
+segundos_aire_hasta_arranque = 45.0
+segundos_llenado = 25.0
+segundos_arranque_motor = 1.2
+segundos_parada_motor = 2.0
+tono_motor_parado = 0.45
+; --- Ambiente: extracción ---
+segundos_arranque_extraccion = 4.0
+tono_extraccion_parada = 0.5
+; --- Sonidos grabados (opcional) ---
+; Vacíos: se usan los generados por código (audio/generador_sonidos.gd). Para usar
+; una grabación CC0, guardarla en assets/, anotarla en docs/dependencias.md y poner
+; aquí, por ejemplo:  sonido_aire = ExtResource("2_aire")  (con su [ext_resource] arriba).

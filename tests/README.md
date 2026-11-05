@@ -43,6 +43,13 @@ Tests actuales:
 | `evaluacion/test_evaluacion_nota.gd` | Nota ponderada, niveles, tope por borde sin cubrir y recomendaciones. |
 | `evaluacion/test_evaluacion_informe.gd` | Informe JSON + CSV + PNG, histórico de intentos y colores del mapa de calor. |
 | `evaluacion/test_evaluacion_registro.gd` | `RegistroSesion` con `EventBus`: acumula la práctica, evalúa sola al llegar el mapa de paint/ (`mapa_espesor_listo`) y anota dónde guardó el informe. |
+| `audio/test_generador_sonidos.gd` | Sonidos generados por código: formato, bucles sin costura, nivel sin saturar y carácter de cada uno medido con números (aire más agudo que la pintura, compresor a 25 Hz…). |
+| `audio/test_modelo_sonido_pistola.gd` | Volumen y tono del aire y de la pintura según gatillo y caudal: tramo de solo aire, suavizado, golpe de la aguja. |
+| `audio/test_ciclo_compresor.gd` | Compresor de calderín: arranca al vaciarse por el aire de la pistola, para al llenarlo, sin arrancar ni parar en seco. |
+| `audio/test_ajustes_audio.gd` | Que `data/audio/por_defecto.tres` carga y es coherente (también con el umbral de pintura de la pistola). |
+| `audio/test_audio_cabina.gd` | `AudioCabina` con el EventBus: buses y volúmenes, sonido 3D en la boquilla, capas según el gatillo, caudal de la ficha, ambiente, clics de los botones (no los de otras ventanas) y generación en otro hilo. |
+| `audio/test_audio_escena_principal.gd` | El sonido en la escena principal: sigue a la boquilla de la pistola real, suena al apretar el gatillo con el ratón y los botones del menú 3D hacen clic. |
+| `audio/test_demo_audio.gd` | La demo de audio (`audio/demo/`) arranca y suena con el deslizador del gatillo. |
 
 `paint/ayudas_pintura.gd` no es un test: son utilidades compartidas por los de paint/.
 `capturas/` tampoco son tests: es el guion de `tools/capturas.sh` que renderiza las capturas
