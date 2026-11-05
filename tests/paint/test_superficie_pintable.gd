@@ -236,9 +236,10 @@ func test_funciona_con_el_bus_de_eventos() -> void:
 	EventBus.sesion_terminada.emit("prueba", &"completada")
 	EventBus.telemetria_pistola_actualizada.emit(Ayudas.telemetria(4 / 90.0, CENTRO))
 	assert_signal_emit_count(EventBus, "pintura_aplicada", 2, "tras terminar la sesión no se pinta")
-	# El mapa se publica en el frame siguiente, a la resolución de evaluación.
+	# El mapa se publica unos frames después (se agrupa en otro hilo), a la
+	# resolución de evaluación.
 	assert_signal_not_emitted(EventBus, "mapa_espesor_listo")
-	await wait_process_frames(3)
+	await wait_for_signal(EventBus.mapa_espesor_listo, 10.0)
 	assert_signal_emitted(EventBus, "mapa_espesor_listo")
 	var publicado: Array = get_signal_parameters(EventBus, "mapa_espesor_listo")
 	assert_eq(publicado[0], "prueba")

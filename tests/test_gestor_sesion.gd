@@ -154,6 +154,64 @@ func test_cuenta_atras_y_sesion_iniciada() -> void:
 	assert_string_contains(_gestor.id_sesion, "maria-lopez")
 
 
+func test_la_cuenta_atras_espera_a_que_la_pieza_este_preparada() -> void:
+	_preparar()
+	EventBus.preparacion_pintura.emit(101, true)
+	EventBus.preparacion_pintura.emit(102, true)
+	watch_signals(_gestor)
+	watch_signals(EventBus)
+	assert_true(_gestor.iniciar_sesion())
+	assert_false(_gestor.esperando_preparacion(), "la cuenta atrás va normal mientras tanto")
+	_gestor.avanzar(3.01)
+	assert_eq(_gestor.estado, &"cuenta_atras", "en 0 espera a paint/")
+	assert_true(_gestor.esperando_preparacion())
+	assert_signal_emitted_with_parameters(_gestor, "cuenta_atras_actualizada", [0])
+	assert_eq(_gestor.segundos_restantes_cuenta_atras(), 0.0)
+	EventBus.preparacion_pintura.emit(101, false)
+	_gestor.avanzar(0.5)
+	assert_eq(_gestor.estado, &"cuenta_atras", "aún queda otra pieza preparándose")
+	assert_signal_not_emitted(EventBus, "sesion_iniciada")
+	EventBus.preparacion_pintura.emit(102, false)
+	_gestor.avanzar(0.01)
+	assert_eq(_gestor.estado, &"pintando", "en cuanto acaba, a pintar")
+	assert_signal_emitted(EventBus, "sesion_iniciada")
+	assert_almost_eq(_gestor.tiempo_pintando_s, 0.0, 1e-6, "la espera no cuenta como tiempo pintando")
+
+
+func test_si_la_pieza_ya_esta_preparada_no_se_espera() -> void:
+	_preparar()
+	EventBus.preparacion_pintura.emit(103, true)
+	EventBus.preparacion_pintura.emit(103, false)
+	assert_true(_gestor.iniciar_sesion())
+	_gestor.avanzar(3.01)
+	assert_eq(_gestor.estado, &"pintando")
+
+
+func test_la_espera_a_la_pieza_tiene_limite() -> void:
+	_config.segundos_max_espera_preparacion = 1.0
+	_preparar()
+	EventBus.preparacion_pintura.emit(104, true)
+	assert_true(_gestor.iniciar_sesion())
+	_gestor.avanzar(3.01)
+	_gestor.avanzar(0.6)
+	assert_eq(_gestor.estado, &"cuenta_atras")
+	_gestor.avanzar(0.6)
+	_gestor.avanzar(0.01)
+	assert_eq(_gestor.estado, &"pintando", "pasado el límite se empieza igual")
+	assert_push_warning("no ha terminado de prepararse")
+	EventBus.preparacion_pintura.emit(104, false)
+
+
+func test_cancelar_mientras_espera_a_la_pieza() -> void:
+	_preparar()
+	EventBus.preparacion_pintura.emit(105, true)
+	assert_true(_gestor.iniciar_sesion())
+	_gestor.avanzar(3.5)
+	assert_true(_gestor.terminar_sesion(), "se puede cancelar en la espera")
+	assert_eq(_gestor.estado, &"menu")
+	EventBus.preparacion_pintura.emit(105, false)
+
+
 func test_sin_cuenta_atras_empieza_directamente() -> void:
 	_config.segundos_cuenta_atras = 0.0
 	_preparar()

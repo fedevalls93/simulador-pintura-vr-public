@@ -17,6 +17,10 @@ extends Resource
 @export var duracion_maxima_s: float = 0.0
 ## Cuánto se espera al resultado de evaluation/ antes de mostrar la pantalla sin nota.
 @export var segundos_max_espera_evaluacion: float = 0.0
+## Si al acabar la cuenta atrás paint/ aún prepara la pieza, cuánto se espera como
+## mucho (la imagen no se para). Pasado ese tiempo se empieza igual y la pieza se
+## termina de preparar parando la imagen. Sin cuenta atrás no se espera nada.
+@export var segundos_max_espera_preparacion: float = 30.0
 ## En resultados, cada cuántos segundos se alterna acabado / mapa de espesor. 0 = no alternar.
 @export var segundos_alternar_vista: float = 0.0
 
@@ -66,6 +70,8 @@ func validar() -> PackedStringArray:
 		errores.append("Falta pistola_id.")
 	if segundos_cuenta_atras < 0.0 or duracion_maxima_s < 0.0 or segundos_alternar_vista < 0.0:
 		errores.append("Los tiempos no pueden ser negativos.")
+	if segundos_max_espera_preparacion < 0.0:
+		errores.append("segundos_max_espera_preparacion no puede ser negativo.")
 	if segundos_max_espera_evaluacion <= 0.0:
 		errores.append("La espera máxima de evaluación debe ser mayor que 0.")
 	if not (0.0 < altura_soporte_min_m and altura_soporte_min_m <= altura_soporte_defecto_m

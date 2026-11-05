@@ -1,8 +1,11 @@
 class_name PantallaCuentaAtras
 extends VBoxContainer
 ## Cuenta atrás antes de pintar (3, 2, 1). En aprendizaje recuerda las zonas críticas.
+## Si llega a 0 y la pieza aún se está preparando (GestorSesion.esperando_preparacion),
+## lo dice hasta que se puede empezar.
 
 var numero: Label = null
+var aviso_preparando: Label = null
 
 
 func _init() -> void:
@@ -17,6 +20,10 @@ func _init() -> void:
 	numero.add_theme_color_override("font_color", TemaIndustrial.ACENTO)
 	numero.add_theme_font_size_override("font_size", 260)
 	add_child(numero)
+	aviso_preparando = ComponentesUI.etiqueta("Preparando la pieza…", "Subtitulo")
+	aviso_preparando.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(aviso_preparando)
+	_al_actualizar(ceili(GestorSesion.segundos_restantes_cuenta_atras()))
 	var consejo := "Empieza y termina cada pasada fuera de la pieza."
 	if GestorSesion.ayudas_visuales_activas():
 		consejo += " Las zonas críticas están marcadas en color."
@@ -37,4 +44,6 @@ func _init() -> void:
 
 
 func _al_actualizar(segundos: int) -> void:
-	numero.text = str(segundos)
+	var preparando := segundos <= 0 and GestorSesion.esperando_preparacion()
+	numero.text = "…" if preparando else str(segundos)
+	aviso_preparando.visible = preparando

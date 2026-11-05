@@ -19,8 +19,13 @@ extends Node
 ## Recuperación: GuardadoIntento (core/robustez/) guarda el intento en curso; si el
 ## programa se cerró de golpe, al arrancar ofrece recuperarlo (intento_recuperable).
 ##
+## Preparación de la pieza: paint/ hornea la pieza en otro hilo en cuanto se monta
+## (EventBus.preparacion_pintura). Si la cuenta atrás llega a 0 y aún no ha acabado,
+## espera en 0 (sin parar la imagen; esperando_preparacion() = true) hasta
+## configuracion.segundos_max_espera_preparacion.
+##
 ## En EventBus emite sesion_iniciada (al acabar la cuenta atrás) y
-## sesion_terminada; escucha pieza_seleccionada y evaluacion_lista.
+## sesion_terminada; escucha pieza_seleccionada, preparacion_pintura y evaluacion_lista.
 ## Sus señales propias (abajo) son para ui/ y pieces/.
 ## Guarda el historial de intentos en un JSON (ruta en data/sesion/), en segundo
 ## plano para no frenar las gafas.
@@ -28,7 +33,7 @@ extends Node
 ## Cambio de fase: ESTADO_MENU, ESTADO_CUENTA_ATRAS, ESTADO_PINTANDO,
 ## ESTADO_EVALUANDO, ESTADO_RESULTADOS o ESTADO_RECUPERANDO.
 signal estado_cambiado(estado: StringName)
-## Cada segundo de la cuenta atrás (3, 2, 1…).
+## Cada segundo de la cuenta atrás (3, 2, 1…). 0: la pieza aún se está preparando.
 signal cuenta_atras_actualizada(segundos_restantes: int)
 ## Ha cambiado el alumno, la pieza, el producto, el modo o la práctica rápida.
 signal configuracion_cambiada
@@ -110,6 +115,10 @@ var _pausa_avisada: bool = false
 var _motivo_avisado: String = ""
 var _terminar_tras_recuperar: bool = false
 var _guardados: Array[TareaSegundoPlano] = []
+## Piezas que paint/ está preparando (id de EventBus.preparacion_pintura -> true).
+var _preparaciones: Dictionary = {}
+## Segundos que la cuenta atrás lleva esperando en 0 a que acabe la preparación.
+var _espera_preparacion_s: float = 0.0
 
 
 func _ready() -> void:
@@ -137,6 +146,8 @@ func inicializar(config: ConfiguracionSesion) -> void:
 		EventBus.pieza_seleccionada.connect(_al_seleccionar_pieza)
 	if not EventBus.evaluacion_lista.is_connected(_al_recibir_evaluacion):
 		EventBus.evaluacion_lista.connect(_al_recibir_evaluacion)
+	if not EventBus.preparacion_pintura.is_connected(_al_cambiar_preparacion):
+		EventBus.preparacion_pintura.connect(_al_cambiar_preparacion)
 
 
 func _process(delta: float) -> void:
@@ -273,6 +284,7 @@ func iniciar_sesion(pieza_id: String = "") -> bool:
 	id_sesion = _nuevo_id_sesion()
 	ultimo_resultado = null
 	tiempo_pintando_s = 0.0
+	_espera_preparacion_s = 0.0
 	establecer_vista_pieza(VISTA_ACABADO)
 	if configuracion.segundos_cuenta_atras <= 0.0:
 		_comenzar_pintura()
@@ -345,6 +357,16 @@ func segundos_restantes_cuenta_atras() -> float:
 	return maxf(0.0, _restante_s) if estado == ESTADO_CUENTA_ATRAS else 0.0
 
 
+## true si paint/ está preparando alguna pieza (ver EventBus.preparacion_pintura).
+func preparando_pieza() -> bool:
+	return not _preparaciones.is_empty()
+
+
+## true si la cuenta atrás ha llegado a 0 y espera a que paint/ acabe de preparar la pieza.
+func esperando_preparacion() -> bool:
+	return estado == ESTADO_CUENTA_ATRAS and _restante_s <= 0.0
+
+
 ## Avanza el reloj de la sesión. Lo llama _process(); los tests lo llaman a mano.
 ## En pausa no avanzan ni la cuenta atrás ni el tiempo pintando.
 func avanzar(delta: float) -> void:
@@ -353,10 +375,21 @@ func avanzar(delta: float) -> void:
 			if en_pausa():
 				return
 			_restante_s -= delta
-			if _restante_s <= 0.0:
-				_comenzar_pintura()
-			else:
+			if _restante_s > 0.0:
 				_anunciar_cuenta_atras()
+			else:
+				if preparando_pieza():
+					# Lo que ha pasado de 0 es espera a que paint/ acabe de preparar la pieza.
+					_espera_preparacion_s -= _restante_s
+				if preparando_pieza() and _espera_preparacion_s < configuracion.segundos_max_espera_preparacion:
+					# La pieza aún se está horneando en otro hilo: se espera en 0 sin parar la imagen.
+					_restante_s = 0.0
+					_anunciar_cuenta_atras()
+					return
+				if preparando_pieza():
+					push_warning("GestorSesion: la pieza no ha terminado de prepararse en %.0f s; se empieza igual." \
+							% configuracion.segundos_max_espera_preparacion)
+				_comenzar_pintura()
 		ESTADO_PINTANDO:
 			if en_pausa():
 				return
@@ -597,6 +630,13 @@ func _comenzar_pintura() -> void:
 	tiempo_pintando_s = 0.0
 	_cambiar_estado(ESTADO_PINTANDO)
 	EventBus.sesion_iniciada.emit(id_sesion, pieza, producto, pistola)
+
+
+func _al_cambiar_preparacion(id: int, preparando: bool) -> void:
+	if preparando:
+		_preparaciones[id] = true
+	else:
+		_preparaciones.erase(id)
 
 
 func _al_seleccionar_pieza(ficha: FichaPieza) -> void:

@@ -78,6 +78,9 @@ var _pendientes := 0
 ## Cambia en cada reinicio: los volúmenes de depósitos anteriores se descartan.
 var _generacion := 0
 var _liberado := false
+## Lecturas asíncronas del mapa en marcha (pedir_datos_mapa). Mientras dura alguna, el
+## acabado no hace avanzar la película: todas las texturas se leen como estaban al pedirlo.
+var _lecturas_mapa := 0
 
 
 ## true si el renderer actual tiene RenderingDevice (Forward+ o Mobile).
@@ -233,7 +236,7 @@ func depositar(subpasos: PackedFloat32Array, tiempo_s: float, condiciones: Condi
 
 
 func actualizar_acabado(tiempo_s: float) -> void:
-	if _liberado:
+	if _liberado or _lecturas_mapa > 0:
 		return
 	_despachar("pelicula", _set_pelicula, _constantes_pelicula(tiempo_s, false))
 	var c := configuracion
@@ -257,9 +260,63 @@ func leer_capas() -> Dictionary:
 	# Lo que habrá caído cada descuelgue, en la textura de trabajo (visual): se
 	# vuelve a calcular en el siguiente acabado.
 	_despachar("pelicula", _set_pelicula, _constantes_pelicula(0.0, true))
-	var aplicacion := _rd.texture_get_data(_tex_aplicacion, 0).to_float32_array()
-	var descuelgue := _rd.texture_get_data(_tex_descuelgue, 0).to_float32_array()
-	var capas := capas_vacias(geometria.ancho * geometria.alto)
+	return _capas_de_texturas(_rd.texture_get_data(_tex_aplicacion, 0),
+			_rd.texture_get_data(_tex_descuelgue, 0), _rd.texture_get_data(_tex_visual, 0))
+
+
+## Las mismas lecturas que leer_espesor() y leer_capas(), pero con
+## texture_get_data_async: la tarjeta copia las texturas cuando le toca y no se
+## espera a nadie. Se piden de una en una, una por frame: las cuatro juntas pasan de
+## 100 MB con un mapa de 2048 y llenarían el búfer de descargas de Godot, que entonces
+## sí espera a la tarjeta. Mientras tanto la película no avanza (actualizar_acabado no
+## hace nada), así que se leen como estaban al pedirlas, igual que con leer_capas().
+func pedir_datos_mapa(al_terminar: Callable) -> void:
+	if _liberado:
+		al_terminar.call(func() -> Dictionary: return {"espesor": PackedFloat32Array(), "capas": {}})
+		return
+	_despachar("pelicula", _set_pelicula, _constantes_pelicula(0.0, true))
+	_lecturas_mapa += 1
+	_descargar_mapa([["espesor", _tex_espesor], ["aplicacion", _tex_aplicacion],
+			["descuelgue", _tex_descuelgue], ["visual", _tex_visual]], 0, {}, al_terminar)
+
+
+## Pide la textura k; al llegar, en el frame siguiente, la k + 1. Con todas, llama a
+## al_terminar. Las lambdas de un método mantienen vivo el motor hasta que acaban.
+func _descargar_mapa(texturas: Array, k: int, recibidos: Dictionary, al_terminar: Callable) -> void:
+	if _liberado:
+		# Se ha liberado antes de acabar (otra práctica): no hay mapa que dar.
+		_lecturas_mapa = 0
+		al_terminar.call(func() -> Dictionary: return {"espesor": PackedFloat32Array(), "capas": {}})
+		return
+	if k == texturas.size():
+		_lecturas_mapa -= 1
+		al_terminar.call(_trabajo_datos_mapa(recibidos))
+		return
+	_rd.texture_get_data_async(texturas[k][1], 0, func(datos: PackedByteArray) -> void:
+		recibidos[texturas[k][0]] = datos
+		# Fuera de la llamada del RenderingDevice (que está repartiendo las descargas).
+		(func() -> void: _descargar_mapa(texturas, k + 1, recibidos, al_terminar)).call_deferred())
+
+
+## El trabajo (para otro hilo) que convierte los bytes de las texturas en el espesor
+## y las capas, como leer_espesor() y leer_capas().
+static func _trabajo_datos_mapa(recibidos: Dictionary) -> Callable:
+	return func() -> Dictionary:
+		return {
+			"espesor": (recibidos["espesor"] as PackedByteArray).to_float32_array(),
+			"capas": _capas_de_texturas(recibidos["aplicacion"], recibidos["descuelgue"], recibidos["visual"]),
+		}
+
+
+## Capas por texel (ver MotorPintura.CAPAS) a partir de los bytes de las texturas de
+## aplicación (RGBA32F), descuelgue (RG32F) y visual (R32F, con la caída final). Solo
+## datos: también en otro hilo.
+static func _capas_de_texturas(bytes_aplicacion: PackedByteArray, bytes_descuelgue: PackedByteArray,
+		bytes_visual: PackedByteArray) -> Dictionary:
+	var aplicacion := bytes_aplicacion.to_float32_array()
+	var descuelgue := bytes_descuelgue.to_float32_array()
+	@warning_ignore("integer_division")
+	var capas := capas_vacias(aplicacion.size() / 4)
 	var seco: PackedFloat32Array = capas["pulverizado_seco_um"]
 	var previo: PackedFloat32Array = capas["fluido_previo_um"]
 	var manos: PackedFloat32Array = capas["manos"]
@@ -269,7 +326,7 @@ func leer_capas() -> Dictionary:
 		previo[i] = aplicacion[i * 4 + 1]
 		manos[i] = aplicacion[i * 4 + 2]
 		exceso[i] = descuelgue[i * 2 + 1]
-	capas["descuelgue_m"] = _rd.texture_get_data(_tex_visual, 0).to_float32_array()
+	capas["descuelgue_m"] = bytes_visual.to_float32_array()
 	return capas
 
 

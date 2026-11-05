@@ -128,3 +128,34 @@ func test_reiniciar_y_cargar_en_gpu() -> void:
 	assert_eq(gpu.cargar_estado(ruta), OK)
 	assert_eq(gpu.obtener_mapa_espesor().get_data().to_float32_array(), antes)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ruta))
+
+
+## Al terminar, el mapa se lee con texture_get_data_async y se agrupa en otro hilo:
+## tiene que salir exactamente lo mismo que con la lectura síncrona.
+func test_mapa_asincrono_igual_que_sincrono_en_gpu() -> void:
+	if not _hay_gpu():
+		return
+	var gpu := _crear(false)
+	# 3 s parado y una pasada más tarde: espesor, pulverizado, manos y descuelgue.
+	Ayudas.pulverizar_quieta(gpu, CENTRO, 3.0, 30.0)
+	Ayudas.pulverizar_quieta(gpu, CENTRO + Vector3(0.15, 0.1, 0.0), 1.0, 30.0, 5.0)
+	await _esperar_contabilidad(gpu)
+	for lado: int in [0, 16]:
+		var sincrono := gpu.obtener_mapa(lado)
+		var recibido: Array = []
+		gpu.obtener_mapa_async(lado, func(mapa: MapaEspesor) -> void: recibido.append(mapa))
+		assert_eq(recibido.size(), 0, "no espera a la tarjeta")
+		await wait_until(func() -> bool: return not recibido.is_empty(), 10.0)
+		assert_eq(recibido.size(), 1, "llega el mapa (lado %d)" % lado)
+		if recibido.is_empty():
+			return
+		var asincrono: MapaEspesor = recibido[0]
+		assert_true(asincrono.humedo_um == sincrono.humedo_um, "mismo espesor (lado %d)" % lado)
+		assert_true(asincrono.area_m2 == sincrono.area_m2, "misma área")
+		assert_true(asincrono.posicion_m == sincrono.posicion_m, "mismos puntos")
+		assert_eq(asincrono.volumen_emitido_ml, sincrono.volumen_emitido_ml)
+		var capas_a: Dictionary = asincrono.get_meta(CapasPintura.META)
+		var capas_s: Dictionary = sincrono.get_meta(CapasPintura.META)
+		assert_eq(capas_a.keys(), capas_s.keys())
+		for clave: String in capas_s:
+			assert_true(capas_a[clave] == capas_s[clave], "capa '%s' igual (lado %d)" % [clave, lado])

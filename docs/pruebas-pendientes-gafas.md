@@ -270,7 +270,13 @@ evalúa sola). Con gafas falta todo lo que depende de la vista y de la mano:
 
 - [ ] **Tirones:** una clase entera (varios alumnos) con F3 y la ventana del profesor
   («Rendimiento: …»). Apuntar cada línea `[rendimiento] Tirón …` de la consola. Se espera
-  uno grande al empezar cada práctica (horneado de la pieza, pendiente en paint/).
+  ninguno grande al empezar ni al terminar la práctica (el horneado de la pieza y la lectura
+  del mapa ya no van en el hilo principal). Si sale alguno «durante: pintando (… pintura:
+  preparar pieza …)», anotar sus ms: es lo que queda (crear las texturas y shaders de la
+  pintura en la tarjeta), sobre todo con el alerón y el fuselaje (mapa de 2048) y en las Pico.
+- [ ] **Cuenta atrás:** elegir la pieza y pulsar Empezar enseguida. Si la pieza aún se está
+  preparando, la cuenta atrás se queda en «…» con «Preparando la pieza…» sin congelar la
+  imagen, y empieza sola al acabar.
 - [ ] **Quitarse las gafas pintando:** aviso «EN PAUSA» y el reloj parado; al ponérselas,
   sigue sola y la pistola no pinta hasta soltar el gatillo.
 - [ ] **Mando de la pistola sin batería o tapado:** pausa a los 0,5 s y vuelve al recuperarlo.

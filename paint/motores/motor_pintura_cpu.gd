@@ -159,16 +159,43 @@ func leer_espesor() -> PackedFloat32Array:
 
 
 func leer_capas() -> Dictionary:
-	var final := _longitud.duplicate()
-	for k in _indices.size():
-		var i := _indices[k]
-		final[i] = PeliculaHumeda.longitud_tras(_fluido[i], _longitud[i], _exceso_max[i], -NUNCA_S,
-				_pendientes[k], configuracion)
+	return _capas_de(_seco, _previo, _manos, _exceso_max, _longitud, _fluido, _indices, _pendientes, configuracion)
+
+
+## Copia el estado ahora (unos ms en el hilo principal); lo que cuesta, calcular la
+## caída final de cada descuelgue, va en `leer`, en otro hilo.
+func pedir_datos_mapa(al_terminar: Callable) -> void:
+	al_terminar.call(_trabajo_datos_mapa(_espesor.duplicate(), _seco.duplicate(), _previo.duplicate(),
+			_manos.duplicate(), _exceso_max.duplicate(), _longitud.duplicate(), _fluido.duplicate(),
+			_indices.duplicate(), _pendientes.duplicate(), configuracion))
+
+
+static func _trabajo_datos_mapa(espesor: PackedFloat32Array, seco: PackedFloat32Array,
+		previo: PackedFloat32Array, manos: PackedFloat32Array, exceso_max: PackedFloat32Array,
+		longitud: PackedFloat32Array, fluido: PackedFloat32Array, indices: PackedInt32Array,
+		pendientes: PackedFloat32Array, configuracion_: ConfiguracionMotor) -> Callable:
+	return func() -> Dictionary:
+		return {
+			"espesor": espesor,
+			"capas": _capas_de(seco, previo, manos, exceso_max, longitud, fluido, indices, pendientes, configuracion_),
+		}
+
+
+## Las capas de leer_capas() a partir del estado de la película. Solo datos (también
+## en otro hilo): descuelgue_m es lo que habrá caído cuando la película oree.
+static func _capas_de(seco: PackedFloat32Array, previo: PackedFloat32Array, manos: PackedFloat32Array,
+		exceso_max: PackedFloat32Array, longitud: PackedFloat32Array, fluido: PackedFloat32Array,
+		indices: PackedInt32Array, pendientes: PackedFloat32Array, configuracion_: ConfiguracionMotor) -> Dictionary:
+	var final := longitud.duplicate()
+	for k in indices.size():
+		var i := indices[k]
+		final[i] = PeliculaHumeda.longitud_tras(fluido[i], longitud[i], exceso_max[i], -NUNCA_S,
+				pendientes[k], configuracion_)
 	return {
-		"pulverizado_seco_um": _seco.duplicate(),
-		"fluido_previo_um": _previo.duplicate(),
-		"manos": _manos.duplicate(),
-		"exceso_fluido_max_um": _exceso_max.duplicate(),
+		"pulverizado_seco_um": seco.duplicate(),
+		"fluido_previo_um": previo.duplicate(),
+		"manos": manos.duplicate(),
+		"exceso_fluido_max_um": exceso_max.duplicate(),
 		"descuelgue_m": final,
 	}
 
