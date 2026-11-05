@@ -1,16 +1,19 @@
 // Material de acabado de la pieza: todo sale del mapa de espesor.
 //
-// Entrada: textura_acabado (ver MotorPintura.textura_acabado):
-//   R = espesor húmedo visual (µm, con descuelgues), G = humedad (0–1),
-//   B, A = gradiente del espesor (µm por texel en U y en V).
+// Entradas (ver MotorPintura.textura_acabado y textura_aplicacion):
+//   textura_acabado:    R = espesor húmedo visual (µm, con descuelgues), G = humedad (0–1),
+//                       B, A = gradiente del espesor (µm por texel en U y en V).
+//   textura_aplicacion: R = fracción de la película que llegó en seco (pulverizado seco).
 // Los parámetros los pone SuperficiePintable a partir de las fichas y de
-// paint/datos/ajustes_por_defecto.tres; los valores de aquí son solo de reserva.
+// data/ajustes_pintura/por_defecto.tres; los valores de aquí son solo de reserva.
 //
 //   - Cobertura: deja ver el metal donde no hay pintura (poder cubriente).
 //   - Brillo según espesor: poco = mate y poroso; correcto = brillo pleno.
 //   - Piel de naranja: relieve fino que crece con el gradiente de espesor.
 //   - Relieve del propio espesor (pasadas, descuelgues) perturbando la normal.
 //   - Húmedo frente a seco: la pintura húmeda brilla más y es algo más oscura.
+//   - Pulverizado seco: arenoso, sin brillo y algo más claro (aspecto harinoso).
+//   - Presión de aire: con poco aire la atomización es mala y hay más piel de naranja.
 //   - Clearcoat solo en PC (Forward+).
 //
 // El relieve usa el "gradiente de superficie" (Mikkelsen 2010) con derivadas de
@@ -20,6 +23,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D textura_acabado : filter_linear, repeat_disable;
+uniform sampler2D textura_aplicacion : filter_linear, repeat_disable;
 uniform bool usar_uv2 = false;
 
 uniform vec3 color_pintura : source_color = vec3(0.8);
@@ -43,6 +47,12 @@ uniform float piel_naranja_ganancia_gradiente = 0.5;
 uniform float piel_naranja_factor_humedo = 0.3;
 uniform float clearcoat_seco = 0.0;
 uniform float clearcoat_rugosidad = 0.03;
+// Piel de naranja × este factor (CondicionesPulverizacion.factor_piel_naranja).
+uniform float factor_piel_naranja_presion = 1.0;
+uniform float rugosidad_pulverizado_seco = 0.95;
+uniform float aclarado_pulverizado_seco = 0.15;
+uniform float arena_amplitud_um = 4.0;
+uniform float arena_longitud_onda_m = 0.0008;
 
 varying vec2 uv_pintura;
 varying vec3 posicion_local;
@@ -88,6 +98,7 @@ void fragment() {
 	float h_humedo = max(acabado.r, 0.0);
 	float humedad = clamp(acabado.g, 0.0, 1.0);
 	vec2 gradiente_uv = acabado.ba * vec2(textureSize(textura_acabado, 0)); // µm por unidad de UV
+	float seca = clamp(texture(textura_aplicacion, uv_pintura).r, 0.0, 1.0);
 
 	float h_seco = h_humedo * fraccion_solidos;
 	float cobertura = 1.0 - exp(-h_seco / max(espesor_cubricion_um, 1e-3));
@@ -108,14 +119,21 @@ void fragment() {
 	float pendiente_um_mm = length(grad_espesor) * 1e-3;
 
 	// Piel de naranja: crece con el gradiente de espesor; la pintura húmeda nivela.
-	float amplitud_um = piel_naranja_amplitud_um * cobertura
+	float amplitud_um = piel_naranja_amplitud_um * cobertura * factor_piel_naranja_presion
 			* (1.0 + piel_naranja_ganancia_gradiente * pendiente_um_mm)
 			* mix(1.0, piel_naranja_factor_humedo, humedad);
 	vec3 p_ruido = posicion_local / max(piel_naranja_longitud_onda_m, 1e-5);
 	float piel = (ruido3(p_ruido) * 0.65 + ruido3(p_ruido * 2.17 + 13.1) * 0.35 - 0.5) * amplitud_um;
 	vec3 grad_piel = gradiente_superficie(n, dp1, dp2, dFdx(piel), dFdy(piel));
 
-	NORMAL = normalize(n - escala_m * (grad_espesor + grad_piel));
+	// Pulverizado seco: grano arenoso fino (no nivela). Se apaga cuando el grano es
+	// más pequeño que un píxel, para que no parpadee.
+	vec3 p_arena = posicion_local / max(arena_longitud_onda_m, 1e-5);
+	float detalle_arena = 1.0 - smoothstep(0.25, 0.75, length(fwidth(p_arena)));
+	float arena = (ruido3(p_arena) - 0.5) * arena_amplitud_um * seca * cobertura * detalle_arena;
+	vec3 grad_arena = gradiente_superficie(n, dp1, dp2, dFdx(arena), dFdy(arena));
+
+	NORMAL = normalize(n - escala_m * (grad_espesor + grad_piel + grad_arena));
 
 	// Película fina: porosa, deja ver el metal en puntos.
 	float porosidad = porosidad_maxima * (1.0 - brillo) * (1.0 - humedad);
@@ -123,13 +141,16 @@ void fragment() {
 	float opacidad = cobertura * (1.0 - porosidad * poro);
 
 	vec3 color = color_pintura * (1.0 - oscurecimiento_humedo * humedad);
+	color = mix(color, mix(color, vec3(1.0), aclarado_pulverizado_seco), seca);
 	ALBEDO = mix(color_metal, color, opacidad);
 	METALLIC = 1.0 - opacidad;
 	float rugosidad_pintura = mix(rugosidad_poco_espesor, rugosidad_seca, brillo);
 	rugosidad_pintura = mix(rugosidad_pintura, rugosidad_humeda, humedad);
+	// La pintura que llegó seca no brilla ni recién aplicada.
+	rugosidad_pintura = mix(rugosidad_pintura, rugosidad_pulverizado_seco, seca);
 	ROUGHNESS = mix(rugosidad_metal, rugosidad_pintura, opacidad);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-	CLEARCOAT = opacidad * max(clearcoat_seco * brillo, humedad);
+	CLEARCOAT = opacidad * max(clearcoat_seco * brillo, humedad) * (1.0 - seca);
 	CLEARCOAT_ROUGHNESS = clearcoat_rugosidad;
 #endif
 }

@@ -61,6 +61,43 @@ static func modelo() -> ModeloPulverizacion:
 	return ModeloPulverizacion.crear(pistola(), ajustes())
 
 
+## Calidad de pintura para tests: oclusión sí (en una pieza plana no cambia nada),
+## bordes y niebla según se pida. Valores fijos, no los de data/.
+static func calidad(oclusion: bool = true, bordes: bool = false, niebla: bool = false) -> CalidadPintura:
+	var c := CalidadPintura.new()
+	c.id = "calidad_prueba"
+	c.oclusion_activada = oclusion
+	c.resolucion_oclusion = 128
+	c.efectos_bordes_activados = bordes
+	c.niebla_overspray_activada = niebla
+	c.resolucion_niebla = 48
+	c.frecuencia_niebla_hz = 5.0
+	c.frecuencia_acabado_hz = 30.0
+	c.muestras_descuelgue = 24
+	return c
+
+
+## Configuración de motor para tests (ConfiguracionMotor) con los criterios de data/.
+static func configuracion(oclusion: bool = true, bordes: bool = false) -> ConfiguracionMotor:
+	return ConfiguracionMotor.crear(ajustes(), calidad(oclusion, bordes), producto(), pieza(65),
+			Fichas.criterios("por_defecto"))
+
+
+## SuperficiePintable con el motor de CPU sobre una malla, ya inicializada.
+## El llamador debe añadir `malla` al árbol (add_child_autofree) antes: aquí se
+## añade la superficie como hija de la malla.
+static func superficie_en(malla: MeshInstance3D, lado: int, calidad_: CalidadPintura,
+		cpu: bool = true, producto_: FichaProducto = null) -> SuperficiePintable:
+	var superficie := SuperficiePintable.new()
+	superficie.escuchar_bus = false
+	superficie.forzar_cpu = cpu
+	superficie.ajustes = ajustes()
+	superficie.calidad = calidad_
+	malla.add_child(superficie)
+	superficie.inicializar(pieza(lado), producto_ if producto_ != null else producto(), pistola())
+	return superficie
+
+
 ## Panel vertical en el plano XY centrado en el origen, cara delantera hacia +Z.
 ## UV: u = 0 en x = -ancho/2; v = 0 arriba (y = +alto/2), así que "abajo" en el
 ## mundo es "v creciente" en el mapa. uv_min/uv_max permiten dejar márgenes vacíos.
@@ -183,3 +220,48 @@ static func tasa_centro_esperada(z: float, eficiencia: float) -> float:
 	var masa := integral_hasta_el_borde(func(rho: float) -> float: return exp(-0.5 * rho * rho) * ventana(rho) * rho)
 	var g := 1.0 / (2.0 * PI * sigma_mayor * sigma_menor * masa)
 	return p.caudal_maximo_ml_min / 60.0 * eficiencia * g
+
+
+## Malla con varios rectángulos planos, cada uno con su trozo de UV.
+## caras: Array de diccionarios {"esquinas": [a, b, c, d] (sentido horario visto
+## desde la cara delantera), "normal": Vector3, "uv": Rect2}. a ↔ uv.position,
+## b ↔ (uv.end.x, uv.position.y), c ↔ uv.end, d ↔ (uv.position.x, uv.end.y).
+static func malla_caras(caras: Array) -> ArrayMesh:
+	var vertices := PackedVector3Array()
+	var normales := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for cara: Dictionary in caras:
+		var base := vertices.size()
+		var esquinas: Array = cara["esquinas"]
+		var uv: Rect2 = cara["uv"]
+		for k in 4:
+			vertices.append(esquinas[k])
+			normales.append(cara["normal"])
+		uvs.append_array([uv.position, Vector2(uv.end.x, uv.position.y), uv.end, Vector2(uv.position.x, uv.end.y)])
+		indices.append_array([base, base + 1, base + 2, base, base + 2, base + 3])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normales
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var malla := ArrayMesh.new()
+	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return malla
+
+
+## Rectángulo vertical paralelo al plano XY a la altura z, de x0 a x1 y de y0 a y1
+## (cara delantera hacia +Z), con su trozo de UV.
+static func cara_frontal(x0: float, x1: float, y0: float, y1: float, z: float, uv: Rect2) -> Dictionary:
+	return {"esquinas": [Vector3(x0, y1, z), Vector3(x1, y1, z), Vector3(x1, y0, z), Vector3(x0, y0, z)],
+			"normal": Vector3.BACK, "uv": uv}
+
+
+## Panel de 1 × 0,5 m (z = 0) con una aleta perpendicular en x = 0 que sobresale
+## `altura` hacia la pistola (cara visible hacia +X). Panel en u 0–0,75, aleta en u 0,8–1.
+static func malla_panel_con_aleta(altura: float = 0.05) -> ArrayMesh:
+	var panel := cara_frontal(-0.5, 0.5, -0.25, 0.25, 0.0, Rect2(0.0, 0.0, 0.75, 1.0))
+	var aleta := {"esquinas": [Vector3(0.0, 0.25, altura), Vector3(0.0, 0.25, 0.0), Vector3(0.0, -0.25, 0.0),
+			Vector3(0.0, -0.25, altura)], "normal": Vector3.RIGHT, "uv": Rect2(0.8, 0.0, 0.2, 1.0)}
+	return malla_caras([panel, aleta])

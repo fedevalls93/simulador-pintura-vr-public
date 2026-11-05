@@ -24,6 +24,10 @@ extends RefCounted
 ## con G en 1/m², θ el ángulo entre el eje de la pistola y la normal, y
 ##     eficiencia(z) = clamp(eficiencia_base · exp(-perdida · (z - z_ref)), 0, 1).
 ## (1 ml/s repartido sobre 1 m² son 1 µm/s: por eso no hacen falta más factores.)
+##
+## Presión de aire: condiciones(presion) da los factores de la muestra (eficiencia,
+## anchura del abanico, humedad de llegada) y las distancias de pulverizado seco,
+## que se aplican con la presión de esa muestra (ver CondicionesPulverizacion).
 
 ## El abanico de cada instante sale de la telemetría de la pistola: su eje mayor
 ## (eje_abanico, que dice si va en horizontal o en vertical) y sus medidas con el
@@ -51,6 +55,20 @@ var subpasos_maximos: int
 var intervalo_maximo_s: float
 ## Fracción del semieje (0–1) en la que la gaussiana cae suavemente a cero en el borde.
 var suavizado_borde: float
+## Presión de aire (ver AjustesPintura, grupo "Presión de aire" y "Distancia").
+var presion_recomendada_bar: float
+var presion_minima_bar: float
+var presion_maxima_bar: float
+var exponente_presion_eficiencia: float
+var exponente_presion_seco: float
+var exponente_presion_humedad: float
+var exponente_presion_abanico: float
+var exponente_presion_piel_naranja: float
+var distancia_inicio_seco_m: float
+var distancia_seco_total_m: float
+var distancia_humeda_m: float
+var distancia_muy_humeda_m: float
+var humedad_maxima_cerca: float
 
 ## Distancia de Mahalanobis² del borde del abanico (el abanico es la elipse a × b).
 var corte_mahalanobis2: float
@@ -79,7 +97,43 @@ static func crear(pistola: FichaPistola, ajustes: AjustesPintura) -> ModeloPulve
 	modelo.inicio_borde = modelo.fin_borde * (1.0 - modelo.suavizado_borde)
 	modelo.corte_mahalanobis2 = modelo.fin_borde * modelo.fin_borde
 	modelo.normalizacion_recorte = 1.0 / masa_radial(modelo.inicio_borde, modelo.fin_borde)
+	modelo.presion_recomendada_bar = ajustes.presion_recomendada_bar
+	modelo.presion_minima_bar = ajustes.presion_minima_bar
+	modelo.presion_maxima_bar = ajustes.presion_maxima_bar
+	modelo.exponente_presion_eficiencia = ajustes.exponente_presion_eficiencia
+	modelo.exponente_presion_seco = ajustes.exponente_presion_seco
+	modelo.exponente_presion_humedad = ajustes.exponente_presion_humedad
+	modelo.exponente_presion_abanico = ajustes.exponente_presion_abanico
+	modelo.exponente_presion_piel_naranja = ajustes.exponente_presion_piel_naranja
+	modelo.distancia_inicio_seco_m = ajustes.distancia_inicio_seco_m
+	modelo.distancia_seco_total_m = ajustes.distancia_seco_total_m
+	modelo.distancia_humeda_m = ajustes.distancia_humeda_m
+	modelo.distancia_muy_humeda_m = ajustes.distancia_muy_humeda_m
+	modelo.humedad_maxima_cerca = ajustes.humedad_maxima_cerca
 	return modelo
+
+
+## Cómo pulveriza la pistola con esta presión de aire (bar; se recorta al rango admitido).
+##   eficiencia × (recomendada / p) ^ exponente_eficiencia
+##   abanico    × (p / recomendada) ^ exponente_abanico
+##   humedad    × (recomendada / p) ^ exponente_humedad
+##   distancias de pulverizado seco × (recomendada / p) ^ exponente_seco
+## Con la presión recomendada todos los factores valen exactamente 1.
+func condiciones(presion_bar: float) -> CondicionesPulverizacion:
+	var c := CondicionesPulverizacion.new()
+	c.presion_bar = clampf(presion_bar, presion_minima_bar, presion_maxima_bar)
+	var r := presion_recomendada_bar / c.presion_bar
+	c.factor_eficiencia = pow(r, exponente_presion_eficiencia)
+	c.factor_abanico = pow(1.0 / r, exponente_presion_abanico)
+	c.factor_humedad = pow(r, exponente_presion_humedad)
+	c.factor_piel_naranja = pow(r, exponente_presion_piel_naranja)
+	var factor_seco := pow(r, exponente_presion_seco)
+	c.inicio_seco_m = distancia_inicio_seco_m * factor_seco
+	c.fin_seco_m = distancia_seco_total_m * factor_seco
+	c.distancia_humeda_m = distancia_humeda_m
+	c.distancia_muy_humeda_m = distancia_muy_humeda_m
+	c.humedad_maxima_cerca = humedad_maxima_cerca
+	return c
 
 
 ## Factor (0–1) que anula la gaussiana en el borde del abanico.
@@ -119,8 +173,9 @@ func sigmas_m(z: float, semieje_ref: float = -1.0, aspecto: float = -1.0) -> Vec
 
 
 ## Fracción de la pintura emitida que llega a la pieza a la distancia z (0–1).
-func eficiencia_a(z: float) -> float:
-	return clampf(eficiencia_base * exp(-perdida_eficiencia_por_m * (z - distancia_ref_m)), 0.0, 1.0)
+## factor: el de la presión de aire (CondicionesPulverizacion.factor_eficiencia).
+func eficiencia_a(z: float, factor: float = 1.0) -> float:
+	return clampf(eficiencia_base * factor * exp(-perdida_eficiencia_por_m * (z - distancia_ref_m)), 0.0, 1.0)
 
 
 ## Eje mayor del abanico (unitario y perpendicular al eje de la pistola): el de la
@@ -149,8 +204,10 @@ func abanico_de(telemetria: TelemetriaPistola) -> Vector2:
 ## Tasa de crecimiento del espesor húmedo (µm/s) en un punto de la superficie.
 ## punto y normal de la superficie; boquilla, eje (unitario) y eje mayor (unitario ⟂ eje).
 ## semieje_ref (m, a la distancia de referencia) y aspecto: el abanico (≤ 0 = el de la ficha).
+## factor_eficiencia: el de la presión de aire (1 = presión recomendada).
 func tasa_um_s(punto: Vector3, normal: Vector3, boquilla: Vector3, eje: Vector3,
-		eje_mayor: Vector3, caudal_ml_min: float, semieje_ref: float = -1.0, aspecto: float = -1.0) -> float:
+		eje_mayor: Vector3, caudal_ml_min: float, semieje_ref: float = -1.0, aspecto: float = -1.0,
+		factor_eficiencia: float = 1.0) -> float:
 	var r := punto - boquilla
 	var z := r.dot(eje)
 	if z <= 1e-4 or z > distancia_maxima_m:
@@ -166,7 +223,7 @@ func tasa_um_s(punto: Vector3, normal: Vector3, boquilla: Vector3, eje: Vector3,
 		return 0.0
 	var ventana := ventana_borde(sqrt(m2), inicio_borde, fin_borde)
 	var g := exp(-0.5 * m2) * ventana * normalizacion_recorte / (TAU * sigmas.x * sigmas.y)
-	return caudal_ml_min / 60.0 * eficiencia_a(z) * g * coseno
+	return caudal_ml_min / 60.0 * eficiencia_a(z, factor_eficiencia) * g * coseno
 
 
 ## Caudal (ml/min) que sale de la pistola en una muestra.
@@ -176,8 +233,9 @@ static func caudal_de(telemetria: TelemetriaPistola) -> float:
 
 ## Divide el intervalo entre dos muestras de telemetría en subpasos.
 ## La pose, el abanico y el caudal se interpolan linealmente (regla del trapecio).
+## factor_abanico: el de la presión de aire (multiplica la anchura del abanico).
 ## Devuelve un array vacío si no sale pintura en todo el intervalo.
-func subpasos(anterior: TelemetriaPistola, actual: TelemetriaPistola) -> PackedFloat32Array:
+func subpasos(anterior: TelemetriaPistola, actual: TelemetriaPistola, factor_abanico: float = 1.0) -> PackedFloat32Array:
 	var resultado := PackedFloat32Array()
 	if anterior == null:
 		return resultado
@@ -190,6 +248,8 @@ func subpasos(anterior: TelemetriaPistola, actual: TelemetriaPistola) -> PackedF
 	var dir_b := actual.direccion.normalized()
 	var abanico_a := abanico_de(anterior)
 	var abanico_b := abanico_de(actual)
+	abanico_a.x *= factor_abanico
+	abanico_b.x *= factor_abanico
 	# El abanico es simétrico: u y −u son el mismo; se alinean para interpolar.
 	var eje_abanico_a := anterior.eje_abanico
 	var eje_abanico_b := actual.eje_abanico
@@ -242,17 +302,20 @@ static func volumen_emitido_ml(subpasos_: PackedFloat32Array) -> float:
 	return total
 
 
-## Parámetros fijos del modelo para el shader de GPU (16 floats, 4 × vec4):
-##   p0 = (0, distancia_ref, radio_boquilla, 0)
-##   p1 = (sigma_relativa, corte_mahalanobis², normalizacion_recorte, eficiencia_base)
-##   p2 = (perdida_por_m, distancia_maxima, —, —)
-##   p3 = (—, —, inicio_borde, fin_borde)
-## Los huecos (—) los rellena MotorPinturaGPU con datos de cada frame. Las medidas
+## Parámetros del modelo para el shader de depósito (20 floats, 5 × vec4), con las
+## condiciones de la muestra (presión de aire):
+##   m0 = (distancia_ref, radio_boquilla, distancia_maxima, ·)
+##   m1 = (sigma_relativa, corte_mahalanobis², normalizacion_recorte, eficiencia_base × factor)
+##   m2 = (perdida_por_m, inicio_borde, fin_borde, ·)
+##   m3 = (inicio_seco, fin_seco, distancia_humeda, distancia_muy_humeda)
+##   m4 = (humedad_maxima_cerca, factor_humedad, ·, ·)
+## Los huecos (·) los rellena MotorPinturaGPU (ver shaders/deposito.glsl). Las medidas
 ## del abanico no van aquí: viajan en cada subpaso (ver FLOATS_POR_SUBPASO).
-func parametros_gpu() -> PackedFloat32Array:
+func parametros_gpu(c: CondicionesPulverizacion) -> PackedFloat32Array:
 	return PackedFloat32Array([
-		0.0, distancia_ref_m, radio_boquilla_m, 0.0,
-		sigma_relativa, corte_mahalanobis2, normalizacion_recorte, eficiencia_base,
-		perdida_eficiencia_por_m, distancia_maxima_m, 0.0, 0.0,
-		0.0, 0.0, inicio_borde, fin_borde,
+		distancia_ref_m, radio_boquilla_m, distancia_maxima_m, 0.0,
+		sigma_relativa, corte_mahalanobis2, normalizacion_recorte, eficiencia_base * c.factor_eficiencia,
+		perdida_eficiencia_por_m, inicio_borde, fin_borde, 0.0,
+		c.inicio_seco_m, c.fin_seco_m, c.distancia_humeda_m, c.distancia_muy_humeda_m,
+		c.humedad_maxima_cerca, c.factor_humedad, 0.0, 0.0,
 	])

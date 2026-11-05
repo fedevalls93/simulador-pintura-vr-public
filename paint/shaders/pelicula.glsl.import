@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://b8c32q710jv4f"
+path="res://.godot/imported/pelicula.glsl-3e648fba37c6d49d6c6656331cd63657.res"
+
+[deps]
+
+source_file="res://paint/shaders/pelicula.glsl"
+dest_files=["res://.godot/imported/pelicula.glsl-3e648fba37c6d49d6c6656331cd63657.res"]
+
+[params]
+

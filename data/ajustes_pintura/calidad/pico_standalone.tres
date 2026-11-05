@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CalidadPintura" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://paint/calidad_pintura.gd" id="1_calidad"]
+
+; Efectos de pintura en el APK de las Pico (chip XR2 Gen 1). Se desactiva lo caro:
+;   - Niebla de overspray: apagada (decal que se dibuja en cada píxel del caballete
+;     y del suelo, y su textura se recalcula en la CPU).
+;   - Acabado a 15 Hz en vez de 30 y descuelgues con 12 muestras en vez de 24.
+; Se mantiene la oclusión, con un mapa de profundidad pequeño (128 × 128): es una
+; pasada sobre el mapa de espesor por muestra, más barata que el propio depósito,
+; y sin ella las piezas con nervio y remaches se pintan mal (y la nota no saldría
+; igual que en el PC). Si en las gafas va justo, poner oclusion_activada = false.
+; Los bordes se calculan una sola vez al empezar: no cuestan durante la práctica.
+; Mismo id que data/calidad/pico_standalone.tres. Rendimiento: PENDIENTE VALIDAR (gafas).
+
+[resource]
+script = ExtResource("1_calidad")
+id = "pico_standalone"
+nombre = "Pico standalone"
+oclusion_activada = true
+resolucion_oclusion = 128
+efectos_bordes_activados = true
+niebla_overspray_activada = false
+resolucion_niebla = 0
+frecuencia_niebla_hz = 0.0
+frecuencia_acabado_hz = 15.0
+muestras_descuelgue = 12

@@ -3,8 +3,11 @@ extends Resource
 ## Parámetros del sistema de pintura que no están en las fichas de core/.
 ##
 ## Las fichas de core/ (pistola, producto, pieza, criterios) definen la técnica
-## y el producto. Aquí van los ajustes propios de paint/: resolución por
-## plataforma, detalles del modelo de depósito y aspecto del acabado.
+## y el producto. Aquí van los ajustes propios de paint/: detalles del modelo de
+## depósito, la física de la película húmeda (oreo, manos, descuelgues), los
+## efectos de distancia, presión de aire, bordes y overspray, y el aspecto del
+## acabado. Lo que depende de la plataforma (qué efectos caros se activan) está en
+## CalidadPintura (data/ajustes_pintura/calidad/).
 ## Valores reales en res://data/ajustes_pintura/por_defecto.tres.
 
 @export_group("Resolución del mapa de espesor")
@@ -38,18 +41,126 @@ extends Resource
 ## Incremento mínimo de espesor (µm) para considerar que un texel acaba de recibir pintura húmeda.
 @export var incremento_minimo_humedo_um: float = 0.0
 
-@export_group("Descuelgues (solo visual)")
-## Longitud del descuelgue por cada µm de espesor húmedo por encima del umbral (m/µm).
-## El umbral es factor_descuelgue (criterios de evaluación) × espesor húmedo objetivo.
+@export_group("Distancia: pulverizado seco y exceso de humedad")
+## Las gotas pierden disolvente en el aire. Lejos llegan secas (pulverizado seco:
+## rugoso, mate, no nivela); muy cerca llegan muy húmedas (más riesgo de descuelgue).
+## Distancias con la presión de aire recomendada (la presión las mueve, ver abajo).
+## Desde esta distancia (m) parte de la pintura llega seca.
+@export var distancia_inicio_seco_m: float = 0.0
+## Desde esta distancia (m) toda la pintura llega seca.
+@export var distancia_seco_total_m: float = 0.0
+## Más cerca de esta distancia (m) la pintura llega más húmeda de lo normal.
+@export var distancia_humeda_m: float = 0.0
+## A esta distancia (m) o más cerca llega con la humedad máxima.
+@export var distancia_muy_humeda_m: float = 0.0
+## Humedad de llegada muy cerca de la pieza (1 = normal): cuánto más fluida (más
+## propensa a descolgar) es la película aplicada desde muy cerca.
+@export var humedad_maxima_cerca: float = 1.0
+
+@export_group("Presión de aire")
+## Presión de aire con la que se pinta (bar), mientras gun/ no tenga regulador de aire.
+## SuperficiePintable.establecer_presion_aire() la cambia durante la práctica.
+@export var presion_aire_bar: float = 0.0
+## Presión recomendada para la pistola (bar). Con ella el modelo es el "normal".
+@export var presion_recomendada_bar: float = 0.0
+## Presiones mínima y máxima admitidas (bar): fuera de ellas se recorta.
+@export var presion_minima_bar: float = 0.0
+@export var presion_maxima_bar: float = 0.0
+## Eficiencia de transferencia × (recomendada / presión) ^ este exponente: más aire, más rebote.
+@export var exponente_presion_eficiencia: float = 0.0
+## Distancias de pulverizado seco × (recomendada / presión) ^ este exponente: más aire,
+## gotas más finas que se secan antes (pulverizado seco más cerca).
+@export var exponente_presion_seco: float = 0.0
+## Humedad de llegada × (recomendada / presión) ^ este exponente: poco aire, gotas
+## gordas y más húmedas (más riesgo de descuelgue).
+@export var exponente_presion_humedad: float = 0.0
+## Anchura del abanico × (presión / recomendada) ^ este exponente: más aire abre el abanico.
+@export var exponente_presion_abanico: float = 0.0
+## Piel de naranja × (recomendada / presión) ^ este exponente: poco aire, mala atomización.
+@export var exponente_presion_piel_naranja: float = 0.0
+
+@export_group("Manos y oreo (por tipo de producto)")
+## Espera mínima entre manos según la ficha técnica del producto (s): tiempo de
+## oreo para que la mano anterior deje de estar fluida.
+@export var espera_entre_manos_imprimacion_s: float = 0.0
+@export var espera_entre_manos_acabado_s: float = 0.0
+## Manos con las que se aplica el producto para llegar al espesor objetivo.
+@export var manos_recomendadas_imprimacion: int = 1
+@export var manos_recomendadas_acabado: int = 1
+## Fracción de la película que sigue fluida al acabar la espera entre manos (0–1).
+## Fija lo rápido que orea: constante de tiempo = espera / ln(1 / fracción).
+@export var fraccion_fluida_tras_espera: float = 0.0
+## Si un texel vuelve a recibir pintura tras más de este tiempo (s) sin recibirla,
+## empieza una mano nueva (si no, son pasadas de la misma mano).
+@export var separacion_manos_s: float = 0.0
+
+@export_group("Descuelgues")
+## La pintura descuelga donde la película FLUIDA pasa del umbral: factor_descuelgue
+## (criterios de evaluación) × espesor húmedo objetivo / manos recomendadas. La
+## película fluida suma lo recién aplicado y lo que aún no ha oreado de manos anteriores.
+## Velocidad de caída (m/s) con exceso_referencia_um de película fluida sobre el umbral.
+## La velocidad crece con el cuadrado del exceso y se para cuando la película orea.
+@export var velocidad_descuelgue_m_s: float = 0.0
+@export var exceso_referencia_um: float = 0.0
+## Longitud máxima del descuelgue por cada µm de exceso (m/µm): el volumen de pintura
+## sobrante limita lo largo que puede llegar a ser.
 @export var metros_por_micra_exceso: float = 0.0
 ## Longitud máxima de un descuelgue (m).
 @export var longitud_maxima_descuelgue_m: float = 0.0
-## Muestras a lo largo de la vertical para dibujar el descuelgue (más = más suave, más caro).
-@export var muestras_descuelgue: int = 0
 ## Por debajo de esta pendiente (0 = superficie horizontal, 1 = vertical) no hay descuelgue.
 @export var pendiente_minima_descuelgue: float = 0.0
 ## Cuánto más grueso es el "labio" inferior del descuelgue (0 = nada).
 @export var abultamiento_labio_descuelgue: float = 0.0
+
+@export_group("Bordes y cantos")
+## La tensión superficial de la película húmeda la aparta de las aristas vivas
+## (convexas) y la acumula en los rincones (cóncavos) y junto al borde libre de la chapa.
+## Fracción del espesor que queda en una arista viva perfecta (radio 0).
+@export var espesor_arista_viva: float = 1.0
+## Radio de curvatura (m) que marca la escala del efecto: con este radio, la mitad
+## aproximada del efecto máximo.
+@export var radio_referencia_arista_m: float = 0.0
+## Factor de espesor máximo en un rincón cóncavo cerrado (1 = sin acumulación).
+@export var acumulacion_rincon_maxima: float = 1.0
+## Acumulación junto al borde libre: +fracción en el máximo del "labio".
+@export var acumulacion_borde_libre: float = 0.0
+## Anchura (m) de la franja del borde libre donde se acumula (el máximo, a la mitad).
+@export var anchura_labio_borde_m: float = 0.0
+## Fracción de espesor que se pierde justo en el canto del borde libre.
+@export var adelgazamiento_canto: float = 0.0
+## Distancia (m) desde el canto en la que se pierde ese espesor.
+@export var anchura_adelgazamiento_canto_m: float = 0.0
+
+@export_group("Oclusión (ajuste del algoritmo, no de pintura)")
+## Mapa de profundidad desde la boquilla: la pintura solo llega a lo que la boquilla ve.
+## Margen constante (m) antes de considerar que algo tapa a un texel.
+@export var sesgo_oclusion_m: float = 0.0
+## Margen extra proporcional a la inclinación de la superficie (evita autosombras).
+@export var sesgo_oclusion_pendiente: float = 0.0
+## Tamaño de la huella de cada texel en el mapa de profundidad (fracción de su lado).
+@export var huella_oclusion: float = 0.0
+## Margen angular del mapa de profundidad sobre el abanico (fracción).
+@export var margen_oclusion: float = 0.0
+
+@export_group("Overspray (niebla)")
+## La pintura que no llega a la pieza (overspray) se posa como una niebla sobre el
+## caballete y lo que hay alrededor. Es solo visual.
+## Fracción del overspray que se posa en la zona de la pieza (el resto se lo lleva
+## la extracción de la cabina).
+@export var niebla_fraccion_que_se_posa: float = 0.0
+## Dispersión (m) de la niebla de rebote alrededor del punto donde se pinta.
+@export var niebla_sigma_rebote_m: float = 0.0
+## Zona donde se dibuja la niebla: ancho y alto (m) alrededor de la pieza y fondo
+## (m) hacia detrás de la pieza.
+@export var niebla_tamano_m: Vector2 = Vector2.ZERO
+@export var niebla_fondo_m: float = 0.0
+## Distancia (m) detrás de la cara de la pieza del plano donde se calcula la niebla
+## (aprox. donde está el caballete).
+@export var niebla_distancia_plano_m: float = 0.0
+## Espesor seco de niebla (µm) que tapa el 63 % de lo que hay debajo.
+@export var niebla_espesor_cubricion_um: float = 0.0
+## Opacidad máxima de la niebla (0–1).
+@export var niebla_opacidad_maxima: float = 0.0
 
 @export_group("Acabado: imprimación")
 ## Constante de tiempo del oreo (s): cuánto tarda en perder el aspecto húmedo.
@@ -95,8 +206,15 @@ extends Resource
 @export var piel_naranja_factor_humedo: float = 0.0
 ## Rugosidad de la capa de clearcoat (solo PC).
 @export var clearcoat_rugosidad: float = 0.0
-## Veces por segundo que se recalcula la textura de acabado (oreo, descuelgues, relieve).
-@export var frecuencia_acabado_hz: float = 0.0
+
+@export_group("Acabado: pulverizado seco")
+## Rugosidad de una película que llegó toda seca (arenosa, sin brillo).
+@export var rugosidad_pulverizado_seco: float = 0.0
+## Cuánto se aclara el color de una película que llegó toda seca (0–1): aspecto "harinoso".
+@export var aclarado_pulverizado_seco: float = 0.0
+## Relieve arenoso (µm) de una película que llegó toda seca y tamaño de su grano (m).
+@export var arena_amplitud_um: float = 0.0
+@export var arena_longitud_onda_m: float = 0.0
 
 const RUTA_POR_DEFECTO := "res://data/ajustes_pintura/por_defecto.tres"
 
@@ -131,6 +249,30 @@ func clearcoat_seco(producto: FichaProducto) -> float:
 	return clearcoat_seco_acabado if producto.tipo == "acabado" else clearcoat_seco_imprimacion
 
 
+## Espera mínima entre manos del producto (s).
+func espera_entre_manos_s(producto: FichaProducto) -> float:
+	return espera_entre_manos_acabado_s if producto.tipo == "acabado" else espera_entre_manos_imprimacion_s
+
+
+func manos_recomendadas(producto: FichaProducto) -> int:
+	return maxi(manos_recomendadas_acabado if producto.tipo == "acabado" else manos_recomendadas_imprimacion, 1)
+
+
+## Constante de tiempo (s) con la que la película deja de estar fluida (oreo físico).
+func constante_fluidez_s(producto: FichaProducto) -> float:
+	return espera_entre_manos_s(producto) / log(1.0 / fraccion_fluida_tras_espera)
+
+
+## Coeficiente de la velocidad de caída del descuelgue: v = coeficiente × exceso² (m/s, µm).
+func coeficiente_descuelgue() -> float:
+	return velocidad_descuelgue_m_s / (exceso_referencia_um * exceso_referencia_um)
+
+
+## Presión dentro del rango admitido (bar).
+func presion_admitida(presion_bar: float) -> float:
+	return clampf(presion_bar, presion_minima_bar, presion_maxima_bar)
+
+
 ## Lista de problemas de coherencia (vacía si los ajustes son correctos).
 func validar() -> PackedStringArray:
 	var errores := PackedStringArray()
@@ -150,16 +292,58 @@ func validar() -> PackedStringArray:
 		errores.append("Los subpasos máximos deben estar entre 1 y %d." % MotorPintura.SUBPASOS_MAXIMOS_GPU)
 	if intervalo_maximo_s <= 0.0:
 		errores.append("El intervalo máximo debe ser mayor que 0.")
+	if not (0.0 < distancia_muy_humeda_m and distancia_muy_humeda_m < distancia_humeda_m
+			and distancia_humeda_m < distancia_inicio_seco_m and distancia_inicio_seco_m < distancia_seco_total_m):
+		errores.append("Distancias: debe cumplirse 0 < muy húmeda < húmeda < inicio seco < seco total.")
+	if humedad_maxima_cerca < 1.0:
+		errores.append("La humedad máxima cerca debe ser 1 o más.")
+	if not (0.0 < presion_minima_bar and presion_minima_bar <= presion_recomendada_bar
+			and presion_recomendada_bar <= presion_maxima_bar):
+		errores.append("Presión: debe cumplirse 0 < mínima ≤ recomendada ≤ máxima.")
+	if presion_aire_bar < presion_minima_bar or presion_aire_bar > presion_maxima_bar:
+		errores.append("La presión de aire debe estar entre la mínima y la máxima.")
+	for exponente: float in [exponente_presion_eficiencia, exponente_presion_seco, exponente_presion_humedad,
+			exponente_presion_abanico, exponente_presion_piel_naranja]:
+		if exponente < 0.0:
+			errores.append("Los exponentes de presión no pueden ser negativos.")
+			break
+	if espera_entre_manos_imprimacion_s <= 0.0 or espera_entre_manos_acabado_s <= 0.0:
+		errores.append("Las esperas entre manos deben ser mayores que 0.")
+	if manos_recomendadas_imprimacion < 1 or manos_recomendadas_acabado < 1:
+		errores.append("Las manos recomendadas deben ser 1 o más.")
+	if fraccion_fluida_tras_espera <= 0.0 or fraccion_fluida_tras_espera >= 1.0:
+		errores.append("La fracción fluida tras la espera debe estar entre 0 y 1.")
+	if separacion_manos_s <= 0.0:
+		errores.append("La separación entre manos debe ser mayor que 0.")
+	if velocidad_descuelgue_m_s < 0.0 or exceso_referencia_um <= 0.0:
+		errores.append("Velocidad de descuelgue: no negativa y con exceso de referencia mayor que 0.")
 	if metros_por_micra_exceso < 0.0 or longitud_maxima_descuelgue_m < 0.0:
 		errores.append("Los parámetros de descuelgue no pueden ser negativos.")
-	if muestras_descuelgue < 1:
-		errores.append("Hace falta al menos una muestra de descuelgue.")
+	if espesor_arista_viva <= 0.0 or espesor_arista_viva > 1.0:
+		errores.append("El espesor en arista viva debe estar en (0, 1].")
+	if radio_referencia_arista_m <= 0.0:
+		errores.append("El radio de referencia de arista debe ser mayor que 0.")
+	if acumulacion_rincon_maxima < 1.0:
+		errores.append("La acumulación en rincones debe ser 1 o más.")
+	if acumulacion_borde_libre < 0.0 or anchura_labio_borde_m <= 0.0:
+		errores.append("Borde libre: acumulación no negativa y anchura del labio mayor que 0.")
+	if adelgazamiento_canto < 0.0 or adelgazamiento_canto >= 1.0 or anchura_adelgazamiento_canto_m <= 0.0:
+		errores.append("Canto: adelgazamiento entre 0 y 1 y anchura mayor que 0.")
+	if sesgo_oclusion_m <= 0.0 or sesgo_oclusion_pendiente < 0.0 or huella_oclusion <= 0.0 or margen_oclusion < 0.0:
+		errores.append("Los ajustes de oclusión deben ser positivos.")
+	if niebla_fraccion_que_se_posa < 0.0 or niebla_fraccion_que_se_posa > 1.0:
+		errores.append("La fracción de niebla que se posa debe estar entre 0 y 1.")
+	if niebla_sigma_rebote_m <= 0.0 or niebla_tamano_m.x <= 0.0 or niebla_tamano_m.y <= 0.0 \
+			or niebla_fondo_m <= 0.0 or niebla_distancia_plano_m <= 0.0 or niebla_distancia_plano_m >= niebla_fondo_m:
+		errores.append("Niebla: medidas mayores que 0 y el plano dentro del fondo.")
+	if niebla_espesor_cubricion_um <= 0.0 or niebla_opacidad_maxima < 0.0 or niebla_opacidad_maxima > 1.0:
+		errores.append("Niebla: espesor de cubrición mayor que 0 y opacidad entre 0 y 1.")
 	if tiempo_oreo_imprimacion_s <= 0.0 or tiempo_oreo_acabado_s <= 0.0:
 		errores.append("Los tiempos de oreo deben ser mayores que 0.")
 	if espesor_cubricion_imprimacion_um <= 0.0 or espesor_cubricion_acabado_um <= 0.0:
 		errores.append("Los espesores de cubrición deben ser mayores que 0.")
 	if not (0.0 <= ratio_mate and ratio_mate < ratio_brillo):
 		errores.append("Debe cumplirse 0 ≤ ratio_mate < ratio_brillo.")
-	if frecuencia_acabado_hz <= 0.0:
-		errores.append("La frecuencia de acabado debe ser mayor que 0.")
+	if arena_longitud_onda_m <= 0.0 or arena_amplitud_um < 0.0:
+		errores.append("Pulverizado seco: grano mayor que 0 y amplitud no negativa.")
 	return errores

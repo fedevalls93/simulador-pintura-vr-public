@@ -87,6 +87,55 @@ func area_total_m2() -> float:
 	return total
 
 
+## Lado medio (m) de los texels con área: √(área total / número de texels con área).
+func lado_medio_m() -> float:
+	var total := 0.0
+	var cuenta := 0
+	for i in ancho * alto:
+		var a := posicion_area[i * 4 + 3]
+		if a > 0.0:
+			total += a
+			cuenta += 1
+	return sqrt(total / cuenta) if cuenta > 0 else 0.0
+
+
+## Centro de la pieza (m): media de los puntos de los texels ponderada por su área.
+func centro_m() -> Vector3:
+	var suma := Vector3.ZERO
+	var total := 0.0
+	for i in ancho * alto:
+		var a := posicion_area[i * 4 + 3]
+		if a > 0.0:
+			suma += posicion(i) * a
+			total += a
+	return suma / total if total > 0.0 else Vector3.ZERO
+
+
+## Normal media de la cara pintable (unitaria): hacia dónde "mira" la pieza.
+func normal_media() -> Vector3:
+	var suma := Vector3.ZERO
+	for i in ancho * alto:
+		var a := posicion_area[i * 4 + 3]
+		if a > 0.0:
+			suma += normal(i) * a
+	return suma.normalized() if suma.length_squared() > 0.0 else Vector3.BACK
+
+
+## Caja envolvente (m) de los puntos de la pieza.
+func caja_m() -> AABB:
+	var caja := AABB()
+	var primera := true
+	for i in ancho * alto:
+		if posicion_area[i * 4 + 3] <= 0.0:
+			continue
+		if primera:
+			caja = AABB(posicion(i), Vector3.ZERO)
+			primera = false
+		else:
+			caja = caja.expand(posicion(i))
+	return caja
+
+
 ## Áreas por texel (m²) como array plano.
 func areas() -> PackedFloat32Array:
 	var resultado := PackedFloat32Array()

@@ -26,6 +26,7 @@ func _crear(cpu: bool) -> SuperficiePintable:
 	superficie.escuchar_bus = false
 	superficie.forzar_cpu = cpu
 	superficie.ajustes = Ayudas.ajustes()
+	superficie.calidad = Ayudas.calidad()
 	malla.add_child(superficie)
 	add_child_autofree(malla)
 	assert_true(superficie.inicializar(Ayudas.pieza(LADO), Ayudas.producto(), Ayudas.pistola()))

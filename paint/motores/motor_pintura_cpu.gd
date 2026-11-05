@@ -7,48 +7,76 @@ extends MotorPintura
 ## Se usa en los tests en headless (no hay GPU) y como último recurso si el
 ## renderer no tiene RenderingDevice (Compatibility).
 
-## "Nunca": valor inicial del instante del último depósito de cada texel.
-const NUNCA_S := -1e30
-
+## Espesor húmedo (µm): la fuente de verdad.
 var _espesor := PackedFloat32Array()
+## Instante del último depósito apreciable (aspecto húmedo y manos).
 var _ultimo_deposito := PackedFloat32Array()
+## Película fluida (ver PeliculaHumeda): F (µm), tF (s), L (m) y Emax (µm).
+var _fluido := PackedFloat32Array()
+var _fluido_t := PackedFloat32Array()
+var _longitud := PackedFloat32Array()
+var _exceso_max := PackedFloat32Array()
+## Aplicación: pulverizado seco (µm), película fluida previa (µm) y manos.
+var _seco := PackedFloat32Array()
+var _previo := PackedFloat32Array()
+var _manos := PackedFloat32Array()
+## Factor de bordes y cantos (fijo).
+var _factor := PackedFloat32Array()
 var _visual := PackedFloat32Array()
 var _acabado := PackedFloat32Array()
+var _aplicacion := PackedFloat32Array()
 ## Texels con geometría (para no recorrer los vacíos) y sus datos.
 var _indices := PackedInt32Array()
 var _posiciones := PackedVector3Array()
 var _normales := PackedVector3Array()
 var _areas := PackedFloat32Array()
+var _lados := PackedFloat32Array()
+var _pendientes := PackedFloat32Array()
+var _oclusion: OclusionBoquilla
 
 var _imagen_acabado: Image
 var _textura_acabado: ImageTexture
 var _textura_espesor: ImageTexture
+var _textura_aplicacion: ImageTexture
 var _espesor_cambiado := false
 
 
-func preparar(geometria_: MapaGeometria, modelo_: ModeloPulverizacion) -> bool:
+func preparar(geometria_: MapaGeometria, modelo_: ModeloPulverizacion, configuracion_: ConfiguracionMotor) -> bool:
 	geometria = geometria_
 	modelo = modelo_
+	configuracion = configuracion_
 	var n := geometria.ancho * geometria.alto
-	_espesor.resize(n)
-	_ultimo_deposito.resize(n)
-	_visual.resize(n)
+	for capa: PackedFloat32Array in [_espesor, _ultimo_deposito, _fluido, _fluido_t, _longitud, _exceso_max,
+			_seco, _previo, _manos, _visual, _aplicacion]:
+		capa.resize(n)
 	_acabado.resize(n * 4)
 	_indices.clear()
 	_posiciones.clear()
 	_normales.clear()
 	_areas.clear()
+	_lados.clear()
+	_pendientes.clear()
+	var lado_medio := geometria.lado_medio_m()
 	for i in n:
 		if geometria.tiene_geometria(i):
 			_indices.append(i)
 			_posiciones.append(geometria.posicion(i))
 			_normales.append(geometria.normal(i))
 			_areas.append(geometria.area_m2(i))
+			_lados.append(OclusionBoquilla.lado_texel(geometria.area_m2(i), lado_medio))
+			_pendientes.append(PeliculaHumeda.pendiente(geometria.normal(i), configuracion.gravedad,
+					configuracion.pendiente_minima_descuelgue))
+	_factor = FactorGeometria.calcular(geometria, configuracion)
+	_oclusion = null
+	if configuracion.resolucion_oclusion > 0:
+		_oclusion = OclusionBoquilla.new()
+		_oclusion.preparar(geometria, configuracion)
 	reiniciar()
 	return true
 
 
-func depositar(subpasos: PackedFloat32Array, tiempo_s: float, al_terminar: Callable) -> void:
+func depositar(subpasos: PackedFloat32Array, tiempo_s: float, condiciones: CondicionesPulverizacion,
+		al_terminar: Callable) -> void:
 	var n_sub := ModeloPulverizacion.numero_subpasos(subpasos)
 	var boquillas := PackedVector3Array()
 	var ejes := PackedVector3Array()
@@ -68,30 +96,61 @@ func depositar(subpasos: PackedFloat32Array, tiempo_s: float, al_terminar: Calla
 		semiejes.append(eje_mayor.length())
 		ejes_mayores.append(eje_mayor.normalized())
 		aspectos.append(subpasos[b + 11])
+	if _oclusion != null and n_sub > 0:
+		_oclusion.calcular(OclusionBoquilla.marco_de(subpasos, modelo.distancia_ref_m,
+				configuracion.margen_oclusion, _oclusion.resolucion))
 	var volumen_ml := 0.0
 	for k in _indices.size():
+		var punto := _posiciones[k]
+		var normal := _normales[k]
 		var incremento := 0.0
+		var seco := 0.0
+		var fluido := 0.0
 		for s in n_sub:
-			incremento += modelo.tasa_um_s(_posiciones[k], _normales[k], boquillas[s], ejes[s],
-					ejes_mayores[s], caudales[s], semiejes[s], aspectos[s]) * dts[s]
-		if incremento > 0.0:
-			var i := _indices[k]
-			_espesor[i] += incremento
-			if incremento > incremento_minimo_humedo_um:
-				_ultimo_deposito[i] = tiempo_s
-			# µm × m² = ml
-			volumen_ml += incremento * _areas[k]
+			var tramo := modelo.tasa_um_s(punto, normal, boquillas[s], ejes[s], ejes_mayores[s], caudales[s],
+					semiejes[s], aspectos[s], condiciones.factor_eficiencia) * dts[s]
+			if tramo > 0.0:
+				var z := (punto - boquillas[s]).dot(ejes[s])
+				incremento += tramo
+				seco += tramo * condiciones.fraccion_seca(z)
+				fluido += tramo * condiciones.humedad_llegada(z)
+		if incremento <= 0.0:
+			continue
+		var i := _indices[k]
+		var f := _factor[i]
+		if _oclusion != null:
+			f *= _oclusion.visibilidad(punto, normal, _lados[k])
+		if f <= 0.0:
+			continue
+		incremento *= f
+		_avanzar(i, k, tiempo_s)
+		if incremento > configuracion.incremento_minimo_humedo_um:
+			if tiempo_s - _ultimo_deposito[i] > configuracion.separacion_manos_s:
+				# Empieza otra mano en este texel: se apunta lo que seguía fluido.
+				_manos[i] += 1.0
+				_previo[i] = maxf(_previo[i], _fluido[i])
+			_ultimo_deposito[i] = tiempo_s
+		_fluido[i] += fluido * f
+		if configuracion.umbral_descuelgue_um > 0.0:
+			_exceso_max[i] = maxf(_exceso_max[i], _fluido[i] - configuracion.umbral_descuelgue_um)
+		_espesor[i] += incremento
+		_seco[i] += seco * f
+		# µm × m² = ml
+		volumen_ml += incremento * _areas[k]
 	_espesor_cambiado = true
 	al_terminar.call(volumen_ml)
 
 
 func actualizar_acabado(tiempo_s: float) -> void:
+	for k in _indices.size():
+		_avanzar(_indices[k], k, tiempo_s)
 	_calcular_descuelgues()
 	_calcular_acabado(tiempo_s)
 	_imagen_acabado.set_data(geometria.ancho, geometria.alto, false, Image.FORMAT_RGBAF, _acabado.to_byte_array())
 	_textura_acabado.update(_imagen_acabado)
+	_textura_aplicacion.update(_imagen_rf(_aplicacion))
 	if _espesor_cambiado:
-		_textura_espesor.update(_imagen_espesor())
+		_textura_espesor.update(_imagen_rf(_espesor))
 		_espesor_cambiado = false
 
 
@@ -99,29 +158,68 @@ func leer_espesor() -> PackedFloat32Array:
 	return _espesor.duplicate()
 
 
-func escribir_espesor(datos: PackedFloat32Array) -> void:
+func leer_capas() -> Dictionary:
+	var final := _longitud.duplicate()
+	for k in _indices.size():
+		var i := _indices[k]
+		final[i] = PeliculaHumeda.longitud_tras(_fluido[i], _longitud[i], _exceso_max[i], -NUNCA_S,
+				_pendientes[k], configuracion)
+	return {
+		"pulverizado_seco_um": _seco.duplicate(),
+		"fluido_previo_um": _previo.duplicate(),
+		"manos": _manos.duplicate(),
+		"exceso_fluido_max_um": _exceso_max.duplicate(),
+		"descuelgue_m": final,
+	}
+
+
+func leer_factor_geometria() -> PackedFloat32Array:
+	return _factor.duplicate()
+
+
+func escribir_espesor(datos: PackedFloat32Array, capas: Dictionary = {}) -> void:
 	_espesor = datos.duplicate()
 	_ultimo_deposito.fill(NUNCA_S)
+	_fluido.fill(0.0)
+	_fluido_t.fill(NUNCA_S)
+	var vacias := capas_vacias(_espesor.size())
+	var leer := func(clave: String) -> PackedFloat32Array:
+		var valores: Variant = capas.get(clave)
+		if valores is PackedFloat32Array and valores.size() == _espesor.size():
+			return (valores as PackedFloat32Array).duplicate()
+		return vacias[clave]
+	_seco = leer.call("pulverizado_seco_um")
+	_previo = leer.call("fluido_previo_um")
+	_manos = leer.call("manos")
+	_exceso_max = leer.call("exceso_fluido_max_um")
+	_longitud = leer.call("descuelgue_m")
 	_espesor_cambiado = true
 
 
 func reiniciar() -> void:
-	_espesor.fill(0.0)
+	for capa: PackedFloat32Array in [_espesor, _longitud, _exceso_max, _fluido, _seco, _previo, _manos,
+			_visual, _aplicacion, _acabado]:
+		capa.fill(0.0)
 	_ultimo_deposito.fill(NUNCA_S)
-	_visual.fill(0.0)
-	_acabado.fill(0.0)
+	_fluido_t.fill(NUNCA_S)
 	_imagen_acabado = Image.create_from_data(geometria.ancho, geometria.alto, false, Image.FORMAT_RGBAF, _acabado.to_byte_array())
 	if _textura_acabado == null:
 		_textura_acabado = ImageTexture.create_from_image(_imagen_acabado)
-		_textura_espesor = ImageTexture.create_from_image(_imagen_espesor())
+		_textura_espesor = ImageTexture.create_from_image(_imagen_rf(_espesor))
+		_textura_aplicacion = ImageTexture.create_from_image(_imagen_rf(_aplicacion))
 	else:
 		_textura_acabado.update(_imagen_acabado)
-		_textura_espesor.update(_imagen_espesor())
+		_textura_espesor.update(_imagen_rf(_espesor))
+		_textura_aplicacion.update(_imagen_rf(_aplicacion))
 	_espesor_cambiado = false
 
 
 func textura_acabado() -> Texture2D:
 	return _textura_acabado
+
+
+func textura_aplicacion() -> Texture2D:
+	return _textura_aplicacion
 
 
 func textura_espesor() -> Texture2D:
@@ -138,33 +236,56 @@ func datos_acabado() -> PackedFloat32Array:
 	return _acabado.duplicate()
 
 
-func _imagen_espesor() -> Image:
-	return Image.create_from_data(geometria.ancho, geometria.alto, false, Image.FORMAT_RF, _espesor.to_byte_array())
+## Fracción de pulverizado seco de la textura de aplicación (1 float por texel). Para tests.
+func datos_aplicacion() -> PackedFloat32Array:
+	return _aplicacion.duplicate()
 
 
-## Misma lógica que shaders/descuelgue.glsl.
+## Estado de la película de cada texel: "fluido_um", "fluido_t_s", "longitud_m". Para tests.
+func estado_pelicula() -> Dictionary:
+	return {"fluido_um": _fluido.duplicate(), "fluido_t_s": _fluido_t.duplicate(), "longitud_m": _longitud.duplicate()}
+
+
+func _imagen_rf(datos: PackedFloat32Array) -> Image:
+	return Image.create_from_data(geometria.ancho, geometria.alto, false, Image.FORMAT_RF, datos.to_byte_array())
+
+
+## Lleva la película del texel i (k: su posición en _indices) al instante t.
+## Misma lógica que avanzar() en shaders/pelicula.glsl y shaders/deposito.glsl.
+func _avanzar(i: int, k: int, t: float) -> void:
+	var dt := t - _fluido_t[i]
+	if dt <= 0.0:
+		return
+	_longitud[i] = PeliculaHumeda.longitud_tras(_fluido[i], _longitud[i], _exceso_max[i], dt, _pendientes[k], configuracion)
+	_fluido[i] = PeliculaHumeda.fluido_tras(_fluido[i], dt, configuracion.constante_fluidez_s)
+	_fluido_t[i] = t
+
+
+## Misma lógica que shaders/descuelgue.glsl: cada texel mira "hacia arriba" por la
+## superficie y toma el mayor de su espesor y el de los descuelgues que le llegan
+## (cada uno, hasta donde haya caído ya: _longitud del texel de origen).
 func _calcular_descuelgues() -> void:
 	var ancho := geometria.ancho
 	var alto := geometria.alto
-	var muestras := maxi(muestras_descuelgue, 1)
+	var c := configuracion
+	var muestras := maxi(c.muestras_descuelgue, 1)
 	for y in alto:
 		for x in ancho:
 			var i := y * ancho + x
 			if not geometria.tiene_geometria(i):
 				_visual[i] = 0.0
 				continue
-			var h := _espesor[i]
-			var visual := h
-			if umbral_descuelgue_um > 0.0:
+			var visual := _espesor[i]
+			if c.umbral_descuelgue_um > 0.0:
 				var n := geometria.normal(i)
-				var tangente := gravedad - n * n.dot(gravedad)
+				var tangente := c.gravedad - n * n.dot(c.gravedad)
 				var pendiente := tangente.length()
-				if pendiente > pendiente_minima_descuelgue:
+				if pendiente > c.pendiente_minima_descuelgue:
 					tangente /= pendiente
 					var abajo := _abajo_en_texels_por_metro(x, y, tangente)
 					if abajo != Vector2.ZERO:
 						for k in range(1, muestras + 1):
-							var s := longitud_maxima_descuelgue_m * k / muestras
+							var s := c.longitud_maxima_descuelgue_m * k / muestras
 							var origen := Vector2(x + 0.5, y + 0.5) - abajo * s
 							var xs := floori(origen.x)
 							var ys := floori(origen.y)
@@ -173,15 +294,11 @@ func _calcular_descuelgues() -> void:
 							var j := ys * ancho + xs
 							if not geometria.tiene_geometria(j):
 								continue
-							var h_origen := _espesor[j]
-							var exceso := h_origen - umbral_descuelgue_um
-							if exceso <= 0.0:
-								continue
-							var longitud := minf(exceso * metros_por_micra_exceso, longitud_maxima_descuelgue_m)
+							var longitud := _longitud[j]
 							if s >= longitud:
 								continue
 							var r := s / longitud
-							visual = maxf(visual, h_origen * (1.0 + abultamiento_labio_descuelgue * r * r) * (1.0 - pow(r, 8.0)))
+							visual = maxf(visual, _espesor[j] * (1.0 + c.abultamiento_labio_descuelgue * r * r) * (1.0 - pow(r, 8.0)))
 			_visual[i] = visual
 
 
@@ -214,11 +331,13 @@ func _calcular_acabado(tiempo_s: float) -> void:
 				_acabado[b + 1] = 0.0
 				_acabado[b + 2] = 0.0
 				_acabado[b + 3] = 0.0
+				_aplicacion[i] = 0.0
 				continue
 			_acabado[b] = _visual[i]
-			_acabado[b + 1] = exp(-maxf(tiempo_s - _ultimo_deposito[i], 0.0) / tiempo_oreo_s)
+			_acabado[b + 1] = exp(-maxf(tiempo_s - _ultimo_deposito[i], 0.0) / configuracion.tiempo_oreo_s)
 			_acabado[b + 2] = _gradiente_visual(x, y, 1, 0)
 			_acabado[b + 3] = _gradiente_visual(x, y, 0, 1)
+			_aplicacion[i] = clampf(_seco[i] / _espesor[i], 0.0, 1.0) if _espesor[i] > 0.0 else 0.0
 
 
 func _gradiente_visual(x: int, y: int, dx: int, dy: int) -> float:

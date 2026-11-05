@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cd7g3by48u0ke"
+path="res://.godot/imported/oclusion.glsl-3dcbaae1e1555576275dad525da3dca3.res"
+
+[deps]
+
+source_file="res://paint/shaders/oclusion.glsl"
+dest_files=["res://.godot/imported/oclusion.glsl-3dcbaae1e1555576275dad525da3dca3.res"]
+
+[params]
+

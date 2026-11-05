@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CalidadPintura" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://paint/calidad_pintura.gd" id="1_calidad"]
+
+; Efectos de pintura en el PC (RTX 5070): todo activado.
+; Mismo id que data/calidad/pc_alta.tres. Rendimiento: PENDIENTE VALIDAR (gafas).
+
+[resource]
+script = ExtResource("1_calidad")
+id = "pc_alta"
+nombre = "PC alta"
+oclusion_activada = true
+; 256 × 256 celdas: un remache de 6 mm ocupa unas 7 celdas a 15 cm.
+resolucion_oclusion = 256
+efectos_bordes_activados = true
+niebla_overspray_activada = true
+; 64 × 64 celdas sobre 2,4 m: celdas de 3,75 cm (la niebla es difusa).
+resolucion_niebla = 64
+frecuencia_niebla_hz = 5.0
+frecuencia_acabado_hz = 30.0
+muestras_descuelgue = 24
