@@ -27,9 +27,11 @@ Escena `booth/cabina.tscn` (script `Cabina`):
 - `obtener_punto_pieza() -> Transform3D` — centro de la pieza; su eje −Z mira al alumno.
 - `obtener_punto_alumno() -> Transform3D` — en el suelo; su eje −Z mira a la pieza.
 - `obtener_aabb_interior() -> AABB` — caja interior (suelo a techo).
-- `luces() -> Array[Light3D]` — luces de la cabina.
+- `luces() -> Array[Light3D]` — luces del techo de la cabina (las que se hornean).
+- `luz_simple() -> DirectionalLight3D` — luz única de las Pico (ver *Iluminación*).
 - `aplicar_calidad(preset: PresetCalidad)` — la llama sola al recibir `Calidad.preset_aplicado`:
-  sombras de las luces y *glow* del entorno.
+  focos del techo o luz simple (`iluminacion_simple`), sombras, sonda de reflejos
+  (`sonda_reflejos_activada`), materiales simples (`materiales_cabina_simples`) y *glow*.
 
 No usa `EventBus`. El soporte de la pieza lo pone `pieces/` (depende del tamaño de cada pieza).
 
@@ -39,6 +41,12 @@ No usa `EventBus`. El soporte de la pieza lo pone `pieces/` (depende del tamaño
   horneada la cabina, esas luces ya no la iluminan en tiempo real (Godot se lo salta en
   lo horneado) y solo iluminan en tiempo real lo que se mueve: pieza y pistola.
   Sin hornear, todo se ilumina en tiempo real: funciona, pero gasta más.
+- **Luz simple (solo Pico)** (`LuzSimple`, en `cabina.tscn`, fuera de `Geometria` para que
+  siga al cambiar la cabina por la de Blender): una `DirectionalLight3D` sin sombras, que
+  viene de detrás del alumno y desde arriba. Con el preset de las Pico sustituye a los focos
+  del techo (6 focos en tiempo real costaban demasiado en cada píxel: `docs/rendimiento.md`),
+  se apaga la sonda de reflejos y los materiales de la cabina pasan a iluminarse por vértice
+  y sin brillo. No entra en el horneado. Energía **PENDIENTE VALIDAR (gafas)**: ahora 1.
 - **LightmapGI** (`IluminacionHorneada`): modo interior, 3 rebotes, sondas de luz para
   los objetos móviles.
 - **ReflectionProbe** (`SondaReflejos`): cubre justo el interior, con proyección de caja,
@@ -59,7 +67,8 @@ No usa `EventBus`. El soporte de la pieza lo pone `pieces/` (depende del tamaño
 - En las Pico (renderizador Mobile) no hay *clearcoat*: el material de acabado de paint/
   sube en su lugar el reflejo especular de la película brillante (ver
   `paint/shaders/acabado_pieza.gdshader`). Capturas de cómo queda:
-  `docs/capturas/reflejos-barniz-pc.png` y `reflejos-barniz-pico.png`.
+  `docs/capturas/reflejos-barniz-pc.png` y `reflejos-barniz-pico.png` (esta es de antes de
+  apagar la sonda de reflejos en las Pico: ahora allí el barniz solo refleja la luz simple).
 - Las mallas generadas llevan UV2 (`add_uv2`) y su "dueño" (owner): sin dueño, LightmapGI
   no las hornea. La resolución del horneado está en `project.godot`
   (`rendering/lightmapping/primitive_meshes/texel_size`).

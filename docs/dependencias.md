@@ -38,9 +38,19 @@ Todo lo que el proyecto necesita y no está escrito por nosotros.
 - **Cómo se instala:** `export/instalar_openxr_vendors.sh` (también lo llaman
   `export/preparar_mac.sh` y `export/exportar_android.sh`). Va a
   `addons/godotopenxrvendors/`, que **no se sube al repositorio** (~85 MB).
-- Aviso conocido sin importancia: con Godot 4.7 escribe
-  `WARNING: Property not found: 'xr/openxr/extensions/hand_tracking'` al abrir el
-  proyecto (el plugin pregunta por un ajuste que esta versión de Godot ya no tiene).
+- **Ajustes de OpenXR necesarios para las Pico** (están en `project.godot`, sección `[xr]`;
+  `tests/test_calidad.gd` comprueba que no se pierdan):
+  - `openxr/foveation_eye_tracked=false` — **obligatorio**. Godot pide por defecto el foveado
+    que sigue los ojos, pero la Pico 4 Enterprise no tiene seguimiento de ojos y **el runtime
+    de Pico se cae al arrancar** (pasó en la primera prueba, 5 nov 2026). Con `false` se usa
+    el foveado fijo (más detalle en el centro de la imagen), que el simulador regula con el
+    preset de calidad (`foveacion_nivel`).
+  - `openxr/extensions/hand_tracking=false` — seguimiento de manos apagado (se usan los
+    mandos). Es el valor por defecto, pero tiene que estar **escrito** en el fichero: el
+    plugin lo lee al cargarse, antes de que Godot lo declare, y si no está escribe
+    `WARNING: Property not found: 'xr/openxr/extensions/hand_tracking'` (en el editor y en
+    `adb logcat`). Si algún día se guarda la configuración del proyecto desde el editor de
+    Godot y esta línea desaparece, el test avisa: hay que volver a ponerla.
 
 ## Para exportar (solo en el Mac)
 

@@ -6,6 +6,8 @@ extends Node3D
 ## Se maneja igual en VR y en escritorio: un puntero (PunteroMando o PunteroRaton)
 ## calcula dónde corta su rayo al panel con interseccion_rayo() y le envía los
 ## eventos de ratón con enviar_*(). El panel está en el grupo "paneles_menu".
+## Ningún campo de texto del panel abre el teclado del sistema (en las Pico tapa la
+## escena y bloquea el simulador): se escribe con TecladoVirtual.
 ## La cara visible mira hacia +Z local.
 
 const GRUPO := &"paneles_menu"
@@ -42,6 +44,7 @@ func _ready() -> void:
 	viewport.gui_embed_subwindows = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(viewport)
+	get_tree().node_added.connect(_al_anadir_nodo)
 	var calidad := get_node_or_null(^"/root/Calidad")
 	if calidad != null:
 		calidad.preset_aplicado.connect(_al_aplicar_preset)
@@ -76,6 +79,13 @@ func establecer_frecuencia_redibujado(hz: float) -> void:
 				else SubViewport.UPDATE_ONCE
 
 
+## Cualquier campo de texto que aparezca dentro del panel (p. ej. al cambiar de
+## pantalla del menú), sin teclado del sistema.
+func _al_anadir_nodo(nodo: Node) -> void:
+	if (nodo is LineEdit or nodo is TextEdit) and viewport != null and viewport.is_ancestor_of(nodo):
+		ComponentesUI.sin_teclado_del_sistema(nodo)
+
+
 func _al_aplicar_preset(preset: PresetCalidad) -> void:
 	establecer_frecuencia_redibujado(preset.frecuencia_panel_menu_hz)
 
@@ -95,6 +105,7 @@ func _redibujar() -> void:
 ## Pone la interfaz 2D del panel (se escala al tamaño del viewport).
 func establecer_contenido(contenido: Control) -> void:
 	contenido.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ComponentesUI.sin_teclado_del_sistema(contenido)
 	if viewport == null:
 		_contenido_pendiente = contenido
 	else:

@@ -172,6 +172,27 @@ simulador mientras lo usas (FPS cada 5 s y errores), con la gafa conectada:
 líneas. Lo más importante de esta primera vez: que no maree (la cabina quieta y a escala
 real), que el rayo maneje los menús, que se pueda pintar y que vaya fluido.
 
+**Ha ido bien si** en las líneas del registro salen `[calidad] Preset 'Pico standalone'
+aplicado.`, `[calidad] Resolución de render: … por ojo (escala 0.80).` y, cada 5 s,
+`[rendimiento] … FPS …` cerca de 72.
+
+**Si falla:**
+- **La app se cierra nada más abrirla** (el runtime de Pico se cae): comprueba que en
+  `project.godot`, sección `[xr]`, está la línea `openxr/foveation_eye_tracked=false`. La
+  Pico 4 Enterprise no tiene seguimiento de ojos y, sin esa línea, Godot pide un foveado que
+  sigue los ojos y el runtime se cae. Ya viene puesta; si se ha perdido (por ejemplo, al
+  guardar ajustes del proyecto desde el editor de Godot), vuelve a ponerla y genera otra vez
+  el APK (paso 8). Detalle en [dependencias.md](dependencias.md).
+- **Sale `Property not found: 'xr/openxr/extensions/hand_tracking'`:** no impide nada, pero
+  no debería salir; es la línea `openxr/extensions/hand_tracking=false` de la misma sección,
+  que se ha perdido.
+- **Al tocar el nombre del alumno se abre el teclado de las gafas** y se queda bloqueado: no
+  debería pasar (el simulador usa su propio teclado en pantalla). Quítate las gafas, cierra
+  la app desde el menú de la Pico y avisa a Claude.
+- **Va a tirones o lento** (FPS muy por debajo de 72): copia 3 o 4 líneas `[rendimiento]`
+  seguidas para Claude. Lo que se puede bajar está en [rendimiento.md](rendimiento.md),
+  *Pico: lo que se ha recortado*.
+
 ### Paso 11. Sacar los informes de la gafa al Mac
 
 ```bash

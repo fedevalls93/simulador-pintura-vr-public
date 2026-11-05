@@ -159,7 +159,7 @@ que les eches un vistazo.
 | `evaluacion/por_defecto.tres` | `velocidad_parada_m_s` | `0.05` (5 cm/s) | Por debajo de esta velocidad se considera que la pistola está parada. |
 | `evaluacion/por_defecto.tres` | `angulo_cambio_pasada_grados` / `angulo_maximo_pasadas_paralelas_grados` | `60.0` / `30.0` | Giro que separa una pasada de la siguiente; dos pasadas con menos de 30° entre sí se consideran paralelas (para medir el solape). |
 | `ajustes_pistola/por_defecto.tres` | `amplitud_vibracion_maxima` | `0.3` | Fuerza de la vibración del mando al apretar el gatillo. Es comodidad: ajustar con las gafas. |
-| `calidad/pc_alta.tres`, `calidad/pico_standalone.tres` | `resolucion_mapa_pintura_max`, `frecuencia_objetivo_hz` | `2048` / `512`; `90` / `72` | Marcados `PENDIENTE VALIDAR (gafas)`: son de rendimiento, no de pintura. Ver [../pruebas-pendientes-gafas.md](../pruebas-pendientes-gafas.md). |
+| `calidad/pc_alta.tres`, `calidad/pico_standalone.tres` | `resolucion_mapa_pintura_max`, `frecuencia_objetivo_hz`, `escala_resolucion`, `msaa_3d` | `2048` / `512`; `90` / `72`; `1,0` / `0,8`; 4× / 2× | Marcados `PENDIENTE VALIDAR (gafas)`: son de rendimiento, no de pintura. Ver [../pruebas-pendientes-gafas.md](../pruebas-pendientes-gafas.md). |
 
 ## Apéndice B. Cifras que salen de estos valores
 

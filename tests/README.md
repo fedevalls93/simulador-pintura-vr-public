@@ -25,8 +25,10 @@ Tests actuales:
 | `test_panel_menu_3d.gd` | Paneles 3D: cálculo del rayo y clic simulado que llega a los botones. |
 | `test_flujo_menus.gd` | Recorre los menús reales de principio a fin (nombre → resultados → repetir). |
 | `test_monitor_y_recomendaciones.gd` | Indicadores en directo, recomendaciones y formato de números en español. |
-| `test_calidad.gd` | Presets de calidad, elección por plataforma, autoload `Calidad` y monitor de rendimiento. |
-| `test_cabina.gd` | Cabina: medidas, preparación para el horneado, reflejos, puntos de pieza/alumno y calidad. |
+| `test_calidad.gd` | Presets de calidad, elección por plataforma, autoload `Calidad`, monitor de rendimiento, recortes del preset de las Pico y ajustes de OpenXR de `project.godot` (foveado sin ojos, `hand_tracking`). |
+| `test_cabina.gd` | Cabina: medidas, preparación para el horneado, reflejos, puntos de pieza/alumno y calidad (en las Pico, luz simple, sin sonda y materiales por vértice). |
+| `test_teclado_sistema.gd` | Ningún campo de texto abre el teclado del sistema (en las Pico tapaba la escena): `ComponentesUI.campo_texto()`, el panel 3D y una revisión de todo el código y las escenas. |
+| `rendimiento/test_coste_escena_pico.gd` | Presupuesto de dibujo del menú con el preset de las Pico (una luz, sin sombras, sin sonda, sin decals ni partículas, mallas y triángulos acotados) y que el PC sigue con la iluminación completa. |
 | `test_rampa_gatillo.gd` | La rampa que convierte el clic en gatillo analógico (xr/). |
 | `test_calculador_velocidad.gd` | El cálculo de la velocidad de la boquilla y su suavizado (gun/). |
 | `test_grabacion_telemetria.gd` | La grabación de la telemetría de una sesión y su CSV (gun/). |
@@ -62,6 +64,9 @@ Tests actuales:
 `rendimiento/medicion_tirones_pintura.gd` tampoco es un test (no empieza por `test_`): mide
 con el contador de tirones el recorrido elegir pieza → Empezar → pintar → nota (ver
 `docs/rendimiento.md`).
+`rendimiento/medicion_escena_pico.gd` tampoco: mide llamadas de dibujo, triángulos y tiempo de
+GPU del menú con el preset de las Pico y el renderizador Mobile (necesita Vulkan; comando
+dentro del fichero; cifras en `docs/rendimiento.md`).
 `capturas/` tampoco son tests: es el guion de `tools/capturas.sh` que renderiza las capturas
 de `docs/capturas/` con la escena principal (necesita pantalla y GPU o Vulkan por software).
 `tutorial/fabrica_tutorial.gd` tampoco: fabrica los pasos y la telemetría de los tests del tutorial.

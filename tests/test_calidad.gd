@@ -45,6 +45,33 @@ func test_preset_pico_cumple_lo_pedido_para_android() -> void:
 		"el mapa de pintura de las Pico no debe ser mayor que el del PC")
 
 
+func test_preset_pico_tiene_los_recortes_de_la_primera_prueba_con_gafas() -> void:
+	# 24 FPS en el menú, limitado por la GPU (docs/rendimiento.md).
+	var pico := _preset(SCRIPT_CALIDAD.PRESET_PICO)
+	assert_false(pico.sombras_activadas, "sin sombras dinámicas")
+	assert_eq(pico.tamano_atlas_sombras, 0)
+	assert_true(pico.iluminacion_simple, "una sola luz en vez de los focos del techo")
+	assert_false(pico.sonda_reflejos_activada, "sin sonda de reflejos")
+	assert_true(pico.materiales_cabina_simples, "materiales simples en la cabina")
+	assert_lte(pico.msaa_3d, 1, "MSAA bajo (2× como mucho)")
+	assert_lt(pico.escala_resolucion, 1.0, "resolución por debajo de la recomendada")
+	assert_gte(pico.escala_resolucion, 0.5)
+	var pc := _preset(SCRIPT_CALIDAD.PRESET_PC)
+	assert_false(pc.iluminacion_simple, "en el PC, los focos del techo")
+	assert_true(pc.sonda_reflejos_activada, "en el PC, con reflejos")
+	assert_false(pc.materiales_cabina_simples)
+	assert_almost_eq(pc.escala_resolucion, 1.0, 0.001)
+
+
+func test_ajustes_de_openxr_para_las_pico() -> void:
+	assert_eq(_proyecto.get_value("xr", "openxr/foveation_eye_tracked", true), false,
+		"la Pico 4 no tiene seguimiento de ojos: con foveado por ojos el runtime se cae")
+	assert_true(_proyecto.has_section_key("xr", "openxr/extensions/hand_tracking"),
+		"debe estar escrito en project.godot: si no, el plugin de Pico avisa 'Property not found'")
+	assert_eq(_proyecto.get_value("xr", "openxr/extensions/hand_tracking", true), false,
+		"sin seguimiento de manos (se usan los mandos)")
+
+
 func test_el_msaa_de_arranque_coincide_con_los_presets() -> void:
 	assert_eq(_proyecto.get_value("rendering", "anti_aliasing/quality/msaa_3d", -1),
 		_preset(SCRIPT_CALIDAD.PRESET_PC).msaa_3d, "project.godot (PC) frente a pc_alta")
@@ -89,6 +116,9 @@ func test_validar_detecta_errores() -> void:
 	preset = _preset(SCRIPT_CALIDAD.PRESET_PC).duplicate()
 	preset.resolucion_mapa_pintura_max = 1000
 	assert_false(preset.validar().is_empty(), "la resolución debe ser potencia de 2")
+	preset = _preset(SCRIPT_CALIDAD.PRESET_PICO).duplicate()
+	preset.escala_resolucion = 0.2
+	assert_false(preset.validar().is_empty(), "escala de resolución demasiado baja")
 
 
 func test_el_autoload_aplica_el_preset_de_la_plataforma() -> void:
@@ -108,6 +138,8 @@ func test_aplicar_cambia_el_motor_y_avisa() -> void:
 	assert_eq(int(ventana.msaa_3d), pico.msaa_3d)
 	assert_almost_eq(ventana.mesh_lod_threshold, pico.umbral_detalle_px, 0.0001)
 	assert_eq(ventana.positional_shadow_atlas_size, pico.tamano_atlas_sombras)
+	assert_almost_eq(ventana.scaling_3d_scale, pico.escala_resolucion, 0.0001,
+		"sin gafas, la escala de resolución va en la ventana")
 	assert_eq(Engine.physics_ticks_per_second, pico.frecuencia_fisica_hz)
 	assert_eq(Calidad.monitor_visible(), pico.monitor_visible)
 
