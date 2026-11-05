@@ -207,3 +207,28 @@ escena principal. Falta comprobarla con prácticas de verdad, con las gafas:
 - [ ] **Tiempo de cálculo** en las Pico (APK): la evaluación usa un mapa de hasta 256 × 256 y
   en el PC tarda menos de medio segundo; medir cuánto tarda en las gafas (pantalla
   "Evaluando…" entre Terminar y los resultados).
+
+## Sonido (audio/)
+
+Los volúmenes y el comportamiento están en `data/audio/por_defecto.tres` (ver
+`audio/README.md`). En el Mac se pueden escuchar con `audio/demo/demo_audio.tscn`, pero el
+sonido 3D y el realismo solo se pueden juzgar con las gafas puestas.
+
+- [ ] **Sonido 3D en la boquilla:** con los ojos cerrados, mover la pistola a la izquierda, a
+  la derecha y alejarla: el siseo sale de donde está la boquilla y baja al alejarla. Probar
+  con el audio de las Pico (cable y APK) y, si se usan, con auriculares.
+- [ ] **Gatillo:** apretar muy despacio: primero solo aire, y al seguir apretando el sonido
+  cambia al salir pintura. ¿Se parece al de una pistola HVLP real? Si el tramo de solo aire
+  es más largo o más corto en la pistola real, ajustar `umbral_apertura_pintura`
+  (`data/ajustes_pistola/`) y `apertura_aire_pleno` (`data/audio/`).
+- [ ] **Caudal:** con los botones del regulador de caudal, la pintura suena más o menos fuerte.
+- [ ] **Golpe de la aguja** al empezar a salir pintura: ¿se nota y es creíble? (0 en
+  `volumen_golpe_aguja` lo quita).
+- [ ] **Compresor:** arranca al abrir el simulador, se para a los ~25 s y vuelve a arrancar
+  tras gastar aire un rato. ¿Molesta o da realismo? (`compresor_ciclico`, `volumen_compresor`).
+- [ ] **Extracción:** se oye de fondo sin tapar la pistola (`volumen_extraccion`).
+- [ ] **Clics del menú:** suenan al pulsar con el rayo; los botones de la ventana del profesor
+  no se oyen en las gafas.
+- [ ] **Volúmenes en conjunto:** cómodos durante una práctica entera; apuntar los que se cambien.
+- [ ] **Arranque en el APK:** los sonidos tardan menos de un segundo en estar listos y la
+  imagen no se congela al abrir (se generan en otro hilo).

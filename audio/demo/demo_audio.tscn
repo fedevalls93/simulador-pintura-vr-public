@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://audio/demo/demo_audio.gd" id="1_demo"]
+[ext_resource type="Script" path="res://audio/audio_cabina.gd" id="2_audio"]
+
+; Demostración del sonido en el Mac (sin gafas). La cámara es el oído: el sonido
+; de la pistola sale de la boquilla simulada, delante de ella.
+
+[node name="DemoAudio" type="Node3D"]
+script = ExtResource("1_demo")
+
+[node name="Camara" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+current = true
+
+[node name="AudioCabina" type="Node" parent="."]
+script = ExtResource("2_audio")

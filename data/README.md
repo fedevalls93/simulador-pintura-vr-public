@@ -14,6 +14,7 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | `calidad/` | `PresetCalidad` | `pc_alta`, `pico_standalone` |
 | `ajustes_pistola/` | `AjustesPistola` (gun/) | `por_defecto` (carrera del gatillo, reguladores, vibración) |
 | `ajustes_pintura/` | `AjustesPintura` (paint/) | `por_defecto` (modelo de depósito, descuelgues, aspecto del acabado) |
+| `audio/` | `AjustesAudio` (audio/) | `por_defecto` (volúmenes, cómo suena la pistola con el gatillo y el caudal, compresor, extracción) |
 
 Cómo añadir una pieza nueva solo con una ficha: ver `pieces/README.md`.
 
@@ -84,4 +85,6 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 Además, `ajustes_pistola/por_defecto.tres` (carrera de solo aire del gatillo, reguladores de
 caudal y abanico, vibración) y `ajustes_pintura/por_defecto.tres` (modelo de depósito,
 descuelgues y aspecto del acabado) llevan sus propias marcas `PENDIENTE VALIDAR (Fede)`,
-explicadas en cada línea del fichero.
+explicadas en cada línea del fichero. `audio/por_defecto.tres` lleva los volúmenes del sonido
+(de comodidad, para ajustar con las gafas) y unas pocas marcas `PENDIENTE VALIDAR (Fede)` sobre
+cómo suena la pistola real (tramo de solo aire del gatillo, golpe de la aguja, compresor).
