@@ -35,6 +35,7 @@ func _hacer() -> void:
 	config.ruta_historial = RUTA_HISTORIAL
 	config.segundos_cuenta_atras = 0.0
 	config.segundos_alternar_vista = 0.0
+	config.carpeta_recuperacion = "user://capturas/recuperacion"
 	_gestor.inicializar(config)
 	_criterios = Fichas.criterios("por_defecto")
 	_criterios.carpeta_informes = CARPETA_INFORMES
