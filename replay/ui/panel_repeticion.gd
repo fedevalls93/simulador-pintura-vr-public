@@ -191,6 +191,7 @@ func _crear_boton_marca(k: int, marca: Dictionary) -> Button:
 	boton.button_group = _grupo_marcas
 	boton.focus_mode = Control.FOCUS_NONE
 	boton.name = "Defecto%d" % (k + 1)
+	ComponentesUI.avisar_al_pulsar(boton)
 	var caja := VBoxContainer.new()
 	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caja.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

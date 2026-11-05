@@ -10,10 +10,10 @@ extends Node
 ##   telemetria_pistola_actualizada  posición de la boquilla, gatillo y caudal.
 ##   gatillo_cambiado                golpe de la aguja al empezar a salir pintura.
 ##   sesion_iniciada                 caudal máximo de la pistola de la práctica.
-## Los clics no necesitan conexión: suena cualquier botón (BaseButton) que se pulse
-## en la ventana principal, también los de los paneles 3D. Los de otras ventanas
-## (la del profesor, en el monitor del PC) no suenan: el alumno no tiene por qué
-## oírlos. Un botón con el metadato "sin_clic" tampoco suena.
+##   boton_pulsado                   clic de los menús (lo emite ui/ por cada botón).
+## Los botones de la ventana del profesor (monitor del PC) no suenan: el alumno no
+## tiene por qué oírlos. Para silenciar un botón concreto, ui/ le pone el metadato
+## ComponentesUI.META_SIN_CLIC y no llega a avisar.
 ##
 ## Los sonidos se generan por código (GeneradorSonidos) en otro hilo al arrancar,
 ## para no congelar la imagen en las gafas; hasta que están listos (unas décimas
@@ -29,8 +29,6 @@ signal clic_reproducido
 const BUS_PISTOLA := &"Pistola"
 const BUS_AMBIENTE := &"Ambiente"
 const BUS_MENUS := &"Menus"
-## Metadato que silencia un botón concreto.
-const META_SIN_CLIC := &"sin_clic"
 
 ## Ajustes de sonido. Vacío: los de data/audio/por_defecto.tres.
 @export var ajustes: AjustesAudio
@@ -71,8 +69,7 @@ func _ready() -> void:
 	EventBus.telemetria_pistola_actualizada.connect(_al_recibir_telemetria)
 	EventBus.gatillo_cambiado.connect(_al_cambiar_gatillo)
 	EventBus.sesion_iniciada.connect(_al_iniciar_sesion)
-	get_tree().node_added.connect(_al_anadir_nodo)
-	_conectar_botones(get_tree().root)
+	EventBus.boton_pulsado.connect(_al_pulsar_boton)
 	if generar_en_segundo_plano and not GeneradorSonidos.todos_en_memoria():
 		# En el otro hilo solo se crean sonidos nuevos (sin tocar nodos ni la memoria
 		# compartida) en un diccionario que este nodo no mira hasta que acaba.
@@ -219,30 +216,9 @@ func _recuperando() -> bool:
 
 # --- Clics de los menús -----------------------------------------------------------------
 
-func _al_anadir_nodo(nodo: Node) -> void:
-	if nodo is BaseButton:
-		_conectar_boton(nodo)
-
-
-func _conectar_botones(raiz: Node) -> void:
-	if raiz is BaseButton:
-		_conectar_boton(raiz)
-	for hijo in raiz.get_children():
-		_conectar_botones(hijo)
-
-
-func _conectar_boton(boton: BaseButton) -> void:
-	# Solo los botones de la ventana principal (la del alumno, con sus paneles 3D).
-	if boton.get_window() != get_tree().root:
-		return
-	if not boton.pressed.is_connected(_al_pulsar_boton):
-		boton.pressed.connect(_al_pulsar_boton.bind(boton))
-
-
-func _al_pulsar_boton(boton: BaseButton) -> void:
-	if is_instance_valid(boton) and boton.has_meta(META_SIN_CLIC):
-		return
-	reproducir_clic()
+func _al_pulsar_boton(_texto: String, ventana_profesor: bool) -> void:
+	if not ventana_profesor:
+		reproducir_clic()
 
 
 # --- Interno --------------------------------------------------------------------------

@@ -9,6 +9,7 @@ const SENALES := [
 	"telemetria_pistola_actualizada",
 	"pintura_aplicada",
 	"evaluacion_lista",
+	"boton_pulsado",
 ]
 
 var _bus: Node

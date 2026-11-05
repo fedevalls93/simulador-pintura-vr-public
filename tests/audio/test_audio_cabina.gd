@@ -211,45 +211,43 @@ func test_el_aire_de_la_pistola_gasta_el_calderin() -> void:
 
 
 func test_clic_al_pulsar_un_boton() -> void:
-	var boton := Button.new()
-	add_child_autofree(boton)
 	watch_signals(_audio)
-	boton.pressed.emit()
+	EventBus.boton_pulsado.emit("SIGUIENTE", false)
 	assert_signal_emit_count(_audio, "clic_reproducido", 1)
 
 
-func test_clic_con_botones_que_ya_estaban() -> void:
-	var boton := CheckBox.new()
-	add_child_autofree(boton)
-	var otro := _nuevo_audio()
-	watch_signals(otro)
-	boton.pressed.emit()
-	assert_signal_emit_count(otro, "clic_reproducido", 1, "también los botones anteriores al nodo de audio")
-
-
-func test_un_boton_que_vuelve_a_entrar_suena_una_vez() -> void:
-	var boton := Button.new()
-	add_child_autofree(boton)
-	remove_child(boton)
-	add_child(boton)
+func test_los_botones_del_profesor_no_suenan() -> void:
 	watch_signals(_audio)
+	EventBus.boton_pulsado.emit("PREPARAR", true)
+	assert_signal_not_emitted(_audio, "clic_reproducido")
+
+
+func test_un_boton_de_ui_avisa_por_el_bus_y_suena() -> void:
+	var boton := ComponentesUI.boton("Probar")
+	add_child_autofree(boton)
+	watch_signals(_audio)
+	watch_signals(EventBus)
 	boton.pressed.emit()
+	assert_signal_emitted_with_parameters(EventBus, "boton_pulsado", ["PROBAR", false])
 	assert_signal_emit_count(_audio, "clic_reproducido", 1)
 
 
 func test_botones_que_no_suenan() -> void:
-	var callado := Button.new()
-	callado.set_meta(AudioCabina.META_SIN_CLIC, true)
+	var callado := ComponentesUI.boton("Callado")
+	callado.set_meta(ComponentesUI.META_SIN_CLIC, true)
 	add_child_autofree(callado)
 	# Otra ventana (como la del profesor en el monitor del PC).
 	var ventana := Window.new()
 	ventana.visible = false
 	add_child_autofree(ventana)
-	var del_profesor := Button.new()
+	var del_profesor := ComponentesUI.boton("Del profesor")
 	ventana.add_child(del_profesor)
 	watch_signals(_audio)
+	watch_signals(EventBus)
 	callado.pressed.emit()
 	del_profesor.pressed.emit()
+	assert_signal_emit_count(EventBus, "boton_pulsado", 1, "el botón silenciado no avisa")
+	assert_signal_emitted_with_parameters(EventBus, "boton_pulsado", ["DEL PROFESOR", true])
 	assert_signal_not_emitted(_audio, "clic_reproducido")
 
 

@@ -42,10 +42,11 @@ los demás.
 | `sesion_terminada(id_sesion, motivo)` | core | paint, evaluation, ui |
 | `pieza_seleccionada(ficha_pieza)` | ui | core, pieces |
 | `gatillo_cambiado(pulsado, telemetria)` | gun | evaluation, ui |
-| `telemetria_pistola_actualizada(telemetria)` | gun | paint, evaluation |
+| `telemetria_pistola_actualizada(telemetria)` | gun | paint, evaluation, audio, replay, tutorial |
 | `pintura_aplicada(telemetria, volumen_emitido_ml, volumen_depositado_ml)` | paint | evaluation, ui |
 | `mapa_espesor_listo(id_sesion, mapa)` | paint (al completarse la práctica) | evaluation |
 | `evaluacion_lista(resultado)` | evaluation | core, ui, pieces |
+| `boton_pulsado(texto, ventana_profesor)` | ui (también en tutorial/ y replay/, con los botones de ui/) | audio |
 
 ### Tipos compartidos que viajan por el bus
 

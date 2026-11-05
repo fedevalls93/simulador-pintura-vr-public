@@ -1,6 +1,34 @@
 class_name ComponentesUI
 extends RefCounted
 ## Piezas de interfaz reutilizables con el estilo de TemaIndustrial.
+##
+## Todos los botones de la interfaz (también los de tutorial/ y replay/) avisan al
+## pulsarse con EventBus.boton_pulsado (ver avisar_al_pulsar). Así audio/ hace el clic
+## sin tener que buscar los botones. Un botón con el metadato META_SIN_CLIC no avisa.
+
+## Metadato que silencia un botón concreto.
+const META_SIN_CLIC := &"sin_clic"
+## Marca interna: el botón ya avisa al pulsarse (para no conectarlo dos veces).
+const _META_AVISA := &"avisa_pulsacion"
+
+
+## Hace que el botón emita EventBus.boton_pulsado cada vez que se pulse. Lo usan
+## todos los botones creados aquí; un botón creado a mano debe llamarlo.
+static func avisar_al_pulsar(boton: BaseButton) -> BaseButton:
+	if boton.has_meta(_META_AVISA):
+		return boton
+	boton.set_meta(_META_AVISA, true)
+	boton.pressed.connect(Callable(ComponentesUI, &"notificar_pulsacion").bind(boton))
+	return boton
+
+
+## Emite EventBus.boton_pulsado por este botón (salvo si lleva META_SIN_CLIC).
+static func notificar_pulsacion(boton: BaseButton) -> void:
+	if not is_instance_valid(boton) or boton.has_meta(META_SIN_CLIC):
+		return
+	var texto: String = boton.get(&"text") if boton.get(&"text") != null else ""
+	var de_profesor := boton.is_inside_tree() and boton.get_window() != boton.get_tree().root
+	EventBus.boton_pulsado.emit(texto, de_profesor)
 
 
 static func etiqueta(texto: String, variacion: String = "", ajustar: bool = false) -> Label:
@@ -21,6 +49,7 @@ static func boton(texto: String, variacion: String = "", alto_minimo: float = 76
 		b.theme_type_variation = variacion
 	b.custom_minimum_size = Vector2(0.0, alto_minimo)
 	b.focus_mode = Control.FOCUS_NONE
+	avisar_al_pulsar(b)
 	return b
 
 
@@ -32,6 +61,7 @@ static func opcion(titulo: String, detalle: String, grupo: ButtonGroup = null) -
 	b.button_group = grupo
 	b.focus_mode = Control.FOCUS_NONE
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	avisar_al_pulsar(b)
 	var caja := VBoxContainer.new()
 	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caja.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

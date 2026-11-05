@@ -23,11 +23,11 @@ Solo por `EventBus` (no toca nodos de otros módulos):
 | `gatillo_cambiado` | Golpe de la aguja cuando empieza a salir pintura. |
 | `sesion_iniciada` | Caudal máximo de la pistola de la práctica (con él, la pintura "a tope" suena a su volumen normal). |
 
-Los clics de los menús no necesitan conexión: el nodo escucha `SceneTree.node_added` y hace
-sonar cualquier botón (`BaseButton`) de la **ventana principal**, también los de los paneles
-3D. Los botones de otras ventanas (la del profesor, en el monitor del PC) **no suenan**: el
-alumno, con las gafas, no tiene por qué oírlos. Para silenciar un botón concreto:
-`boton.set_meta(&"sin_clic", true)`.
+| `boton_pulsado` | Clic de los menús. La emite ui/ (`ComponentesUI`) en cada botón pulsado, también en los de tutorial/ y replay/. |
+
+Los botones de la **ventana del profesor** (monitor del PC) llegan con `ventana_profesor = true`
+y **no suenan**: el alumno, con las gafas, no tiene por qué oírlos. Para silenciar un botón
+concreto, ui/ le pone el metadato `ComponentesUI.META_SIN_CLIC` y ese botón no avisa.
 
 En la escena principal (`core/principal.tscn`) hay un nodo `Audio` con el script
 `audio_cabina.gd`. No hay que hacer nada más.

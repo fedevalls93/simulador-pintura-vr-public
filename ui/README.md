@@ -34,6 +34,11 @@ Un puntero calcula dónde corta su rayo al panel y le envía eventos de ratón:
 
 Los dos usan la misma lógica (`PunteroMenu`), así que lo que funciona con el ratón funciona con el mando.
 
+**Sonido de los botones:** todos los botones se crean con `ComponentesUI.boton()` u
+`opcion()` (o, si se crean a mano, pasan por `ComponentesUI.avisar_al_pulsar()`), y al
+pulsarse emiten `EventBus.boton_pulsado(texto, ventana_profesor)`. audio/ hace el clic con
+esa señal; los de la ventana del profesor no suenan. `META_SIN_CLIC` silencia un botón.
+
 **El clic del menú no dispara la pistola:** los dos punteros emiten
 `apuntando_a_panel_cambiado(apuntando)` y core/principal bloquea el gatillo de la pistola
 mientras el ratón (o el rayo del mando de la pistola) está sobre un panel. Además, el ratón se
