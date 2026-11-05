@@ -257,17 +257,18 @@ func _indicadores(r: ResultadoEvaluacion, c: CriteriosEvaluacion, pieza: FichaPi
 
 func _crear_pie() -> Control:
 	var pie := HBoxContainer.new()
-	pie.add_theme_constant_override("separation", 12)
+	pie.add_theme_constant_override("separation", 10)
 	var grupo := ButtonGroup.new()
 	boton_acabado = ComponentesUI.boton("Acabado", "Opcion")
 	boton_acabado.toggle_mode = true
 	boton_acabado.button_group = grupo
-	boton_acabado.custom_minimum_size.x = 170.0
+	# Anchos justos: en el pie caben siete botones en los 1200 px útiles del panel.
+	boton_acabado.custom_minimum_size.x = 140.0
 	boton_acabado.pressed.connect(func() -> void: GestorSesion.establecer_vista_pieza(GestorSesion.VISTA_ACABADO, true))
 	boton_espesor = ComponentesUI.boton("Espesor", "Opcion")
 	boton_espesor.toggle_mode = true
 	boton_espesor.button_group = grupo
-	boton_espesor.custom_minimum_size.x = 170.0
+	boton_espesor.custom_minimum_size.x = 140.0
 	boton_espesor.pressed.connect(func() -> void: GestorSesion.establecer_vista_pieza(GestorSesion.VISTA_ESPESOR, true))
 	pie.add_child(boton_acabado)
 	pie.add_child(boton_espesor)
@@ -279,10 +280,10 @@ func _crear_pie() -> Control:
 	var cambiar := ComponentesUI.boton("Cambiar pieza")
 	cambiar.pressed.connect(_cambiar_pieza)
 	boton_repetir = ComponentesUI.boton("Repetir")
-	boton_repetir.custom_minimum_size.x = 170.0
+	boton_repetir.custom_minimum_size.x = 140.0
 	boton_repetir.pressed.connect(func() -> void: GestorSesion.repetir())
 	boton_siguiente_alumno = ComponentesUI.boton("Siguiente alumno", "BotonPrimario")
-	boton_siguiente_alumno.custom_minimum_size.x = 300.0
+	boton_siguiente_alumno.custom_minimum_size.x = 260.0
 	boton_siguiente_alumno.pressed.connect(func() -> void: GestorSesion.siguiente_alumno())
 	pie.add_child(cambiar)
 	pie.add_child(boton_repetir)
