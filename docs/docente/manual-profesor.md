@@ -67,12 +67,18 @@ cambian las ayudas.
 |---|---|---|
 | Zonas críticas marcadas en color en la pieza | Sí (rellenas en la cuenta atrás, solo el contorno al pintar) | No |
 | Distancia, velocidad y ángulo en directo en el panel del alumno | Sí, con semáforo | No |
-| Cono de pulverización visible | Sí | No (ver nota) |
-| Queda en el historial con su modo | Sí | Sí |
+| Cono de pulverización visible | Sí (el joystick lo apaga y lo enciende) | No, y no se puede encender |
+| Guías del tutorial sobre la pieza (anillo de distancia, línea de la siguiente pasada) | Sí (se pueden quitar en `data/tutorial/`) | No |
+| Sin gafas: distancia, ángulo y velocidad en el texto de la pantalla | Sí | No |
+| El modo queda en el historial y en los ficheros del informe | Sí | Sí |
 
-**Nota:** en examen el cono empieza apagado, pero el alumno puede encenderlo pulsando el
-joystick del mando de la pistola. Si lo hace, lo verás en la vista en directo del panel
-del profesor (ver [apartado 9](#9-lo-que-todavía-no-hace)).
+En examen el alumno **no puede volver a encender ninguna ayuda**: ni el cono con el
+joystick (o la tecla C sin gafas), ni las medidas en pantalla. Al volver al menú o a los
+resultados las ayudas vuelven a estar disponibles.
+
+Además del aprendizaje y el examen está el **tutorial para principiantes** (botón
+**Tutorial** en la pantalla del nombre): cuatro pasos guiados que se superan uno a uno.
+Ver [../tutorial.md](../tutorial.md).
 
 Propuesta de uso: 2–3 intentos en aprendizaje y uno final en examen.
 
@@ -121,11 +127,21 @@ escritorio, pero las pantallas son las mismas).
 
 Desde **Resultados**:
 
+- **Siguiente alumno** (el botón grande): deja la misma pieza, producto, modo y altura y
+  solo pide el nombre del siguiente. Ahí mismo hay **Cambiar pieza o producto** y
+  **Tutorial**.
 - **Repetir:** otro intento con la misma pieza, producto y modo.
 - **Cambiar pieza:** vuelve al paso 2 con el mismo alumno.
-- **Otro alumno:** vuelve al paso 1 con el nombre en blanco.
+- **Repetición** y la lista de **defectos**: vuelven a enseñar la práctica con una pistola
+  azul; al tocar un defecto, la repetición va a ese momento. Ver [../repeticion.md](../repeticion.md).
 
 El informe se guarda **solo** al terminar la evaluación: no hay que pulsar nada.
+
+**Si el alumno se quita las gafas, se desconectan o el mando se queda sin señal**, la
+práctica se pone **EN PAUSA** (el reloj se para) y sigue sola cuando todo vuelve; la pistola
+no pinta hasta que se suelta el gatillo. **Si el simulador se cierra de golpe** a mitad de
+una práctica, al abrirlo otra vez ofrece *Continuar pintando*, *Ver la nota de lo pintado*
+o *Descartar*.
 
 **Si la escena queda torcida o desplazada** al ponerse las gafas, recentra la vista con el
 botón de inicio del mando (mantenerlo pulsado). Está pendiente de comprobar con el
@@ -158,7 +174,7 @@ Todo está en la **carpeta de datos** del simulador. La forma más fácil de abr
 - **Mac:** `~/Library/Application Support/Godot/app_userdata/Simulador de pintura VR — IES Vall d'Alba/`
   (Finder → *Ir → Ir a la carpeta…*).
 
-Dentro hay dos cosas:
+Dentro hay:
 
 ```
 historial/
@@ -169,7 +185,11 @@ informes/
     intento_001_panel_plano_20261104_102030.json
     intento_001_panel_plano_20261104_102030.csv
     intento_001_panel_plano_20261104_102030.png
+    intento_001_panel_plano_20261104_102030.repeticion   ← la grabación para verla otra vez
   …
+tutorial/
+  progreso.json        ← qué pasos del tutorial ha superado cada alumno
+recuperacion/          ← el intento en curso (se borra solo al terminar; no tocar)
 ```
 
 - `historial/intentos.json` guarda **todos** los intentos (también los cancelados y los
@@ -182,8 +202,9 @@ informes/
 Abre `informes/<alumno>/historial.csv` con doble clic: Excel lo abre bien (usa `;` y coma
 decimal). Cada fila es un intento con: número, fecha, pieza, producto, nota, nivel,
 espesor medio, % en tolerancia, % sin cubrir, % sobrecargado, distancia, velocidad,
-ángulo y solape medios, eficiencia, pintura gastada, número de defectos y nombre del
-informe. Con la columna **nota** se hace en un momento un gráfico de la evolución.
+ángulo y solape medios, eficiencia, pintura gastada, número de defectos, nombre del
+informe y **modo** (aprendizaje, examen o tutorial). Si el fichero venía de una versión
+anterior, las filas antiguas quedan con el modo en blanco. Con la columna **nota** se hace en un momento un gráfico de la evolución.
 
 ### 4.4 Copias de seguridad
 
@@ -207,8 +228,9 @@ unidades del centro.
 La gafa con el simulador instalado dentro funciona sin PC y es igual por dentro, pero:
 
 - **No tiene panel del profesor** (no hay monitor).
-- Los informes y el historial se guardan **dentro de la gafa** y de momento no hay una
-  forma documentada de sacarlos.
+- Los informes y el historial se guardan **dentro de la gafa**. Para pasarlos al Mac, con
+  la gafa conectada por cable: `tools/sacar_informes_gafas.sh` (paso a paso en
+  [../informes-gafas.md](../informes-gafas.md)).
 - Va con calidad reducida (mapa de pintura más basto).
 
 Por eso: **la segunda gafa, para practicar; el PC, para los intentos que cuentan.**
@@ -228,6 +250,11 @@ oculta el contador de FPS. Captura: [../capturas/panel-profesor.png](../capturas
   el intento queda en el historial como *cancelado*, sin nota ni informe. Úsalo si el
   alumno se marea, se enreda con el cable o se ha equivocado de pieza o de modo.
 - **Carpeta de datos:** abre la carpeta de informes e historial (apartado 4.2).
+- **Terminar y evaluar**, **Cancelar intento** y **Reiniciar puesto (F10)**: para actuar desde
+  el PC si las gafas o los mandos fallan. *Reiniciar puesto* vuelve al menú desde cualquier
+  pantalla (la tecla **F10** hace lo mismo).
+- **Siguiente alumno → Preparar:** escribe aquí el nombre del siguiente mientras el anterior
+  se quita las gafas; al alumno solo le queda pulsar **Empezar**.
 
 ### 5.2 En directo (izquierda)
 
@@ -262,6 +289,8 @@ despacio"). **En examen:** no le digas nada; mira y apunta.
 - Al **tocar una fila**, abajo sale el detalle: alumno, pieza y producto; modo, estado,
   duración y nota; espesor medio, % en tolerancia, eficiencia y número de defectos; el
   identificador de la sesión y la **ruta exacta de su informe**.
+- **Ver repetición:** abre la grabación del intento elegido. Mientras dura, sus controles
+  sustituyen a los indicadores en directo.
 
 ## 6. Leer el resultado, la nota y el informe
 
@@ -358,15 +387,22 @@ Cómo está ordenado el `.csv` (columna *apartado*):
 5. **zona …** (una por zona, con "(crítica)" si lo es): peso, % del área de la pieza, espesores y %.
    Aquí se ve, por ejemplo, si el problema estaba en los remaches o en toda la chapa.
 6. **técnica:** tiempos, distancia, velocidad, ángulo (medias, variación y % del tiempo en
-   rango), número de pasadas, solape y arranques/paradas del gatillo (total y encima de la pieza).
-7. **pasada 1, 2, 3…:** una línea por pasada con su tiempo, longitud, distancia, velocidad,
-   ángulo y solape con la anterior. Muy útil para enseñar al alumno *qué* pasada falló.
+   rango), número de pasadas y de **manos**, solape y arranques/paradas del gatillo (total y
+   encima de la pieza).
+7. **pasada 1, 2, 3…:** una línea por pasada con su mano, tiempo, longitud, distancia,
+   velocidad, ángulo y solape con la anterior **de la misma mano**. Muy útil para enseñar al
+   alumno *qué* pasada falló.
 8. **consumo:** pintura emitida y depositada (ml) y eficiencia.
 9. **defecto 1, 2…** con su causa y su gravedad, y **recomendación 1, 2, 3**.
 
-**Atención:** los ficheros de `informes/` **no dicen si el intento era de aprendizaje o de
-examen**. Eso solo está en el historial del panel del profesor (columna MODO). Si lo
-necesitas para calificar, apúntalo o mira el panel.
+El apartado **identificación** dice también el **modo** del intento: *aprendizaje (con
+ayudas)*, *examen (sin ayudas)* o *tutorial*. El JSON lo lleva en el campo `modo`.
+
+**Cómo separa el simulador las manos:** una pasada empieza una mano nueva si llega tras
+20 s o más sin pintar, o si vuelve hacia atrás más de una franja (el alumno sube otra vez
+al principio de la pieza). El solape solo se mide entre pasadas de la misma mano. Los dos
+valores están en `data/evaluacion/por_defecto.tres` (`pausa_nueva_mano_s` y
+`retroceso_nueva_mano_franjas`).
 
 ### 6.6 Cómo usar la nota para evaluar
 
@@ -498,8 +534,8 @@ zona tiene una línea `consejo = "…"`. Cambia el texto entre comillas rectas.
 3. `tools/check.sh`. La pieza nueva aparece sola en la lista del paso 2 del menú.
 
 (El nombre del fichero, sin `.tres`, tiene que ser igual que su `id`.) Ventaja añadida: como
-la pieza se llama distinto, los intentos de examen se distinguen en `informes/` por el
-nombre de la pieza (ver la nota del apartado 6.5).
+la pieza se llama distinto, los intentos de examen se distinguen en `informes/` también
+por el nombre de la pieza (además de por el modo, que va en el informe).
 
 ## 8. Problemas frecuentes
 
@@ -510,6 +546,8 @@ nombre de la pieza (ver la nota del apartado 6.5).
 | Al pulsar un botón del menú sale pintura | No debería: mientras el rayo de la mano de la pistola apunta al panel, el gatillo no pinta. Apúntalo para Claude. |
 | Resultados *sin nota* | La evaluación tardó más de 15 s. El intento queda en el historial sin nota. Repite; si pasa a menudo, apúntalo con el texto de la consola. |
 | La nota parece injusta | Mira el `.csv` del intento (apartados *nota* y *zona…*). Si el criterio no te convence, cambia el valor (apartado 7) o apúntalo en la tabla de valores pendientes. |
+| El panel dice **EN PAUSA** | Las gafas se han quitado o desconectado, o el mando de la pistola no tiene señal. Sigue solo al arreglarlo. Si no se arregla, termina o cancela el intento desde el panel del profesor. |
+| Algo se ha quedado colgado | **Reiniciar puesto (F10)** en el panel del profesor: vuelve al menú. |
 | Va a tirones | **F3** enseña los FPS (deben estar cerca de 90). Apunta el número y pásaselo a Claude. |
 | El alumno es zurdo | De momento la pistola va en la mano derecha. Cambiarla es un ajuste de la escena: pídeselo a Claude. |
 
@@ -520,15 +558,11 @@ Para que no te pille por sorpresa en clase:
 - **No se ha probado con las gafas.** La lista de comprobaciones está en
   [../pruebas-pendientes-gafas.md](../pruebas-pendientes-gafas.md).
 - **Valores provisionales:** ver [valores-pendientes-validar.md](valores-pendientes-validar.md).
-- **El modo (aprendizaje/examen) no está en los ficheros de `informes/`**, solo en el
-  historial del panel del profesor.
-- **En examen, el alumno puede volver a encender el cono** con el joystick.
-- **Los informes de la segunda gafa (APK) se quedan dentro de la gafa.**
-- **El solape no distingue manos:** si el alumno da una segunda mano, el paso de la última
-  pasada de una mano a la primera de la siguiente cuenta como un solape fuera de rango (0 %
-  o 100 %). Es normal que el solape medio baje un poco en las prácticas de varias manos;
-  el detalle por pasada del `.csv` lo aclara.
-- **No hay secado entre manos:** el simulador no tiene en cuenta el tiempo de oreo entre una
-  mano y la siguiente (solo cambia el aspecto, de húmedo a seco).
+- **La nota todavía no penaliza la segunda mano prematura ni el pulverizado seco.** La
+  pintura ya los simula (la película húmeda orea con el tiempo y, de lejos, parte de la
+  pintura llega seca y se ve arenosa), pero la evaluación aún no los detecta como defectos.
+- **Las manos se separan por la pausa o por volver al principio** (apartado 6.5). Si un
+  alumno da la segunda mano de abajo arriba sin parar, la primera pasada de esa mano puede
+  contar como un solape muy alto con la última de la anterior.
 - **Sin informe en PDF** (previsto para más adelante) y sin cambio de mano de la pistola
   desde el menú.

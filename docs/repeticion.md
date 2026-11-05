@@ -28,7 +28,7 @@ la echó. Se puede parar, ir más despacio o más deprisa, saltar adelante y atr
 5. **Volver a resultados** cierra la repetición: la pieza vuelve a verse con su pintura y el mapa de
    espesor, sin cambios.
 
-Si el alumno pulsa **Repetir**, **Cambiar pieza** u **Otro alumno**, la repetición se cierra sola.
+Si el alumno pulsa **Repetir**, **Cambiar pieza** o **Siguiente alumno**, la repetición se cierra sola.
 
 ![Controles en el panel de las gafas](capturas/repeticion-3-controles.png)
 

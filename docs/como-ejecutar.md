@@ -80,7 +80,7 @@ ventana del profesor).
 5. **Terminar:** botón **Terminar** del panel (que mientras se pinta se aparta a un lado).
 6. **Resultados:** sale la nota, las métricas y tres consejos. Sobre la pieza se alternan el
    acabado y el **mapa de espesor** (azul = falta, gris = bien, rojo = sobra); los botones
-   **Acabado** / **Espesor** lo fijan. Desde ahí: **Repetir**, **Cambiar pieza** u **Otro alumno**.
+   **Acabado** / **Espesor** lo fijan. Desde ahí: **Siguiente alumno** (misma práctica, solo pide el nombre), **Repetir**, **Cambiar pieza** o **Repetición** (ver `docs/repeticion.md`).
 7. **Informe:** se guarda solo al terminar la evaluación (JSON + CSV + PNG del mapa) en la
    carpeta de datos del usuario, `informes/<alumno>/`. En la ventana del profesor, el
    detalle de cada intento dice la ruta, y el botón **Carpeta de datos** abre la carpeta.
@@ -97,7 +97,7 @@ ventana del profesor).
 | 1 / 2 | Cerrar / abrir caudal |
 | 3 / 4 | Cerrar / abrir abanico |
 | R | Girar la pistola 90° (abanico vertical / horizontal) |
-| C | Mostrar / ocultar el cono de pulverización |
+| C | Mostrar / ocultar el cono de pulverización (en examen no hace nada) |
 | H | Ocultar la ayuda |
 
 En el Mac con trackpad, el "botón derecho" es el clic con dos dedos (mantenido).
