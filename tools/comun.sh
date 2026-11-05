@@ -5,6 +5,13 @@ RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIR_BIN="$RAIZ/tools/bin"
 DIR_GUT="$RAIZ/addons/gut"
 
+# Versiones con las que se trabaja (decisión del proyecto: Godot 4.7 y GUT 9.7.1).
+# Se pueden cambiar para una prueba con GODOT_VERSION=… y GUT_VERSION=…
+GODOT_VERSION_PROYECTO="4.7.2-stable"
+GUT_VERSION_PROYECTO="v9.7.1"
+# Prefijo que debe tener "godot --version" (4.7.x).
+GODOT_RAMA_PROYECTO="4.7."
+
 # Escribe en la salida la ruta del ejecutable de Godot, o falla si no lo encuentra.
 # Orden de búsqueda:
 #   1. Variable de entorno GODOT (ruta al ejecutable).
@@ -31,10 +38,7 @@ localizar_godot() {
 	return 1
 }
 
-# Devuelve la etiqueta de la última versión publicada de un repositorio de GitHub.
-# Uso: ultima_version_github godotengine/godot   ->  4.5.1-stable
-ultima_version_github() {
-	curl -fsSL "https://api.github.com/repos/$1/releases/latest" \
-		| grep -m1 '"tag_name"' \
-		| sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/'
+# true si el Godot indicado es de la rama del proyecto (4.7.x).
+godot_es_de_la_version_del_proyecto() {
+	[[ "$("$1" --headless --version 2>/dev/null)" == "$GODOT_RAMA_PROYECTO"* ]]
 }

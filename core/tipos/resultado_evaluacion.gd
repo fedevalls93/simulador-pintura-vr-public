@@ -25,6 +25,9 @@ const VERSION_FORMATO := 2
 ## Puntuación de cada apartado (0–1). Claves: espesor, uniformidad, tecnica,
 ## eficiencia, defectos (las mismas que CriteriosEvaluacion.pesos_normalizados()).
 @export var puntuaciones_parciales: Dictionary = {}
+## Explicación para el alumno si la nota se ha limitado (p. ej. una zona crítica
+## sin cubrir). Vacío si no.
+@export var motivo_tope_nota: String = ""
 
 @export_group("Espesor (seco, µm)")
 @export var espesor_medio_um: float = 0.0
@@ -105,6 +108,7 @@ func a_diccionario() -> Dictionary:
 		"nota": nota,
 		"nota_maxima": nota_maxima,
 		"puntuaciones_parciales": puntuaciones_parciales.duplicate(),
+		"motivo_tope_nota": motivo_tope_nota,
 		"espesor_medio_um": espesor_medio_um,
 		"espesor_desviacion_um": espesor_desviacion_um,
 		"espesor_minimo_um": espesor_minimo_um,

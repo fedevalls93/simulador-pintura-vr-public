@@ -31,7 +31,12 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var fondo := PanelContainer.new()
 	fondo.name = "Fondo"
-	fondo.position = Vector2(8, 8)
+	# Arriba a la derecha: arriba a la izquierda va la ayuda del modo escritorio (xr/).
+	fondo.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	fondo.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	fondo.offset_left = -8.0
+	fondo.offset_right = -8.0
+	fondo.offset_top = 8.0
 	var estilo := StyleBoxFlat.new()
 	estilo.bg_color = Color(0, 0, 0, 0.6)
 	estilo.set_content_margin_all(6)

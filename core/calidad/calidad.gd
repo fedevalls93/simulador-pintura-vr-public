@@ -7,7 +7,9 @@ extends Node
 ## - Los valores están en res://data/calidad/<id>.tres (PresetCalidad).
 ##
 ## Lo que aplica él mismo: MSAA, nivel de detalle, atlas y filtro de sombras,
-## frecuencia de la física y, con gafas, foveado y frecuencia de refresco.
+## frecuencia de la física y, con gafas, foveado y frecuencia de refresco. Con
+## gafas, la física se iguala a la frecuencia de las gafas: una muestra de
+## telemetría de la pistola por imagen (es el único que toca la física).
 ## Lo que aplica cada módulo al recibir la señal preset_aplicado:
 ##   booth/  -> sombras de las luces y "glow" del entorno.
 ##   paint/  -> resolución del mapa de espesor (resolucion_mapa_pintura()).
@@ -141,16 +143,27 @@ func _aplicar_xr() -> void:
 	elif preset_actual.foveacion_nivel > 0:
 		print("[calidad] Estas gafas no admiten renderizado foveado desde el simulador.")
 
-	if preset_actual.frecuencia_objetivo_hz <= 0.0:
-		return
 	var disponibles := xr.get_available_display_refresh_rates()
 	if disponibles.is_empty():
 		# La sesión aún no ha empezado: se vuelve a intentar con session_begun.
 		return
-	var frecuencia := elegir_frecuencia(disponibles, preset_actual.frecuencia_objetivo_hz)
-	if frecuencia > 0.0:
-		xr.display_refresh_rate = frecuencia
-		print("[calidad] Frecuencia de las gafas: %.0f Hz." % frecuencia)
-	else:
-		print("[calidad] No se puede pedir %.0f Hz a las gafas (ofrecen: %s). Se deja la suya." % [
-			preset_actual.frecuencia_objetivo_hz, str(disponibles)])
+	var frecuencia := xr.display_refresh_rate
+	if preset_actual.frecuencia_objetivo_hz > 0.0:
+		var elegida := elegir_frecuencia(disponibles, preset_actual.frecuencia_objetivo_hz)
+		if elegida > 0.0:
+			xr.display_refresh_rate = elegida
+			frecuencia = elegida
+			print("[calidad] Frecuencia de las gafas: %.0f Hz." % elegida)
+		else:
+			print("[calidad] No se puede pedir %.0f Hz a las gafas (ofrecen: %s). Se deja la suya." % [
+				preset_actual.frecuencia_objetivo_hz, str(disponibles)])
+	igualar_fisica_a(frecuencia)
+
+
+## Una muestra de telemetría por imagen: la física a la frecuencia de las gafas
+## (si se conoce; si no, se queda la del preset).
+func igualar_fisica_a(frecuencia_hz: float) -> void:
+	if frecuencia_hz <= 0.0:
+		return
+	Engine.physics_ticks_per_second = roundi(frecuencia_hz)
+	print("[calidad] Física a %d Hz (frecuencia de las gafas)." % Engine.physics_ticks_per_second)

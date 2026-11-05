@@ -99,3 +99,9 @@ func test_rueda_cambia_la_distancia_dentro_de_limites() -> void:
 func test_vibrar_sin_gafas_no_falla() -> void:
 	_rig.vibrar(0.5)
 	assert_false(_rig.es_vr())
+
+
+func test_sin_gafas_no_se_ven_los_marcadores_de_las_manos() -> void:
+	for mano in ["ManoDerecha", "ManoIzquierda"]:
+		var marcador := _rig.get_node("OrigenXR/%s/Marcador" % mano) as Node3D
+		assert_false(marcador.visible, "%s: sin gafas la bolita se quedaría en el suelo" % mano)

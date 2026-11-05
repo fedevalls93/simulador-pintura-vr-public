@@ -17,6 +17,12 @@ GODOT_BIN="$(localizar_godot)" || {
 	echo "ERROR: no se encuentra Godot." >&2
 	exit 1
 }
+if ! godot_es_de_la_version_del_proyecto "$GODOT_BIN"; then
+	echo "ERROR: el proyecto usa Godot ${GODOT_RAMA_PROYECTO}x y $GODOT_BIN es la versión" >&2
+	echo "       $("$GODOT_BIN" --headless --version 2>/dev/null)." >&2
+	echo "       Instala Godot 4.7.2 (ver docs/como-ejecutar.md) o indica uno con GODOT=/ruta/al/godot." >&2
+	exit 1
+fi
 
 REGISTROS="$(mktemp -d)"
 trap 'rm -rf "$REGISTROS"' EXIT

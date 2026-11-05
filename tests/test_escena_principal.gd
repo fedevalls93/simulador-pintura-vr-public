@@ -240,6 +240,12 @@ func test_flujo_completo_en_escritorio() -> void:
 	assert_not_null(resultados, "el menú enseña los resultados")
 	if resultados != null:
 		assert_false(resultados.boton_espesor.disabled)
+		await wait_process_frames(3)
+		var tamano := Vector2(_interfaz().panel.viewport.size)
+		for boton: Button in [resultados.boton_repetir, resultados.boton_espesor]:
+			var caja := boton.get_global_rect()
+			assert_true(Rect2(Vector2.ZERO, tamano).encloses(caja),
+					"el botón '%s' cabe en el panel (%s en %s)" % [boton.text, caja, tamano])
 		assert_eq(resultados.recomendaciones, r.recomendaciones.slice(0, PantallaResultados.MAX_RECOMENDACIONES),
 				"los consejos son los de evaluation/")
 
@@ -247,7 +253,9 @@ func test_flujo_completo_en_escritorio() -> void:
 	for clave: String in ["json", "csv", "png"]:
 		assert_true(r.rutas_informe.has(clave) and FileAccess.file_exists(r.rutas_informe[clave]),
 				"informe %s guardado" % clave)
-	assert_eq(GestorSesion.historial[GestorSesion.historial.size() - 1]["estado"], "evaluado")
+	var intento: Dictionary = GestorSesion.historial[GestorSesion.historial.size() - 1]
+	assert_eq(intento["estado"], "evaluado")
+	assert_eq(intento.get("informe", ""), r.rutas_informe["json"], "el historial dice dónde está el informe")
 
 
 func _borrar(ruta: String) -> void:

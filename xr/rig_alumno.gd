@@ -45,11 +45,6 @@ const MANO_IZQUIERDA := &"izquierda"
 ## así que debe ser algo mayor que un frame.
 @export var duracion_pulso_vibracion_s: float = 0.05
 
-@export_group("Rendimiento")
-## Con gafas, igualar los frames de física a la frecuencia de las gafas
-## (72/90 Hz) para que haya una muestra de telemetría por imagen.
-@export var igualar_fisica_a_gafas: bool = true
-
 @onready var _origen_xr: XROrigin3D = $OrigenXR
 @onready var _camara_xr: XRCamera3D = $OrigenXR/CamaraXR
 @onready var _mando_derecho: XRController3D = $OrigenXR/ManoDerecha
@@ -71,9 +66,9 @@ func _ready() -> void:
 	_escritorio.visualizacion_cono_alternada.connect(
 			func() -> void: visualizacion_cono_alternada.emit())
 
+	# La frecuencia de la física con gafas la pone el autoload Calidad (core/).
 	_interfaz_xr = XRServer.find_interface("OpenXR")
 	if _interfaz_xr != null:
-		_conectar_si_existe(_interfaz_xr, &"session_begun", _al_empezar_sesion_xr)
 		_conectar_si_existe(_interfaz_xr, &"session_stopping", _al_parar_sesion_xr)
 		_conectar_si_existe(_interfaz_xr, &"pose_recentered", _al_recentrar)
 	_aplicar_modo(_interfaz_xr != null and _interfaz_xr.is_initialized())
@@ -211,14 +206,15 @@ func _recolocar_herramienta() -> void:
 	anclaje_herramienta_cambiado.emit(anclaje)
 
 
-## La mano libre muestra una bolita para que el alumno la vea; la de la
-## pistola no (ya se ve la pistola).
+## Con gafas, la mano libre muestra una bolita para que el alumno la vea; la de
+## la pistola no (ya se ve la pistola). Sin gafas no se ve ninguna (los mandos no
+## se mueven y la bolita se quedaría en el suelo).
 func _actualizar_marcadores_manos() -> void:
 	if not is_node_ready():
 		return
 	var pistola_en_derecha := mano_pistola == MANO_DERECHA
-	(_mando_derecho.get_node("Marcador") as Node3D).visible = not pistola_en_derecha
-	(_mando_izquierdo.get_node("Marcador") as Node3D).visible = pistola_en_derecha
+	(_mando_derecho.get_node("Marcador") as Node3D).visible = _es_vr and not pistola_en_derecha
+	(_mando_izquierdo.get_node("Marcador") as Node3D).visible = _es_vr and pistola_en_derecha
 
 
 func _al_pulsar_boton(nombre: String, mando: XRController3D) -> void:
@@ -234,15 +230,6 @@ func _al_pulsar_boton(nombre: String, mando: XRController3D) -> void:
 		"primary_click":
 			if es_mano_pistola:
 				visualizacion_cono_alternada.emit()
-
-
-func _al_empezar_sesion_xr() -> void:
-	if not igualar_fisica_a_gafas:
-		return
-	var frecuencia: Variant = _interfaz_xr.get(&"display_refresh_rate")
-	if frecuencia != null and float(frecuencia) > 0.0:
-		Engine.physics_ticks_per_second = roundi(float(frecuencia))
-		print("[xr] Física a %d Hz (frecuencia de las gafas)." % Engine.physics_ticks_per_second)
 
 
 func _al_parar_sesion_xr() -> void:

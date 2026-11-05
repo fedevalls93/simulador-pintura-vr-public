@@ -113,6 +113,12 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 	derecha.add_child(rejilla)
 	var consejos := VBoxContainer.new()
 	consejos.add_theme_constant_override("separation", 8)
+	if not r.motivo_tope_nota.is_empty():
+		# Por qué la nota es más baja de lo que dicen los apartados (zona crítica sin cubrir).
+		consejos.add_child(ComponentesUI.etiqueta("NOTA LIMITADA", "Rotulo"))
+		var tope := ComponentesUI.etiqueta(r.motivo_tope_nota, "Secundario", true)
+		tope.add_theme_color_override("font_color", TemaIndustrial.AVISO)
+		consejos.add_child(tope)
 	consejos.add_child(ComponentesUI.etiqueta("PARA MEJORAR", "Rotulo"))
 	# Los consejos los decide evaluation/ (los fallos que más nota han costado); si
 	# el resultado no los trae, se sacan de sus métricas.

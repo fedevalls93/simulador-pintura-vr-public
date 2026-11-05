@@ -18,8 +18,6 @@ extends ResultadoEvaluacion
 @export_group("Resultado")
 ## "no apto", "apto", "bien" o "excelente".
 @export var nivel: String = ""
-## Explicación si la nota se ha limitado (p. ej. borde sin cubrir). Vacío si no.
-@export var motivo_tope_nota: String = ""
 
 @export_group("Especificación (seco, µm)")
 @export var espesor_objetivo_um: float = 0.0
@@ -69,7 +67,6 @@ func a_diccionario() -> Dictionary:
 	datos["producto_nombre"] = producto_nombre
 	datos["criterios_id"] = criterios_id
 	datos["nivel"] = nivel
-	datos["motivo_tope_nota"] = motivo_tope_nota
 	datos["espesor_objetivo_um"] = espesor_objetivo_um
 	datos["espesor_tolerancia_min_um"] = espesor_tolerancia_min_um
 	datos["espesor_tolerancia_max_um"] = espesor_tolerancia_max_um
