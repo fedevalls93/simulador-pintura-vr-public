@@ -41,6 +41,7 @@ Explicación para Fede (cómo se usa, dónde están los ficheros): [docs/repetic
 | `fantasma_pistola.gd` | `FantasmaPistola`: la pistola de la repetición. |
 | `ajustes_repeticion.gd` | `AjustesRepeticion`. Valores en `data/repeticion/por_defecto.tres` (no son de pintura: manejo, aspecto y rendimiento). |
 | `ui/panel_repeticion.gd` | `PanelRepeticion`: los controles (los mismos en VR y en el PC). |
+| `momento_defecto.gd` | `MomentoDefecto`: **sin enganchar todavía** (ver *Limitaciones*). Calcula con el modelo de paint/ el instante en que se produjo cada defecto, más fiable que el `momento_s` de evaluation/. |
 | `ui/linea_tiempo_repeticion.gd` | `LineaTiempoRepeticion`: barra de tiempo con los tramos pintando y los defectos numerados; pulsar o arrastrar salta. |
 
 ## Interfaz pública
@@ -129,6 +130,15 @@ Capturas: `docs/capturas/repeticion-*.png` (se rehacen con
 - `test_repeticion_principal.gd`: de punta a punta en la escena principal pintando con el ratón.
 
 ## Limitaciones y trabajo futuro
+
+- **El momento de cada defecto** es el de evaluation/ (`momento_s`): la muestra que más
+  pintura echó encima de la mancha. En una mancha grande puede salir la primera pasada que
+  la toca en vez de la parada que la produjo. `momento_defecto.gd` lo calcula mejor, pero
+  **no está enganchado**: no tiene tests, recorre toda la telemetría en el hilo principal
+  justo al salir los resultados (en una práctica larga, un tirón en las gafas) y habría que
+  enseñar ese mismo momento en la lista de defectos de resultados. Para engancharlo:
+  llamarlo desde `GrabacionRepeticion.anadir_resultado` en otro hilo (`TareaSegundoPlano`
+  de core/), con tests, o corregir el criterio en `evaluation/detector_defectos.gd`.
 
 - **Saltos atrás en prácticas largas:** se repinta desde el principio. En el PC es rápido; en las
   Pico standalone, un salto al final de una práctica de 10 minutos puede tardar unos segundos

@@ -137,7 +137,7 @@ tools/check.sh
 Comprueba que el proyecto se importa sin errores, que las fichas de `data/` son
 coherentes y que todos los tests pasan (también uno que recorre una práctica completa
 con la escena principal, como en el apartado 5). Úsalo después de cambiar algún valor
-de `data/`. Tarda alrededor de un minuto.
+de `data/`. Tarda unos 6–8 minutos (hay más de 500 tests, algunos recorren prácticas enteras con todas las piezas).
 
 Los tests del sistema de pintura en la tarjeta gráfica solo se pueden hacer con ventana:
 en `tools/check.sh` salen como *pendientes* (es normal). Ver `paint/README.md`.
