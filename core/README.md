@@ -24,6 +24,12 @@ los demás.
 | `calidad/calidad.gd` | Autoload `Calidad`: elige el preset de la plataforma y lo aplica. |
 | `calidad/monitor_rendimiento.gd` | `MonitorRendimiento`: FPS y tiempo de frame en pantalla (F3) y en consola. |
 | `calidad/estadisticas_frame.gd` | `EstadisticasFrame`: cálculo de FPS, tiempo medio y peor frame. |
+| `rendimiento/rendimiento.gd` | Autoload `Rendimiento`: presupuesto de frame, contador de tirones, coste por sistema (ver `docs/rendimiento.md`). |
+| `rendimiento/tarea_segundo_plano.gd` | `TareaSegundoPlano`: trabajo en otro hilo con aviso en el principal; carriles en orden. |
+| `rendimiento/trabajo_repartido.gd` | `TrabajoRepartido`: trabajo del hilo principal repartido entre frames con presupuesto en ms. |
+| `robustez/guardado_intento.gd` | `GuardadoIntento`: guardado automático del intento y recuperación al reiniciar. |
+| `robustez/escritura_segura.gd` | `EscrituraSegura`: ficheros que no se rompen con un corte de luz. |
+| `robustez/codec_telemetria.gd` | `CodecTelemetria`: telemetría compacta para guardarla y repetirla. |
 | `principal.tscn` / `.gd` | Escena principal: monta cabina, caballete, menús, rig con la pistola y evaluación, y los conecta. |
 
 ## Interfaz pública
@@ -76,7 +82,13 @@ los demás.
 
 ### `GestorSesion` (autoload)
 
-Fases: `menu` → `cuenta_atras` → `pintando` → `evaluando` → `resultados` (constantes `ESTADO_*`).
+Fases: `menu` → `cuenta_atras` → `pintando` → `evaluando` → `resultados`, y `recuperando` al
+recuperar un intento interrumpido (constantes `ESTADO_*`).
+
+- Nuevo: `siguiente_alumno()` / `practica_rapida_lista()` / `salir_de_practica_rapida()`,
+  `pausar(id, texto)` / `reanudar(id)` / `en_pausa()`, `forzar_menu()`, `ofrecer_recuperacion()` /
+  `recuperar_intento(continuar)` / `descartar_intento_recuperable()`, `esperar_guardados()`.
+  Señales `pausa_cambiada`, `recuperacion_*`. El historial se guarda en segundo plano.
 
 - Preparar: `establecer_alumno(nombre)`, la pieza llega por `EventBus.pieza_seleccionada`
   (pone el producto recomendado y la altura de trabajo de la ficha), `seleccionar_producto(id)`,

@@ -51,6 +51,22 @@ extends Resource
 ## En las Pico se leen con "adb logcat".
 @export var monitor_intervalo_consola_s: float = 0.0
 
+@export_group("Presupuesto de rendimiento")
+## Un frame que dura más de factor_tiron × (1000 / frecuencia objetivo) ms cuenta
+## como tirón (autoload Rendimiento; ver docs/rendimiento.md).
+@export var factor_tiron: float = 1.5
+## Milisegundos por frame que puede gastar en el hilo principal un trabajo
+## repartido entre frames (p. ej. recuperar un intento).
+@export var presupuesto_tarea_ms: float = 2.0
+## Veces por segundo que se redibuja el panel de menú 3D. 0 = en cada frame.
+## Redibujarlo menos ahorra GPU en las Pico; el puntero y los botones siguen
+## respondiendo igual.
+@export var frecuencia_panel_menu_hz: float = 0.0
+## Veces por segundo que se redibuja la vista en directo de la ventana del
+## profesor (solo PC). 0 = en cada frame. Es una tercera cámara además de los
+## dos ojos de las gafas.
+@export var frecuencia_vista_profesor_hz: float = 0.0
+
 
 ## Lista de problemas de coherencia (vacía si el preset es correcto).
 func validar() -> PackedStringArray:
@@ -79,6 +95,12 @@ func validar() -> PackedStringArray:
 		errores.append("foveacion_nivel debe estar entre 0 y 3.")
 	if monitor_intervalo_consola_s < 0.0:
 		errores.append("El intervalo de consola del monitor no puede ser negativo.")
+	if factor_tiron <= 1.0:
+		errores.append("factor_tiron debe ser mayor que 1.")
+	if presupuesto_tarea_ms <= 0.0:
+		errores.append("presupuesto_tarea_ms debe ser mayor que 0.")
+	if frecuencia_panel_menu_hz < 0.0 or frecuencia_vista_profesor_hz < 0.0:
+		errores.append("Las frecuencias de redibujado no pueden ser negativas.")
 	return errores
 
 

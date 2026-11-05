@@ -16,6 +16,9 @@ var nota: Label = null
 var boton_acabado: Button = null
 var boton_espesor: Button = null
 var boton_repetir: Button = null
+## «Siguiente alumno»: lo más habitual en clase. Con práctica rápida el siguiente
+## solo escribe su nombre (misma pieza, producto y modo).
+var boton_siguiente_alumno: Button = null
 var recomendaciones: PackedStringArray = PackedStringArray()
 
 var _menu: MenuSesion = null
@@ -219,16 +222,17 @@ func _crear_pie() -> Control:
 	pie.add_child(boton_acabado)
 	pie.add_child(boton_espesor)
 	pie.add_child(ComponentesUI.expansor())
-	var otro := ComponentesUI.boton("Otro alumno")
-	otro.pressed.connect(func() -> void: GestorSesion.cambiar_alumno())
 	var cambiar := ComponentesUI.boton("Cambiar pieza")
 	cambiar.pressed.connect(_cambiar_pieza)
-	boton_repetir = ComponentesUI.boton("Repetir", "BotonPrimario")
-	boton_repetir.custom_minimum_size.x = 210.0
+	boton_repetir = ComponentesUI.boton("Repetir")
+	boton_repetir.custom_minimum_size.x = 170.0
 	boton_repetir.pressed.connect(func() -> void: GestorSesion.repetir())
-	pie.add_child(otro)
+	boton_siguiente_alumno = ComponentesUI.boton("Siguiente alumno", "BotonPrimario")
+	boton_siguiente_alumno.custom_minimum_size.x = 300.0
+	boton_siguiente_alumno.pressed.connect(func() -> void: GestorSesion.siguiente_alumno())
 	pie.add_child(cambiar)
 	pie.add_child(boton_repetir)
+	pie.add_child(boton_siguiente_alumno)
 	return pie
 
 

@@ -29,11 +29,24 @@ const COLUMNAS_HISTORIAL := [
 	"pintura_emitida_ml", "defectos", "informe",
 ]
 
+## Un informe cada vez: exportar() se puede llamar desde un hilo (RegistroSesion
+## evalúa en segundo plano) y el histórico de un alumno no se debe escribir a la vez
+## desde dos sitios.
+static var _cerrojo := Mutex.new()
+
 
 ## Exporta los tres ficheros y añade la fila al histórico. Si r.intento es 0,
 ## se le asigna el siguiente al último del histórico.
 ## Devuelve {"error": Error, "json", "csv", "png", "historial": rutas}.
+## No toca nodos: se puede llamar desde un hilo.
 static func exportar(r: ResultadoEvaluacionCompleto, carpeta_raiz: String = "user://informes") -> Dictionary:
+	_cerrojo.lock()
+	var rutas := _exportar(r, carpeta_raiz)
+	_cerrojo.unlock()
+	return rutas
+
+
+static func _exportar(r: ResultadoEvaluacionCompleto, carpeta_raiz: String) -> Dictionary:
 	var carpeta := carpeta_alumno(carpeta_raiz, r.alumno)
 	var error := DirAccess.make_dir_recursive_absolute(carpeta)
 	if error != OK:

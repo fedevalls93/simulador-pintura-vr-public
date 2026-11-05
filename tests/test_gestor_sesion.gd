@@ -33,12 +33,16 @@ func _nuevo_gestor() -> Node:
 
 
 func before_each() -> void:
+	TareaSegundoPlano.esperar_todas()
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
 	_config = _nueva_configuracion()
 	_gestor = _nuevo_gestor()
 
 
 func after_each() -> void:
+	# El historial se guarda en segundo plano: que no quede ninguna escritura
+	# pendiente que lo vuelva a crear después de borrarlo.
+	TareaSegundoPlano.esperar_todas()
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
 
 
@@ -184,6 +188,8 @@ func test_historial_se_guarda_y_se_vuelve_a_cargar() -> void:
 	_preparar()
 	_pintar_y_terminar()
 	EventBus.evaluacion_lista.emit(_resultado(_gestor.id_sesion, 6.0))
+	# Se guarda en segundo plano: se espera a que esté en el disco.
+	_gestor.esperar_guardados()
 	assert_true(FileAccess.file_exists(RUTA_HISTORIAL))
 	var otro := _nuevo_gestor()
 	assert_eq(otro.historial.size(), 1)

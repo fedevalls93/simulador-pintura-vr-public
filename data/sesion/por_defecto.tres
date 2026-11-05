@@ -19,3 +19,16 @@ altura_soporte_defecto_m = 1.2
 paso_altura_m = 0.05
 ruta_historial = "user://historial/intentos.json"
 max_intentos_historial = 1000
+; --- Cambio de alumno ---
+; «Siguiente alumno» conserva pieza, producto y modo, y solo pide el nombre.
+practica_rapida = true
+; --- Robustez (docs/rendimiento.md) ---
+; Guardado automático del intento en curso: si el programa se cierra de golpe, al
+; volver a abrirlo se ofrece continuar el intento.
+carpeta_recuperacion = "user://recuperacion"
+intervalo_guardado_s = 1.0
+muestras_por_frame_recuperacion = 60
+; Pausa la práctica si el alumno se quita las gafas o el mando de la pistola se
+; queda sin señal (batería). PENDIENTE VALIDAR (gafas): que la Pico avise bien.
+pausa_automatica = true
+segundos_gracia_mando = 0.5

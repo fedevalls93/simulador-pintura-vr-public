@@ -1,0 +1,141 @@
+class_name PantallaPracticaRapida
+extends VBoxContainer
+## Práctica rápida: el siguiente alumno solo escribe su nombre y empieza. La pieza,
+## el producto y el modo son los del intento anterior (se pueden cambiar con
+## «Cambiar pieza o producto»); la altura se ajusta aquí mismo, porque cada
+## alumno tiene la suya.
+##
+## Si el profesor ya ha escrito el nombre en su ventana, aparece puesto.
+
+var campo: LineEdit = null
+var boton_empezar: Button = null
+var boton_cambiar: Button = null
+var _menu: MenuSesion = null
+var _resumen: VBoxContainer = null
+var _altura: Label = null
+
+
+func _init(menu: MenuSesion) -> void:
+	_menu = menu
+	add_theme_constant_override("separation", 14)
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(ComponentesUI.etiqueta("Siguiente alumno: ¿cómo te llamas?", "Titulo"))
+
+	var cuerpo := HBoxContainer.new()
+	cuerpo.add_theme_constant_override("separation", 28)
+	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(cuerpo)
+
+	var izquierda := VBoxContainer.new()
+	izquierda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	izquierda.size_flags_stretch_ratio = 2.2
+	izquierda.add_theme_constant_override("separation", 16)
+	campo = LineEdit.new()
+	campo.placeholder_text = "Nombre y apellidos"
+	campo.max_length = GestorSesion.LONGITUD_MAXIMA_NOMBRE
+	campo.text = GestorSesion.alumno
+	campo.custom_minimum_size = Vector2(0.0, 74.0)
+	campo.text_changed.connect(_al_cambiar_texto)
+	campo.text_submitted.connect(func(_t: String) -> void: _empezar())
+	izquierda.add_child(campo)
+	var teclado := TecladoVirtual.new(campo)
+	teclado.texto_cambiado.connect(_al_cambiar_texto)
+	izquierda.add_child(teclado)
+	cuerpo.add_child(izquierda)
+
+	var derecha := VBoxContainer.new()
+	derecha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	derecha.add_theme_constant_override("separation", 14)
+	_resumen = VBoxContainer.new()
+	_resumen.add_theme_constant_override("separation", 6)
+	var tarjeta := ComponentesUI.tarjeta(_resumen)
+	tarjeta.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	derecha.add_child(tarjeta)
+	derecha.add_child(_controles_altura())
+	boton_cambiar = ComponentesUI.boton("Cambiar pieza o producto", "", 62.0)
+	boton_cambiar.pressed.connect(_cambiar)
+	derecha.add_child(boton_cambiar)
+	boton_empezar = ComponentesUI.boton("Empezar", "BotonPrimario", 86.0)
+	boton_empezar.pressed.connect(_empezar)
+	derecha.add_child(boton_empezar)
+	cuerpo.add_child(derecha)
+
+	GestorSesion.configuracion_cambiada.connect(_al_cambiar_configuracion)
+	GestorSesion.altura_soporte_cambiada.connect(_al_cambiar_altura)
+	_rellenar_resumen()
+	_al_cambiar_altura(GestorSesion.altura_soporte_m)
+	_al_cambiar_texto(campo.text)
+
+
+func _ready() -> void:
+	campo.grab_focus()
+
+
+func _rellenar_resumen() -> void:
+	for hijo in _resumen.get_children():
+		_resumen.remove_child(hijo)
+		hijo.queue_free()
+	_resumen.add_child(ComponentesUI.etiqueta("MISMA PRÁCTICA QUE EL ANTERIOR", "Rotulo"))
+	var pieza := GestorSesion.pieza
+	var producto := GestorSesion.producto
+	var nombre_pieza := ComponentesUI.etiqueta(pieza.nombre if pieza != null else "—", "Subtitulo", true)
+	_resumen.add_child(nombre_pieza)
+	var detalle := producto.nombre if producto != null else "—"
+	if pieza != null and producto != null:
+		detalle += " · %s seco" % FormatoUI.micras(pieza.objetivo_seco_um(producto))
+	_resumen.add_child(ComponentesUI.etiqueta(detalle, "Secundario", true))
+	var modo := ComponentesUI.chip(String(GestorSesion.modo),
+			TemaIndustrial.ACENTO if GestorSesion.ayudas_visuales_activas() else TemaIndustrial.INFO)
+	modo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_resumen.add_child(modo)
+
+
+func _controles_altura() -> Control:
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 10)
+	var bajar := ComponentesUI.boton("−", "", 62.0)
+	bajar.custom_minimum_size.x = 76.0
+	bajar.pressed.connect(func() -> void: GestorSesion.ajustar_altura_soporte(-1))
+	var columna := VBoxContainer.new()
+	columna.add_theme_constant_override("separation", 0)
+	columna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var rotulo := ComponentesUI.etiqueta("ALTURA PIEZA", "Rotulo")
+	rotulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_altura = ComponentesUI.etiqueta("—", "Dato")
+	_altura.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	columna.add_child(rotulo)
+	columna.add_child(_altura)
+	var subir := ComponentesUI.boton("+", "", 62.0)
+	subir.custom_minimum_size.x = 76.0
+	subir.pressed.connect(func() -> void: GestorSesion.ajustar_altura_soporte(1))
+	fila.add_child(bajar)
+	fila.add_child(columna)
+	fila.add_child(subir)
+	return fila
+
+
+func _al_cambiar_texto(texto: String) -> void:
+	boton_empezar.disabled = texto.strip_edges().is_empty()
+
+
+## El profesor puede haber escrito el nombre en su ventana.
+func _al_cambiar_configuracion() -> void:
+	if not GestorSesion.alumno.is_empty() and campo.text.strip_edges().is_empty():
+		campo.text = GestorSesion.alumno
+		_al_cambiar_texto(campo.text)
+	_rellenar_resumen()
+
+
+func _al_cambiar_altura(altura_m: float) -> void:
+	_altura.text = "%s m" % FormatoUI.decimal(altura_m, 2)
+
+
+func _empezar() -> void:
+	if GestorSesion.establecer_alumno(campo.text):
+		GestorSesion.iniciar_sesion()
+
+
+func _cambiar() -> void:
+	var con_nombre := GestorSesion.establecer_alumno(campo.text)
+	GestorSesion.salir_de_practica_rapida()
+	_menu.ir_a_paso(MenuSesion.PASO_PIEZA if con_nombre else MenuSesion.PASO_ALUMNO)
