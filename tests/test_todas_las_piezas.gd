@@ -222,6 +222,13 @@ func test_todas_las_piezas_se_pintan_evaluan_y_se_repiten() -> void:
 	if rapida == null:
 		return
 	assert_true(rapida.boton_tutorial.visible, "desde la práctica rápida se llega al tutorial")
+	await wait_process_frames(3)
+	var panel := (_principal.get("interfaz") as InterfazSesion).panel
+	var tamano := Rect2(Vector2.ZERO, Vector2(panel.viewport.size))
+	for boton: Button in [rapida.boton_tutorial, rapida.boton_cambiar, rapida.boton_empezar]:
+		assert_true(tamano.encloses(boton.get_global_rect()),
+				"el botón '%s' cabe en el panel (%s en %s)" % [boton.text, boton.get_global_rect(), tamano.size])
+		assert_gte(boton.size.y, 56.0, "'%s' se puede pulsar con el rayo" % boton.text)
 	rapida.campo.text = "Siguiente Prueba"
 	rapida.campo.text_changed.emit(rapida.campo.text)
 	rapida.boton_tutorial.pressed.emit()

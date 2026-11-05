@@ -128,7 +128,7 @@ escritorio, pero las pantallas son las mismas).
 Desde **Resultados**:
 
 - **Siguiente alumno** (el botón grande): deja la misma pieza, producto, modo y altura y
-  solo pide el nombre del siguiente. Ahí mismo hay **Cambiar pieza o producto** y
+  solo pide el nombre del siguiente. Ahí mismo hay **Cambiar pieza** (pieza, producto o modo) y
   **Tutorial**.
 - **Repetir:** otro intento con la misma pieza, producto y modo.
 - **Cambiar pieza:** vuelve al paso 2 con el mismo alumno.

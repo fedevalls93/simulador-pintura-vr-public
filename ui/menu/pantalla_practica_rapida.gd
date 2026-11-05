@@ -2,7 +2,7 @@ class_name PantallaPracticaRapida
 extends VBoxContainer
 ## Práctica rápida: el siguiente alumno solo escribe su nombre y empieza. La pieza,
 ## el producto y el modo son los del intento anterior (se pueden cambiar con
-## «Cambiar pieza o producto»); la altura se ajusta aquí mismo, porque cada
+## «Cambiar pieza»); la altura se ajusta aquí mismo, porque cada
 ## alumno tiene la suya.
 ##
 ## Si el profesor ya ha escrito el nombre en su ventana, aparece puesto.
@@ -54,12 +54,18 @@ func _init(menu: MenuSesion) -> void:
 	tarjeta.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	derecha.add_child(tarjeta)
 	derecha.add_child(_controles_altura())
-	boton_cambiar = ComponentesUI.boton("Cambiar pieza o producto", "", 62.0)
+	# «Cambiar» y «Tutorial» en la misma fila, para que «Empezar» quepa en el panel.
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 10)
+	boton_cambiar = ComponentesUI.boton("Cambiar pieza", "", 62.0)
+	boton_cambiar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton_cambiar.pressed.connect(_cambiar)
-	derecha.add_child(boton_cambiar)
+	fila.add_child(boton_cambiar)
 	boton_tutorial = ComponentesUI.boton("Tutorial", "", 62.0)
+	boton_tutorial.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton_tutorial.pressed.connect(_abrir_tutorial)
-	derecha.add_child(boton_tutorial)
+	fila.add_child(boton_tutorial)
+	derecha.add_child(fila)
 	boton_empezar = ComponentesUI.boton("Empezar", "BotonPrimario", 86.0)
 	boton_empezar.pressed.connect(_empezar)
 	derecha.add_child(boton_empezar)
