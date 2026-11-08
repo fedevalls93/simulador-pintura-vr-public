@@ -195,6 +195,8 @@ func test_todas_las_piezas_se_pintan_evaluan_y_se_repiten() -> void:
 
 		# La repetición de esa práctica se abre y se cierra dejando la pieza como estaba.
 		var resultados := _pantalla() as PantallaResultados
+		if resultados != null:
+			resultados.completar_construccion()
 		assert_not_null(resultados, "%s: pantalla de resultados" % id)
 		await wait_until(func() -> bool: return _repeticion().hay_grabacion_de(r), 10.0)
 		assert_true(_repeticion().abrir_resultado(r), "%s: se abre la repetición" % id)
@@ -212,6 +214,8 @@ func test_todas_las_piezas_se_pintan_evaluan_y_se_repiten() -> void:
 	GestorSesion.terminar_sesion(GestorSesion.MOTIVO_COMPLETADA)
 	await wait_until(func() -> bool: return GestorSesion.estado == GestorSesion.ESTADO_RESULTADOS, 30.0)
 	var final := _pantalla() as PantallaResultados
+	if final != null:
+		final.completar_construccion()
 	assert_not_null(final)
 	if final == null:
 		return

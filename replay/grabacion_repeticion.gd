@@ -88,11 +88,13 @@ func tamano() -> int:
 
 ## Primer instante grabado (s).
 func inicio_s() -> float:
+	telemetria.consolidar()
 	return telemetria.tiempos_s[0] if not esta_vacia() else 0.0
 
 
 ## Último instante grabado (s).
 func fin_s() -> float:
+	telemetria.consolidar()
 	return telemetria.tiempos_s[tamano() - 1] if not esta_vacia() else 0.0
 
 
@@ -102,6 +104,7 @@ func duracion_s() -> float:
 
 ## Cuántas muestras tienen un tiempo menor o igual que t (las que ya han pasado).
 func muestras_hasta(t: float) -> int:
+	telemetria.consolidar()
 	return telemetria.tiempos_s.bsearch(t, false)
 
 
@@ -109,6 +112,7 @@ func muestras_hasta(t: float) -> int:
 ## (para que a cámara lenta se mueva con suavidad). El gatillo y el caudal son los
 ## de la muestra anterior: la pintura se deposita muestra a muestra.
 func muestra_en(t: float) -> TelemetriaPistola:
+	telemetria.consolidar()
 	var n := tamano()
 	if n == 0:
 		return null
@@ -149,6 +153,7 @@ func muestra_en(t: float) -> TelemetriaPistola:
 func tramos_gatillo() -> PackedVector2Array:
 	if _tramos_calculados_para == tamano():
 		return _tramos_gatillo
+	telemetria.consolidar()
 	_tramos_gatillo = PackedVector2Array()
 	var inicio := -1.0
 	for i in tamano():
@@ -235,9 +240,14 @@ static func punto_de_pieza(mapa: MapaEspesor, uv: Vector2) -> Vector3:
 # --- Fichero -------------------------------------------------------------------------
 
 func a_diccionario() -> Dictionary:
+	telemetria.consolidar()
 	var columnas := {}
 	for nombre: String in COLUMNAS:
 		columnas[nombre] = telemetria.get(nombre)
+	return _diccionario_con(columnas)
+
+
+func _diccionario_con(columnas: Variant) -> Dictionary:
 	return {
 		"formato": FORMATO,
 		"version": VERSION,
@@ -308,15 +318,34 @@ static func desde_diccionario(datos: Variant) -> GrabacionRepeticion:
 	return g
 
 
+## Trabajo para guardar la grabación en otro hilo (TareaSegundoPlano): se lleva una
+## instantánea (los bloques de telemetría sin juntar, que ya no cambian, y una copia de
+## los datos), así que el hilo principal puede seguir usando la grabación mientras
+## tanto. Juntar las columnas, comprimir y escribir (decenas de ms en una práctica
+## larga) se hace en el hilo. Devuelve el Error.
+func trabajo_guardar(ruta: String) -> Callable:
+	return _trabajo_guardar(ruta, _diccionario_con(null), telemetria.instantanea())
+
+
+static func _trabajo_guardar(ruta: String, datos: Dictionary, partes: Array) -> Callable:
+	return func() -> Error:
+		datos["telemetria"] = GrabacionTelemetria.desde_instantanea(partes).columnas_base()
+		return _escribir(ruta, datos)
+
+
 ## Guarda la grabación (fichero comprimido). Crea la carpeta si no existe.
 func guardar(ruta: String) -> Error:
+	return _escribir(ruta, a_diccionario())
+
+
+static func _escribir(ruta: String, datos: Dictionary) -> Error:
 	var error := DirAccess.make_dir_recursive_absolute(ruta.get_base_dir())
 	if error != OK:
 		return error
 	var fichero := FileAccess.open_compressed(ruta, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if fichero == null:
 		return FileAccess.get_open_error()
-	fichero.store_var(a_diccionario())
+	fichero.store_var(datos)
 	fichero.close()
 	return OK
 

@@ -18,12 +18,15 @@ signal reguladores_cambiados(regulacion_caudal: float, regulacion_abanico: float
 signal presion_cambiada(presion_bar: float)
 ## Se muestra u oculta el cono de pulverización.
 signal visualizacion_cono_cambiada(visible: bool)
+## Se monta otra boquilla (mm). También sale por EventBus.boquilla_cambiada.
+signal boquilla_cambiada(diametro_mm: float)
 
 ## Nombres de los reguladores que se pueden pedir con ajustar() o con la señal
 ## ajuste_pedido(parametro, pasos) de la fuente de entrada.
 const AJUSTE_CAUDAL := &"caudal"
 const AJUSTE_ABANICO := &"abanico"
 const AJUSTE_PRESION := &"presion"
+const AJUSTE_BOQUILLA := &"boquilla"
 
 ## Ficha técnica de la pistola. Al empezar una sesión se usa la que llega en
 ## EventBus.sesion_iniciada.
@@ -53,6 +56,8 @@ var _pulsado_anterior: bool = false
 var _regulacion_caudal: float = 1.0
 var _regulacion_abanico: float = 1.0
 var _presion_bar: float = 0.0
+## Boquilla montada (mm). 0 hasta que haya ficha (entonces, la de serie).
+var _boquilla_mm: float = 0.0
 ## Rango de presión (bar): el de paint/ (data/ajustes_pintura/), que es quien la aplica.
 var _ajustes_pintura: AjustesPintura = null
 var _ultima: TelemetriaPistola = null
@@ -117,6 +122,16 @@ func ajustar(parametro: StringName, pasos: int) -> void:
 		AJUSTE_PRESION:
 			establecer_presion(_presion_bar + pasos * ajustes.paso_presion_bar)
 			return
+		AJUSTE_BOQUILLA:
+			var lista := boquillas_disponibles()
+			if lista.is_empty():
+				return
+			var k := 0
+			for j in lista.size():
+				if absf(lista[j] - obtener_boquilla_mm()) < 0.05:
+					k = j
+			establecer_boquilla(lista[clampi(k + pasos, 0, lista.size() - 1)])
+			return
 		AJUSTE_CAUDAL:
 			_regulacion_caudal = CalculosPistola.regular(_regulacion_caudal, pasos,
 					ajustes.paso_regulacion_caudal, ajustes.regulacion_caudal_minima,
@@ -155,6 +170,28 @@ func obtener_presion_bar() -> float:
 	return _presion_bar
 
 
+## Boquillas que se pueden montar en esta pistola (mm; ficha de data/pistolas/).
+func boquillas_disponibles() -> PackedFloat32Array:
+	return ficha_pistola.boquillas() if ficha_pistola != null else PackedFloat32Array()
+
+
+## Boquilla montada (mm): la elegida o, si no se ha elegido, la de serie de la ficha.
+func obtener_boquilla_mm() -> float:
+	if _boquilla_mm > 0.0:
+		return _boquilla_mm
+	return ficha_pistola.diametro_boquilla_mm if ficha_pistola != null else 0.0
+
+
+## Monta otra boquilla (mm): cambia el caudal (más sección, más caudal). paint/ la
+## recibe por EventBus.boquilla_cambiada (si no es adecuada para el producto, descuelga
+## antes) y evaluation/ la apunta en el informe.
+func establecer_boquilla(diametro_mm: float) -> void:
+	if diametro_mm <= 0.0 or is_equal_approx(diametro_mm, obtener_boquilla_mm()) and _boquilla_mm > 0.0:
+		return
+	_boquilla_mm = diametro_mm
+	_publicar_boquilla()
+
+
 ## Rango de la presión (bar): Vector2(mínima, máxima).
 func rango_presion_bar() -> Vector2:
 	if _ajustes_pintura == null:
@@ -177,6 +214,9 @@ func reiniciar_reguladores() -> void:
 	if _ajustes_pintura != null:
 		_presion_bar = _ajustes_pintura.presion_admitida(_ajustes_pintura.presion_aire_bar)
 		_publicar_presion()
+	if ficha_pistola != null:
+		_boquilla_mm = ficha_pistola.diametro_boquilla_mm
+		_publicar_boquilla()
 
 
 func establecer_cono_visible(visible_: bool) -> void:
@@ -292,7 +332,8 @@ func procesar_muestra(delta: float) -> TelemetriaPistola:
 	m.velocidad_m_s = _velocidad.anadir(_tiempo_s, m.posicion_boquilla_m)
 	m.apertura_gatillo = apertura
 	m.gatillo_pulsado = CalculosPistola.sale_pintura(ajustes, apertura)
-	m.caudal_ml_min = CalculosPistola.caudal_ml_min(ficha_pistola, ajustes, apertura, _regulacion_caudal)
+	m.caudal_ml_min = CalculosPistola.caudal_ml_min(ficha_pistola, ajustes, apertura, _regulacion_caudal,
+			obtener_boquilla_mm())
 	m.regulacion_caudal = _regulacion_caudal
 	m.regulacion_abanico = _regulacion_abanico
 	m.anchura_abanico_m = CalculosPistola.anchura_abanico_m(ficha_pistola, _regulacion_abanico)
@@ -309,9 +350,14 @@ func procesar_muestra(delta: float) -> TelemetriaPistola:
 	if m.gatillo_pulsado != _pulsado_anterior:
 		_pulsado_anterior = m.gatillo_pulsado
 		EventBus.gatillo_cambiado.emit(m.gatillo_pulsado, m)
-	EventBus.telemetria_pistola_actualizada.emit(m)
-	# Lo que tardan en el hilo principal los que reciben la telemetría (paint/,
-	# evaluation/, ui/…): ver docs/rendimiento.md.
+	# Cada receptor (paint/, evaluation/, ui/…) se mide por separado: si uno se pasa de
+	# tiempo, la línea del tirón dice cuál (docs/rendimiento.md). La muestra es nueva en
+	# cada frame y gun/ no la vuelve a tocar: los receptores pueden quedársela sin copiarla.
+	var rendimiento := _rendimiento()
+	if rendimiento != null:
+		rendimiento.emitir_midiendo(EventBus.telemetria_pistola_actualizada, m, "telemetría")
+	else:
+		EventBus.telemetria_pistola_actualizada.emit(m)
 	var fin_bus := Time.get_ticks_usec()
 	if _grabando:
 		_grabacion.anadir(m)
@@ -319,9 +365,7 @@ func procesar_muestra(delta: float) -> TelemetriaPistola:
 	_vibrar(apertura)
 	_actualizar_cono(m)
 	_ultima = m
-	var rendimiento := _rendimiento()
 	if rendimiento != null:
-		rendimiento.anotar_ms("telemetría: receptores", (fin_bus - inicio_bus) / 1000.0)
 		rendimiento.anotar_ms("pistola", (Time.get_ticks_usec() - inicio - (fin_bus - inicio_bus)) / 1000.0)
 	return m
 
@@ -338,6 +382,7 @@ func _al_iniciar_sesion(_id_sesion: String, _ficha_pieza: FichaPieza, _ficha_pro
 	# cada práctica con su presión por defecto: se le recuerda la de la pistola cuando
 	# todos han recibido sesion_iniciada.
 	_publicar_presion.call_deferred()
+	_publicar_boquilla.call_deferred()
 	# Grabación nueva: quien tenga la anterior la conserva intacta.
 	_grabacion = GrabacionTelemetria.new()
 	_grabando = true
@@ -345,6 +390,13 @@ func _al_iniciar_sesion(_id_sesion: String, _ficha_pieza: FichaPieza, _ficha_pro
 
 func _al_terminar_sesion(_id_sesion: String, _motivo: StringName) -> void:
 	_grabando = false
+
+
+func _publicar_boquilla() -> void:
+	var diametro := obtener_boquilla_mm()
+	boquilla_cambiada.emit(diametro)
+	if is_inside_tree() and diametro > 0.0:
+		EventBus.boquilla_cambiada.emit(diametro)
 
 
 func _publicar_presion() -> void:

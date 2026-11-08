@@ -332,6 +332,12 @@ func _refrescar_pomos() -> void:
 	manometro.minimo_bar = rango.x
 	manometro.maximo_bar = rango.y
 	manometro.recomendada_bar = float(pistola.call(&"presion_recomendada_bar"))
+	var producto := GestorSesion.producto
+	if producto != null and producto.presion_maxima_bar > 0.0:
+		# Lo mismo que en la preparación del equipo: el rango de la hoja técnica en verde.
+		manometro.minimo_producto_bar = producto.presion_minima_bar
+		manometro.maximo_producto_bar = producto.presion_maxima_bar
+		manometro.recomendada_bar = producto.presion_recomendada_bar
 	manometro.valor_bar = presion
 	etiqueta_presion.text = "%s bar" % FormatoUI.decimal(presion, 1)
 	var caudal := float(pistola.call(&"obtener_regulacion_caudal"))
@@ -419,7 +425,7 @@ func _al_iniciar_sesion(_id: String, _pieza: FichaPieza, _producto: FichaProduct
 
 func _al_recibir_lectura(mapa: MapaEspesor) -> void:
 	var pieza := GestorSesion.pieza
-	var criterios := Fichas.criterios(pieza.criterios_evaluacion_id) if pieza != null else null
+	var criterios := GestorSesion.criterios_practica(pieza) if pieza != null else null
 	var lectura := LecturaEnVivo.calcular(mapa, pieza, GestorSesion.producto, criterios)
 	if not lectura.is_empty():
 		_lectura = lectura

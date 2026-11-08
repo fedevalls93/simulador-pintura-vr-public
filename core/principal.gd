@@ -106,6 +106,10 @@ func _ready() -> void:
 	EventBus.telemetria_pistola_actualizada.connect(_al_recibir_telemetria)
 	guardado.repeticion_terminada.connect(pistola.continuar_desde)
 	interfaz.menu_mano.establecer_pistola(pistola)
+	# La preparación del equipo (menú) ajusta la misma pistola que el menú de mano.
+	interfaz.menu.pistola = pistola
+	# La vista de espectador (PC) copia la cámara del alumno.
+	interfaz.establecer_camara_alumno(rig.obtener_camara())
 	interfaz.ayudas_pedidas.connect(alternar_ayudas)
 	interfaz.medir_estatura_pedido.connect(_medir_estatura)
 	if interfaz.puntero_raton != null:
@@ -290,6 +294,7 @@ func _al_cambiar_configuracion() -> void:
 
 func _al_cambiar_modo(es_vr: bool) -> void:
 	modo_vr = es_vr
+	interfaz.establecer_camara_alumno(rig.obtener_camara())
 	var raton := interfaz.usar_raton(not es_vr)
 	if raton != null and not raton.apuntando_a_panel_cambiado.is_connected(rig.establecer_gatillo_bloqueado):
 		raton.apuntando_a_panel_cambiado.connect(rig.establecer_gatillo_bloqueado)
@@ -403,5 +408,5 @@ func _al_recibir_telemetria(muestra: TelemetriaPistola) -> void:
 	if _indicador_distancia == null or not _indicador_mostrable():
 		return
 	if _indicador_distancia.criterios == null and GestorSesion.pieza != null:
-		_indicador_distancia.criterios = Fichas.criterios(GestorSesion.pieza.criterios_evaluacion_id)
+		_indicador_distancia.criterios = GestorSesion.criterios_practica(GestorSesion.pieza)
 	_indicador_distancia.actualizar(muestra)

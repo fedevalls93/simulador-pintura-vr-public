@@ -9,6 +9,90 @@ recorrido una práctica completa (ver `docs/como-ejecutar.md`). Con gafas, de mo
 el APK en una Pico 4 Enterprise (5 nov 2026: arranca, 72 FPS en el menú; ver *Cabina,
 calidad y exportación*).
 
+## Rendimiento y funciones de oficio (8 nov 2026) — probar en este orden
+
+Lo nuevo de esta tanda: los tirones de la telemetría, al empezar a pintar, al salir la nota
+y al cambiar de pantalla (`docs/rendimiento.md`, *Práctica larga*); el error del botón 734;
+niveles de dificultad; chorreras en la nota; solape revisado; preparación del equipo;
+colores en la preparación; panel de cobertura en directo; resumen de ahorro; y la vista de
+espectador del PC. Con el APK en las Pico y `adb logcat -s godot` puesto desde el principio.
+Si un paso falla, copiar para Claude las líneas `[rendimiento]`, `[registro]` y `[controles]`.
+
+1. **Tirones pintando (lo primero).** Panel plano, aprendizaje, nivel medio, con el **menú de
+   mano abierto** (X): pintar 2–3 minutos seguidos, en zigzag, soltando el gatillo fuera.
+   - [ ] Las líneas `[rendimiento] Tirón …` ya no deberían salir cada pocos segundos. Si sale
+     alguna, ahora dice **qué receptor** tardó y cuánto, p. ej. `pintando (telemetría:
+     ControladorTutorial._al_recibir_telemetria 18,2 ms, pistola 0,3 ms; medido en el hilo
+     principal: 18,9 ms)`. **Copiar esas líneas enteras.**
+   - [ ] Si la línea termina en `medido en el hilo principal: 1,0 ms` (poco) con un tirón de
+     25 ms, el frame lo alargó el **render (GPU)** o el sistema, no el código: copiar también
+     2–3 líneas `[rendimiento]` normales de alrededor (con `GPU … ms`).
+   - [ ] Lo mismo con el **panel de cobertura** a la vista (paso 7) y con el menú de mano cerrado.
+2. **Tirón al empezar a pintar.** Elegir pieza (se genera en segundo plano: la anterior sigue
+   un momento a la vista), pulsar Empezar enseguida.
+   - [ ] Sin tirón de 100 ms al acabar la cuenta atrás (antes: `pintura: preparar pieza`).
+     Si sale, copiar la línea: dirá cuánto es ya solo `pintura: preparar pieza` (crear las
+     texturas; los shaders se compilan ahora en el menú, uno por frame).
+   - [ ] En el menú, al elegir la sección de fuselaje o el alerón, sin parón de medio segundo.
+3. **Tirón al salir la nota y al cambiar de pantalla.** Terminar una práctica de 2 minutos.
+   - [ ] La nota sale primero y el resto de la pantalla aparece en los 2 frames siguientes
+     (no debe notarse; si se nota "a saltos", decirlo).
+   - [ ] Sin la línea `Tirón de 126 ms durante: resultados`. Si sale algún tirón, copiarlo.
+   - [ ] Pasar por los pasos del menú (alumno → pieza → producto → equipo) varias veces: sin
+     tirones de 50–70 ms. Los primeros segundos tras arrancar, el menú prepara las letras
+     (una cosa por frame): si en ese rato hay algún tirón pequeño, apuntarlo.
+4. **Error del botón 734.** Pulsar todos los botones de los dos mandos (también el de menú y
+   el de Pico).
+   - [ ] En logcat, al arrancar: `[controles] Mandos de juego (gamepad) que ve el sistema: «…»`
+     (copiar el nombre).
+   - [ ] Si sale el `ERROR: Index (int)p_button = 734…`, justo después debe salir **una vez**
+     `[registro] Aviso conocido e inofensivo («JoyButton::MAX»): …` (no se puede evitar que el
+     motor lo escriba; ver `docs/controles.md`, *Error del botón 734*).
+   - [ ] Ningún botón hace dos cosas a la vez ni pulsa nada en los menús por su cuenta.
+5. **Niveles de dificultad.** Hacer la misma práctica (más o menos igual de bien) en fácil,
+   medio y difícil.
+   - [ ] La nota baja de fácil a difícil; el nivel sale en la nota (`NOTA · APRENDIZAJE · MEDIO`),
+     en el historial del profesor y en el informe (`dificultad`).
+   - [ ] **Fede:** ¿los márgenes de cada nivel son razonables? (tabla en el manual del
+     profesor, 2.2 bis; ficheros `data/dificultad/`).
+6. **Chorreras y solape.**
+   - [ ] Provocar una chorrera (pararse 1–2 s a 10 cm, o dar la 2ª mano enseguida con el
+     acabado): en resultados sale en rojo «1 chorrera (la más larga cae … cm): −… puntos» y en
+     los defectos con su causa («te paraste …»).
+   - [ ] Que una chorrera que se ve claramente en la pieza **siempre** salga, y que lo que resta
+     parezca justo (**Fede:** `puntos_chorrera*` en `data/evaluacion/`).
+   - [ ] **Solape:** pintar a ojo al 50 % y dar un repaso vertical del borde a mitad: el
+     informe mide todas las parejas de pasadas horizontales y una buena técnica saca el
+     apartado de solape completo (CSV, *puntuación técnica: solape*).
+7. **Panel de cobertura en directo** (aprendizaje): en el panel apartado, mapa de calor
+   pequeño, espesor medio frente al objetivo y avisos.
+   - [ ] Se lee con el panel apartado y no tapa la pieza; se actualiza cada ~1,5 s.
+   - [ ] Los colores coinciden con lo que se ve pintado (azul falta, gris bien, rojo sobra) y
+     las chorreras aparecen al poco de verlas caer.
+   - [ ] **En examen no sale.** 72 FPS con el panel a la vista (paso 1).
+8. **Preparar el equipo** (nuevo paso «Equipo» tras «Producto y modo»).
+   - [ ] Boquillas: las adecuadas para el producto lo dicen. Con **2,0 mm** sale claramente
+     más pintura (la franja carga más) y con el acabado chorrea antes.
+   - [ ] **Manómetro:** el rango del producto en verde; la aguja y el número coinciden con el
+     menú de mano (abrirlo con X después de Empezar). Con 1 bar se ve más piel de naranja; con
+     3,5 bar, más mate/arenoso.
+   - [ ] Abanico −/+: la franja pintada se estrecha y se ensancha.
+   - [ ] **Colores** en la misma pantalla: el elegido es el que se pinta; con el menú de mano,
+     pintando, no se puede cambiar.
+   - [ ] **Fede:** boquillas adecuadas y rango de presión de cada producto (`data/productos/`):
+     ¿son los de vuestras hojas técnicas?
+9. **Resumen de ahorro** en resultados: tiempo, pintura, € y g de COV.
+   - [ ] **Fede:** precios, COV, mezcla mínima, disolvente y minutos (`data/productos/`,
+     `data/ahorro/`): poner los reales del taller.
+10. **Vista de espectador (PC con las Pico por cable).** En el panel del profesor,
+    **Proyectar (F4)**.
+    - [ ] Se abre otra ventana con lo que ve el alumno, suavizado (no marea en el proyector);
+      **Cámara** (o C) cambia a la cabina desde fuera; F11 pantalla completa.
+    - [ ] **Con la ventana abierta, las gafas siguen a 90 FPS** (F3 o `[rendimiento]`). Si
+      bajan, apuntarlo: se reduce `frecuencia_vista_espectador_hz` o
+      `resolucion_vista_espectador` en `data/calidad/pc_alta.tres`.
+    - [ ] Arrastrar la ventana al proyector (segunda pantalla) y dejarla a pantalla completa.
+
 ## Controles, menús y robustez (noviembre 2026) — probar en este orden
 
 Lo nuevo de esta tanda: portada al arrancar, menú de pausa, menú de mano, mandos según
@@ -92,7 +176,8 @@ parar y pasar a Claude los mensajes de la consola.
    bolita azul.
 3. **Menú con el rayo del mando:** al apuntar al panel sale un rayo amarillo; el gatillo pulsa
    los botones (también los pequeños y las teclas del teclado en pantalla). Completar alumno,
-   pieza (*Panel plano de calibración*), producto y modo *aprendizaje*.
+   pieza (*Panel plano de calibración*), producto, modo *aprendizaje* y nivel *medio*; en
+   *Equipo*, dejar la boquilla, la presión y el abanico como vienen.
 4. **El clic del menú no pinta:** mientras el rayo de la mano de la pistola apunta al panel,
    apretar el gatillo pulsa el botón pero **no sale pintura** (en la ventana del profesor,
    "Gatillo: cerrado"). Fuera del panel, el gatillo pinta.
@@ -188,20 +273,15 @@ La cabina ya está en la escena principal. Esto se comprueba con las gafas:
     suelo).
 - [x] **Rendimiento en el menú con escala 0,8:** 72 FPS, GPU 4,5 ms (5 nov 2026). Por eso se
   ha subido `escala_resolucion` a **1,0** en `data/calidad/pico_standalone.tres`.
-- [ ] **Error multivista en cada frame** (salía en la primera prueba: `Layers of our texture
-  doesn't match view count for this framebuffer`, `Parameter "framebuffer" is null`,
-  `Mismatch fragment shader output mask (1)…`, `!draw_list.active`). No se ha podido
-  reproducir sin gafas (detalle en `docs/rendimiento.md`, *Registro de las gafas*). Ahora el
-  simulador lo diagnostica solo. Con `adb logcat -s godot` puesto, arrancar el APK y esperar
-  en el menú unos 10 s:
-  - [ ] Copiar **todas** las líneas `[diagnostico]` y `[registro]` para Claude. La más
-    importante: `[diagnostico] Multivista: el error desaparece sin …` (dice qué ajuste lo
-    provoca; queda quitado en esa sesión y Claude lo deja fijo en `data/`).
-  - [ ] Si dice `sigue saliendo sin ninguno de esos ajustes`, copiar también las líneas
-    `[diagnostico]   gafas: …`, `ventana: …` y `SubViewport …`.
-  - [ ] Si no sale ninguna línea `[diagnostico]`, el error ya no aparece (anotarlo).
-  - [ ] Durante esos 2–3 s de búsqueda puede notarse el panel de menú quieto o los bordes con
-    más dientes de sierra: comprobar que después todo se ve normal.
+- [x] **Error multivista en cada frame** (salía en la primera prueba: `Layers of our texture
+  doesn't match view count for this framebuffer`…). **Arreglado** al apagar el foveado con
+  imágenes submuestreadas (`openxr/foveation_with_subsampled_images=false` en
+  `project.godot`): ya no sale en las gafas (comprobado por Fede, noviembre 2026). Por eso se
+  ha **quitado el diagnóstico automático** (`core/calidad/diagnostico_multivista.gd` y su
+  ajuste `diagnostico_multivista` de los presets). Se conserva el **registro de errores
+  repetidos** (abajo) y un test que vigila que ningún SubViewport se dibuje con la vista de
+  las gafas (`tests/test_vistas_gafas.gd`). Si algún día vuelve a salir, el registro lo
+  escribe una vez y lo calla en las Pico; copiar la línea `[registro] Error repetido …`.
 - [ ] **Registro limpio:** con el error anterior presente o no, en `adb logcat -s godot` no
   debe haber cientos de líneas por segundo; un error que se repite sale como mucho unas pocas
   veces, con una línea `[registro] Error repetido en cada frame …`, y luego una vez cada 30 s.

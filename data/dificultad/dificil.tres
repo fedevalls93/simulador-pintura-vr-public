@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="PerfilDificultad" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/perfil_dificultad.gd" id="1_perfil"]
+
+; Nivel de dificultad «Difícil»: tolerancias con las que se evalúa la práctica.
+; Se elige en el menú (paso «Producto y modo») y sale en el informe. Solo cambia cómo se
+; juzga: la pintura se deposita y descuelga igual en los tres niveles.
+; Explicación para Fede: docs/docente/manual-profesor.md («Niveles de dificultad»).
+; Se edita con un editor de texto (si se guarda desde Godot, se borran los comentarios).
+
+[resource]
+script = ExtResource("1_perfil")
+id = "dificil"
+nombre = "Difícil"
+descripcion = "Exigencia de examen final: márgenes estrechos y los defectos restan más."
+orden = 3
+; PENDIENTE VALIDAR (Fede): distancia óptima y aceptable (m).
+distancia_optima_min_m = 0.15
+distancia_optima_max_m = 0.2
+distancia_aceptable_min_m = 0.13
+distancia_aceptable_max_m = 0.23
+; PENDIENTE VALIDAR (Fede): velocidad de pasada óptima (m/s).
+velocidad_optima_min_m_s = 0.35
+velocidad_optima_max_m_s = 0.55
+; PENDIENTE VALIDAR (Fede): desviación máxima respecto a la perpendicular (grados).
+angulo_maximo_grados = 7.0
+; PENDIENTE VALIDAR (Fede): margen del solape (objetivo 50 %) sin perder nota, por debajo
+; (pasadas separadas: rayas) y por encima (pasadas muy juntas: más carga, pero uniforme).
+solape_tolerancia_inferior_pct = 10.0
+solape_tolerancia_superior_pct = 12.0
+; PENDIENTE VALIDAR (Fede): anchura de la tolerancia de espesor respecto a la de la ficha
+; (1 = la de la ficha; 1,5 = un 50 % más ancha).
+factor_tolerancia_espesor = 0.8
+; PENDIENTE VALIDAR (Fede): cuánto restan los defectos y las chorreras (1 = lo de data/evaluacion/).
+factor_penalizacion_defectos = 1.4
+; PENDIENTE VALIDAR (Fede): mancha mínima que cuenta como defecto (cm²).
+area_minima_defecto_cm2 = 1.0
+; PENDIENTE VALIDAR (Fede): chorrera más corta que se cuenta (m).
+longitud_minima_chorrera_m = 0.003

@@ -10,6 +10,8 @@ extends VBoxContainer
 var campo: LineEdit = null
 var boton_empezar: Button = null
 var boton_cambiar: Button = null
+## Abre la preparación del equipo (boquilla, presión, abanico, color).
+var boton_equipo: Button = null
 ## Entra en el tutorial para principiantes (solo se ve si la escena lo tiene).
 var boton_tutorial: Button = null
 var _menu: MenuSesion = null
@@ -60,6 +62,10 @@ func _init(menu: MenuSesion) -> void:
 	boton_cambiar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton_cambiar.pressed.connect(_cambiar)
 	fila.add_child(boton_cambiar)
+	boton_equipo = ComponentesUI.boton("Equipo", "", 62.0)
+	boton_equipo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boton_equipo.pressed.connect(_menu.mostrar_equipo)
+	fila.add_child(boton_equipo)
 	boton_tutorial = ComponentesUI.boton("Tutorial", "", 62.0)
 	boton_tutorial.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton_tutorial.pressed.connect(_abrir_tutorial)
@@ -95,10 +101,27 @@ func _rellenar_resumen() -> void:
 	if pieza != null and producto != null:
 		detalle += " · %s seco" % FormatoUI.micras(pieza.objetivo_seco_um(producto))
 	_resumen.add_child(ComponentesUI.etiqueta(detalle, "Secundario", true))
+	var chips := HBoxContainer.new()
+	chips.add_theme_constant_override("separation", 8)
 	var modo := ComponentesUI.chip(String(GestorSesion.modo),
 			TemaIndustrial.ACENTO if GestorSesion.ayudas_visuales_activas() else TemaIndustrial.INFO)
-	modo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_resumen.add_child(modo)
+	chips.add_child(modo)
+	var perfil := GestorSesion.perfil_dificultad()
+	if perfil != null:
+		chips.add_child(ComponentesUI.chip(perfil.nombre, TemaIndustrial.TEXTO_SECUNDARIO))
+	_resumen.add_child(chips)
+	_resumen.add_child(ComponentesUI.etiqueta(texto_equipo(_menu.pistola if is_instance_valid(_menu) else null),
+			"Secundario", true))
+
+
+## "Equipo: boquilla 1,3 mm · 2,0 bar · abanico 100 %" (lo que tiene la pistola ahora).
+static func texto_equipo(pistola: Object) -> String:
+	if pistola == null:
+		return ""
+	return "Equipo: boquilla %s mm · %s bar · abanico %s" % [
+		FormatoUI.decimal(float(pistola.call(&"obtener_boquilla_mm")), 1),
+		FormatoUI.decimal(float(pistola.call(&"obtener_presion_bar")), 1),
+		FormatoUI.porcentaje(float(pistola.call(&"obtener_regulacion_abanico")) * 100.0)]
 
 
 func _controles_altura() -> Control:

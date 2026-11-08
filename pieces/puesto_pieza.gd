@@ -50,6 +50,15 @@ const HOLGURA_BRAZO_M := 0.12
 @export var altura_maxima_m: float = 1.9
 ## Altura inicial de la sujeción si no la fija nadie (m).
 @export var altura_inicial_m: float = 1.2
+## Al elegir una pieza en el menú (EventBus.pieza_seleccionada), generar su malla en otro
+## hilo: generarla en el hilo principal eran 75–600 ms con la imagen parada (el tirón del
+## menú). Mientras tanto se avisa con EventBus.preparacion_pintura (la cuenta atrás espera)
+## y se sigue viendo la pieza anterior. montar_pieza() sigue siendo inmediato.
+@export var generar_en_segundo_plano: bool = true
+
+## Sin pantalla (tests) la pieza se monta al momento aunque generar_en_segundo_plano esté
+## activo, salvo que un test lo pida con esto.
+static var en_segundo_plano_sin_pantalla := false
 
 var altura_m: float = 0.0
 var vista: StringName = VISTA_ACABADO
@@ -60,6 +69,13 @@ var _soporte: SoportePieza = null
 var _mapa_calor: Texture2D = null
 var _modo_zonas: StringName = ZONAS_NINGUNA
 var _cache_zonas: Dictionary = {}
+## Imágenes de zonas que se están dibujando en otro hilo (null si ninguna) y su serie.
+var _zonas_en_curso: TareaSegundoPlano = null
+var _serie_zonas: int = 0
+## Pieza que se está generando en otro hilo (null si ninguna), su ficha y su serie.
+var _generando: TareaSegundoPlano = null
+var _ficha_generando: FichaPieza = null
+var _serie_generacion: int = 0
 ## Giro de la pieza en el soporte giratorio (grados, −180…180).
 var _giro_grados: float = 0.0
 
@@ -103,8 +119,73 @@ static func brazo_caballete_para(pieza: PiezaMontada) -> float:
 	return maxf(BRAZO_MINIMO_M, fondo + HOLGURA_BRAZO_M)
 
 
-## Construye y monta la pieza de la ficha (sustituye a la anterior).
+## Construye y monta la pieza de la ficha (sustituye a la anterior), al momento.
 func montar_pieza(ficha: FichaPieza) -> PiezaMontada:
+	_cancelar_generacion()
+	return _montar(ficha, null)
+
+
+## Genera la pieza en otro hilo y la monta al acabar (la anterior se ve mientras tanto).
+## Las piezas de modelo (.glb) se montan al momento.
+func montar_pieza_en_segundo_plano(ficha: FichaPieza) -> void:
+	if ficha == null or ficha.origen != "procedural":
+		montar_pieza(ficha)
+		return
+	if _generando != null and _ficha_generando != null and _ficha_generando.id == ficha.id:
+		return
+	_cancelar_generacion()
+	_serie_generacion += 1
+	_ficha_generando = ficha
+	_generando = TareaSegundoPlano.lanzar(_trabajo_generar(CatalogoPiezas.generador_de(ficha), ficha), "pieza: generar")
+	_generando.terminada.connect(_al_generar.bind(ficha, _serie_generacion))
+	EventBus.preparacion_pintura.emit(get_instance_id(), true)
+
+
+## true mientras se genera una pieza en otro hilo.
+func generando_pieza() -> bool:
+	return _generando != null
+
+
+static func _trabajo_generar(generador: RefCounted, ficha: FichaPieza) -> Callable:
+	return func() -> PiezaGenerada:
+		return CatalogoPiezas.generar_con(generador, ficha)
+
+
+func _al_generar(generada: Variant, ficha: FichaPieza, serie: int) -> void:
+	if serie != _serie_generacion:
+		return
+	_generando = null
+	_ficha_generando = null
+	EventBus.preparacion_pintura.emit(get_instance_id(), false)
+	if generada == null:
+		push_error("PuestoPieza: no se pudo generar la pieza '%s'." % ficha.id)
+		return
+	_montar(ficha, generada)
+
+
+## Si se está generando esa ficha, espera a que acabe y la monta (al empezar a pintar
+## nada más elegirla). Devuelve true si ha montado algo.
+func _esperar_generacion(ficha: FichaPieza) -> bool:
+	if _generando == null or _ficha_generando == null or ficha == null or _ficha_generando.id != ficha.id:
+		return false
+	_generando.esperar()
+	return _pieza != null and _pieza.ficha != null and _pieza.ficha.id == ficha.id
+
+
+func _cancelar_generacion() -> void:
+	if _generando == null:
+		return
+	_serie_generacion += 1
+	_generando = null
+	_ficha_generando = null
+	EventBus.preparacion_pintura.emit(get_instance_id(), false)
+
+
+func _exit_tree() -> void:
+	_cancelar_generacion()
+
+
+func _montar(ficha: FichaPieza, generada: PiezaGenerada) -> PiezaMontada:
 	if _pieza != null:
 		remove_child(_pieza)
 		_pieza.queue_free()
@@ -115,16 +196,50 @@ func montar_pieza(ficha: FichaPieza) -> PiezaMontada:
 	if ficha == null:
 		_actualizar_soporte()
 		return null
-	_pieza = CatalogoPiezas.crear(ficha)
+	_pieza = CatalogoPiezas.crear(ficha) if generada == null else CatalogoPiezas.montar(ficha, generada)
 	if _pieza == null:
 		push_error("PuestoPieza: no se pudo construir la pieza '%s'." % ficha.id)
 		_actualizar_soporte()
 		return null
 	add_child(_pieza)
 	_colocar_pieza()
+	_preparar_zonas(ficha)
 	_actualizar_superposicion()
 	pieza_cambiada.emit(_pieza)
 	return _pieza
+
+
+## Dibuja en otro hilo las imágenes de zonas críticas (relleno y contorno) en cuanto
+## se monta la pieza: al empezar la cuenta atrás y al pintar ya están. Antes se dibujaban
+## al cambiar de fase, en el hilo principal (20–35 ms en el PC: un tirón al empezar).
+func _preparar_zonas(ficha: FichaPieza) -> void:
+	_serie_zonas += 1
+	_zonas_en_curso = null
+	if ficha == null or ficha.zonas_criticas().is_empty():
+		return
+	var tarea := TareaSegundoPlano.lanzar(_trabajo_zonas(ficha), "pieza: zonas críticas")
+	_zonas_en_curso = tarea
+	tarea.terminada.connect(_al_preparar_zonas.bind(_serie_zonas))
+
+
+static func _trabajo_zonas(ficha: FichaPieza) -> Callable:
+	return func() -> Dictionary:
+		return {
+			VisualizacionZonas.MODO_RELLENO: VisualizacionZonas.crear_imagen(ficha, LADO_IMAGEN_ZONAS, VisualizacionZonas.MODO_RELLENO),
+			VisualizacionZonas.MODO_CONTORNO: VisualizacionZonas.crear_imagen(ficha, LADO_IMAGEN_ZONAS, VisualizacionZonas.MODO_CONTORNO),
+		}
+
+
+func _al_preparar_zonas(imagenes: Variant, serie: int) -> void:
+	if serie != _serie_zonas:
+		return
+	_zonas_en_curso = null
+	if not imagenes is Dictionary:
+		return
+	for modo: StringName in imagenes:
+		if not _cache_zonas.has(modo):
+			_cache_zonas[modo] = ImageTexture.create_from_image(imagenes[modo])
+	_actualizar_superposicion()
 
 
 ## Altura del centro de la pieza sobre el suelo (m), dentro de los límites mecánicos.
@@ -234,6 +349,10 @@ func _actualizar_superposicion() -> void:
 	if vista == VISTA_ESPESOR and _mapa_calor != null:
 		_pieza.mostrar_superposicion(_mapa_calor, 1.0)
 	elif _modo_zonas != ZONAS_NINGUNA and _pieza.ficha != null:
+		if not _cache_zonas.has(_modo_zonas) and _zonas_en_curso != null:
+			# Aún se está dibujando en otro hilo (pieza recién montada): se espera. Solo
+			# pasa si se empieza nada más elegir la pieza.
+			_zonas_en_curso.esperar()
 		if not _cache_zonas.has(_modo_zonas):
 			var imagen := VisualizacionZonas.crear_imagen(_pieza.ficha, LADO_IMAGEN_ZONAS, _modo_zonas)
 			_cache_zonas[_modo_zonas] = ImageTexture.create_from_image(imagen)
@@ -245,12 +364,23 @@ func _actualizar_superposicion() -> void:
 func _al_seleccionar_pieza(ficha: FichaPieza) -> void:
 	if ficha == null:
 		return
-	if _pieza == null or _pieza.ficha == null or _pieza.ficha.id != ficha.id:
+	if _pieza != null and _pieza.ficha != null and _pieza.ficha.id == ficha.id:
+		_cancelar_generacion()
+		return
+	if _usar_segundo_plano():
+		montar_pieza_en_segundo_plano(ficha)
+	else:
 		montar_pieza(ficha)
 
 
+func _usar_segundo_plano() -> bool:
+	return generar_en_segundo_plano and (en_segundo_plano_sin_pantalla or DisplayServer.get_name() != "headless")
+
+
 func _al_iniciar_sesion(_id_sesion: String, ficha_pieza: FichaPieza, _producto: FichaProducto, _pistola: FichaPistola) -> void:
-	_al_seleccionar_pieza(ficha_pieza)
+	# Se empieza a pintar: la pieza tiene que estar ya (si aún se genera, se espera).
+	if not _esperar_generacion(ficha_pieza) and (_pieza == null or _pieza.ficha == null or _pieza.ficha.id != ficha_pieza.id):
+		montar_pieza(ficha_pieza)
 	_mapa_calor = null
 	vista = VISTA_ACABADO
 	_actualizar_superposicion()

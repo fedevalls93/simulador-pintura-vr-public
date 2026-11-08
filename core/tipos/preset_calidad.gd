@@ -76,10 +76,6 @@ extends Resource
 ## Mientras hay silencio, cada cuántos segundos se escucha un frame para ver si
 ## sigue el mismo error o ha salido otro.
 @export var intervalo_muestreo_errores_s: float = 30.0
-## Si al ver con gafas el error de multivista ("Layers of our texture doesn't match
-## view count") se busca solo qué ajuste lo provoca, quitándolos de uno en uno
-## (core/calidad/diagnostico_multivista.gd).
-@export var diagnostico_multivista: bool = false
 
 @export_group("Presupuesto de rendimiento")
 ## Un frame que dura más de factor_tiron × (1000 / frecuencia objetivo) ms cuenta
@@ -96,6 +92,14 @@ extends Resource
 ## profesor (solo PC). 0 = en cada frame. Es una tercera cámara además de los
 ## dos ojos de las gafas.
 @export var frecuencia_vista_profesor_hz: float = 0.0
+## Vista de espectador para proyectar en clase (ventana aparte del PC): veces por
+## segundo que se redibuja (0 = no hay vista de espectador, p. ej. en las Pico) y su
+## resolución. Solo gasta mientras la ventana está abierta.
+@export var frecuencia_vista_espectador_hz: float = 0.0
+@export var resolucion_vista_espectador: Vector2i = Vector2i(1280, 720)
+## Suavizado del movimiento de la cámara del alumno en la vista de espectador (s):
+## la cabeza tiembla y en un proyector marea. 0 = sin suavizar.
+@export var suavizado_vista_espectador_s: float = 0.15
 ## Fracción de la resolución de maqueta con que se dibujan los paneles del menú de
 ## pausa y del menú de mano (1 = la de maqueta). En las Pico, la menor que se sigue
 ## leyendo bien: ahorra GPU sin mover nada de sitio (PanelMenu3D.resolucion_logica_px).
@@ -139,6 +143,9 @@ func validar() -> PackedStringArray:
 		errores.append("presupuesto_tarea_ms debe ser mayor que 0.")
 	if escala_paneles_flotantes < 0.4 or escala_paneles_flotantes > 1.0:
 		errores.append("escala_paneles_flotantes debe estar entre 0,4 y 1.")
+	if frecuencia_vista_espectador_hz < 0.0 or suavizado_vista_espectador_s < 0.0 \
+			or (frecuencia_vista_espectador_hz > 0.0 and (resolucion_vista_espectador.x < 64 or resolucion_vista_espectador.y < 64)):
+		errores.append("Vista de espectador: frecuencia y suavizado ≥ 0 y resolución de al menos 64 px.")
 	if frecuencia_panel_menu_hz < 0.0 or frecuencia_vista_profesor_hz < 0.0:
 		errores.append("Las frecuencias de redibujado no pueden ser negativas.")
 	return errores

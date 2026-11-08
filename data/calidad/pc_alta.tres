@@ -41,8 +41,6 @@ monitor_intervalo_consola_s = 0.0
 ; En el PC se escriben todos los errores (se ven en la consola o en Godot).
 silenciar_errores_repetidos = false
 intervalo_muestreo_errores_s = 30.0
-; Si con las gafas por cable sale el error de multivista, buscar qué lo provoca.
-diagnostico_multivista = true
 ; --- Presupuesto de rendimiento (docs/rendimiento.md) ---
 ; Tirón = frame de más de 1,5 × 11,1 ms = 16,7 ms. PENDIENTE VALIDAR (gafas).
 factor_tiron = 1.5
@@ -51,5 +49,11 @@ presupuesto_tarea_ms = 2.0
 frecuencia_panel_menu_hz = 0.0
 ; La vista en directo del profesor es una tercera cámara: a 30 imágenes/s basta.
 frecuencia_vista_profesor_hz = 30.0
+; Vista de espectador para proyectar en clase (ventana aparte; F4 o «Proyectar» en el
+; panel del profesor): otra cámara, a 30 imágenes/s y 1280 × 720. Solo gasta abierta.
+; PENDIENTE VALIDAR (gafas): que con ella abierta sigan los 90 FPS de las gafas.
+frecuencia_vista_espectador_hz = 30.0
+resolucion_vista_espectador = Vector2i(1280, 720)
+suavizado_vista_espectador_s = 0.15
 ; Menú de pausa y menú de mano a su resolución de maqueta.
 escala_paneles_flotantes = 1.0

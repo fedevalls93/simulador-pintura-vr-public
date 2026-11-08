@@ -72,8 +72,10 @@ func test_flujo_completo() -> void:
 	(producto_modo.botones_producto["acabado_poliuretano"] as Button).pressed.emit()
 	(producto_modo.botones_modo[GestorSesion.MODO_APRENDIZAJE] as Button).pressed.emit()
 	assert_eq(GestorSesion.producto.id, "acabado_poliuretano")
-	assert_false(producto_modo.boton_empezar.disabled)
-	producto_modo.boton_empezar.pressed.emit()
+	assert_false(producto_modo.boton_siguiente.disabled)
+	producto_modo.boton_siguiente.pressed.emit()
+	assert_is(_pantalla(), PantallaEquipo, "después del producto, el equipo")
+	(_pantalla() as PantallaEquipo).boton_empezar.pressed.emit()
 
 	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_CUENTA_ATRAS)
 	assert_is(_pantalla(), PantallaCuentaAtras)
@@ -96,6 +98,8 @@ func test_flujo_completo() -> void:
 	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_RESULTADOS)
 	var pantalla_resultados := _pantalla() as PantallaResultados
 	assert_not_null(pantalla_resultados)
+	# Se construye en trozos (uno por frame) para no parar las gafas: aquí, entera.
+	pantalla_resultados.completar_construccion()
 	assert_eq(pantalla_resultados.nota.text, "7,5")
 	assert_false(pantalla_resultados.recomendaciones.is_empty())
 	assert_false(pantalla_resultados.boton_espesor.disabled)
@@ -111,7 +115,8 @@ func test_examen_sin_ayudas_y_cambiar_pieza() -> void:
 	_llegar_a_producto("Pau Gil", "panel_plano")
 	var producto_modo := _pantalla() as PantallaProductoModo
 	(producto_modo.botones_modo[GestorSesion.MODO_EXAMEN] as Button).pressed.emit()
-	producto_modo.boton_empezar.pressed.emit()
+	producto_modo.boton_siguiente.pressed.emit()
+	(_pantalla() as PantallaEquipo).boton_empezar.pressed.emit()
 	GestorSesion.avanzar(10.0)
 	assert_null((_pantalla() as PantallaPintando).monitor, "examen: sin ayudas")
 	GestorSesion.terminar_sesion()
@@ -128,7 +133,8 @@ func test_examen_sin_ayudas_y_cambiar_pieza() -> void:
 
 func test_sin_respuesta_de_evaluacion() -> void:
 	_llegar_a_producto("Ona Puig", "panel_carenado")
-	(_pantalla() as PantallaProductoModo).boton_empezar.pressed.emit()
+	(_pantalla() as PantallaProductoModo).boton_siguiente.pressed.emit()
+	(_pantalla() as PantallaEquipo).boton_empezar.pressed.emit()
 	GestorSesion.avanzar(10.0)
 	GestorSesion.terminar_sesion()
 	GestorSesion.avanzar(2000.0)

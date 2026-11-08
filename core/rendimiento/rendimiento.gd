@@ -15,6 +15,11 @@ extends Node
 ##   dejar a medias un informe o el guardado automático).
 ## - Lleva el registro de errores (registro_errores, RegistroErrores): cuenta los
 ##   errores distintos y, en las Pico, calla los que se repiten en cada frame.
+## - emitir_midiendo(): emite una señal midiendo a cada receptor por separado (la
+##   telemetría de la pistola la usa): un tirón dice qué receptor tardó y cuánto.
+## - La línea de cada tirón lleva los ms de cada sección en ese frame y cuánto suma
+##   lo medido en el hilo principal: si es poco, el frame lo alargó el render (GPU) o
+##   el sistema, no el código del simulador.
 ##
 ## Detalle y límites de cada sistema: docs/rendimiento.md.
 
@@ -31,6 +36,8 @@ const MAX_TIRONES_GUARDADOS := 50
 const PAUSA_SISTEMA_MS := 2000.0
 ## Frames del arranque que no cuentan (carga de la escena y compilación inicial).
 const FRAMES_ARRANQUE := 30
+## Secciones que se escriben en la línea de un tirón (las que más tardaron).
+const SECCIONES_EN_TIRON := 5
 
 ## Frecuencia objetivo (Hz), del preset de calidad.
 var frecuencia_objetivo_hz: float = FRECUENCIA_POR_DEFECTO_HZ
@@ -53,6 +60,10 @@ var registro_errores := RegistroErrores.new()
 var _por_fase: Dictionary = {}
 var _secciones: Dictionary = {}
 var _secciones_frame := PackedStringArray()
+## ms de cada sección en el frame actual (nombre -> ms).
+var _ms_frame: Dictionary = {}
+## Receptor (Callable) -> nombre para las secciones de emitir_midiendo().
+var _nombres_receptores: Dictionary = {}
 var _ultimo_frame_us: int = 0
 var _frames: int = 0
 ## Solo el autoload publica monitores en el depurador (no las copias de los tests).
@@ -154,8 +165,46 @@ func anotar_ms(nombre: String, ms: float, en_hilo_principal: bool = true) -> voi
 	datos["veces"] = int(datos["veces"]) + 1
 	datos["total_ms"] = float(datos["total_ms"]) + ms
 	datos["max_ms"] = maxf(float(datos["max_ms"]), ms)
-	if en_hilo_principal and not _secciones_frame.has(nombre):
-		_secciones_frame.append(nombre)
+	if en_hilo_principal:
+		if not _ms_frame.has(nombre):
+			_secciones_frame.append(nombre)
+		_ms_frame[nombre] = float(_ms_frame.get(nombre, 0.0)) + ms
+
+
+## Emite "senal" con "valor" llamando a cada receptor por separado y anota lo que
+## tarda cada uno ("<prefijo>: <Clase>.<método>") y todos juntos ("<prefijo>:
+## receptores"). Devuelve los ms totales. Es lo mismo que senal.emit(valor) (mismo
+## orden), pero si un receptor se pasa de tiempo, la línea del tirón dice cuál.
+func emitir_midiendo(senal: Signal, valor: Variant, prefijo: String) -> float:
+	var inicio_total := Time.get_ticks_usec()
+	for conexion: Dictionary in senal.get_connections():
+		var receptor: Callable = conexion["callable"]
+		if not receptor.is_valid():
+			continue
+		var inicio := Time.get_ticks_usec()
+		receptor.call(valor)
+		anotar_ms(_nombre_receptor(receptor, prefijo), (Time.get_ticks_usec() - inicio) / 1000.0)
+	var total := (Time.get_ticks_usec() - inicio_total) / 1000.0
+	anotar_ms(prefijo + ": receptores", total)
+	return total
+
+
+func _nombre_receptor(receptor: Callable, prefijo: String) -> String:
+	var clave := [receptor, prefijo]
+	var nombre: Variant = _nombres_receptores.get(clave)
+	if nombre != null:
+		return nombre
+	var objeto := receptor.get_object()
+	var clase := "?"
+	if objeto != null:
+		clase = objeto.get_class()
+		var script := objeto.get_script() as Script
+		if script != null:
+			clase = String(script.get_global_name()) if not String(script.get_global_name()).is_empty() \
+					else script.resource_path.get_file().get_basename()
+	var texto := "%s: %s.%s" % [prefijo, clase, receptor.get_method()]
+	_nombres_receptores[clave] = texto
+	return texto
 
 
 ## Ejecuta un Callable midiendo lo que tarda (en el hilo principal).
@@ -192,16 +241,16 @@ func tirones_por_fase() -> Dictionary:
 func registrar_frame(duracion_ms: float) -> bool:
 	_frames += 1
 	var secciones := _secciones_frame
+	var ms_secciones := _ms_frame
 	_secciones_frame = PackedStringArray()
+	_ms_frame = {}
 	if _frames <= FRAMES_ARRANQUE or duracion_ms >= PAUSA_SISTEMA_MS:
 		return false
 	peor_frame_ms = maxf(peor_frame_ms, duracion_ms)
 	if duracion_ms <= umbral_tiron_ms():
 		return false
 	var fase := _fase_actual()
-	var contexto := fase
-	if not secciones.is_empty():
-		contexto += " (" + ", ".join(secciones) + ")"
+	var contexto := fase + texto_secciones(secciones, ms_secciones)
 	tirones_totales += 1
 	var por_fase: Dictionary = _por_fase.get(fase, {"tirones": 0, "peor_ms": 0.0})
 	por_fase["tirones"] = int(por_fase["tirones"]) + 1
@@ -212,6 +261,7 @@ func registrar_frame(duracion_ms: float) -> bool:
 		"contexto": contexto,
 		"fase": fase,
 		"secciones": Array(secciones),
+		"ms_secciones": ms_secciones,
 		"instante_ms": Time.get_ticks_msec(),
 	})
 	while tirones.size() > MAX_TIRONES_GUARDADOS:
@@ -221,6 +271,37 @@ func registrar_frame(duracion_ms: float) -> bool:
 			duracion_ms, presupuesto_frame_ms(), contexto])
 	tiron_detectado.emit(duracion_ms, contexto)
 	return true
+
+
+## " (pistola 12,3 ms, telemetría: receptores 1,2 ms; medido en el hilo principal: 13,5 ms)":
+## las secciones del frame que más tardaron (las que no son el total de otras) y la suma.
+## Las secciones "…: receptores" son el total de las "…: Clase.método" de su prefijo:
+## se escriben, pero no se suman dos veces.
+static func texto_secciones(secciones: PackedStringArray, ms_secciones: Dictionary) -> String:
+	if secciones.is_empty():
+		return " (nada medido en el hilo principal: render, GPU o sistema)"
+	var orden := Array(secciones)
+	orden.sort_custom(func(a: String, b: String) -> bool:
+		return float(ms_secciones.get(a, 0.0)) > float(ms_secciones.get(b, 0.0)))
+	var partes := PackedStringArray()
+	var suma := 0.0
+	for nombre: String in orden:
+		var ms := float(ms_secciones.get(nombre, 0.0))
+		var es_total := nombre.ends_with(": receptores")
+		if not es_total and _hay_total_de(nombre, ms_secciones):
+			# Lo suma ya su total ("telemetría: receptores").
+			if partes.size() < SECCIONES_EN_TIRON:
+				partes.append("%s %.1f ms" % [nombre, ms])
+			continue
+		suma += ms
+		if partes.size() < SECCIONES_EN_TIRON:
+			partes.append("%s %.1f ms" % [nombre, ms])
+	return " (%s; medido en el hilo principal: %.1f ms)" % [", ".join(partes), suma]
+
+
+static func _hay_total_de(nombre: String, ms_secciones: Dictionary) -> bool:
+	var dos_puntos := nombre.find(": ")
+	return dos_puntos > 0 and ms_secciones.has(nombre.substr(0, dos_puntos) + ": receptores")
 
 
 ## Pone a cero tirones y estadísticas (p. ej. al empezar una prueba de rendimiento).
@@ -233,6 +314,7 @@ func reiniciar_contadores(ignorar_arranque: bool = false) -> void:
 	_por_fase.clear()
 	_secciones.clear()
 	_secciones_frame = PackedStringArray()
+	_ms_frame = {}
 	_frames = 0 if ignorar_arranque else FRAMES_ARRANQUE
 
 

@@ -232,7 +232,9 @@ func test_flujo_completo_en_escritorio() -> void:
 	pieza.boton_siguiente.pressed.emit()
 	var producto := _pantalla() as PantallaProductoModo
 	assert_not_null(producto)
-	producto.boton_empezar.pressed.emit()
+	producto.boton_siguiente.pressed.emit()
+	await wait_process_frames(1)
+	(_pantalla() as PantallaEquipo).boton_empezar.pressed.emit()
 	await wait_physics_frames(2)
 	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_PINTANDO)
 	var pieza_montada := _puesto().obtener_pieza()

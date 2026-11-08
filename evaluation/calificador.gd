@@ -7,8 +7,10 @@ extends RefCounted
 ##   uniformidad  1 − (desviación / media) / coeficiente_variacion_maximo.
 ##   tecnica      media ponderada de distancia, velocidad, ángulo, solape y gatillo.
 ##   eficiencia   eficiencia de transferencia / eficiencia base de la pistola.
-##   defectos     1 − suma de penalizaciones de los defectos encontrados.
-## nota = nota_maxima × Σ peso × puntuación (pesos de CriteriosEvaluacion).
+##   defectos     1 − suma de penalizaciones de los defectos encontrados (sin las chorreras).
+## nota = nota_maxima × Σ peso × puntuación (pesos de CriteriosEvaluacion)
+##        − puntos de las chorreras (cada una resta puntos_chorrera más
+##          puntos_chorrera_por_cm por cm de largo, con tope; × factor de dificultad).
 ## Una zona crítica de la pieza (FichaPieza.zonas) muy sin cubrir limita la nota.
 
 const NIVEL_NO_APTO := "no apto"
@@ -33,12 +35,9 @@ static func puntuaciones_tecnica(resumen: Dictionary, pasadas: Array[Dictionary]
 	p["angulo"] = clampf(float(resumen["angulo_pct_correcto"]) / 100.0, 0.0, 1.0)
 	var suma := 0.0
 	var pares := 0
-	var tolerancia := maxf(criterios.solape_tolerancia_pct, 1.0)
 	for pasada: Dictionary in pasadas:
-		if pasada.has("solape_anterior_pct"):
-			var desvio := absf(float(pasada["solape_anterior_pct"]) - criterios.solape_objetivo_pct)
-			# Dentro de tolerancia = 1; baja hasta 0 al alejarse otra tolerancia más.
-			suma += clampf(1.0 - maxf(desvio - criterios.solape_tolerancia_pct, 0.0) / tolerancia, 0.0, 1.0)
+		if pasada.has("solape_anterior_pct") and float(pasada["solape_anterior_pct"]) >= 0.0:
+			suma += puntuacion_solape(float(pasada["solape_anterior_pct"]), criterios)
 			pares += 1
 	if pares > 0:
 		p["solape"] = suma / pares
@@ -47,6 +46,23 @@ static func puntuaciones_tecnica(resumen: Dictionary, pasadas: Array[Dictionary]
 		var sobre := int(resumen["arranques_sobre_pieza"]) + int(resumen["paradas_sobre_pieza"])
 		p["gatillo"] = clampf(1.0 - float(sobre) / eventos, 0.0, 1.0)
 	return p
+
+
+## Puntuación 0–1 del solape de una pareja de pasadas: 1 dentro del margen del objetivo
+## (por debajo, solape_tolerancia_pct; por encima, la tolerancia superior, que suele
+## ser mayor: pasadas algo más juntas no dejan rayas) y baja hasta 0 al alejarse otro
+## margen igual. Los márgenes los pone el nivel de dificultad.
+static func puntuacion_solape(solape_pct: float, criterios: CriteriosEvaluacion) -> float:
+	var desvio := solape_pct - criterios.solape_objetivo_pct
+	var margen := criterios.tolerancia_solape_superior() if desvio > 0.0 else criterios.solape_tolerancia_pct
+	var fuera := maxf(absf(desvio) - margen, 0.0)
+	return clampf(1.0 - fuera / maxf(margen, 1.0), 0.0, 1.0)
+
+
+## true si el solape (%) está dentro del margen del objetivo.
+static func solape_correcto(solape_pct: float, criterios: CriteriosEvaluacion) -> bool:
+	var desvio := solape_pct - criterios.solape_objetivo_pct
+	return desvio <= criterios.tolerancia_solape_superior() and -desvio <= criterios.solape_tolerancia_pct
 
 
 ## Pesos de las partes de la técnica que tienen puntuación, normalizados a 1.
@@ -82,7 +98,9 @@ static func calificar(espesor: Dictionary, puntuaciones_tec: Dictionary, eficien
 	parciales["eficiencia"] = clampf(eficiencia / base, 0.0, 1.0) if base > 0.0 else 0.0
 	var penalizacion := 0.0
 	for defecto: Dictionary in defectos:
-		penalizacion += float(defecto.get("penalizacion", 0.0))
+		# Las chorreras restan aparte, en puntos de nota (abajo): no se cuentan dos veces.
+		if str(defecto.get("tipo", "")) != CriteriosEvaluacion.TIPO_CHORRERA:
+			penalizacion += float(defecto.get("penalizacion", 0.0))
 	parciales["defectos"] = clampf(1.0 - penalizacion, 0.0, 1.0)
 
 	var pesos := criterios.pesos_normalizados()
@@ -90,6 +108,13 @@ static func calificar(espesor: Dictionary, puntuaciones_tec: Dictionary, eficien
 	for clave: String in pesos:
 		suma += float(pesos[clave]) * float(parciales.get(clave, 0.0))
 	var nota := criterios.nota_maxima * suma
+	# Chorreras: restan directamente, según cuántas son y lo largas.
+	var longitudes := PackedFloat32Array()
+	for defecto: Dictionary in defectos:
+		if str(defecto.get("tipo", "")) == CriteriosEvaluacion.TIPO_CHORRERA:
+			longitudes.append(float(defecto.get("longitud_m", 0.0)))
+	var puntos_chorreras := criterios.puntos_por_chorreras(longitudes)
+	nota -= puntos_chorreras
 
 	var motivo := ""
 	if criterios.aplicar_tope_zona_critica:
@@ -107,6 +132,8 @@ static func calificar(espesor: Dictionary, puntuaciones_tec: Dictionary, eficien
 		"nota": nota,
 		"nivel": nivel(nota, criterios),
 		"motivo_tope": motivo,
+		"puntos_chorreras": puntos_chorreras,
+		"numero_chorreras": longitudes.size(),
 	}
 
 

@@ -3,18 +3,25 @@ extends Control
 ## Interfaz 2D del panel principal: cabecera fija y la pantalla de cada fase.
 ##
 ## Se dibuja dentro de un PanelMenu3D (VR y escritorio). Sigue al autoload
-## GestorSesion: en el menú enseña los pasos alumno → pieza → producto y modo
-## (o, con práctica rápida, solo el nombre; o, si hay un intento interrumpido,
+## GestorSesion: en el menú enseña los pasos alumno → pieza → producto, modo y
+## dificultad → equipo (boquilla, presión, abanico y color) (o, con práctica rápida,
+## solo el nombre; o, si hay un intento interrumpido,
 ## la pantalla para recuperarlo); después cuenta atrás, pintando, evaluando,
 ## resultados y, al recuperar un intento, recuperando.
 
 const PASO_ALUMNO := 0
 const PASO_PIEZA := 1
 const PASO_PRODUCTO := 2
-const NOMBRES_PASOS := ["Alumno", "Pieza", "Producto y modo"]
+const PASO_EQUIPO := 3
+const NOMBRES_PASOS := ["Alumno", "Pieza", "Producto y modo", "Equipo"]
 
 var paso: int = PASO_ALUMNO
 var pantalla_actual: Control = null
+## La pistola (gun/), puesta por core/principal: la preparación del equipo la ajusta por
+## su interfaz pública (los mismos valores que el menú de mano). null = sin pistola.
+var pistola: Object = null
+## Con práctica rápida, se está viendo la preparación del equipo (botón «Equipo»).
+var en_equipo_rapido: bool = false
 ## Aviso de pausa (gafas quitadas, mando sin señal…), encima de la pantalla de la
 ## fase. Oculto si no hay pausa.
 var aviso_pausa: Label = null
@@ -61,9 +68,23 @@ func _ready() -> void:
 
 ## Cambia de paso dentro del menú (alumno, pieza, producto y modo).
 func ir_a_paso(nuevo_paso: int) -> void:
-	paso = clampi(nuevo_paso, PASO_ALUMNO, PASO_PRODUCTO)
+	paso = clampi(nuevo_paso, PASO_ALUMNO, PASO_EQUIPO)
 	if GestorSesion.estado == GestorSesion.ESTADO_MENU:
 		_al_cambiar_estado(GestorSesion.estado)
+
+
+## Con práctica rápida: enseña la preparación del equipo (y Atrás vuelve al nombre).
+func mostrar_equipo() -> void:
+	if GestorSesion.estado != GestorSesion.ESTADO_MENU:
+		return
+	en_equipo_rapido = true
+	_mostrar_menu()
+
+
+func salir_de_equipo() -> void:
+	en_equipo_rapido = false
+	if GestorSesion.estado == GestorSesion.ESTADO_MENU:
+		_mostrar_menu()
 
 
 ## true si la escena tiene el tutorial para principiantes (tutorial/).
@@ -115,6 +136,7 @@ func _al_cambiar_estado(estado: StringName) -> void:
 	var inicio := Time.get_ticks_usec()
 	if estado != GestorSesion.ESTADO_MENU:
 		en_repeticiones = false
+		en_equipo_rapido = false
 	# En el tutorial, sus pantallas sustituyen a las del menú, pintando y resultados
 	# (salvo si hay un intento interrumpido que recuperar: eso va antes).
 	var recuperar := estado == GestorSesion.ESTADO_MENU and not GestorSesion.intento_recuperable.is_empty()
@@ -164,15 +186,17 @@ func _mostrar_menu() -> void:
 		_poner(PantallaAlumno.new(self))
 		_actualizar_pasos()
 	elif GestorSesion.practica_rapida_lista():
-		_poner(PantallaPracticaRapida.new(self))
+		_poner(PantallaEquipo.new(self) if en_equipo_rapido else PantallaPracticaRapida.new(self))
 	else:
 		match paso:
 			PASO_ALUMNO:
 				_poner(PantallaAlumno.new(self))
 			PASO_PIEZA:
 				_poner(PantallaPieza.new(self))
-			_:
+			PASO_PRODUCTO:
 				_poner(PantallaProductoModo.new(self))
+			_:
+				_poner(PantallaEquipo.new(self))
 		_actualizar_pasos()
 	_actualizar_visibilidad_pasos()
 

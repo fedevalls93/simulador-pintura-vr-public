@@ -14,6 +14,12 @@ extends RefCounted
 ## alto_abanico_m): es lo que mide el abanico en la superficie, en la dirección
 ## perpendicular al avance. Con el abanico girado (eje largo a lo largo de la
 ## pasada) la franja es estrecha y el solape baja.
+## Una pasada cruzada en medio (repaso vertical de un borde) no corta la serie: la
+## siguiente se compara con la última paralela. La nota del solape tiene un margen por
+## debajo y otro por encima del objetivo (los del nivel de dificultad).
+
+## Cuántas pasadas atrás se busca la última paralela para medir el solape.
+const PASADAS_ATRAS_SOLAPE := 3
 
 
 ## Duración (s) que representa cada muestra: hasta la siguiente, con un tope
@@ -124,7 +130,7 @@ static func calcular(muestras: Array[TelemetriaPistola], dts: PackedFloat32Array
 	for pasada: Dictionary in pasadas:
 		if pasada.has("solape_anterior_pct"):
 			var s: float = pasada["solape_anterior_pct"]
-			if absf(s - criterios.solape_objetivo_pct) <= criterios.solape_tolerancia_pct:
+			if Calificador.solape_correcto(s, criterios):
 				correctos += 1
 	resumen["solape_pct_correcto"] = 100.0 * correctos / solapes.peso if solapes.peso > 0.0 else 0.0
 	return {
@@ -301,7 +307,13 @@ static func _calcular_solapes(pasadas: Array[Dictionary], criterios: CriteriosEv
 			continue
 		actual["mano"] = mano
 		if not paralelas:
-			continue
+			# Una pasada cruzada en medio (p. ej. un repaso vertical del borde) no rompe la
+			# serie: se compara con la última pasada paralela de la misma mano.
+			previa = _ultima_paralela(pasadas, k, mano, coseno_paralelas)
+			if previa.is_empty():
+				continue
+			d_previa = previa["_direccion"]
+			anchura = (float(previa["anchura_abanico_m"]) + float(actual["anchura_abanico_m"])) / 2.0
 		var perpendicular := _perpendicular(previa, actual)
 		if perpendicular == Vector3.ZERO:
 			continue
@@ -319,6 +331,19 @@ static func _calcular_solapes(pasadas: Array[Dictionary], criterios: CriteriosEv
 		actual["separacion_anterior_m"] = separacion
 		est.anadir(solape, 1.0)
 	return est
+
+
+## La pasada más reciente antes de la k, de la misma mano y paralela a ella (como mucho
+## PASADAS_ATRAS_SOLAPE atrás). Vacío si no hay.
+static func _ultima_paralela(pasadas: Array[Dictionary], k: int, mano: int, coseno_paralelas: float) -> Dictionary:
+	var direccion: Vector3 = pasadas[k]["_direccion"]
+	for j in range(k - 1, maxi(k - 1 - PASADAS_ATRAS_SOLAPE, -1), -1):
+		var candidata := pasadas[j]
+		if int(candidata.get("mano", 0)) != mano:
+			break
+		if absf((candidata["_direccion"] as Vector3).dot(direccion)) >= coseno_paralelas:
+			return candidata
+	return {}
 
 
 ## Dirección sobre la superficie perpendicular a la pasada "a" (con la normal media

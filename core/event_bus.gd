@@ -12,6 +12,7 @@ extends Node
 ##   telemetria_pistola_actualizada       -> gun/
 ##   preparacion_pintura                  -> paint/
 ##   presion_aire_cambiada                -> gun/
+##   boquilla_cambiada                    -> gun/
 ##   lectura_mapa_pedida                  -> ui/ (menú de mano: lectura en vivo)
 ##   lectura_mapa_lista                   -> paint/
 ##   pintura_aplicada                     -> paint/
@@ -53,6 +54,11 @@ signal presion_aire_cambiada(presion_bar: float)
 ## volumen_emitido_ml: lo que salió por la boquilla.
 ## volumen_depositado_ml: lo que llegó a la pieza (el resto es overspray).
 signal pintura_aplicada(telemetria: TelemetriaPistola, volumen_emitido_ml: float, volumen_depositado_ml: float)
+
+## Se ha montado otra boquilla en la pistola (diámetro en mm): preparación del equipo
+## o menú de mano. paint/ la aplica (una boquilla que no es la del producto descuelga
+## antes) y evaluation/ la apunta en el informe. El caudal ya viene en la telemetría.
+signal boquilla_cambiada(diametro_mm: float)
 
 ## ui/ pide una lectura en vivo del mapa de espesor (menú de mano: espesor medio y
 ## cobertura). paint/ contesta unos frames después con lectura_mapa_lista, con un mapa

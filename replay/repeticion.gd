@@ -32,6 +32,8 @@ const GRUPO := &"repeticion"
 const BLOQUE_PINTURA := 8
 ## Fases de GestorSesion en las que se puede abrir una repetición.
 const ESTADOS_PERMITIDOS: Array[StringName] = [&"menu", &"resultados"]
+## Carril de TareaSegundoPlano de las grabaciones que se guardan (una tras otra).
+const CARRIL_GUARDADO := "repeticion_guardar"
 
 ## Ajustes de la repetición. Si se deja vacío, los de data/repeticion/por_defecto.tres.
 @export var ajustes: AjustesRepeticion
@@ -514,10 +516,27 @@ func _al_recibir_evaluacion(resultado: ResultadoEvaluacion) -> void:
 		# Sin informe guardado (p. ej. exportar desactivado): la grabación queda en memoria.
 		return
 	var ruta := GrabacionRepeticion.ruta_junto_a_informe(ruta_informe)
-	var error := g.guardar(ruta)
-	if error != OK:
-		push_error("Repeticion: no se pudo guardar la grabación en '%s' (%s)." % [ruta, error_string(error)])
-		return
+	# Juntar, comprimir y escribir la grabación de una práctica larga son decenas de ms:
+	# en otro hilo (antes era un tirón al salir la nota). La ruta se apunta ya; si falla,
+	# se quita.
 	ultima_ruta_guardada = ruta
 	resultado.rutas_informe["repeticion"] = ruta
+	var tarea := TareaSegundoPlano.lanzar(g.trabajo_guardar(ruta), "repetición: guardar", CARRIL_GUARDADO)
+	tarea.terminada.connect(_al_guardar.bind(ruta, resultado))
+
+
+## Espera (bloqueando) a que se escriban las grabaciones pendientes. Tests y cierre.
+static func esperar_guardados() -> void:
+	TareaSegundoPlano.esperar_todas()
+
+
+func _al_guardar(error: Variant, ruta: String, resultado: ResultadoEvaluacion) -> void:
+	if error == null or int(error) != OK:
+		push_error("Repeticion: no se pudo guardar la grabación en '%s' (%s)." % [ruta,
+				error_string(int(error)) if error != null else "error en el hilo"])
+		if ultima_ruta_guardada == ruta:
+			ultima_ruta_guardada = ""
+		if str(resultado.rutas_informe.get("repeticion", "")) == ruta:
+			resultado.rutas_informe.erase("repeticion")
+		return
 	grabacion_guardada.emit(ruta)

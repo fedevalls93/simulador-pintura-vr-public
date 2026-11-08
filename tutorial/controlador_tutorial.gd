@@ -285,17 +285,34 @@ func _al_recibir_telemetria(muestra: TelemetriaPistola) -> void:
 		if comprobador != null:
 			var antes := comprobador.superado()
 			comprobador.registrar_telemetria(muestra)
-			for pasada in nuevas:
-				comprobador.registrar_pasada(pasada)
-			if not nuevas.is_empty() or comprobador.superado() != antes:
+			if comprobador.superado() != antes:
 				paso_actualizado.emit()
-		for pasada in nuevas:
-			_colocar_linea_tras_pasada(pasada)
-		if comprobador != null and comprobador.superado() and comprobador.se_supera_en_directo() and not _fin_pedido:
-			_fin_pedido = true
-			_terminar_paso_superado.call_deferred(_id_sesion)
+		_registrar_pasadas(nuevas)
 	if not _config_guias.is_empty():
 		guias.actualizar(muestra)
+
+
+## Pasadas que el analizador ha terminado de calcular (en otro hilo).
+func _al_terminar_pasadas(nuevas: Array[Dictionary], de: AnalizadorPasadasTutorial) -> void:
+	# También al cerrar (evaluando): cerrar() espera al análisis en marcha.
+	if de != analizador:
+		return
+	_registrar_pasadas(nuevas)
+
+
+func _registrar_pasadas(nuevas: Array[Dictionary]) -> void:
+	if nuevas.is_empty() and not (comprobador != null and comprobador.superado()):
+		return
+	if comprobador != null:
+		for pasada in nuevas:
+			comprobador.registrar_pasada(pasada)
+		if not nuevas.is_empty():
+			paso_actualizado.emit()
+	for pasada in nuevas:
+		_colocar_linea_tras_pasada(pasada)
+	if comprobador != null and comprobador.superado() and comprobador.se_supera_en_directo() and not _fin_pedido:
+		_fin_pedido = true
+		_terminar_paso_superado.call_deferred(_id_sesion)
 
 
 func _physics_process(_delta: float) -> void:
@@ -342,6 +359,10 @@ func _preparar_intento(ficha_pieza: FichaPieza, ficha_pistola: FichaPistola) -> 
 	var linea: String = _config_guias.get("linea", PasoTutorial.LINEA_NINGUNA)
 	if comprobador != null or linea == PasoTutorial.LINEA_SIGUIENTE:
 		analizador = AnalizadorPasadasTutorial.new(_criterios, _pistola)
+		# El análisis de las pasadas (varios ms cada 0,2 s con el gatillo apretado) va en
+		# otro hilo: antes era un tirón periódico también en aprendizaje (línea guía).
+		analizador.en_segundo_plano = true
+		analizador.pasadas_terminadas.connect(_al_terminar_pasadas.bind(analizador))
 	if _config_guias.is_empty():
 		_apagar_guias()
 	else:

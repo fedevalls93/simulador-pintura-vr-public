@@ -38,6 +38,8 @@ var _interfaz_real: bool = false
 
 
 func _ready() -> void:
+	# En las Pico los mandos llegan también como gamepad: se ignoran (docs/controles.md, «Error del botón 734»).
+	FiltroMandosAndroid.aplicar()
 	origen_xr = XROrigin3D.new()
 	origen_xr.name = "OrigenXR"
 	add_child(origen_xr)
@@ -140,8 +142,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 	elif evento is InputEventKey:
 		var tecla := evento as InputEventKey
 		pulsado = tecla.pressed and not tecla.echo
-	elif evento is InputEventJoypadButton:
-		pulsado = (evento as InputEventJoypadButton).pressed
+	# Los botones de gamepad no cuentan: en las Pico son los mismos mandos que ya avisan
+	# por OpenXR (button_pressed) y contarían dos veces (xr/filtro_mandos_android.gd).
 	if pulsado:
 		boton_pulsado.emit()
 

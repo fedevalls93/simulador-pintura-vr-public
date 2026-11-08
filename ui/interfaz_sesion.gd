@@ -12,6 +12,8 @@ extends Node3D
 ## - Los punteros avisan con apuntando_a_panel_cambiado: quien monta la escena lo
 ##   usa para que el clic sobre un panel no dispare la pistola.
 ## - F2 enseña u oculta la ventana del profesor.
+## - F4 abre o cierra la vista de espectador (VistaEspectador, solo PC): lo que ve el
+##   alumno, o la cabina desde fuera, para proyectarlo en clase.
 ## - Menú de pausa (MenuPausa) en su propio panel flotante, delante del alumno:
 ##   abrir_pausa() / cerrar_pausa(). Mientras está abierto, la práctica está en pausa
 ##   (GestorSesion.pausar con PAUSA_MENU).
@@ -61,6 +63,8 @@ signal medir_estatura_pedido
 var panel: PanelMenu3D = null
 var menu: MenuSesion = null
 var panel_profesor: PanelProfesor = null
+## Ventana para proyectar en clase (null en Android y sin pantalla).
+var vista_espectador: VistaEspectador = null
 var puntero_raton: PunteroRaton = null
 var panel_pausa: PanelMenu3D = null
 var menu_pausa: MenuPausa = null
@@ -93,8 +97,17 @@ func _ready() -> void:
 		panel_profesor = PanelProfesor.new()
 		panel_profesor.name = "PanelProfesor"
 		add_child(panel_profesor)
+		vista_espectador = VistaEspectador.new()
+		vista_espectador.name = "VistaEspectador"
+		add_child(vista_espectador)
+		panel_profesor.proyectar_pedido.connect(alternar_vista_espectador)
+		panel_profesor.camara_espectador_pedida.connect(func() -> void: vista_espectador.alternar_camara())
+		vista_espectador.visibilidad_cambiada.connect(panel_profesor.al_cambiar_proyeccion)
 	GestorSesion.estado_cambiado.connect(_al_cambiar_estado)
 	_colocar_panel(GestorSesion.estado, false)
+	# Las letras de todos los tamaños, dibujadas por adelantado en el menú (un tamaño por
+	# frame): al cambiar de pantalla o salir la nota no hay que dibujarlas de golpe.
+	PrecalentadorTexto.lanzar(TemaIndustrial.tema())
 
 
 ## true si OpenXR está funcionando con unas gafas.
@@ -129,6 +142,24 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 	if tecla != null and tecla.pressed and not tecla.echo and tecla.keycode == KEY_F2 and panel_profesor != null:
 		panel_profesor.visible = not panel_profesor.visible
 		get_viewport().set_input_as_handled()
+	elif tecla != null and tecla.pressed and not tecla.echo and tecla.keycode == VistaEspectador.TECLA_ABRIR:
+		alternar_vista_espectador()
+		get_viewport().set_input_as_handled()
+
+
+## Abre o cierra la vista de espectador (F4 o «Proyectar» del panel del profesor).
+## Devuelve true si queda abierta.
+func alternar_vista_espectador() -> bool:
+	if vista_espectador == null:
+		return false
+	vista_espectador.alternar()
+	return vista_espectador.abierta()
+
+
+## La cámara que lleva el alumno (gafas o ratón): la que copia la vista de espectador.
+func establecer_camara_alumno(camara: Node3D) -> void:
+	if vista_espectador != null:
+		vista_espectador.establecer_camara_alumno(camara)
 
 
 ## Si la escena se va (vuelta a la portada) con el menú de pausa abierto, su motivo de

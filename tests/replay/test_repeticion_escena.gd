@@ -95,6 +95,7 @@ func test_esta_en_su_grupo() -> void:
 
 func test_graba_y_guarda_junto_al_informe() -> void:
 	var resultado := _practicar("s_guardar", 3.0)
+	Repeticion.esperar_guardados()
 	var g := _repeticion.grabador.ultima
 	assert_not_null(g, "la práctica completada queda grabada")
 	if g == null:
@@ -244,6 +245,7 @@ func test_no_se_abre_mientras_se_pinta() -> void:
 
 func test_abrir_una_grabacion_guardada_de_otra_vez() -> void:
 	_practicar("s_fichero", 3.0)
+	Repeticion.esperar_guardados()
 	var ruta := _repeticion.ultima_ruta_guardada
 	assert_true(_repeticion.abrir_fichero(ruta), "como hace el panel del profesor desde el historial")
 	assert_eq(_repeticion.grabacion.id_sesion, "s_fichero")

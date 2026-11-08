@@ -11,7 +11,12 @@ extends Resource
 
 ## Tipos de defecto que detecta evaluation/ (claves de penalizacion_defectos y
 ## valor de "tipo" en ResultadoEvaluacion.defectos).
+## "descuelgue": zona con el doble del espesor objetivo (riesgo de descolgar).
 const TIPOS_DEFECTO := ["descuelgue", "exceso_espesor", "falta_espesor", "sin_cubrir"]
+## Defecto aparte: la pintura que ha descolgado de verdad (paint/ la simula y la manda
+## en las capas del mapa). No va en penalizacion_defectos: resta puntos de nota
+## directamente (puntos_chorrera…).
+const TIPO_CHORRERA := "chorrera"
 
 ## Identificador único; debe coincidir con el nombre del fichero .tres.
 @export var id: String = ""
@@ -30,7 +35,11 @@ const TIPOS_DEFECTO := ["descuelgue", "exceso_espesor", "falta_espesor", "sin_cu
 
 @export_group("Solape entre pasadas (%)")
 @export var solape_objetivo_pct: float = 0.0
+## Margen por debajo del objetivo (pasadas separadas) sin perder nota.
 @export var solape_tolerancia_pct: float = 0.0
+## Margen por encima del objetivo (pasadas muy juntas) sin perder nota. 0 = el mismo
+## que por debajo (solape_tolerancia_pct).
+@export var solape_tolerancia_superior_pct: float = 0.0
 
 @export_group("Ángulo respecto a la normal (grados)")
 ## Desviación máxima respecto a la perpendicular.
@@ -56,6 +65,24 @@ const TIPOS_DEFECTO := ["descuelgue", "exceso_espesor", "falta_espesor", "sin_cu
 @export var tiempo_parada_causa_s: float = 0.0
 ## Número de pasadas encima de una zona que se señala como solape excesivo.
 @export var pasadas_excesivas: int = 0
+
+@export_group("Chorreras (descuelgues de verdad)")
+## Una chorrera más corta que esto (lo que cae la pintura, m) no se cuenta.
+@export var longitud_minima_chorrera_m: float = 0.0
+## Puntos de nota que resta cada chorrera, más lo que resta por cada cm de largo.
+@export var puntos_chorrera: float = 0.0
+@export var puntos_chorrera_por_cm: float = 0.0
+## Lo máximo que pueden restar todas las chorreras juntas (puntos de nota).
+@export var puntos_chorreras_maximo: float = 0.0
+
+@export_group("Dificultad (la pone PerfilDificultad.aplicar; no se escribe en data/evaluacion)")
+## Multiplica la anchura de la tolerancia de espesor de la ficha (1 = la de la ficha).
+@export var factor_tolerancia_espesor: float = 1.0
+## Multiplica lo que restan los defectos y las chorreras (1 = lo de este fichero).
+@export var factor_penalizacion_defectos: float = 1.0
+## Nivel con el que se han ajustado estos criterios (vacío = sin ajustar).
+@export var dificultad_id: String = ""
+@export var dificultad_nombre: String = ""
 
 @export_group("Nota")
 @export var nota_maxima: float = 0.0
@@ -149,9 +176,22 @@ func pesos_tecnica() -> Dictionary:
 	}
 
 
-## Penalización de un tipo de defecto (0 si no está definido).
+## Penalización de un tipo de defecto (0 si no está definido), con el factor de la dificultad.
 func penalizacion(tipo: String) -> float:
-	return float(penalizacion_defectos.get(tipo, 0.0))
+	return float(penalizacion_defectos.get(tipo, 0.0)) * factor_penalizacion_defectos
+
+
+## Margen del solape por encima del objetivo (%).
+func tolerancia_solape_superior() -> float:
+	return solape_tolerancia_superior_pct if solape_tolerancia_superior_pct > 0.0 else solape_tolerancia_pct
+
+
+## Puntos de nota que restan unas chorreras (longitudes en m), con su tope.
+func puntos_por_chorreras(longitudes_m: PackedFloat32Array) -> float:
+	var puntos := 0.0
+	for longitud in longitudes_m:
+		puntos += puntos_chorrera + puntos_chorrera_por_cm * longitud * 100.0
+	return minf(puntos * factor_penalizacion_defectos, puntos_chorreras_maximo * factor_penalizacion_defectos)
 
 
 ## Lista de problemas de coherencia (vacía si la ficha es correcta).
@@ -168,8 +208,13 @@ func validar() -> PackedStringArray:
 		errores.append("Velocidad: debe cumplirse 0 < óptima_min ≤ óptima_max.")
 	if solape_objetivo_pct <= 0.0 or solape_objetivo_pct >= 100.0:
 		errores.append("El solape objetivo debe estar entre 0 y 100 %.")
-	if solape_tolerancia_pct < 0.0:
+	if solape_tolerancia_pct < 0.0 or solape_tolerancia_superior_pct < 0.0:
 		errores.append("La tolerancia de solape no puede ser negativa.")
+	if longitud_minima_chorrera_m < 0.0 or puntos_chorrera < 0.0 or puntos_chorrera_por_cm < 0.0 \
+			or puntos_chorreras_maximo < 0.0:
+		errores.append("Los valores de las chorreras no pueden ser negativos.")
+	if factor_tolerancia_espesor <= 0.0 or factor_penalizacion_defectos < 0.0:
+		errores.append("Factores de dificultad incorrectos (tolerancia de espesor > 0, penalización ≥ 0).")
 	if angulo_maximo_grados <= 0.0 or angulo_maximo_grados >= 90.0:
 		errores.append("El ángulo máximo debe estar entre 0 y 90 grados.")
 	if factor_descuelgue <= 1.0:

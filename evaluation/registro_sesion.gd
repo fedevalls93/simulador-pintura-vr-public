@@ -41,6 +41,8 @@ var _bus: Node = null
 var _datos: DatosSesionEvaluacion = null
 var _grabando: bool = false
 var _motivo_fin: StringName = &""
+## Boquilla montada en la pistola (mm; EventBus.boquilla_cambiada). 0 = la de la ficha.
+var _boquilla_mm: float = 0.0
 
 
 func _ready() -> void:
@@ -53,6 +55,8 @@ func _ready() -> void:
 	_bus.connect(&"telemetria_pistola_actualizada", _on_telemetria)
 	_bus.connect(&"pintura_aplicada", _on_pintura_aplicada)
 	_bus.connect(&"mapa_espesor_listo", _on_mapa_espesor_listo)
+	if _bus.has_signal(&"boquilla_cambiada"):
+		_bus.connect(&"boquilla_cambiada", _on_boquilla_cambiada)
 
 
 ## Datos acumulados de la sesión actual o de la última (null si no hubo ninguna).
@@ -76,7 +80,7 @@ func evaluar(mapa: MapaEspesor) -> ResultadoEvaluacionCompleto:
 	_datos.intento = intento
 	if _datos.modo.is_empty():
 		_datos.modo = _modo_practica()
-	var resultado := Evaluador.evaluar(_datos, mapa)
+	var resultado := Evaluador.evaluar(_datos.con_muestras(), mapa)
 	if resultado == null:
 		return null
 	if exportar_informe:
@@ -105,7 +109,7 @@ func evaluar_en_hilo(mapa: MapaEspesor) -> TareaSegundoPlano:
 	if exportar_informe:
 		carpeta = _datos.criterios.carpeta_informes if _datos.criterios != null else "user://informes"
 	# El hilo se queda con estos datos: aquí ya no cambian (la grabación terminó y
-	# una sesión nueva crea otros).
+	# una sesión nueva crea otros). Las muestras se reconstruyen allí (con_muestras()).
 	var tarea := TareaSegundoPlano.lanzar(_trabajo_evaluar(_datos, mapa, exportar_informe, carpeta),
 			"evaluación", CARRIL_EVALUACION)
 	tarea.terminada.connect(_al_terminar_evaluacion.bind(tarea))
@@ -117,7 +121,7 @@ func evaluar_en_hilo(mapa: MapaEspesor) -> TareaSegundoPlano:
 static func _trabajo_evaluar(datos: DatosSesionEvaluacion, mapa: MapaEspesor, exportar: bool,
 		carpeta: String) -> Callable:
 	return func() -> Dictionary:
-		var resultado := Evaluador.evaluar(datos, mapa)
+		var resultado := Evaluador.evaluar(datos.con_muestras(), mapa)
 		var informe := {}
 		if resultado != null and exportar:
 			informe = ExportadorInforme.exportar(resultado, carpeta)
@@ -137,6 +141,23 @@ func _al_terminar_evaluacion(salida: Variant, tarea: TareaSegundoPlano) -> void:
 	var resultado: ResultadoEvaluacionCompleto = salida["resultado"]
 	if resultado != null and _bus != null:
 		_bus.emit_signal(&"evaluacion_lista", resultado)
+
+
+## Criterios de la práctica: los de la pieza con las tolerancias del nivel de
+## dificultad elegido (GestorSesion.criterios_practica). Sin GestorSesion, los de la pieza.
+func _criterios_practica(ficha_pieza: FichaPieza) -> CriteriosEvaluacion:
+	if ficha_pieza == null:
+		return null
+	var gestor := get_node_or_null(^"/root/GestorSesion")
+	if gestor != null and gestor.has_method(&"criterios_practica"):
+		return gestor.call(&"criterios_practica", ficha_pieza)
+	return Fichas.criterios(ficha_pieza.criterios_evaluacion_id)
+
+
+func _on_boquilla_cambiada(diametro_mm: float) -> void:
+	_boquilla_mm = diametro_mm
+	if _grabando and _datos != null:
+		_datos.boquilla_mm = diametro_mm
 
 
 func _nombre_alumno() -> String:
@@ -165,7 +186,12 @@ func _on_sesion_iniciada(id_sesion: String, ficha_pieza: FichaPieza, ficha_produ
 	_datos.pieza = ficha_pieza
 	_datos.producto = ficha_producto
 	_datos.pistola = ficha_pistola
-	_datos.criterios = Fichas.criterios(ficha_pieza.criterios_evaluacion_id) if ficha_pieza != null else null
+	_datos.grabacion = GrabacionTelemetria.new()
+	_datos.criterios = _criterios_practica(ficha_pieza)
+	_datos.dificultad_id = _datos.criterios.dificultad_id if _datos.criterios != null else ""
+	_datos.dificultad_nombre = _datos.criterios.dificultad_nombre if _datos.criterios != null else ""
+	_datos.boquilla_mm = _boquilla_mm
+	_datos.parametros_ahorro = ParametrosAhorro.por_defecto()
 	# El modo se fija al empezar: es el de esta práctica aunque luego cambie en el menú.
 	_datos.modo = _modo_practica()
 	_grabando = true
@@ -182,8 +208,8 @@ func _on_sesion_terminada(id_sesion: String, motivo: StringName) -> void:
 
 func _on_telemetria(telemetria: TelemetriaPistola) -> void:
 	if _grabando and telemetria != null:
-		# Copia: gun/ puede reutilizar el mismo objeto en cada frame.
-		_datos.muestras.append(telemetria.duplicate() as TelemetriaPistola)
+		# Por columnas, sin copiar el objeto: coste constante por muestra.
+		_datos.grabacion.anadir(telemetria)
 
 
 func _on_pintura_aplicada(_telemetria: TelemetriaPistola, volumen_emitido_ml: float, volumen_depositado_ml: float) -> void:

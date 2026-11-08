@@ -23,6 +23,12 @@ static func existe_generador(nombre: String) -> bool:
 
 ## Genera la malla y los datos de una pieza procedural (null si no se puede).
 static func generar(ficha: FichaPieza) -> PiezaGenerada:
+	return generar_con(generador_de(ficha), ficha)
+
+
+## El generador de una ficha procedural (null si no hay). En el hilo principal: cargar
+## el script de un generador en otro hilo dejaba un objeto sin liberar al cerrar.
+static func generador_de(ficha: FichaPieza) -> RefCounted:
 	if ficha == null:
 		push_error("CatalogoPiezas: ficha nula.")
 		return null
@@ -33,7 +39,14 @@ static func generar(ficha: FichaPieza) -> PiezaGenerada:
 		push_error("CatalogoPiezas: no existe el generador '%s' (%s)." % [ficha.generador, ruta_generador(ficha.generador)])
 		return null
 	var script: GDScript = load(ruta_generador(ficha.generador))
-	var generador: Object = script.new()
+	return script.new()
+
+
+## Genera la pieza con un generador ya creado (generador_de). Solo crea datos y recursos
+## (mallas, materiales): se puede llamar desde otro hilo.
+static func generar_con(generador: RefCounted, ficha: FichaPieza) -> PiezaGenerada:
+	if generador == null:
+		return null
 	return generador.call("generar", ficha) as PiezaGenerada
 
 
@@ -44,7 +57,12 @@ static func crear(ficha: FichaPieza) -> PiezaMontada:
 		return null
 	if ficha.origen == "modelo":
 		return _crear_desde_modelo(ficha)
-	var generada := generar(ficha)
+	return montar(ficha, generar(ficha))
+
+
+## El nodo de la pieza a partir de lo que ha dado su generador (generar(), que puede
+## hacerse en otro hilo: solo crea datos y mallas). null si generada es null.
+static func montar(ficha: FichaPieza, generada: PiezaGenerada) -> PiezaMontada:
 	if generada == null:
 		return null
 	var pieza := PiezaMontada.new()

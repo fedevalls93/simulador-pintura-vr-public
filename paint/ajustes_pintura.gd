@@ -111,6 +111,9 @@ extends Resource
 @export var pendiente_minima_descuelgue: float = 0.0
 ## Cuánto más grueso es el "labio" inferior del descuelgue (0 = nada).
 @export var abultamiento_labio_descuelgue: float = 0.0
+## Con una boquilla que no es de las del producto (FichaProducto.boquillas_adecuadas_mm),
+## la película fluida descuelga con este factor × el umbral normal (< 1: antes).
+@export var factor_descuelgue_boquilla_inadecuada: float = 1.0
 
 @export_group("Bordes y cantos")
 ## La tensión superficial de la película húmeda la aparta de las aristas vivas
@@ -317,6 +320,8 @@ func validar() -> PackedStringArray:
 		errores.append("La separación entre manos debe ser mayor que 0.")
 	if velocidad_descuelgue_m_s < 0.0 or exceso_referencia_um <= 0.0:
 		errores.append("Velocidad de descuelgue: no negativa y con exceso de referencia mayor que 0.")
+	if factor_descuelgue_boquilla_inadecuada <= 0.0:
+		errores.append("factor_descuelgue_boquilla_inadecuada debe ser mayor que 0.")
 	if metros_por_micra_exceso < 0.0 or longitud_maxima_descuelgue_m < 0.0:
 		errores.append("Los parámetros de descuelgue no pueden ser negativos.")
 	if espesor_arista_viva <= 0.0 or espesor_arista_viva > 1.0:

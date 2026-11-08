@@ -164,6 +164,8 @@ func test_del_defecto_al_momento_en_que_se_produjo() -> void:
 
 	# 3. En resultados, el descuelgue lleva a su momento.
 	var pantalla := _interfaz().menu.pantalla_actual as PantallaResultados
+	if pantalla != null:
+		pantalla.completar_construccion()
 	assert_not_null(pantalla)
 	if pantalla == null:
 		return

@@ -11,13 +11,23 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
    (tutorial/): mientras se está en él, `MenuSesion` enseña sus pantallas
    (`PantallasTutorial.para_estado()`) en lugar de las del menú, pintando y resultados.
 2. **Pieza**: lista de `data/piezas/`; al elegir, se monta en el caballete. Altura con − / +.
-3. **Producto y modo**: productos permitidos por la pieza; *aprendizaje* (con ayudas) o *examen*.
+3. **Producto y modo**: productos permitidos por la pieza; *aprendizaje* (con ayudas) o
+   *examen*; y el **nivel de dificultad** (`data/dificultad/`, `GestorSesion.establecer_dificultad`).
+3 bis. **Equipo** (`menu/pantalla_equipo.gd`, `PantallaEquipo`): boquilla, presión con
+   manómetro (rango del producto en verde), abanico y color. Ajusta la pistola de gun/ por su
+   interfaz pública (`MenuSesion.pistola`, la pone core/principal): los mismos valores que el
+   menú de mano. Con práctica rápida se abre con el botón **Equipo**.
 4. **Cuenta atrás** → **Pintando** (el panel se aparta y se encoge; en aprendizaje muestra
-   distancia, velocidad y ángulo con semáforo) → **Terminar**.
+   distancia, velocidad y ángulo con semáforo y el **panel de cobertura**,
+   `comun/panel_cobertura.gd`: mapa reducido leído cada 1,5 s y calculado en otro hilo) →
+   **Terminar**.
 5. **Resultados**: nota (con el motivo si se ha limitado por una zona crítica sin cubrir),
    apartados, 8 métricas con semáforo, los 3 consejos de evaluation/ y el mapa de espesor
    sobre la propia pieza (alterna solo con el acabado; los botones lo fijan). La leyenda usa
    los colores del mapa de calor de evaluation/ (azul = falta, gris claro = bien, rojo = sobra).
+   Chorreras (y los puntos que restan), avisos del equipo y el resumen de ahorro.
+   Se construye **por partes, una por frame** (nota y botones primero) para no parar las
+   gafas; `completar_construccion()` la acaba ya (tests).
    Botones: Repetir, Cambiar pieza, Otro alumno.
 
 Capturas de cada pantalla (renderizadas con la escena principal y una práctica pintada con el
@@ -98,7 +108,14 @@ Ventana nativa aparte en el PC (no se crea en Android). Muestra la vista en dire
 las métricas en directo (distancia, velocidad, ángulo, gatillo, ml emitidos / depositados,
 eficiencia, gatillo sobre la pieza), una gráfica de la distancia de los últimos 10 s con las bandas
 óptima y aceptable, y el historial de intentos con filtro y detalle. Botones: cancelar el intento
-y abrir la carpeta de datos. **F2** la enseña u oculta.
+y abrir la carpeta de datos. **F2** la enseña u oculta. **Proyectar (F4)** abre la **vista de
+espectador** (`espectador/vista_espectador.gd`, `VistaEspectador`): otra ventana nativa con lo
+que ve el alumno (suavizado) o la cabina desde fuera (**Cámara** o la tecla C), a la frecuencia
+y resolución del preset (`frecuencia_vista_espectador_hz`; 0 en las Pico: no existe). Cerrada no
+dibuja nada.
+
+Las letras de todos los tamaños del tema se dibujan por adelantado en el menú, un tamaño por
+frame (`comun/precalentador_texto.gd`): al cambiar de pantalla no hay que dibujarlas de golpe.
 
 ## Dirección visual
 

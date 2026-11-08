@@ -20,6 +20,11 @@ extends Window
 ## frecuencia_vista_profesor_hz del preset, las cifras 10 veces por segundo y la
 ## tabla del historial se actualiza fila a fila (como mucho MAX_FILAS_HISTORIAL).
 
+## Pide abrir o cerrar la vista de espectador (para proyectar; la atiende InterfazSesion).
+signal proyectar_pedido
+## Pide cambiar la cámara de la vista de espectador (alumno / exterior).
+signal camara_espectador_pedida
+
 const TAMANO_INICIAL := Vector2i(1360, 820)
 const RESOLUCION_VISTA := Vector2i(960, 540)
 const NOMBRES_ESTADO := {
@@ -65,6 +70,8 @@ var _campo_siguiente: LineEdit = null
 var _boton_preparar: Button = null
 var _boton_terminar: Button = null
 var _aviso: Label = null
+var _boton_proyectar: Button = null
+var _boton_camara: Button = null
 
 
 func _init() -> void:
@@ -167,6 +174,15 @@ func _crear_barra() -> Control:
 	_boton_cancelar = ComponentesUI.boton("Cancelar intento", "BotonPeligro", 40.0)
 	_boton_cancelar.pressed.connect(func() -> void: GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA))
 	fila.add_child(_boton_cancelar)
+	_boton_proyectar = ComponentesUI.boton("Proyectar (F4)", "", 40.0)
+	_boton_proyectar.tooltip_text = "Abre una ventana con lo que ve el alumno (o la cabina desde fuera) para el proyector."
+	_boton_proyectar.pressed.connect(func() -> void: proyectar_pedido.emit())
+	fila.add_child(_boton_proyectar)
+	_boton_camara = ComponentesUI.boton("Cámara", "", 40.0)
+	_boton_camara.tooltip_text = "Cambia la vista de espectador entre lo que ve el alumno y la cabina desde fuera."
+	_boton_camara.visible = false
+	_boton_camara.pressed.connect(func() -> void: camara_espectador_pedida.emit())
+	fila.add_child(_boton_camara)
 	var carpeta := ComponentesUI.boton("Carpeta de datos", "", 40.0)
 	carpeta.tooltip_text = "Abre la carpeta donde se guardan el historial y los informes."
 	carpeta.pressed.connect(func() -> void: OS.shell_open(ProjectSettings.globalize_path("user://")))
@@ -325,7 +341,7 @@ func _al_cambiar_estado(_estado: StringName) -> void:
 
 func _al_iniciar_sesion(_id: String, pieza: FichaPieza, _producto: FichaProducto, _pistola: FichaPistola) -> void:
 	monitor.reiniciar()
-	monitor.criterios = Fichas.criterios(pieza.criterios_evaluacion_id) if pieza != null else null
+	monitor.criterios = GestorSesion.criterios_practica(pieza) if pieza != null else null
 
 
 func _actualizar_cabecera() -> void:
@@ -346,7 +362,7 @@ func _actualizar_cabecera() -> void:
 			or estado == GestorSesion.ESTADO_RECUPERANDO
 	_aviso.text = _texto_aviso()
 	if monitor.criterios == null and GestorSesion.pieza != null:
-		monitor.criterios = Fichas.criterios(GestorSesion.pieza.criterios_evaluacion_id)
+		monitor.criterios = GestorSesion.criterios_practica(GestorSesion.pieza)
 
 
 func _refrescar_indicadores() -> void:
@@ -512,6 +528,13 @@ static func _texto_nota(intento: Dictionary) -> String:
 
 
 ## Cámara de supervisión: copia la referencia o mira la pieza desde detrás del alumno.
+## La vista de espectador se ha abierto o cerrado.
+func al_cambiar_proyeccion(abierta: bool) -> void:
+	if _boton_proyectar != null:
+		_boton_proyectar.text = ("Dejar de proyectar" if abierta else "Proyectar (F4)").to_upper()
+		_boton_camara.visible = abierta
+
+
 func _colocar_camara() -> void:
 	if camara == null or not camara.is_inside_tree():
 		return

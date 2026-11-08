@@ -72,6 +72,16 @@ probable, por ejemplo:
 
 En el PNG del informe cada defecto lleva un círculo con su número.
 
+**Chorreras.** Además de esas manchas, el simulador cuenta las **chorreras**: la pintura que
+ha descolgado de verdad (paint/ la simula y la manda con el mapa, capa `descuelgue_m`: lo
+que cae cada punto). Cada grupo de puntos que cae al menos `longitud_minima_chorrera_m`
+(5 mm; según el nivel) es una chorrera; su largo es lo máximo que cae. Salen en los
+defectos con su causa (las mismas que el descuelgue, más el equipo: *boquilla de 2,0 mm,
+no adecuada para…*, *presión baja…*) y **restan nota directamente** (apartado 2).
+
+**Equipo.** El informe dice la boquilla usada (y si era de las del producto), la presión
+media (y si estaba en el rango del producto) y el % de la pieza con pulverizado seco.
+
 ## 2. Cómo se calcula la nota
 
 Cinco apartados, cada uno de 0 a 100 %:
@@ -84,7 +94,27 @@ Cinco apartados, cada uno de 0 a 100 %:
 | Eficiencia | Eficiencia conseguida / eficiencia máxima de la pistola. | 10 % |
 | Defectos | 100 % menos lo que resta cada defecto (según su tamaño, gravedad y zona). | 10 % |
 
-**Nota = 10 × suma de (peso × puntuación)**, con el tope por zona crítica sin cubrir si toca.
+**Nota = 10 × suma de (peso × puntuación) − chorreras**, con el tope por zona crítica sin
+cubrir si toca. Cada chorrera resta `puntos_chorrera` (0,3) más `puntos_chorrera_por_cm`
+(0,15) por cm de largo, con un máximo de `puntos_chorreras_maximo` (3) entre todas. Las
+chorreras no cuentan además en el apartado *Defectos* (no se restan dos veces).
+
+**Solape.** Cada pasada se compara con la anterior **paralela** de la misma mano (un repaso
+cruzado en medio no deja sin medir la siguiente). Una pareja puntúa 100 % si su solape está
+dentro del margen del objetivo (50 %): por debajo, `solape_tolerancia_pct`; por encima,
+`solape_tolerancia_superior_pct` (algo mayor: más juntas cargan más pero no dejan rayas). Fuera
+del margen baja hasta 0 al alejarse otro margen igual.
+
+**Niveles de dificultad** (`data/dificultad/`): fácil, medio y difícil. Cada uno es un perfil
+con distancia, velocidad, ángulo, márgenes de solape, anchura de la tolerancia de espesor
+(`factor_tolerancia_espesor`), cuánto restan los defectos y las chorreras
+(`factor_penalizacion_defectos`), mancha mínima y chorrera mínima. Se elige en el menú y la
+evaluación usa una copia de los criterios con esos valores (`PerfilDificultad.aplicar`). El
+nivel sale en el informe (`dificultad`). La física de la pintura no cambia con el nivel.
+
+**Ahorro.** El informe trae también lo que costaría la misma práctica en la cabina real
+(tiempo, pintura con la mezcla mínima, disolvente, euros y gramos de COV): `data/ahorro/` y
+el precio y los COV de cada producto en `data/productos/`.
 
 | Nota | Nivel |
 |---|---|

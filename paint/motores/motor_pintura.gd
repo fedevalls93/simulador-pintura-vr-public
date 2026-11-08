@@ -67,7 +67,9 @@ func leer_capas() -> Dictionary:
 ## llamar desde otro hilo (TareaSegundoPlano); devuelve {"espesor", "capas"}, lo mismo
 ## que leer_espesor() y leer_capas() en el momento de la petición. Lo que se pinte
 ## después no sale. Esta versión lee de forma síncrona (la de los motores es mejor).
-func pedir_datos_mapa(al_terminar: Callable) -> void:
+## Con ligera = true basta con el espesor y lo que ha caído cada chorrera (lectura en
+## vivo mientras se pinta): los motores que pueden leen menos (en GPU, 2 texturas de 4).
+func pedir_datos_mapa(al_terminar: Callable, _ligera: bool = false) -> void:
 	var espesor := leer_espesor()
 	var capas := leer_capas()
 	al_terminar.call(func() -> Dictionary: return {"espesor": espesor, "capas": capas})

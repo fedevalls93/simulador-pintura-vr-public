@@ -1,7 +1,8 @@
 class_name PantallaPintando
 extends VBoxContainer
 ## Mientras se pinta: tiempo, botón de terminar y, en aprendizaje, las ayudas
-## en directo (distancia, velocidad y ángulo con colores de semáforo).
+## en directo (distancia, velocidad y ángulo con colores de semáforo) y el panel de
+## cobertura (PanelCobertura: espesor frente al objetivo y defectos que aparecen).
 ## (Si la práctica se pausa, el aviso lo pone MenuSesion encima de la pantalla.)
 
 ## Las ayudas se refrescan como mucho estas veces por segundo: el ojo no lee más
@@ -14,6 +15,8 @@ var _desde_refresco_s: float = 0.0
 var _distancia: ComponentesUI.Indicador = null
 var _velocidad: ComponentesUI.Indicador = null
 var _angulo: ComponentesUI.Indicador = null
+## Panel de cobertura en directo (null en examen o si está apagado en data/sesion/).
+var cobertura: PanelCobertura = null
 
 
 func _init() -> void:
@@ -36,7 +39,7 @@ func _init() -> void:
 
 	if GestorSesion.ayudas_visuales_activas():
 		var pieza := GestorSesion.pieza
-		monitor = MonitorEnVivo.new(Fichas.criterios(pieza.criterios_evaluacion_id) if pieza != null else null)
+		monitor = MonitorEnVivo.new(GestorSesion.criterios_practica(pieza) if pieza != null else null)
 		var fila := HBoxContainer.new()
 		fila.add_theme_constant_override("separation", 16)
 		fila.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -47,6 +50,9 @@ func _init() -> void:
 			indicador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			fila.add_child(indicador)
 		add_child(fila)
+		if PanelCobertura.se_muestra():
+			cobertura = PanelCobertura.new()
+			add_child(ComponentesUI.tarjeta(cobertura))
 		EventBus.telemetria_pistola_actualizada.connect(monitor.registrar_telemetria)
 		EventBus.gatillo_cambiado.connect(monitor.registrar_gatillo)
 		_refrescar_indicadores()

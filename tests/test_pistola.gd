@@ -215,7 +215,7 @@ func test_graba_solo_durante_la_sesion() -> void:
 		_pistola.procesar_muestra(DT)
 	var grabacion := _pistola.obtener_grabacion()
 	assert_eq(grabacion.tamano(), 5)
-	assert_almost_eq(grabacion.tiempos_s[0], DT, 0.000001, "el tiempo empieza con la sesión")
+	assert_almost_eq(grabacion.muestra(0).tiempo_s, DT, 0.000001, "el tiempo empieza con la sesión")
 	assert_almost_eq(grabacion.duracion_s(), 4 * DT, 0.000001)
 	assert_almost_eq(grabacion.muestra(4).caudal_ml_min, 100.0, 0.001, "usa la ficha de la sesión")
 

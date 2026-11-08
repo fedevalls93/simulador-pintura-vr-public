@@ -44,8 +44,10 @@ func test_acumula_la_sesion() -> void:
 	var datos := _registro.datos_sesion()
 	assert_not_null(datos)
 	assert_false(_registro.esta_grabando())
-	assert_eq(datos.muestras.size(), muestras.size())
-	assert_not_same(datos.muestras[0], muestras[0], "guarda copias de la telemetría")
+	assert_eq(datos.grabacion.tamano(), muestras.size(), "graba todas las muestras (por columnas)")
+	assert_true(datos.muestras.is_empty(), "sin crear un objeto por muestra mientras se pinta")
+	assert_almost_eq(datos.grabacion.muestra(5).tiempo_s, muestras[5].tiempo_s, 1e-6)
+	assert_eq(datos.con_muestras().muestras.size(), muestras.size(), "la evaluación las reconstruye")
 	assert_not_null(datos.criterios, "carga los criterios de la pieza desde data/")
 	var pulsadas := 0
 	for m in muestras:

@@ -10,13 +10,17 @@ static func sale_pintura(ajustes: AjustesPistola, apertura: float) -> bool:
 
 ## Caudal de pintura que sale (ml/min) según la apertura del gatillo (0–1) y
 ## la regulación de la aguja (0–1). Por debajo del umbral solo sale aire.
-static func caudal_ml_min(ficha: FichaPistola, ajustes: AjustesPistola, apertura: float, regulacion_caudal: float) -> float:
+## Con boquilla_mm (> 0) distinta de la de serie, el caudal cambia con su sección
+## (FichaPistola.factor_caudal_boquilla): boquilla más grande, más caudal.
+static func caudal_ml_min(ficha: FichaPistola, ajustes: AjustesPistola, apertura: float, regulacion_caudal: float,
+		boquilla_mm: float = 0.0) -> float:
 	if ficha == null or not sale_pintura(ajustes, apertura):
 		return 0.0
 	var umbral := ajustes.umbral_apertura_pintura
 	var fraccion := clampf((apertura - umbral) / (1.0 - umbral), 0.0, 1.0)
 	fraccion = pow(fraccion, ajustes.exponente_curva_caudal)
-	return ficha.caudal_maximo_ml_min * clampf(regulacion_caudal, 0.0, 1.0) * fraccion
+	var factor_boquilla := ficha.factor_caudal_boquilla(boquilla_mm) if boquilla_mm > 0.0 else 1.0
+	return ficha.caudal_maximo_ml_min * clampf(regulacion_caudal, 0.0, 1.0) * fraccion * factor_boquilla
 
 
 ## Anchura del abanico a la distancia de referencia con el regulador aplicado (m).

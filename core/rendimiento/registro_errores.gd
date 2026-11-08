@@ -19,6 +19,10 @@ extends Logger
 ##   conocidos, vuelve el silencio; si sale uno nuevo, se queda escrito y el
 ##   silencio no vuelve hasta que ese también se repita. El precio: un error que
 ##   salga una sola vez durante el silencio no queda escrito.
+## - Errores conocidos e inofensivos (CONOCIDOS): el motor los escribe igual (no se
+##   pueden quitar desde el simulador), pero la primera vez sale una línea
+##   "[registro] Aviso conocido e inofensivo: …" que explica de dónde viene, y no
+##   cuentan como errores en el resumen.
 ## - resumen() da una línea corta para el monitor de rendimiento.
 ##
 ## Godot llama a _log_error desde cualquier hilo: todo lo que comparten los
@@ -29,6 +33,14 @@ extends Logger
 signal error_nuevo(clave: String, texto: String)
 ## Un error se ha repetido en frames seguidos (se emite una vez por error).
 signal error_repetido(clave: String, texto: String)
+
+## Trozo del texto de un error que se sabe de dónde viene y que no hace daño -> explicación.
+const CONOCIDOS := {
+	"JoyButton::MAX": "Android presenta los mandos de la Pico también como un mando de juegos (gamepad) " \
+			+ "y Godot traduce algunos botones propios de Pico a números de botón que no existen (p. ej. 734). " \
+			+ "El motor descarta ese evento antes de que llegue al simulador: los botones de verdad van por " \
+			+ "OpenXR y no se pierde nada. Ver docs/controles.md («Error del botón 734»).",
+}
 
 ## Veces seguidas que tiene que salir un error para darlo por "repetido".
 var umbral_repeticiones: int = 3
@@ -54,9 +66,6 @@ var _vistas_frame: Dictionary = {}
 var _silenciado: bool = false
 var _en_muestreo: bool = false
 var _proximo_muestreo_ms: int = 0
-## Mientras sea > 0 no se silencia (lo pide quien necesita ver los errores, p. ej.
-## el diagnóstico multivista).
-var _bloqueos_silencio: int = 0
 ## Instante (ms) del último procesar().
 var _ahora_ms: int = 0
 
@@ -92,6 +101,9 @@ func registrar(funcion: String, fichero: String, linea: int, texto: String,
 			"ultima_ms": ahora_ms,
 			"repetido": false,
 		}
+		for fragmento: String in CONOCIDOS:
+			if texto.contains(fragmento):
+				datos["conocido"] = fragmento
 		_errores[clave] = datos
 		_nuevas.append(clave)
 	datos["veces"] = int(datos["veces"]) + 1
@@ -131,6 +143,9 @@ func procesar(ahora_ms: int) -> void:
 	_mutex.unlock()
 
 	for clave: String in nuevas:
+		var conocido := str(detalle(clave).get("conocido", ""))
+		if not conocido.is_empty():
+			print("[registro] Aviso conocido e inofensivo («%s»): %s" % [conocido, CONOCIDOS[conocido]])
 		error_nuevo.emit(clave, textos[clave])
 	for clave: String in repetidas:
 		var datos: Dictionary = detalle(clave)
@@ -147,13 +162,11 @@ func procesar(ahora_ms: int) -> void:
 			print("[registro] El error repetido ya no sale: se vuelven a escribir los errores.")
 
 	if _silenciado:
-		if _bloqueos_silencio > 0:
-			_quitar_silencio()
-		elif ahora_ms >= _proximo_muestreo_ms:
+		if ahora_ms >= _proximo_muestreo_ms:
 			# Un frame escuchando para ver si sigue el mismo error o hay otro.
 			_en_muestreo = true
 			_quitar_silencio()
-	elif silenciar_repetidos and _bloqueos_silencio == 0 and hay_repetido and nuevas.is_empty():
+	elif silenciar_repetidos and hay_repetido and nuevas.is_empty():
 		# Solo se calla cuando lo único que sale son errores ya avisados: uno nuevo
 		# se escribe al menos el frame en que aparece.
 		_silenciar()
@@ -162,14 +175,6 @@ func procesar(ahora_ms: int) -> void:
 ## true mientras no se escribe lo que manda el motor.
 func silenciado() -> bool:
 	return _silenciado
-
-
-## Pide que no haya silencio (true) o lo vuelve a permitir (false). Se puede pedir
-## varias veces; hace falta el mismo número de false.
-func mantener_visible(si: bool) -> void:
-	_bloqueos_silencio = maxi(_bloqueos_silencio + (1 if si else -1), 0)
-	if si and _silenciado:
-		_quitar_silencio()
 
 
 ## Veces que ha salido un error cuyo texto contiene `fragmento` (solo cuenta los
@@ -192,10 +197,13 @@ func detalle(clave: String) -> Dictionary:
 	return datos
 
 
-## Número de errores distintos vistos.
+## Número de errores distintos vistos (sin los conocidos e inofensivos).
 func distintos() -> int:
 	_mutex.lock()
-	var n := _errores.size()
+	var n := 0
+	for clave: String in _errores:
+		if not _errores[clave].has("conocido"):
+			n += 1
 	_mutex.unlock()
 	return n
 
@@ -205,21 +213,28 @@ func resumen() -> String:
 	_mutex.lock()
 	var total := 0
 	var repetidos := 0
+	var n := 0
+	var conocidos := 0
 	for clave: String in _errores:
+		if _errores[clave].has("conocido"):
+			conocidos += int(_errores[clave]["veces"])
+			continue
+		n += 1
 		total += int(_errores[clave]["veces"])
 		if bool(_errores[clave]["repetido"]):
 			repetidos += 1
-	var n := _errores.size()
 	_mutex.unlock()
+	var sufijo := " (%d conocido%s e inofensivo%s)" % [conocidos, "" if conocidos == 1 else "s",
+			"" if conocidos == 1 else "s"] if conocidos > 0 else ""
 	if n == 0:
-		return "errores: ninguno"
+		return "errores: ninguno" + sufijo
 	# Durante el silencio Godot no avisa: las veces son las que se han podido ver.
 	var texto := "errores: %d distinto%s (vistos %d veces)" % [n, "" if n == 1 else "s", total]
 	if repetidos > 0:
 		texto += ", %d repetido%s en cada frame" % [repetidos, "" if repetidos == 1 else "s"]
 	if _silenciado:
 		texto += ", consola en silencio"
-	return texto
+	return texto + sufijo
 
 
 ## Vuelve a escribir los errores del motor (al cerrar o al quitar el registro).
@@ -232,8 +247,6 @@ func restaurar() -> void:
 # --- Interno ------------------------------------------------------------------
 
 func _silenciar() -> void:
-	if _bloqueos_silencio > 0:
-		return
 	_silenciado = true
 	_proximo_muestreo_ms = _ahora_ms + roundi(maxf(intervalo_muestreo_s, 1.0) * 1000.0)
 	fijar_impresion_motor.call(false)

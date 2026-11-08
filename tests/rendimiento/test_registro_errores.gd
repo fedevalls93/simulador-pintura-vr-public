@@ -119,26 +119,18 @@ func test_muestreo_sin_errores_quita_el_silencio() -> void:
 	assert_false(_registro.silenciado())
 
 
-func test_mantener_visible_impide_el_silencio() -> void:
-	_registro.silenciar_repetidos = true
-	_registro.mantener_visible(true)
-	for i: int in 5:
-		_frame({TEXTO_MULTIVISTA: 1})
-	assert_false(_registro.silenciado(), "quien necesita contar errores los ve todos")
-	assert_eq(_registro.veces_que_contienen("view count"), 5)
-	_registro.mantener_visible(false)
-	_frame({TEXTO_MULTIVISTA: 1})
-	assert_true(_registro.silenciado(), "al soltarlo, si el error sigue, silencio")
-
-
-func test_mantener_visible_quita_un_silencio_en_marcha() -> void:
-	_registro.silenciar_repetidos = true
-	for i: int in 3:
-		_frame({TEXTO_MULTIVISTA: 1})
-	assert_true(_registro.silenciado())
-	_registro.mantener_visible(true)
-	assert_false(_registro.silenciado())
-	assert_eq(_ordenes.back(), true)
+func test_el_error_del_boton_734_es_conocido_e_inofensivo() -> void:
+	# Lo escribe el motor (core/input/input.cpp) cuando Android manda un botón propio de la
+	# Pico como botón de gamepad: no cuenta como error y el resumen lo dice aparte.
+	var texto := "Index (int)p_button = 734 is out of bounds ((int)JoyButton::MAX = 128)."
+	_registro.registrar("joy_button", "core/input/input.cpp", 900, texto, Logger.ERROR_TYPE_ERROR, _ahora_ms)
+	_frame()
+	assert_eq(_registro.distintos(), 0, "no es un error del simulador")
+	assert_string_contains(_registro.resumen(), "1 conocido e inofensivo")
+	assert_eq(_registro.veces_que_contienen("JoyButton::MAX"), 1)
+	assert_true(RegistroErrores.CONOCIDOS.has("JoyButton::MAX"))
+	_frame({"otro error": 1})
+	assert_eq(_registro.distintos(), 1, "los demás errores sí cuentan")
 
 
 func test_restaurar_vuelve_a_escribir() -> void:

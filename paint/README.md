@@ -269,8 +269,16 @@ queda mate y deja ver el metal; recién pintado brilla (húmedo) y se apaga en ~
   abanico, pulverizado seco, humedad y piel de naranja). Al empezar cada práctica, gun/ le
   recuerda su presión (los pomos se conservan entre intentos).
 - **Lectura en vivo:** con `EventBus.lectura_mapa_pedida(lado)` la superficie activa contesta
-  con `lectura_mapa_lista(mapa)` usando `obtener_mapa_async()` (sin parar la imagen). La usa el
-  menú de mano cada 2 s, solo abierto y pintando.
+  con `lectura_mapa_lista(mapa)` usando `obtener_mapa_async(…, ligera = true)` (sin parar la
+  imagen; en GPU solo se leen el espesor y la caída de las chorreras, 2 texturas de 4). Una sola
+  lectura a la vez: el menú de mano (cada 2 s, abierto) y el panel de cobertura (cada 1,5 s, en
+  aprendizaje) reciben la misma.
+- **Boquilla:** `EventBus.boquilla_cambiada(mm)` → `establecer_boquilla()`. Si no es de las del
+  producto (`FichaProducto.boquillas_adecuadas_mm`), la película descuelga antes
+  (`factor_descuelgue_boquilla_inadecuada`). El caudal ya llega en la telemetría. Los efectos
+  de la presión se miden respecto a la recomendada del producto (`presion_recomendada_bar`).
+- **Shaders compartidos:** los 6 shaders de cálculo se compilan una vez para todo el programa,
+  en el menú, uno por frame (`MotorPinturaGPU.precalentar()`); al empezar a pintar ya están.
 - **Pieza girada después de hornear** (soporte giratorio): la geometría horneada está en
   coordenadas del mundo con la pieza como estaba al empezar. Si la pieza se mueve después,
   `depositar()` pasa cada muestra a esa posición (pintar la pieza girada es lo mismo que pintar

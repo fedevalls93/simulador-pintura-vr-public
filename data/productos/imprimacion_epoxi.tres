@@ -16,3 +16,16 @@ espesor_seco_objetivo_um = 20.0
 ; PENDIENTE VALIDAR (Fede): tolerancia 15–25 µm.
 espesor_seco_min_um = 15.0
 espesor_seco_max_um = 25.0
+; --- Equipo (hoja técnica del producto) ---
+; PENDIENTE VALIDAR (Fede): boquillas adecuadas (mm). Con otra, el producto descuelga antes.
+boquillas_adecuadas_mm = PackedFloat32Array(1.3, 1.4, 1.5)
+; PENDIENTE VALIDAR (Fede): presión de entrada a la pistola (bar). Por debajo, piel de
+; naranja y más húmedo; por encima, pulverizado seco.
+presion_minima_bar = 1.5
+presion_maxima_bar = 2.5
+presion_recomendada_bar = 2.0
+; --- Coste y medio ambiente (resumen de ahorro) ---
+; PENDIENTE VALIDAR (Fede): precio de la mezcla lista para aplicar (€/l).
+precio_eur_litro = 45.0
+; PENDIENTE VALIDAR (Fede): COV de la mezcla lista para aplicar (g/l).
+cov_g_l = 340.0

@@ -91,6 +91,8 @@ var pieza: FichaPieza = null
 var producto: FichaProducto = null
 var pistola: FichaPistola = null
 var modo: StringName = MODO_APRENDIZAJE
+## Nivel de dificultad (id de data/dificultad/): decide las tolerancias de la nota.
+var dificultad: String = "medio"
 ## Altura del centro de la pieza sobre el suelo (m).
 var altura_soporte_m: float = 0.0
 var vista_pieza: StringName = VISTA_ACABADO
@@ -126,6 +128,8 @@ var _guardados: Array[TareaSegundoPlano] = []
 var _preparaciones: Dictionary = {}
 ## Segundos que la cuenta atrás lleva esperando en 0 a que acabe la preparación.
 var _espera_preparacion_s: float = 0.0
+## Criterios ajustados a la dificultad: "criterios_id|nivel" -> CriteriosEvaluacion.
+var _criterios_ajustados: Dictionary = {}
 
 
 func _ready() -> void:
@@ -150,6 +154,7 @@ func inicializar(config: ConfiguracionSesion) -> void:
 	for error in paleta.validar():
 		push_error("GestorSesion: data/colores incorrecto: %s" % error)
 	altura_soporte_m = configuracion.altura_soporte_defecto_m
+	dificultad = configuracion.dificultad_por_defecto
 	_cargar_historial()
 	_recordar_ultima_practica()
 	if not EventBus.pieza_seleccionada.is_connected(_al_seleccionar_pieza):
@@ -238,6 +243,49 @@ func establecer_modo(nuevo_modo: StringName) -> bool:
 	modo = nuevo_modo
 	configuracion_cambiada.emit()
 	return true
+
+
+## Nivel de dificultad (id de data/dificultad/). Como el modo: solo en el menú o en
+## resultados. Devuelve false si no se puede o no existe.
+func establecer_dificultad(id: String) -> bool:
+	if estado != ESTADO_MENU and estado != ESTADO_RESULTADOS:
+		return false
+	if not ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_DIFICULTAD, id)):
+		return false
+	dificultad = id
+	configuracion_cambiada.emit()
+	return true
+
+
+## Perfil del nivel de dificultad elegido (null si no existe).
+func perfil_dificultad() -> PerfilDificultad:
+	if dificultad.is_empty() or not ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_DIFICULTAD, dificultad)):
+		return null
+	return Fichas.dificultad(dificultad)
+
+
+## Criterios con los que se juzga la práctica: los de la pieza con las tolerancias del
+## nivel de dificultad elegido. Los usan evaluation/, el panel de cobertura y las ayudas.
+func criterios_practica(ficha_pieza: FichaPieza = null) -> CriteriosEvaluacion:
+	var ficha := ficha_pieza if ficha_pieza != null else pieza
+	if ficha == null:
+		return null
+	# En el tutorial manda el nivel medio: sus pasos están pensados con esas tolerancias.
+	var nivel := configuracion.dificultad_por_defecto if modo == MODO_TUTORIAL else dificultad
+	var base := Fichas.criterios(ficha.criterios_evaluacion_id)
+	if base == null:
+		return null
+	# Se guarda la copia ajustada (se pide en cada lectura en vivo). Si los criterios base
+	# han cambiado (otro objeto u otra carpeta de informes, en los tests), se rehace.
+	var clave := "%s|%s" % [ficha.criterios_evaluacion_id, nivel]
+	var guardados: CriteriosEvaluacion = _criterios_ajustados.get(clave)
+	if guardados == null or guardados.get_meta(&"base", null) != base \
+			or guardados.carpeta_informes != base.carpeta_informes:
+		guardados = Fichas.criterios_con_dificultad(ficha.criterios_evaluacion_id, nivel)
+		# Con la referencia, los criterios base no se descargan mientras se usan.
+		guardados.set_meta(&"base", base)
+		_criterios_ajustados[clave] = guardados
+	return guardados
 
 
 ## Altura del centro de la pieza (m), limitada al rango de la configuración.
@@ -487,6 +535,7 @@ func restablecer() -> void:
 	pieza = null
 	producto = null
 	modo = MODO_APRENDIZAJE
+	dificultad = configuracion.dificultad_por_defecto
 	id_sesion = ""
 	tiempo_pintando_s = 0.0
 	ultimo_resultado = null
@@ -764,6 +813,7 @@ func _resumen_intento(resultado: ResultadoEvaluacion, estado_intento: String) ->
 		"producto_id": producto.id if producto != null else "",
 		"producto_nombre": producto.nombre if producto != null else "",
 		"modo": String(modo),
+		"dificultad": dificultad,
 		"color": nombre_color(),
 		"altura_soporte_m": altura_soporte_m,
 		"estado": estado_intento,
@@ -807,6 +857,9 @@ func _recordar_ultima_practica() -> void:
 	pieza = ficha_pieza
 	producto = ficha_producto
 	modo = MODO_EXAMEN if str(ultimo.get("modo", "")) == String(MODO_EXAMEN) else MODO_APRENDIZAJE
+	var nivel := str(ultimo.get("dificultad", ""))
+	if not nivel.is_empty() and ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_DIFICULTAD, nivel)):
+		dificultad = nivel
 	var altura := float(ultimo.get("altura_soporte_m", 0.0))
 	if altura <= 0.0:
 		altura = pieza.altura_trabajo_m if pieza.altura_trabajo_m > 0.0 else configuracion.altura_soporte_defecto_m

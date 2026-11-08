@@ -10,6 +10,7 @@ const CARPETA_PRODUCTOS := "productos"
 const CARPETA_PISTOLAS := "pistolas"
 const CARPETA_PIEZAS := "piezas"
 const CARPETA_EVALUACION := "evaluacion"
+const CARPETA_DIFICULTAD := "dificultad"
 
 
 static func producto(id: String) -> FichaProducto:
@@ -26,6 +27,31 @@ static func pieza(id: String) -> FichaPieza:
 
 static func criterios(id: String) -> CriteriosEvaluacion:
 	return _cargar(CARPETA_EVALUACION, id) as CriteriosEvaluacion
+
+
+static func dificultad(id: String) -> PerfilDificultad:
+	return _cargar(CARPETA_DIFICULTAD, id) as PerfilDificultad
+
+
+## Los niveles de dificultad de data/dificultad/, de menos a más exigente.
+static func dificultades() -> Array[PerfilDificultad]:
+	var lista: Array[PerfilDificultad] = []
+	for id in listar(CARPETA_DIFICULTAD):
+		var perfil := dificultad(id)
+		if perfil != null:
+			lista.append(perfil)
+	lista.sort_custom(func(a: PerfilDificultad, b: PerfilDificultad) -> bool: return a.orden < b.orden)
+	return lista
+
+
+## Criterios de evaluación "criterios_id" con las tolerancias del nivel "dificultad_id"
+## (vacío o inexistente = los criterios tal cual). Es una copia nueva cada vez: quien la
+## use a menudo la guarda (GestorSesion.criterios_practica).
+static func criterios_con_dificultad(criterios_id: String, dificultad_id: String) -> CriteriosEvaluacion:
+	var base := criterios(criterios_id)
+	if base == null or dificultad_id.is_empty() or not ResourceLoader.exists(ruta(CARPETA_DIFICULTAD, dificultad_id)):
+		return base
+	return dificultad(dificultad_id).aplicar(base)
 
 
 ## Identificadores disponibles en una carpeta de data/ (ordenados).

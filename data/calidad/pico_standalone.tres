@@ -52,8 +52,6 @@ monitor_intervalo_consola_s = 5.0
 ; frame para ver si sigue o ha salido otro.
 silenciar_errores_repetidos = true
 intervalo_muestreo_errores_s = 30.0
-; Si sale el error de multivista, buscar solo qué ajuste lo provoca (y dejarlo quitado).
-diagnostico_multivista = true
 ; --- Presupuesto de rendimiento (docs/rendimiento.md) ---
 ; Tirón = frame de más de 1,5 × 13,9 ms = 20,8 ms. PENDIENTE VALIDAR (gafas).
 factor_tiron = 1.5
@@ -63,6 +61,8 @@ presupuesto_tarea_ms = 2.0
 frecuencia_panel_menu_hz = 36.0
 ; En Android no hay ventana del profesor.
 frecuencia_vista_profesor_hz = 0.0
+; En Android no hay monitor: sin vista de espectador.
+frecuencia_vista_espectador_hz = 0.0
 ; Menú de pausa (768 × 576 px) y menú de mano (600 × 360 px) al 75 % de su maqueta: la
 ; menor resolución con la que el texto se sigue leyendo a su distancia (≈ la densidad de
 ; píxeles de la pantalla de la Pico a esa distancia). Solo gastan mientras están abiertos.

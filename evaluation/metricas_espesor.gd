@@ -20,10 +20,12 @@ const NUM_CATEGORIAS := 6
 ## Umbrales de espesor seco (µm) que se aplican a esta pieza y producto.
 static func umbrales(pieza: FichaPieza, producto: FichaProducto, criterios: CriteriosEvaluacion) -> Dictionary:
 	var objetivo := pieza.objetivo_seco_um(producto)
+	# El nivel de dificultad ensancha o estrecha la tolerancia de la ficha alrededor del objetivo.
+	var factor := criterios.factor_tolerancia_espesor if criterios.factor_tolerancia_espesor > 0.0 else 1.0
 	return {
 		"objetivo": objetivo,
-		"minimo": pieza.minimo_seco_um(producto),
-		"maximo": pieza.maximo_seco_um(producto),
+		"minimo": maxf(objetivo - (objetivo - pieza.minimo_seco_um(producto)) * factor, 0.0),
+		"maximo": objetivo + (pieza.maximo_seco_um(producto) - objetivo) * factor,
 		"sin_cubrir": objetivo * criterios.fraccion_sin_cubrir,
 		# Descuelgue: húmedo > factor × húmedo objetivo. Con sólidos constantes
 		# equivale a seco > factor × seco objetivo.

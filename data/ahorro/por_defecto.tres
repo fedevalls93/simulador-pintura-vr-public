@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ParametrosAhorro" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/parametros_ahorro.gd" id="1_ahorro"]
+
+; Lo que costaría la misma práctica en la cabina real (resumen de ahorro al terminar).
+; El precio (€/l) y los COV (g/l) de cada pintura están en data/productos/.
+; Explicación para Fede: docs/docente/manual-profesor.md («Resumen de ahorro»).
+; Se edita con un editor de texto (si se guarda desde Godot, se borran los comentarios).
+
+[resource]
+script = ExtResource("1_ahorro")
+; PENDIENTE VALIDAR (Fede): preparar pintura y pieza para una práctica real (min).
+minutos_preparacion = 15.0
+; PENDIENTE VALIDAR (Fede): limpiar la pistola y recoger (min).
+minutos_limpieza = 10.0
+; PENDIENTE VALIDAR (Fede): lo mínimo que se mezcla para una práctica (ml); lo que sobra se tira.
+volumen_minimo_mezcla_ml = 150.0
+; PENDIENTE VALIDAR (Fede): disolvente para limpiar la pistola (ml).
+disolvente_limpieza_ml = 200.0
+; PENDIENTE VALIDAR (Fede): precio del disolvente de limpieza (€/l).
+precio_disolvente_eur_litro = 6.0
+; PENDIENTE VALIDAR (Fede): COV del disolvente de limpieza (g/l; casi todo es volátil).
+cov_disolvente_g_l = 850.0
+; PENDIENTE VALIDAR (Fede): pieza de prácticas, enmascarado, filtros y EPI desechable (€).
+consumibles_eur = 4.0

@@ -32,8 +32,14 @@ var botones_defecto: Array[Button] = []
 ## Controles de la repetición, en lugar de los resultados mientras hay una abierta.
 var panel_repeticion: PanelRepeticion = null
 
+## Línea del resumen de ahorro frente a pintar de verdad (null si no hay resultado).
+var etiqueta_ahorro: Label = null
+
 var _menu: MenuSesion = null
 var _cuerpo: Control = null
+## Lo que falta por construir de la pantalla (un trozo por frame; ver mostrar()).
+var _construccion: TrabajoRepartido = null
+var _pendientes: Array[Callable] = []
 var _repeticion: Repeticion = null
 var _resultado: ResultadoEvaluacion = null
 
@@ -60,7 +66,14 @@ func _init(menu: MenuSesion = null) -> void:
 
 
 ## Rellena la pantalla con un resultado (null = no hubo evaluación).
+## Para no parar las gafas al salir la nota, la pantalla se construye en trozos, uno
+## por frame: primero la nota y los botones; en los frames siguientes las cifras y los
+## consejos y defectos (completar_construccion() lo acaba ya, p. ej. en los tests).
 func mostrar(resultado: ResultadoEvaluacion) -> void:
+	if _construccion != null:
+		_construccion.cancelar()
+		_construccion = null
+	_pendientes.clear()
 	for hijo in _cuerpo.get_children():
 		_cuerpo.remove_child(hijo)
 		hijo.queue_free()
@@ -72,6 +85,29 @@ func mostrar(resultado: ResultadoEvaluacion) -> void:
 	else:
 		_mostrar_resultado(resultado)
 	_al_cambiar_vista(GestorSesion.vista_pieza)
+	if not _pendientes.is_empty():
+		_construccion = TrabajoRepartido.new("menú: resultados (por partes)", _pendientes.size(),
+				func(i: int) -> void: _pendientes[i].call(), 1000.0)
+		_construccion.maximo_pasos_por_frame = 1
+		_construccion.terminado.connect(func() -> void: _construccion = null)
+		_construccion.iniciar()
+
+
+## Termina ya lo que falte por construir (tests y capturas).
+func completar_construccion() -> void:
+	if _construccion != null:
+		_construccion.completar_ya()
+
+
+## true mientras quedan trozos de la pantalla por construir.
+func construyendo() -> bool:
+	return _construccion != null and not _construccion.esta_terminado()
+
+
+func _exit_tree() -> void:
+	if _construccion != null:
+		_construccion.cancelar()
+		_construccion = null
 
 
 func _mostrar_sin_resultado() -> void:
@@ -87,7 +123,9 @@ func _mostrar_sin_resultado() -> void:
 func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 	var pieza := GestorSesion.pieza
 	var producto := GestorSesion.producto
-	var criterios := Fichas.criterios(pieza.criterios_evaluacion_id) if pieza != null else null
+	# Los criterios con las tolerancias del nivel de dificultad de la práctica.
+	var criterios := GestorSesion.criterios_practica(pieza) if pieza != null else null
+	var completo := r as ResultadoEvaluacionCompleto
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 20)
 	fila.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -97,7 +135,9 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 	var columna_nota := VBoxContainer.new()
 	columna_nota.custom_minimum_size.x = 250.0
 	columna_nota.add_theme_constant_override("separation", 4)
-	columna_nota.add_child(ComponentesUI.etiqueta("NOTA · %s" % String(GestorSesion.modo).to_upper(), "Rotulo"))
+	var dificultad := completo.dificultad_nombre if completo != null else ""
+	columna_nota.add_child(ComponentesUI.etiqueta("NOTA · %s%s" % [String(GestorSesion.modo).to_upper(),
+			" · " + dificultad.to_upper() if not dificultad.is_empty() else ""], "Rotulo"))
 	var fila_nota := HBoxContainer.new()
 	fila_nota.add_theme_constant_override("separation", 6)
 	var fraccion := r.nota / r.nota_maxima if r.nota_maxima > 0.0 else 0.0
@@ -131,6 +171,14 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 	var derecha := VBoxContainer.new()
 	derecha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	derecha.add_theme_constant_override("separation", 10)
+	fila.add_child(derecha)
+	boton_espesor.disabled = r.mapa_calor == null
+	_pendientes.append(func() -> void: _construir_cifras(derecha, r, criterios, pieza, producto))
+	_pendientes.append(func() -> void: _construir_consejos(derecha, r, criterios, pieza, producto))
+
+
+func _construir_cifras(derecha: VBoxContainer, r: ResultadoEvaluacion, criterios: CriteriosEvaluacion,
+		pieza: FichaPieza, producto: FichaProducto) -> void:
 	var rejilla := GridContainer.new()
 	rejilla.columns = 4
 	rejilla.add_theme_constant_override("h_separation", 10)
@@ -139,6 +187,11 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 		indicador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rejilla.add_child(indicador)
 	derecha.add_child(rejilla)
+	derecha.move_child(rejilla, 0)
+
+
+func _construir_consejos(derecha: VBoxContainer, r: ResultadoEvaluacion, criterios: CriteriosEvaluacion,
+		pieza: FichaPieza, producto: FichaProducto) -> void:
 	var consejos := VBoxContainer.new()
 	consejos.add_theme_constant_override("separation", 8)
 	if not r.motivo_tope_nota.is_empty():
@@ -147,6 +200,17 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 		var tope := ComponentesUI.etiqueta(r.motivo_tope_nota, "Secundario", true)
 		tope.add_theme_color_override("font_color", TemaIndustrial.AVISO)
 		consejos.add_child(tope)
+	var completo := r as ResultadoEvaluacionCompleto
+	if completo != null and int(completo.chorreras.get("numero", 0)) > 0:
+		var chorreras := ComponentesUI.etiqueta(texto_chorreras(completo.chorreras), "Secundario", true)
+		chorreras.add_theme_color_override("font_color", TemaIndustrial.MAL)
+		consejos.add_child(chorreras)
+	if completo != null:
+		var equipo := texto_equipo(completo.equipo)
+		if not equipo.is_empty():
+			var aviso := ComponentesUI.etiqueta(equipo, "Secundario", true)
+			aviso.add_theme_color_override("font_color", TemaIndustrial.AVISO)
+			consejos.add_child(aviso)
 	consejos.add_child(ComponentesUI.etiqueta("PARA MEJORAR", "Rotulo"))
 	# Los consejos los decide evaluation/ (los fallos que más nota han costado); si
 	# el resultado no los trae, se sacan de sus métricas.
@@ -167,6 +231,11 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 		linea.add_child(texto)
 		consejos.add_child(linea)
 	_anadir_defectos(consejos, r)
+	if completo != null and not completo.ahorro.is_empty():
+		consejos.add_child(ComponentesUI.etiqueta("AHORRO FRENTE A PINTAR DE VERDAD", "Rotulo"))
+		etiqueta_ahorro = ComponentesUI.etiqueta(texto_ahorro(completo.ahorro), "Secundario", true)
+		etiqueta_ahorro.add_theme_color_override("font_color", TemaIndustrial.BIEN)
+		consejos.add_child(etiqueta_ahorro)
 	# Con desplazamiento: un consejo muy largo no empuja los botones fuera del panel.
 	var desplazable := ScrollContainer.new()
 	desplazable.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -177,8 +246,6 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 	tarjeta.theme_type_variation = "TarjetaCompacta"
 	tarjeta.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	derecha.add_child(tarjeta)
-	fila.add_child(derecha)
-	boton_espesor.disabled = r.mapa_calor == null
 
 
 ## Defectos con el número del informe. Si hay repetición, cada uno lleva al momento
@@ -208,7 +275,15 @@ func _anadir_defectos(contenedor: VBoxContainer, r: ResultadoEvaluacion) -> void
 func _indicadores(r: ResultadoEvaluacion, c: CriteriosEvaluacion, pieza: FichaPieza, producto: FichaProducto) -> Array[ComponentesUI.Indicador]:
 	var lista: Array[ComponentesUI.Indicador] = []
 	var espesor := ComponentesUI.Indicador.new("Espesor medio", 30, true)
-	if pieza != null and producto != null:
+	var completo := r as ResultadoEvaluacionCompleto
+	if completo != null and completo.espesor_tolerancia_max_um > 0.0:
+		# La tolerancia con la que se ha evaluado (la del nivel de dificultad).
+		var minimo := completo.espesor_tolerancia_min_um
+		var maximo := completo.espesor_tolerancia_max_um
+		espesor.mostrar("%s µm" % FormatoUI.decimal(r.espesor_medio_um, 1),
+			MonitorEnVivo.clasificar(r.espesor_medio_um, minimo, maximo, minimo, maximo),
+			FormatoUI.rango(minimo, maximo, 0, "µm"))
+	elif pieza != null and producto != null:
 		var minimo := pieza.minimo_seco_um(producto)
 		var maximo := pieza.maximo_seco_um(producto)
 		espesor.mostrar("%s µm" % FormatoUI.decimal(r.espesor_medio_um, 1),
@@ -320,6 +395,40 @@ func _al_cerrar_repeticion() -> void:
 func _al_cambiar_vista(vista: StringName) -> void:
 	boton_acabado.set_pressed_no_signal(vista == GestorSesion.VISTA_ACABADO)
 	boton_espesor.set_pressed_no_signal(vista == GestorSesion.VISTA_ESPESOR)
+
+
+## "2 chorreras (la más larga, 1,8 cm): −0,9 puntos".
+static func texto_chorreras(chorreras: Dictionary) -> String:
+	var n := int(chorreras.get("numero", 0))
+	if n <= 0:
+		return ""
+	return "%d %s (la más larga cae %s cm): −%s puntos" % [n, "chorrera" if n == 1 else "chorreras",
+			FormatoUI.decimal(float(chorreras.get("longitud_maxima_m", 0.0)) * 100.0, 1),
+			FormatoUI.decimal(float(chorreras.get("puntos", 0.0)), 1)]
+
+
+## Avisos del equipo (boquilla o presión que no son las del producto); vacío si estaba bien.
+static func texto_equipo(equipo: Dictionary) -> String:
+	var partes := PackedStringArray()
+	if not bool(equipo.get("boquilla_adecuada", true)):
+		partes.append("Boquilla de %s mm: este producto pide %s." % [
+				FormatoUI.decimal(float(equipo.get("boquilla_mm", 0.0)), 1), equipo.get("boquillas_producto", "")])
+	if not bool(equipo.get("presion_en_rango", true)):
+		partes.append("Presión media %s bar: este producto pide %s–%s bar." % [
+				FormatoUI.decimal(float(equipo.get("presion_media_bar", 0.0)), 1),
+				FormatoUI.decimal(float(equipo.get("presion_minima_producto_bar", 0.0)), 1),
+				FormatoUI.decimal(float(equipo.get("presion_maxima_producto_bar", 0.0)), 1)])
+	return " ".join(partes)
+
+
+## "Tiempo 27 min · pintura 150 ml · 11,40 € · 136 g de COV".
+static func texto_ahorro(ahorro: Dictionary) -> String:
+	return "Tiempo %s min · pintura %s · %s € · %s g de COV (pintura %s ml gastada aquí)" % [
+		FormatoUI.decimal(float(ahorro.get("tiempo_real_min", 0.0)), 0),
+		FormatoUI.mililitros(float(ahorro.get("pintura_real_ml", 0.0))),
+		FormatoUI.decimal(float(ahorro.get("coste_eur", 0.0)), 2),
+		FormatoUI.decimal(float(ahorro.get("cov_g", 0.0)), 0),
+		FormatoUI.decimal(float(ahorro.get("pintura_gastada_ml", 0.0)), 0)]
 
 
 ## Color de la nota según la fracción conseguida (0–1).

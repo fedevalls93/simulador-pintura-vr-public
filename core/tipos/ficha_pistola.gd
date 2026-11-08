@@ -26,6 +26,33 @@ extends Resource
 ## Fracción de la pintura emitida que llega a la pieza en condiciones ideales (0–1).
 @export_range(0.0, 1.0) var eficiencia_transferencia_base: float = 0.0
 
+@export_group("Boquillas")
+## Boquillas que se pueden montar (mm). La de diametro_boquilla_mm es la de serie.
+## Vacío = solo la de serie.
+@export var boquillas_disponibles_mm: PackedFloat32Array = PackedFloat32Array()
+## Caudal con otra boquilla = caudal_maximo × (boquilla / la de serie) ^ exponente.
+## 2 = el caudal crece con la sección de la boquilla.
+@export var exponente_caudal_boquilla: float = 2.0
+
+
+## Boquillas que se pueden montar (mm), de menor a mayor; al menos la de serie.
+func boquillas() -> PackedFloat32Array:
+	var lista := boquillas_disponibles_mm.duplicate()
+	var tiene_serie := false
+	for d in lista:
+		tiene_serie = tiene_serie or absf(d - diametro_boquilla_mm) < 0.05
+	if not tiene_serie:
+		lista.append(diametro_boquilla_mm)
+	lista.sort()
+	return lista
+
+
+## Cuánto multiplica el caudal una boquilla (mm) respecto a la de serie.
+func factor_caudal_boquilla(diametro_mm: float) -> float:
+	if diametro_boquilla_mm <= 0.0 or diametro_mm <= 0.0:
+		return 1.0
+	return pow(diametro_mm / diametro_boquilla_mm, exponente_caudal_boquilla)
+
 
 ## Anchura del abanico a una distancia dada, suponiendo cono de lados rectos (m).
 func anchura_abanico_a(distancia_m: float) -> float:
@@ -55,4 +82,10 @@ func validar() -> PackedStringArray:
 		errores.append("La sigma relativa del abanico debe ser mayor que 0.")
 	if eficiencia_transferencia_base <= 0.0 or eficiencia_transferencia_base > 1.0:
 		errores.append("La eficiencia de transferencia base debe estar en (0, 1].")
+	for d in boquillas_disponibles_mm:
+		if d <= 0.0:
+			errores.append("Las boquillas disponibles deben ser mayores que 0 mm.")
+			break
+	if exponente_caudal_boquilla < 0.0:
+		errores.append("El exponente de caudal de la boquilla no puede ser negativo.")
 	return errores

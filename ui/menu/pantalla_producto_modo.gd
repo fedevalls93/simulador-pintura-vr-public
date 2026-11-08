@@ -1,15 +1,19 @@
 class_name PantallaProductoModo
 extends VBoxContainer
-## Paso 3: producto (de los permitidos por la pieza) y modo (aprendizaje / examen).
-## "Empezar" llama a GestorSesion.iniciar_sesion().
+## Paso 3: producto (de los permitidos por la pieza), modo (aprendizaje / examen) y
+## nivel de dificultad (data/dificultad/: las tolerancias con que se evalúa).
+## "Siguiente" lleva a la preparación del equipo (PantallaEquipo).
 
-var boton_empezar: Button = null
+var boton_siguiente: Button = null
 var botones_producto: Dictionary = {}
 var botones_modo: Dictionary = {}
+## Id del nivel (data/dificultad/) -> botón.
+var botones_dificultad: Dictionary = {}
 var _menu: MenuSesion = null
 var _aviso: Label = null
 var _grupo_producto := ButtonGroup.new()
 var _grupo_modo := ButtonGroup.new()
+var _grupo_dificultad := ButtonGroup.new()
 
 
 func _init(menu: MenuSesion) -> void:
@@ -56,6 +60,17 @@ func _init(menu: MenuSesion) -> void:
 	modos.add_child(examen)
 	cuerpo.add_child(modos)
 
+	var niveles := VBoxContainer.new()
+	niveles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	niveles.add_theme_constant_override("separation", 8)
+	niveles.add_child(ComponentesUI.etiqueta("DIFICULTAD", "Rotulo"))
+	for perfil in Fichas.dificultades():
+		var b := ComponentesUI.opcion(perfil.nombre, perfil.descripcion, _grupo_dificultad)
+		b.pressed.connect(_elegir_dificultad.bind(perfil.id))
+		botones_dificultad[perfil.id] = b
+		niveles.add_child(b)
+	cuerpo.add_child(niveles)
+
 	var pie := HBoxContainer.new()
 	var atras := ComponentesUI.boton("Atrás")
 	atras.custom_minimum_size.x = 200.0
@@ -66,16 +81,18 @@ func _init(menu: MenuSesion) -> void:
 	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_aviso.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	pie.add_child(_aviso)
-	boton_empezar = ComponentesUI.boton("Empezar", "BotonPrimario", 86.0)
-	boton_empezar.custom_minimum_size.x = 300.0
-	boton_empezar.pressed.connect(_empezar)
-	pie.add_child(boton_empezar)
+	boton_siguiente = ComponentesUI.boton("Siguiente: equipo", "BotonPrimario", 86.0)
+	boton_siguiente.custom_minimum_size.x = 340.0
+	boton_siguiente.pressed.connect(_menu.ir_a_paso.bind(MenuSesion.PASO_EQUIPO))
+	pie.add_child(boton_siguiente)
 	add_child(pie)
 
 	if GestorSesion.producto != null and botones_producto.has(GestorSesion.producto.id):
 		(botones_producto[GestorSesion.producto.id] as Button).button_pressed = true
 	if botones_modo.has(GestorSesion.modo):
 		(botones_modo[GestorSesion.modo] as Button).button_pressed = true
+	if botones_dificultad.has(GestorSesion.dificultad):
+		(botones_dificultad[GestorSesion.dificultad] as Button).button_pressed = true
 	_actualizar()
 
 
@@ -89,19 +106,20 @@ func _elegir_modo(modo: StringName) -> void:
 	_actualizar()
 
 
+func _elegir_dificultad(id: String) -> void:
+	GestorSesion.establecer_dificultad(id)
+	_actualizar()
+
+
 func _actualizar() -> void:
 	var pendientes := GestorSesion.requisitos_pendientes()
-	boton_empezar.disabled = not pendientes.is_empty()
+	boton_siguiente.disabled = not pendientes.is_empty()
 	if pendientes.is_empty():
 		_aviso.text = "%s · %s" % [GestorSesion.alumno, GestorSesion.pieza.nombre]
 		_aviso.add_theme_color_override("font_color", TemaIndustrial.TEXTO_SECUNDARIO)
 	else:
 		_aviso.text = " ".join(pendientes)
 		_aviso.add_theme_color_override("font_color", TemaIndustrial.AVISO)
-
-
-func _empezar() -> void:
-	GestorSesion.iniciar_sesion()
 
 
 static func _detalle_producto(pieza: FichaPieza, producto: FichaProducto) -> String:

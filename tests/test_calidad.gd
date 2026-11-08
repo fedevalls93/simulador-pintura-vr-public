@@ -96,7 +96,6 @@ func test_los_ajustes_de_openxr_estan_en_vigor() -> void:
 func test_registro_de_errores_por_plataforma() -> void:
 	var pico := _preset(SCRIPT_CALIDAD.PRESET_PICO)
 	assert_true(pico.silenciar_errores_repetidos, "Pico: un error repetido no debe llenar logcat")
-	assert_true(pico.diagnostico_multivista, "Pico: buscar solo el culpable del error multivista")
 	assert_gt(pico.monitor_intervalo_consola_s, 0.0, "Pico: resumen de rendimiento en logcat")
 	var pc := _preset(SCRIPT_CALIDAD.PRESET_PC)
 	assert_false(pc.silenciar_errores_repetidos, "PC: se ven todos los errores")
