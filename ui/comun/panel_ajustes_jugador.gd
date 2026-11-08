@@ -65,8 +65,12 @@ func refrescar() -> void:
 	etiqueta_volumen.text = "%d %%" % roundi(ajustes.volumen * 100.0)
 	boton_volumen_menos.disabled = ajustes.volumen <= 0.0
 	boton_volumen_mas.disabled = ajustes.volumen >= 1.0
-	boton_mano_izquierda.set_pressed_no_signal(ajustes.mano_dominante == AjustesJugador.MANO_IZQUIERDA)
-	boton_mano_derecha.set_pressed_no_signal(ajustes.mano_dominante == AjustesJugador.MANO_DERECHA)
+	for par: Array in [[boton_mano_izquierda, AjustesJugador.MANO_IZQUIERDA], [boton_mano_derecha, AjustesJugador.MANO_DERECHA]]:
+		var boton: Button = par[0]
+		var elegida: bool = ajustes.mano_dominante == par[1]
+		boton.set_pressed_no_signal(elegida)
+		# La elegida, en amarillo: se ve de un vistazo con las gafas.
+		boton.theme_type_variation = "BotonPrimario" if elegida else ""
 	etiqueta_estatura.text = "%s m" % FormatoUI.decimal(ajustes.estatura_m, 2)
 
 

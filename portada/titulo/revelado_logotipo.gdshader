@@ -17,9 +17,12 @@ void fragment() {
 	float angulo = fract(atan(p.x, -p.y) / 6.2831853 + 1.0);
 	float frente = progreso * 1.1 - 0.05;
 	float revelado = smoothstep(frente + 0.015, frente - 0.015, angulo);
-	float borde = exp(-pow((angulo - frente) / 0.02, 2.0)) * (1.0 - smoothstep(0.85, 1.0, progreso));
+	// x * x y no pow(x, 2.0): en GLSL, pow con base negativa no está definido (NaN).
+	float d_borde = (angulo - frente) / 0.02;
+	float borde = exp(-d_borde * d_borde) * (1.0 - smoothstep(0.85, 1.0, progreso));
 	float barrido = fract(TIME / periodo_destello_s) * 3.0 - 1.0;
-	float destello = exp(-pow((UV.x + UV.y * 0.5 - barrido) / 0.05, 2.0)) * step(0.999, progreso);
+	float d_destello = (UV.x + UV.y * 0.5 - barrido) / 0.05;
+	float destello = exp(-d_destello * d_destello) * step(0.999, progreso);
 	ALBEDO = c.rgb + (color_borde.rgb * borde * 0.9 + vec3(destello * 0.45)) * c.a;
 	ALPHA = c.a * revelado * opacidad;
 }

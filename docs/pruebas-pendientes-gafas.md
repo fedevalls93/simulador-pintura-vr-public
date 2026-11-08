@@ -9,13 +9,80 @@ recorrido una práctica completa (ver `docs/como-ejecutar.md`). Con gafas, de mo
 el APK en una Pico 4 Enterprise (5 nov 2026: arranca, 72 FPS en el menú; ver *Cabina,
 calidad y exportación*).
 
+## Controles, menús y robustez (noviembre 2026) — probar en este orden
+
+Lo nuevo de esta tanda: portada al arrancar, menú de pausa, menú de mano, mandos según
+`data/controles/` (explicados en [`controles.md`](controles.md)), tramo de solo aire del
+gatillo más largo y la corrección del bloqueo al quitarse las gafas. Con el APK en las Pico y
+`adb logcat -s godot` puesto desde el principio (hace falta para el paso 3). Si un paso
+falla, parar y copiar para Claude las líneas `[sesion_xr]`, `[xr]` y `[principal]`.
+
+1. **Arranque y portada:** el APK abre la **portada** (cabina con un tramo de ala azul que
+   gira, título que se "pinta", menú a la derecha). En logcat sale `[sesion_xr] … -> FOCUSED`
+   y `[sesion_xr] gafas EN USO`. El rayo del mando pulsa las opciones y el mando vibra un
+   instante al pasar por cada una.
+   - [ ] Las líneas `[rendimiento]` en la portada dan unos **72 FPS** (GPU por debajo de ~11 ms).
+     Si no, copiar 3 o 4 líneas: se recorta la neblina de la portada (`data/portada/`).
+   - [ ] **Ajustes** de la portada: volumen, mano y estatura (*Medir* con las gafas puestas y de pie).
+2. **Práctica, Tutorial y Repetir sesiones** desde la portada: Práctica abre el menú de
+   siempre; Tutorial pide el nombre y entra en el tutorial; Repetir sesiones enseña la lista de
+   prácticas grabadas (si no hay, lo dice). El botón **Menú** de la cabecera vuelve a la portada.
+3. **Quitarse y ponerse las gafas** (lo que antes bloqueaba el simulador). Con logcat puesto:
+   - [ ] **En la portada:** quitárselas 10 s y volver a ponérselas. La portada sigue en VR y
+     responde al rayo.
+   - [ ] **Pintando:** quitárselas 10 s. Al ponérselas, el **menú de pausa** está delante con
+     el aviso «Te has quitado las gafas…»; el reloj no ha corrido. *Continuar* y seguir pintando.
+   - [ ] Lo mismo **dejándolas 2 minutos** (que se duerman) y **con el botón Pico** (menú del sistema).
+   - [ ] Si se bloquea en algún caso: copiar **todas** las líneas `[sesion_xr]` desde que se
+     quitaron. Dicen el estado anterior y el nuevo de cada paso (p. ej. `FOCUSED -> VISIBLE`,
+     `aplicación: primer plano -> segundo plano`, `STOPPING -> IDLE`) y, con eso, dónde falla.
+   - [ ] Apuntar la secuencia que da la Pico al quitárselas (se espera `FOCUSED -> VISIBLE ->
+     SYNCHRONIZED -> STOPPING -> IDLE` y al volver `IDLE -> READY -> SYNCHRONIZED -> VISIBLE ->
+     FOCUSED`). Si sale otra cosa no pasa nada mientras se recupere, pero conviene saberlo.
+4. **Botones** (pistola en la derecha): A/B caudal −/+; botón de menú del izquierdo abre y
+   cierra la pausa; X abre y cierra el menú de mano; Y apaga y enciende el cono y el anillo de
+   distancia (en examen no hace nada).
+   - [ ] Con el **grip** del mando libre, coger el panel del menú y dejarlo en otro sitio; al
+     empezar a pintar se aparta, y al volver al menú vuelve donde se dejó.
+   - [ ] **Joystick del mando libre** sobre la lista de piezas o de repeticiones: baja y sube.
+   - [ ] **Joystick de la pistola** con la *Sección de fuselaje*: la pieza gira sobre el soporte.
+     Pintar, girar y pintar el otro lado: la pintura cae donde apunta el cono (no en el sitio
+     de antes de girar).
+5. **Menú de pausa:** delante y a la altura de los ojos, se lee bien. Probar cada opción:
+   *Continuar* (la pistola no pinta hasta soltar el gatillo), *Reiniciar pieza* (la pieza
+   queda limpia), *Cambiar de pieza*, *Ajustes* (mano izquierda: la pistola cambia de mano y
+   los botones se espejan), *Terminar práctica* y *Volver a la portada*.
+   - [ ] **Examen:** pausar 20 s a mitad; en el informe, la duración no incluye esos 20 s.
+6. **Menú de mano** (X): sobre la muñeca del mando libre.
+   - [ ] **Postura:** se lee girando un poco la muñeca, sin taparse con la pistola. Si no, decir
+     hacia dónde moverlo (`transform_menu_mano_vr` en `ui/interfaz_sesion.gd`).
+   - [ ] **Legibilidad** con la resolución reducida de las Pico (75 %): números del manómetro,
+     de los pomos y de la lectura en vivo. Si cuesta leer, subir `escala_paneles_flotantes` en
+     `data/calidad/pico_standalone.tres` (0,85 o 1) y mirar los FPS.
+   - [ ] La **aguja del manómetro** gira con la presión; con más presión el abanico pintado es
+     algo más ancho y con muy poca la piel de naranja se nota más.
+   - [ ] **En vivo** pintando: espesor y cobertura cambian cada ~2 s y son razonables al compararlos
+     con la nota del final. Sin tirones cada 2 s (si los hay, apuntar las líneas `[rendimiento] Tirón`).
+   - [ ] **Color:** entre piezas se puede elegir; pintando, las muestras están apagadas.
+   - [ ] **Examen:** solo presión, caudal y abanico.
+   - [ ] **72 FPS** con el menú de mano abierto pintando.
+7. **Gatillo:** apretando muy despacio, el primer tercio del recorrido solo echa aire (se oye el
+   siseo y el cono se ve, pero no sale pintura) y después empieza la pintura. Fede: ¿se parece
+   al de la pistola real? Se ajusta con `umbral_apertura_pintura` (ahora 0,35) en
+   `data/ajustes_pistola/por_defecto.tres`.
+8. **Mano izquierda completa:** en Ajustes, *Izquierda*. Pistola en la izquierda; A/B de ese
+   mando hacen el caudal, X/Y del derecho (ahora A/B) el menú de mano y las ayudas; la pausa
+   sigue en el botón de menú del mando izquierdo.
+9. **PC con las Pico por cable:** repetir 3 (quitarse las gafas pintando) y desenchufar el cable
+   a mitad: pasa al ratón con el menú de pausa abierto; al enchufar, vuelve a VR.
+
 ## Orden recomendado para la primera sesión con gafas
 
 Conviene seguir este orden: cada paso necesita que funcione el anterior. Si uno falla,
 parar y pasar a Claude los mensajes de la consola.
 
 1. **Arranque en el PC con las Pico por cable** (SteamVR o PICO Business Streaming en
-   marcha, ver `docs/instalacion-pc.md`). En la consola deben salir
+   marcha, ver `docs/instalacion-pc.md`). Sale la portada; elegir *Práctica*. En la consola deben salir
    `[principal] Gafas detectadas (OpenXR): modo VR.`, `[xr] Modo VR: pistola en la mano derecha.`,
    `[calidad] Preset 'PC alta' aplicado.` y `[calidad] Física a 90 Hz (frecuencia de las gafas).`
    (o 72 Hz). En las gafas se ve la cabina, el caballete y el panel de menú a la izquierda,
@@ -189,20 +256,19 @@ teclado del PC guarda el CSV y la consola dice dónde).
 - [ ] **Postura de la pistola en la mano:** la boquilla apunta hacia donde apunta el mando y la
   empuñadura queda más o menos en la mano. Si no, decir cuánto hay que girarla/moverla
   (se corrige en `xr/rig.tscn`, nodo `AnclajeHerramienta`).
-- [ ] **Gatillo analógico:** con el gatillo suelto no sale nada; al apretar poco, solo "aire"
-  (el cono se ve un poco más fuerte pero el caudal es 0 en el CSV); a fondo, caudal máximo.
+- [ ] **Gatillo analógico:** con el gatillo suelto no sale nada; hasta el 35 % del recorrido,
+  solo "aire" (el cono se ve un poco más fuerte pero el caudal es 0 en el CSV); a fondo, caudal máximo.
   Comprobar que el gatillo del Pico llega a "a fondo" (columna `apertura_gatillo` = 1 en el CSV).
-- [ ] **Botones:** en la mano de la pistola A/B cierran/abren el caudal; en la otra mano X/Y
-  cierran/abren el abanico (el cono se estrecha). Pulsar el joystick de la mano de la pistola
-  oculta/muestra el cono.
+- [ ] **Botones:** en la mano de la pistola A/B cierran/abren el caudal; en la otra mano X abre el
+  menú de mano (allí está el abanico) e Y apaga/enciende el cono. Ver `docs/controles.md`.
 - [ ] **Abanico:** con la pistola derecha el abanico (y el cono) es vertical; al girar la muñeca
   90° pasa a horizontal y la franja pintada cambia con él.
 - [ ] **Vibración:** el mando vibra al apretar el gatillo, más cuanto más se aprieta. Decir si la
   intensidad es cómoda (se cambia en `data/ajustes_pistola/por_defecto.tres`,
   `amplitud_vibracion_maxima`) y si se nota "a tirones".
 - [ ] **Cono:** se ve igual en los dos ojos, llega hasta la pieza y no molesta.
-- [ ] **Mano izquierda:** en `core/principal.tscn` seleccionar el nodo `Rig` y poner
-  *Mano Pistola* = `izquierda`. La pistola pasa a la mano izquierda y los botones se intercambian.
+- [ ] **Mano izquierda:** en Ajustes (portada o menú de pausa), *Izquierda*. La pistola pasa a la
+  mano izquierda y los botones se espejan (la pausa sigue en el mando izquierdo).
 - [ ] **Velocidad:** hacer una pasada de 1 m contando 2 segundos y guardar con G (banco de
   prueba). En el CSV, la columna `rapidez_m_s` durante la pasada debería rondar 0,5.
 - [ ] **Distancia:** con la boquilla a un palmo (unos 20 cm) de la pieza, `distancia_superficie_m`
@@ -237,7 +303,7 @@ pintura hay además un banco de prueba: `paint/demo/demo_pintura.tscn` (ver `pai
   15 cm y 0,45 m/s (unas 47 µm húmedas en la demo) y el ancho de la banda pintada con lo
   que da el simulador. Ajustar `caudal_maximo_ml_min`, `anchura_abanico_m` y
   `sigma_relativa_abanico` en `data/pistolas/` si no coincide.
-- [ ] **Regulador de abanico:** con X/Y cerrar el abanico: la franja pintada se estrecha y
+- [ ] **Regulador de abanico:** en el menú de mano cerrar el abanico: la franja pintada se estrecha y
   carga más pintura (el modelo usa el abanico real de la pistola, con su giro y su regulador).
 
 ## Evaluación (evaluation/)
@@ -270,8 +336,8 @@ sonido 3D y el realismo solo se pueden juzgar con las gafas puestas.
 - [ ] **Sonido 3D en la boquilla:** con los ojos cerrados, mover la pistola a la izquierda, a
   la derecha y alejarla: el siseo sale de donde está la boquilla y baja al alejarla. Probar
   con el audio de las Pico (cable y APK) y, si se usan, con auriculares.
-- [ ] **Gatillo:** apretar muy despacio: primero solo aire, y al seguir apretando el sonido
-  cambia al salir pintura. ¿Se parece al de una pistola HVLP real? Si el tramo de solo aire
+- [ ] **Gatillo:** apretar muy despacio: primero solo aire (ahora hasta el 35 % del recorrido),
+  y al seguir apretando el sonido cambia al salir pintura. ¿Se parece al de una pistola HVLP real? Si el tramo de solo aire
   es más largo o más corto en la pistola real, ajustar `umbral_apertura_pintura`
   (`data/ajustes_pistola/`) y `apertura_aire_pleno` (`data/audio/`).
 - [ ] **Caudal:** con los botones del regulador de caudal, la pintura suena más o menos fuerte.
@@ -327,8 +393,9 @@ evalúa sola). Con gafas falta todo lo que depende de la vista y de la mano:
 - [ ] **Cuenta atrás:** elegir la pieza y pulsar Empezar enseguida. Si la pieza aún se está
   preparando, la cuenta atrás se queda en «…» con «Preparando la pieza…» sin congelar la
   imagen, y empieza sola al acabar.
-- [ ] **Quitarse las gafas pintando:** aviso «EN PAUSA» y el reloj parado; al ponérselas,
-  sigue sola y la pistola no pinta hasta soltar el gatillo.
+- [ ] **Quitarse las gafas pintando:** se abre el menú de pausa y el reloj se para; al ponérselas,
+  *Continuar* y la pistola no pinta hasta soltar el gatillo (detalle en el apartado de
+  noviembre, paso 3).
 - [ ] **Mando de la pistola sin batería o tapado:** pausa a los 0,5 s y vuelve al recuperarlo.
 - [ ] **Desenchufar el cable a mitad:** pasa a ratón con la práctica en pausa; al volver a
   enchufar, ¿vuelve a modo VR? (depende del programa de streaming).

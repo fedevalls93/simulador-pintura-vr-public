@@ -1,7 +1,7 @@
 # Valores pendientes de validar (Fede)
 
 Todos los valores de `data/` marcados `PENDIENTE VALIDAR (Fede)`, en una sola lista, para
-revisarlos de una vez. Son **72 filas** en 6 ficheros (algunas filas agrupan campos que
+revisarlos de una vez. Son **73 filas** en 6 ficheros (algunas filas agrupan campos que
 van juntos, como un mínimo y un máximo).
 
 ## Cómo usar esta tabla
@@ -57,14 +57,15 @@ las cifras que salen de estos valores (útiles para comparar con la realidad).
 
 | ID | Campo | Valor actual | Qué significa | Origen | P | Tu valor |
 |---|---|---|---|---|---|---|
-| GA-01 | `umbral_apertura_pintura` | `0.1` (10 %) | El primer 10 % del recorrido del gatillo solo echa aire. | Provisional | B | |
+| GA-01 | `umbral_apertura_pintura` | `0.35` (35 %) | El primer 35 % del recorrido del gatillo solo echa aire (con el 10 % de antes no se notaba). | Provisional | B | |
 | GA-02 | `exponente_curva_caudal` | `1.0` | Cómo crece el caudal al apretar: 1 = en proporción al gatillo; más de 1 = más control al principio del recorrido. | Provisional | B | |
-| GA-03 | `regulacion_caudal_inicial` | `1.0` (100 %) | Aguja de caudal abierta del todo al empezar cada intento. | Provisional | B | |
+| GA-03 | `regulacion_caudal_inicial` | `1.0` (100 %) | Aguja de caudal abierta del todo al empezar con cada alumno (los pomos se conservan entre sus intentos). | Provisional | B | |
 | GA-04 | `regulacion_caudal_minima` | `0.2` (20 %) | Cerrando el caudal (botón A) se baja como mucho al 20 % del caudal máximo. | Provisional | B | |
 | GA-05 | `paso_regulacion_caudal` | `0.1` (10 %) | Lo que cambia el caudal en cada pulsación de A / B. | Provisional | B | |
-| GA-06 | `regulacion_abanico_inicial` | `1.0` (100 %) | Abanico abierto del todo al empezar cada intento. | Provisional | B | |
-| GA-07 | `regulacion_abanico_minima` | `0.3` (30 %) | Cerrando el abanico (botón X) se baja como mucho al 30 % de la anchura (de 22 a 6,6 cm). | Provisional | B | |
-| GA-08 | `paso_regulacion_abanico` | `0.1` (10 %) | Lo que cambia el abanico en cada pulsación de X / Y. | Provisional | B | |
+| GA-06 | `regulacion_abanico_inicial` | `1.0` (100 %) | Abanico abierto del todo al empezar con cada alumno (los pomos se conservan entre sus intentos). | Provisional | B | |
+| GA-07 | `regulacion_abanico_minima` | `0.3` (30 %) | Cerrando el abanico (menú de mano) se baja como mucho al 30 % de la anchura (de 22 a 6,6 cm). | Provisional | B | |
+| GA-08 | `paso_regulacion_abanico` | `0.1` (10 %) | Lo que cambia el abanico en cada pulsación del menú de mano (o teclas 3 / 4). | Provisional | B | |
+| GA-09 | `paso_presion_bar` | `0.1` bar | Lo que cambia la presión de aire en cada pulsación del menú de mano (o teclas 5 / 6). El rango (0,5–4 bar) y la presión inicial (2 bar) están en `data/ajustes_pintura/`. | Provisional | B | |
 
 ## 4. Criterios de evaluación — `data/evaluacion/por_defecto.tres`
 

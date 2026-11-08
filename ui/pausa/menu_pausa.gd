@@ -205,6 +205,10 @@ func _crear_inicio() -> Control:
 		botones[opcion] = boton
 		rejilla.add_child(boton)
 	caja.add_child(rejilla)
+	caja.add_child(ComponentesUI.expansor())
+	caja.add_child(ComponentesUI.etiqueta(
+			"Botón de menú del mando izquierdo (Esc en el PC): continuar. Al volver, la pistola no pinta hasta que sueltes el gatillo.",
+			"Secundario", true))
 	return caja
 
 

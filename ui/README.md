@@ -55,6 +55,43 @@ mientras el ratón (o el rayo del mando de la pistola) está sobre un panel. Ade
 queda los clics que empiezan sobre un panel; un clic que empieza fuera (pintando) y se suelta
 encima sigue siendo de la pistola, para que el gatillo no se quede apretado.
 
+## Menú de pausa, menú de mano y paneles que se cogen
+
+Explicación para Fede: [`docs/controles.md`](../docs/controles.md). Capturas: `pausa-*.png`,
+`mano-*.png` en `docs/capturas/` (`tools/capturas.sh menus`).
+
+- **Menú de pausa** (`pausa/menu_pausa.gd`, `MenuPausa`): en su propio panel flotante que
+  `InterfazSesion.abrir_pausa(motivo)` pone delante del alumno. Mientras está abierto pide la
+  pausa `InterfazSesion.PAUSA_MENU` a GestorSesion (reloj parado, pistola bloqueada; la pistola
+  tampoco publica telemetría, así que el tiempo en pausa no cuenta, tampoco en examen).
+  Continuar, Reiniciar pieza (`GestorSesion.reiniciar_pieza()`), Cambiar de pieza
+  (`cambiar_de_pieza()` y el menú vuelve al paso de la pieza), Ajustes
+  (`comun/panel_ajustes_jugador.gd`, la misma instancia `AjustesJugador.compartidos()` que la
+  portada), Terminar práctica y Volver a la portada (`EventBus.menu_principal_pedido`). Las que
+  anulan o terminan piden confirmación. Si la escena se va con la pausa abierta, la pausa se
+  quita (`_exit_tree`): el siguiente intento no puede empezar en pausa.
+- **Menú de mano** (`mano/menu_mano.gd`, `MenuMano`): panel pequeño pegado a un nodo
+  (`establecer_ancla_menu_mano`: el mando libre con gafas, la cámara sin ellas). Pomos de la
+  pistola (presión con `mano/manometro.gd`, caudal, abanico) a través de la interfaz pública de
+  gun/ (`establecer_pistola`), lectura en vivo (`mano/lectura_en_vivo.gd`: pide un mapa pequeño
+  con `EventBus.lectura_mapa_pedida` cada 2 s, solo abierto y pintando, y lo resume con los
+  umbrales de evaluation/), color (`GestorSesion.establecer_color`, solo entre piezas), ayudas
+  (`ayudas_pedidas`, las decide core/principal) y pausa. En examen, solo los pomos. Joystick:
+  `mover_seleccion()` / `ajustar_seleccion()`.
+- **Coger paneles** (`puntero/agarre_panel.gd`): `InterfazSesion.coger_panel(mando)` coge el panel
+  bajo el rayo de ese mando (o bajo el ratón con `null`) y lo lleva pegado hasta
+  `soltar_panel()`. El panel principal recuerda el sitio por fase (menú / pintando).
+- **Joystick en listas**: `InterfazSesion.desplazar(paso_x, paso_y, mando)`: con el menú de mano
+  abierto, lo maneja; si no, arriba/abajo es la rueda en el panel bajo el rayo e
+  izquierda/derecha ajusta el control deslizante que haya debajo.
+- **Resolución**: `PanelMenu3D.resolucion_logica_px` maqueta la interfaz a un tamaño y la dibuja
+  con `resolucion_px` (menos píxeles en las Pico, `escala_paneles_flotantes` del preset). Un
+  panel oculto no se redibuja (su SubViewport pasa a `UPDATE_DISABLED`).
+- **Repetir sesiones** (`menu/pantalla_repeticiones.gd`): lista de intentos del historial con
+  grabación; al elegir uno se abre en `Repeticion` y se enseñan sus controles.
+
+Tests: `tests/ui/test_menus_flotantes.gd`, `tests/test_panel_menu_3d.gd`.
+
 ## Panel del profesor (`PanelProfesor`)
 
 Ventana nativa aparte en el PC (no se crea en Android). Muestra la vista en directo de la cabina,

@@ -6,7 +6,8 @@
 # Necesita pantalla. En el Mac basta con ejecutarlo. En un Linux sin pantalla
 # usa Xvfb y Vulkan por software (lavapipe): ver docs/dependencias.md.
 #
-# Uso:  tools/capturas.sh
+# Uso:  tools/capturas.sh          capturas de la práctica (escena principal)
+#       tools/capturas.sh menus    portada, menú de pausa, menú de mano y "Repetir sesiones"
 
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/comun.sh"
@@ -15,8 +16,11 @@ GODOT_BIN="$(localizar_godot)" || {
 	echo "ERROR: no se encuentra Godot (ejecuta antes tools/instalar_dependencias.sh)." >&2
 	exit 1
 }
-ARGUMENTOS=(--path "$RAIZ" --xr-mode off --resolution 1600x900
-	-s res://tests/capturas/arranque_capturas.gd)
+GUION=res://tests/capturas/arranque_capturas.gd
+if [[ "${1:-}" == "menus" ]]; then
+	GUION=res://tests/capturas/arranque_capturas_menus.gd
+fi
+ARGUMENTOS=(--path "$RAIZ" --xr-mode off --resolution 1600x900 -s "$GUION")
 
 if [[ "$(uname -s)" == "Linux" && -z "${DISPLAY:-}" ]]; then
 	if [[ -f /usr/share/vulkan/icd.d/lvp_icd.json ]]; then

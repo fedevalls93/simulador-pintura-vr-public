@@ -278,8 +278,21 @@ los tests y si no hay RenderingDevice, nunca en las gafas) prepara además sus p
 - **Ficheros a prueba de cortes de luz**: historial y guardado se escriben en `.tmp` y se
   renombran; un historial ilegible se aparta como `.corrupto-<fecha>` en vez de perderse.
 - **Pausa automática** si el alumno se quita las gafas, se desconectan o el mando de la
-  pistola pierde la señal más de 0,5 s (batería): el reloj se para, la pistola no pinta y,
-  al volver, no pinta hasta soltar el gatillo. Si las gafas vuelven, se vuelve a modo VR.
+  pistola pierde la señal más de 0,5 s (batería): el reloj se para, la pistola no pinta ni
+  cuenta tiempo y, al volver, no pinta hasta soltar el gatillo. Al quitarse las gafas se abre
+  además el **menú de pausa**, que al volver espera a *Continuar*. En el PC, si las gafas se
+  desconectan se pasa al ratón y, cuando vuelven, otra vez a VR.
+- **Quitarse y ponerse las gafas sin que se bloquee** (corregido en noviembre de 2026): el
+  estado de la sesión de OpenXR lo sigue `xr/ciclo_sesion_xr.gd` con las señales y, además,
+  leyendo `get_session_state()` en cada frame, junto con la pausa y vuelta de Android; vale
+  para cualquier orden de avisos. Las causas del bloqueo eran: (1) sin foco OpenXR no actualiza
+  los mandos, así que el mando de la pistola se daba "sin señal" y, al volver, se daba por
+  disponible **sin avisar**: la pausa "mando sin señal" no se quitaba nunca; (2) en Android, al
+  pararse la sesión el rig (y la portada) pasaban a modo escritorio y dejaban de mandar
+  imágenes a las gafas; la portada no volvía nunca a VR; (3) la pausa de Android dependía de
+  que llegara el aviso de vuelta. Cada cambio escribe una línea `[sesion_xr]` en logcat. Las
+  escenas quitan sus motivos de pausa al irse, para que ninguno se quede colgado. El simulador
+  no usa `get_tree().paused`, y el rig y los menús se procesan aunque alguien lo use.
 - **El profesor manda desde el PC**: *Terminar y evaluar*, *Cancelar intento* y
   *Reiniciar puesto* (también tecla **F10**) funcionan aunque las gafas o los mandos fallen.
 - Si la evaluación no responde en 15 s, salen los resultados sin nota (ya existía).

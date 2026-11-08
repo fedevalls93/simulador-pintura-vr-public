@@ -54,7 +54,7 @@ func test_teclas_de_escritorio() -> void:
 	assert_eq(_mapa.teclas_eje(M.ACCION_DESPLAZAR), [KEY_LEFT, KEY_RIGHT, KEY_DOWN, KEY_UP] as Array[Key])
 	assert_eq(_mapa.teclas_eje(M.ACCION_GIRAR_PIEZA)[0], KEY_Z)
 	assert_eq(_mapa.accion_de_tecla(KEY_LEFT), &"", "las flechas son un joystick, no un botón")
-	assert_string_contains(_mapa.texto_teclas(), "Escape: Menú de pausa")
+	assert_string_contains(_mapa.texto_teclas(), "Esc: Menú de pausa")
 
 
 func test_detecta_botones_repetidos_y_errores() -> void:

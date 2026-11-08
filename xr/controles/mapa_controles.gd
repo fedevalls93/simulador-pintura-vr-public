@@ -125,8 +125,14 @@ func aplicar_zona_muerta(valor: Vector2) -> Vector2:
 	return salida.clampf(-1.0, 1.0)
 
 
-## Texto de ayuda: "Esc: pausa · Tab: menú de mano…" (solo las que tienen tecla).
-func texto_teclas() -> String:
+## Nombres cortos de las teclas para la ayuda en pantalla.
+const NOMBRES_CORTOS := {"Escape": "Esc", "Left": "←", "Right": "→", "Down": "↓", "Up": "↑",
+		RATON_CENTRAL: "rueda pulsada"}
+
+
+## Texto de ayuda: "Esc: Menú de pausa · Tab: …" (solo las que tienen tecla), en
+## líneas de como mucho por_linea acciones.
+func texto_teclas(por_linea: int = 4) -> String:
 	var partes := PackedStringArray()
 	for a: AsignacionControl in configuracion.asignaciones:
 		if a == null or a.teclas.is_empty() or a.accion == ACCION_PINTAR:
@@ -134,11 +140,12 @@ func texto_teclas() -> String:
 		var teclas := PackedStringArray()
 		for t in a.teclas:
 			if not t.is_empty():
-				teclas.append(t)
-		var nombre_teclas := "/".join(teclas) if teclas.size() <= 2 else ", ".join(teclas)
-		nombre_teclas = nombre_teclas.replace(RATON_CENTRAL, "rueda pulsada")
-		partes.append("%s: %s" % [nombre_teclas, a.descripcion])
-	return " · ".join(partes)
+				teclas.append(NOMBRES_CORTOS.get(t, t))
+		partes.append("%s: %s" % ["/".join(teclas) if teclas.size() <= 2 else "".join(teclas), a.descripcion])
+	var lineas := PackedStringArray()
+	for k in range(0, partes.size(), maxi(por_linea, 1)):
+		lineas.append(" · ".join(partes.slice(k, k + por_linea)))
+	return "\n".join(lineas)
 
 
 ## Problemas del mapeo (vacío si es correcto): acciones obligatorias, manos y teclas

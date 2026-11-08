@@ -49,7 +49,9 @@ void vertex() {
 void fragment() {
 	float lado = 1.0 - abs(v_lado);
 	float suave = smoothstep(0.0, 0.7, lado);
-	float vertical = pow(1.0 - v_bajada, 1.6) * smoothstep(0.0, 0.05, v_bajada);
+	// max(…, 0): al interpolar, v_bajada puede pasar un poco de 1 y la potencia de un
+	// número negativo da NaN (salían franjas negras con halo en el suelo).
+	float vertical = pow(max(1.0 - v_bajada, 0.0), 1.6) * smoothstep(0.0, 0.05, v_bajada);
 	float polvo = 0.75 + 0.25 * ruido(vec2(v_lado * 5.0, v_bajada * 9.0 - TIME * 0.12));
 	ALBEDO = color_luz.rgb * intensidad * suave * vertical * polvo * v_cerca;
 	ALPHA = 1.0;

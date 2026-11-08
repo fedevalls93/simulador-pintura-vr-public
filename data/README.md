@@ -16,6 +16,10 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | `ajustes_pintura/` | `AjustesPintura` (paint/) | `por_defecto` (modelo de depósito, descuelgues, aspecto del acabado) |
 | `audio/` | `AjustesAudio` (audio/) | `por_defecto` (volúmenes, cómo suena la pistola con el gatillo y el caudal, compresor, extracción) |
 | `tutorial/` | `FichaTutorial` (tutorial/) | `por_defecto` (pasos del tutorial, sus umbrales y las guías visuales; ver `docs/tutorial.md`) |
+| `controles/` | `ConfiguracionControles` (xr/) | `por_defecto`: qué hace cada botón de los mandos y cada tecla (ver `docs/controles.md`) |
+| `colores/` | `PaletaColores` (core/) | `por_defecto`: colores que se pueden elegir en el menú de mano (solo aspecto) |
+| `jugador/` | `ConfiguracionJugador` (core/) | `por_defecto`: límites de volumen y estatura y dónde se guardan los ajustes del jugador |
+| `portada/` | `ConfiguracionPortada` (portada/) | `por_defecto`: nombre, destinos, tiempos, práctica rápida y calidad de la portada |
 
 Cómo añadir una pieza nueva solo con una ficha: ver `pieces/README.md`.
 

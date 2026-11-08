@@ -139,6 +139,29 @@ Ver `docs/instalacion-pc.md`: controlador NVIDIA, PICO Business Streaming y Stea
   software) y no imita el driver de la Adreno: lo que solo pasa en la Pico hay que verlo
   en la Pico.
 
+### Prueba del ciclo de la sesión con Monado (quitarse y ponerse las gafas)
+
+Monado no puede simular que el alumno se quita las gafas, pero sí que **otro programa le quita
+el foco** al simulador y se lo devuelve (es lo mismo que abrir el menú de la Pico): con el
+simulador en marcha como arriba, arrancar un segundo programa OpenXR y cambiar el foco con
+`monado-ctl -p <id> ; monado-ctl -f <id>` (los id salen con `monado-ctl` sin nada). En la
+consola del simulador deben salir, en orden, `[sesion_xr] FOCUSED -> VISIBLE`,
+`VISIBLE -> SYNCHRONIZED` y, al devolverle el foco, `SYNCHRONIZED -> VISIBLE` y
+`VISIBLE -> FOCUSED`, con `[xr] Gafas en uso.` y la imagen sin congelarse (líneas
+`[rendimiento]` cada 5 s). Hecho en noviembre de 2026 con la práctica y con la portada (dos
+ciclos seguidos): correcto. Lo que Monado no hace (`STOPPING`, pausa de Android) lo cubren los
+tests (`tests/xr/test_ciclo_sesion_xr.gd`).
+
+## Portada: sonidos y logotipo (obra propia)
+
+- **Sonidos** (`portada/sonido/`): música y efectos generados por síntesis con
+  `tools/generar_sonidos_portada.py`. Obra propia del proyecto, **CC0** (dominio público). Solo
+  hace falta para volver a generarlos: Python 3 con `numpy` (`pip install numpy`) y `ffmpeg` con
+  libvorbis (en el Mac, `brew install ffmpeg`). El simulador no los necesita para funcionar.
+- **Logotipo** (`portada/logotipo/logotipo.svg`) e imágenes que salen de él (icono y pantalla de
+  arranque, `tools/generar_imagenes_portada.gd`, con el propio Godot): obra propia, **CC0**.
+- **Fuentes** de los menús: las mismas Barlow de `ui/estilo/fuentes/` (SIL OFL, ver `OFL.txt`).
+
 ## Avisos conocidos sin importancia
 
 - Al cerrar el simulador, Godot 4.7.2 puede escribir

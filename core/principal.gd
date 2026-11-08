@@ -337,6 +337,9 @@ func _al_cambiar_mando(mano: String, disponible: bool) -> void:
 ## seguir, no pinta hasta que se suelte el gatillo).
 func _al_cambiar_pausa(en_pausa: bool, _motivo: String) -> void:
 	pistola.establecer_bloqueada(en_pausa)
+	if en_pausa and _indicador_distancia != null:
+		# Sin telemetría en pausa se quedaría quieto (y se ve por encima del menú).
+		_indicador_distancia.visible = false
 
 
 func _preparar_punteros_mando() -> void:

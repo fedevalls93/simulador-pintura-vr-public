@@ -52,10 +52,17 @@ doble clic para abrirlo.
 ## 5. Ejecutar el simulador (modo escritorio)
 
 - Pulsa el botón **▶ (Ejecutar proyecto)** arriba a la derecha, o **⌘ + B**.
+- Arranca la **portada**: la cabina con una pieza recién pintada, el título y el menú
+  principal (un clic salta la entrada). Elige **Práctica** (también *Práctica rápida*,
+  *Tutorial*, *Repetir sesiones*, *Profesor*, *Ajustes* y *Salir*; ver `portada/README.md`).
 - En el Mac no hay gafas, así que arranca en **modo escritorio**. En la parte de abajo
-  del editor (pestaña **Salida**) debe aparecer: `[principal] Sin gafas: modo escritorio.`
-- Se abren dos ventanas: la de la **cabina** (lo que vería el alumno) y la del **profesor**.
-  **F2** oculta o muestra la del profesor; **F3**, el monitor de rendimiento (arriba a la derecha).
+  del editor (pestaña **Salida**) debe aparecer: `[portada] Sin gafas: portada en modo
+  escritorio.` y, al entrar en la práctica, `[principal] Sin gafas: modo escritorio.`
+- En la práctica se abren dos ventanas: la de la **cabina** (lo que vería el alumno) y la del
+  **profesor** (desde la portada, con *Profesor*). **F2** oculta o muestra la del profesor;
+  **F3**, el monitor de rendimiento (arriba a la derecha).
+- Para ir directamente a la práctica sin portada: abrir `core/principal.tscn` y *Ejecutar
+  escena actual* (F6).
 - Para cerrar: botón **■ (Detener)** o **⌘ + .**
 
 Capturas de cómo se ve: `docs/capturas/` (cabina, pieza a medio pintar, resultados y
@@ -90,15 +97,24 @@ ventana del profesor).
 
 | Control | Acción |
 |---|---|
-| Clic izquierdo (mantenido) | Gatillo (Mayús + clic: medio gatillo) |
+| Clic izquierdo (mantenido) | Gatillo (Mayús + clic: medio gatillo; Ctrl + clic: solo aire) |
+| Esc | Menú de pausa |
+| Tab | Menú de mano (presión, caudal, abanico, lectura en vivo, color, ayudas) |
+| Rueda pulsada | Coger el panel que hay debajo y moverlo |
+| Flechas | Recorrer listas; con el menú de mano abierto, elegir fila y cambiar su valor |
+| Z / X | Girar la pieza en el soporte giratorio (sección de fuselaje) |
 | Rueda del ratón | Alejar / acercar la pistola |
 | Botón derecho + mover ratón | Mirar alrededor |
 | W A S D | Moverse (Q / E: bajar / subir; Mayús: más rápido) |
 | 1 / 2 | Cerrar / abrir caudal |
 | 3 / 4 | Cerrar / abrir abanico |
+| 5 / 6 | Bajar / subir la presión de aire |
 | R | Girar la pistola 90° (abanico vertical / horizontal) |
-| C | Mostrar / ocultar el cono de pulverización (en examen no hace nada) |
+| C | Ayudas visuales: cono e indicador de distancia (en examen no hace nada) |
 | H | Ocultar la ayuda |
+
+Estas teclas (y los botones de los mandos) se cambian en `data/controles/por_defecto.tres`;
+explicación en `docs/controles.md`.
 
 En el Mac con trackpad, el "botón derecho" es el clic con dos dedos (mantenido).
 Con la pistola derecha el abanico sale **vertical**, lo correcto para pasadas horizontales.

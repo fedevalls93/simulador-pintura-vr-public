@@ -6,7 +6,9 @@ Godot ignora esta carpeta (fichero `.gdignore`).
 |---|---|
 | `check.sh` | Instala lo que falte, comprueba que Godot es el 4.7, importa el proyecto en headless y pasa todos los tests. Es la comprobación que debe dar "TODO CORRECTO" antes de cada Pull Request. |
 | `instalar_dependencias.sh` | Descarga Godot 4.7.2 (si no hay otro 4.7) en `tools/bin/` y GUT 9.7.1 en `addons/gut/` (cambia otra versión de GUT si la encuentra). |
-| `capturas.sh` | Renderiza las capturas de `docs/capturas/` con la escena principal y una práctica pintada con el ratón. Necesita pantalla (en Linux sin pantalla usa Xvfb y Vulkan por software). |
+| `capturas.sh` | Renderiza las capturas de `docs/capturas/` con la escena principal y una práctica pintada con el ratón (`capturas.sh menus`: portada, menú de pausa, menú de mano y "Repetir sesiones"). Necesita pantalla (en Linux sin pantalla usa Xvfb y Vulkan por software). |
+| `generar_sonidos_portada.py` | Vuelve a generar los sonidos de la portada (`portada/sonido/`). Necesita Python 3 con numpy y ffmpeg. |
+| `generar_imagenes_portada.gd` | Vuelve a generar el icono y la imagen de arranque desde `portada/logotipo/logotipo.svg` (con Godot). |
 | `sacar_informes_gafas.sh` | Copia al Mac (Escritorio/informes-gafas) los informes, el historial y el progreso del tutorial guardados dentro de las Pico conectadas por USB. Guía: `docs/informes-gafas.md`. |
 | `comun.sh` | Funciones compartidas y versiones del proyecto (Godot 4.7.2, GUT 9.7.1). |
 
