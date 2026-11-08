@@ -261,7 +261,8 @@ static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesor, zonas:
 		"espesor_medio_um": float(comp["medio"]),
 		"espesor_extremo_um": extremo,
 		"momento_s": influencia["momento_s"],
-		"penalizacion": criterios.penalizacion(tipo) * severidad * zonas.peso(zona),
+		# Las chorreras restan puntos de nota aparte (Calificador): aquí no penalizan.
+		"penalizacion": 0.0 if tipo == CriteriosEvaluacion.TIPO_CHORRERA else criterios.penalizacion(tipo) * severidad * zonas.peso(zona),
 		"longitud_m": longitud,
 	}
 

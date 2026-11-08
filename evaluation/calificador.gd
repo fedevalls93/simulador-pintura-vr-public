@@ -7,7 +7,7 @@ extends RefCounted
 ##   uniformidad  1 − (desviación / media) / coeficiente_variacion_maximo.
 ##   tecnica      media ponderada de distancia, velocidad, ángulo, solape y gatillo.
 ##   eficiencia   eficiencia de transferencia / eficiencia base de la pistola.
-##   defectos     1 − suma de penalizaciones de los defectos encontrados.
+##   defectos     1 − suma de penalizaciones de los defectos encontrados (sin las chorreras).
 ## nota = nota_maxima × Σ peso × puntuación (pesos de CriteriosEvaluacion)
 ##        − puntos de las chorreras (cada una resta puntos_chorrera más
 ##          puntos_chorrera_por_cm por cm de largo, con tope; × factor de dificultad).
@@ -98,7 +98,9 @@ static func calificar(espesor: Dictionary, puntuaciones_tec: Dictionary, eficien
 	parciales["eficiencia"] = clampf(eficiencia / base, 0.0, 1.0) if base > 0.0 else 0.0
 	var penalizacion := 0.0
 	for defecto: Dictionary in defectos:
-		penalizacion += float(defecto.get("penalizacion", 0.0))
+		# Las chorreras restan aparte, en puntos de nota (abajo): no se cuentan dos veces.
+		if str(defecto.get("tipo", "")) != CriteriosEvaluacion.TIPO_CHORRERA:
+			penalizacion += float(defecto.get("penalizacion", 0.0))
 	parciales["defectos"] = clampf(1.0 - penalizacion, 0.0, 1.0)
 
 	var pesos := criterios.pesos_normalizados()
@@ -109,7 +111,7 @@ static func calificar(espesor: Dictionary, puntuaciones_tec: Dictionary, eficien
 	# Chorreras: restan directamente, según cuántas son y lo largas.
 	var longitudes := PackedFloat32Array()
 	for defecto: Dictionary in defectos:
-		if str(defecto.get("tipo", "")) == "chorrera":
+		if str(defecto.get("tipo", "")) == CriteriosEvaluacion.TIPO_CHORRERA:
 			longitudes.append(float(defecto.get("longitud_m", 0.0)))
 	var puntos_chorreras := criterios.puntos_por_chorreras(longitudes)
 	nota -= puntos_chorreras

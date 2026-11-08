@@ -38,7 +38,6 @@ area_severidad_maxima_pct = 5.0
 maximo_defectos_por_tipo = 5
 ; PENDIENTE VALIDAR (Fede): lo que resta cada defecto de severidad máxima (0–1).
 penalizacion_defectos = {
-"chorrera": 0.5,
 "descuelgue": 0.5,
 "exceso_espesor": 0.2,
 "falta_espesor": 0.2,

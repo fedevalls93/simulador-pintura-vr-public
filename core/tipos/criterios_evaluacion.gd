@@ -11,9 +11,12 @@ extends Resource
 
 ## Tipos de defecto que detecta evaluation/ (claves de penalizacion_defectos y
 ## valor de "tipo" en ResultadoEvaluacion.defectos).
-## "chorrera": la pintura que ha descolgado de verdad (paint/ la simula y la manda en
-## las capas del mapa); "descuelgue": zona con el doble del espesor objetivo (riesgo).
-const TIPOS_DEFECTO := ["descuelgue", "exceso_espesor", "falta_espesor", "sin_cubrir", "chorrera"]
+## "descuelgue": zona con el doble del espesor objetivo (riesgo de descolgar).
+const TIPOS_DEFECTO := ["descuelgue", "exceso_espesor", "falta_espesor", "sin_cubrir"]
+## Defecto aparte: la pintura que ha descolgado de verdad (paint/ la simula y la manda
+## en las capas del mapa). No va en penalizacion_defectos: resta puntos de nota
+## directamente (puntos_chorrera…).
+const TIPO_CHORRERA := "chorrera"
 
 ## Identificador único; debe coincidir con el nombre del fichero .tres.
 @export var id: String = ""

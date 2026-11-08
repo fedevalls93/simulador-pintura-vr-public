@@ -57,9 +57,12 @@ func before_all() -> void:
 	_ajustes_pintura.resolucion_maxima_cpu = 64
 	_fisica_hz = Engine.physics_ticks_per_second
 	Engine.physics_ticks_per_second = int(HZ)
+	# Como en el programa (con pantalla): la pieza elegida se genera en otro hilo.
+	PuestoPieza.en_segundo_plano_sin_pantalla = true
 
 
 func after_all() -> void:
+	PuestoPieza.en_segundo_plano_sin_pantalla = false
 	_desenvolver()
 	TareaSegundoPlano.esperar_todas()
 	_criterios.carpeta_informes = _carpeta_informes
@@ -98,9 +101,12 @@ func test_medir_practica_larga() -> void:
 	await wait_process_frames(3)
 	EventBus.pieza_seleccionada.emit(Fichas.pieza("panel_plano"))
 	await wait_process_frames(3)
+	await wait_until(func() -> bool: return not GestorSesion.preparando_pieza(), 30.0)
 	menu.ir_a_paso(MenuSesion.PASO_PRODUCTO)
 	await wait_process_frames(3)
 	GestorSesion.establecer_modo(GestorSesion.MODO_APRENDIZAJE)
+	menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
+	await wait_process_frames(3)
 	await wait_process_frames(30)
 	_informe_fase()
 

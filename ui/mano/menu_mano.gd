@@ -425,7 +425,7 @@ func _al_iniciar_sesion(_id: String, _pieza: FichaPieza, _producto: FichaProduct
 
 func _al_recibir_lectura(mapa: MapaEspesor) -> void:
 	var pieza := GestorSesion.pieza
-	var criterios := Fichas.criterios(pieza.criterios_evaluacion_id) if pieza != null else null
+	var criterios := GestorSesion.criterios_practica(pieza) if pieza != null else null
 	var lectura := LecturaEnVivo.calcular(mapa, pieza, GestorSesion.producto, criterios)
 	if not lectura.is_empty():
 		_lectura = lectura
