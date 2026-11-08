@@ -29,8 +29,11 @@ static func lanzar(tema: Theme) -> TrabajoRepartido:
 			func(i: int) -> void: precalentar(pares[i][0], pares[i][1]), 2.0)
 	# Uno por frame: cada tamaño nuevo puede costar unos ms en las gafas.
 	_trabajo.maximo_pasos_por_frame = 1
+	# Al acabar se suelta (si no, se quedaría hasta el cierre con las fuentes dentro).
+	_trabajo.terminado.connect(func() -> void: _trabajo = null)
+	var trabajo := _trabajo
 	_trabajo.iniciar()
-	return _trabajo
+	return trabajo
 
 
 ## Pares [fuente, tamaño] distintos que usa el tema (y los tamaños extra con su fuente

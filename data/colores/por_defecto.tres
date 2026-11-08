@@ -6,6 +6,11 @@
 ; del color. Se eligen entre piezas, nunca a mitad de capa.
 ; tipos: "imprimacion", "acabado" o "" (vale para los dos). Un valor por color.
 ; Se edita con un editor de texto (si se guarda desde Godot, se borran los comentarios).
+; Se eligen en la preparación del equipo (antes de pintar) y en el menú de mano entre piezas.
+; Revisado (8 nov 2026): tres de imprimación (verde epoxi, gris, amarillo tipo cromato, este
+; último por su aspecto clásico: las de cromato de zinc casi no se usan ya por REACH) y seis de
+; acabado habituales en aviación. Son colores de pantalla aproximados, no referencias RAL/FS.
+; PENDIENTE VALIDAR (Fede): si en el taller se usan otros, cambiar nombres y colores aquí.
 
 [resource]
 script = ExtResource("1_paleta")

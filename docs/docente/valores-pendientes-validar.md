@@ -139,6 +139,26 @@ no cambian el mapa de espesor ni la nota.
 | AP-22 | `piel_naranja_ganancia_gradiente` | `0.5` | Cuánto más piel de naranja aparece donde el espesor cambia (bordes de pasada, solapes). | Provisional | C | |
 | AP-23 | `piel_naranja_factor_humedo` | `0.3` (30 %) | Recién pintado se ve solo el 30 % de la piel de naranja (la pintura húmeda nivela). | Provisional | C | |
 
+## 7. Valores nuevos (8 nov 2026): dificultad, chorreras, equipo y ahorro
+
+Todos llevan la marca `PENDIENTE VALIDAR (Fede)` en su fichero.
+
+| Id | Fichero | Campo | Valor actual | Qué significa | Prioridad |
+|---|---|---|---|---|---|
+| DI-01 | `dificultad/facil.tres`, `medio.tres`, `dificil.tres` | distancias, velocidades, ángulo | ver la tabla del manual (2.2 bis) | Lo que es correcto en cada nivel. *Medio* = los de CLAUDE.md. | A |
+| DI-02 | los mismos | `solape_tolerancia_inferior_pct` / `_superior_pct` | 25/30 · 15/20 · 10/12 | Margen del solape (objetivo 50 %) por debajo y por encima sin perder nota. | A |
+| DI-03 | los mismos | `factor_tolerancia_espesor` | 1,5 · 1 · 0,8 | Anchura de la tolerancia de espesor respecto a la ficha. | B |
+| DI-04 | los mismos | `factor_penalizacion_defectos`, `area_minima_defecto_cm2`, `longitud_minima_chorrera_m` | 0,6/4 cm²/10 mm · 1/2/5 · 1,4/1/3 | Lo que restan defectos y chorreras y lo que cuenta como tal. | B |
+| CH-01 | `evaluacion/por_defecto.tres` | `puntos_chorrera` / `puntos_chorrera_por_cm` / `puntos_chorreras_maximo` | 0,3 / 0,15 / 3 | Cada chorrera resta 0,3 puntos más 0,15 por cm; como mucho 3 entre todas. | A |
+| CH-02 | `evaluacion/por_defecto.tres` | `solape_tolerancia_superior_pct` | 20 | Margen por encima del 50 % sin nivel (tests, herramientas). | C |
+| EQ-01 | `productos/*.tres` | `boquillas_adecuadas_mm` | epoxi 1,3–1,5; poliuretano 1,3–1,4 | Boquillas de la hoja técnica. Con otra, chorrea antes. | A |
+| EQ-02 | `productos/*.tres` | `presion_minima_bar` / `_maxima_bar` / `_recomendada_bar` | epoxi 1,5–2,5 (2,0); poliuretano 1,8–2,5 (2,0) | Rango de presión del producto (manómetro en verde). | A |
+| EQ-03 | `pistolas/hvlp_gravedad_1_3.tres` | `boquillas_disponibles_mm` / `exponente_caudal_boquilla` | 1,0 · 1,3 · 1,4 · 1,7 · 2,0 / 2 | Boquillas que se pueden montar; el caudal crece con la sección. | B |
+| EQ-04 | `ajustes_pintura/por_defecto.tres` | `factor_descuelgue_boquilla_inadecuada` | 0,6 | Con una boquilla que no es del producto, descuelga con el 60 % del espesor fluido. | B |
+| AH-01 | `productos/*.tres` | `precio_eur_litro` / `cov_g_l` | epoxi 45 €/l, 340 g/l; poliuretano 60 €/l, 420 g/l | Precio y COV de la mezcla lista para aplicar. | B |
+| AH-02 | `ahorro/por_defecto.tres` | `minutos_preparacion` / `minutos_limpieza` | 15 / 10 | Tiempo de una práctica real además de pintar. | C |
+| AH-03 | `ahorro/por_defecto.tres` | `volumen_minimo_mezcla_ml`, `disolvente_limpieza_ml`, `precio_disolvente_eur_litro`, `cov_disolvente_g_l`, `consumibles_eur` | 150 ml, 200 ml, 6 €/l, 850 g/l, 4 € | Mezcla mínima, limpieza y consumibles de una práctica real. | C |
+
 ---
 
 ## Apéndice A. Otros valores provisionales (sin la marca exacta)

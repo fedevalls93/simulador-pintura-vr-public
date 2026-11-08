@@ -46,7 +46,11 @@ La lógica no depende de nada más del modelo.
 - `establecer_presion(bar)` / `obtener_presion_bar()` / `rango_presion_bar()` /
   `presion_recomendada_bar()` — presión de aire. El rango, la inicial y la recomendada son las
   de `data/ajustes_pintura/` (paint/ es quien la aplica).
-- `reiniciar_reguladores()` — pomos y presión como al empezar. Los pomos **se conservan** de un
+- `boquillas_disponibles()` / `obtener_boquilla_mm()` / `establecer_boquilla(mm)` — boquilla
+  montada (las de `data/pistolas/`, `boquillas_disponibles_mm`; también `ajustar(AJUSTE_BOQUILLA,
+  pasos)`). El caudal de la telemetría crece con su sección (`exponente_caudal_boquilla`). Se
+  elige en la preparación del equipo (ui/).
+- `reiniciar_reguladores()` — pomos, presión y boquilla (la de serie) como al empezar. Los pomos **se conservan** de un
   intento al siguiente (el alumno los ajusta en el menú de mano antes de pintar); core/principal
   los reinicia con cada alumno nuevo.
 - `establecer_bloqueada(si)` — pausa: no sale pintura, el reloj no corre y no se publica ni
@@ -69,6 +73,12 @@ Emite en `EventBus`:
 - `gatillo_cambiado(pulsado, telemetria)` — al empezar y al dejar de salir pintura (no al
   rozar el gatillo: la primera parte del recorrido es solo aire).
 - `presion_aire_cambiada(presion_bar)` — al mover la presión y al empezar cada práctica.
+- `boquilla_cambiada(diametro_mm)` — al montar otra boquilla y al empezar cada práctica.
+
+La telemetría se emite con `Rendimiento.emitir_midiendo()`: cada receptor se mide por
+separado y, si uno se pasa de tiempo, la línea del tirón dice cuál. Cada muestra es un objeto
+nuevo que gun/ no vuelve a tocar: los receptores pueden guardarla sin copiarla. La grabación
+(`GrabacionTelemetria`) va por bloques: añadir una muestra no copia lo ya grabado.
 
 Escucha:
 

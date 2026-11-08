@@ -109,7 +109,8 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 		"puntos": calificacion["puntos_chorreras"],
 	}
 	r.equipo = _equipo(sesion, mapa)
-	r.ahorro = ResumenAhorro.calcular(sesion.producto, r.pintura_emitida_ml, r.duracion_s, ParametrosAhorro.por_defecto())
+	r.ahorro = ResumenAhorro.calcular(sesion.producto, r.pintura_emitida_ml, r.duracion_s,
+			sesion.parametros_ahorro if sesion.parametros_ahorro != null else ParametrosAhorro.por_defecto())
 
 	# 6. Recomendaciones.
 	r.recomendaciones = Recomendador.recomendar(r, r.defectos, criterios)

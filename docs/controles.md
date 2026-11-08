@@ -110,3 +110,34 @@ Pico. En la consola (`adb logcat -s godot`) cada cambio deja una línea `[sesion
 ejemplo `[sesion_xr] FOCUSED -> VISIBLE (señal session_visible)`. Si algún día vuelve a
 quedarse bloqueado, esas líneas dicen exactamente en qué paso: ver
 [`pruebas-pendientes-gafas.md`](pruebas-pendientes-gafas.md).
+
+## Error del botón 734
+
+Al pulsar algunos botones de los mandos de la Pico (en el APK) sale en `adb logcat`:
+
+```
+ERROR: Index (int)p_button = 734 is out of bounds ((int)JoyButton::MAX = 128).
+   at: joy_button (core/input/input.cpp:…)
+```
+
+**De dónde viene:** Android presenta cada mando de la Pico **también como un mando de
+juegos (gamepad)**, además de por OpenXR. Godot traduce los botones de gamepad que no
+conoce (los propios de Pico) con una regla fija (código de tecla de Android − 188 + 20) y
+le sale un número de botón que no existe, como 734. El motor lo descarta **antes** de que
+llegue al simulador y escribe ese error. No es un botón mal mapeado del simulador
+(`data/controles/` y `openxr_action_map.tres` están bien): es la capa de Android del motor,
+y desde el simulador no se puede impedir que lo escriba.
+
+**Qué se ha hecho** (`xr/filtro_mandos_android.gd`):
+
+- Los botones de gamepad que Godot sí entiende (A, B…) llegaban **dos veces** (por OpenXR y
+  como gamepad) y podían pulsar cosas en los menús por su cuenta: ahora se quitan de las
+  acciones de Godot y la portada no los cuenta. Los mandos solo funcionan por OpenXR.
+- El registro de errores lo reconoce: la primera vez escribe
+  `[registro] Aviso conocido e inofensivo («JoyButton::MAX»): …` con esta explicación, y
+  en las líneas `[rendimiento]` no cuenta como error (sale como «1 conocido e inofensivo»).
+- Al arrancar, en las Pico sale una línea `[controles] Mandos de juego (gamepad) que ve el
+  sistema: «…»` con el nombre con el que Android presenta los mandos.
+
+Si algún día un botón del simulador no responde, comprobar primero que su acción está en
+`data/controles/` y que en `adb logcat` no hay otros errores además de este.

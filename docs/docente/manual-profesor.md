@@ -36,9 +36,10 @@ técnicos sin tocar el código.
   defectos y la nota salen de ahí.
 - Además graba la **técnica**: distancia, velocidad, ángulo, solape entre pasadas y dónde
   se aprieta y se suelta el gatillo.
-- **No** sustituye a la práctica con pistola real: no hay presión de aire, viscosidad,
-  mezcla de componentes ni tiempos de secado entre manos. Sirve para entrenar y medir la
-  **técnica de aplicación**.
+- **No** sustituye a la práctica con pistola real: no hay viscosidad ni mezcla de
+  componentes. Sí hay **preparación del equipo** (boquilla, presión de aire y abanico, con
+  sus efectos en la pintura) y **manos** con su tiempo de oreo. Sirve para entrenar y medir
+  la **técnica de aplicación**.
 - En el PC trabaja **un alumno a la vez**. La segunda gafa, con el simulador instalado
   dentro (APK), sirve para practicar sin PC (ver [apartado 4.6](#46-la-segunda-gafa-apk)).
 
@@ -82,6 +83,29 @@ Ver [../tutorial.md](../tutorial.md).
 
 Propuesta de uso: 2–3 intentos en aprendizaje y uno final en examen.
 
+### 2.2 bis Niveles de dificultad: fácil, medio y difícil
+
+En el mismo paso que el modo se elige el **nivel de dificultad**. El nivel **no cambia la
+pintura** (se deposita y descuelga igual); cambia **con qué tolerancias se juzga**: lo que
+es "correcto" en distancia, velocidad, ángulo, solape y espesor, y cuánto restan los
+defectos y las chorreras. Sale en la pantalla de resultados, en el historial y en el informe
+(`dificultad`).
+
+| | Fácil | Medio | Difícil |
+|---|---|---|---|
+| Distancia óptima / aceptable | 13–22 / 10–28 cm | 15–20 / 12–25 cm | 15–20 / 13–23 cm |
+| Velocidad óptima | 0,25–0,70 m/s | 0,30–0,60 m/s | 0,35–0,55 m/s |
+| Ángulo máximo | 15° | 10° | 7° |
+| Solape: margen por debajo / por encima del 50 % | 25 / 30 puntos | 15 / 20 puntos | 10 / 12 puntos |
+| Tolerancia de espesor | 1,5 × la de la ficha | la de la ficha | 0,8 × la de la ficha |
+| Lo que restan defectos y chorreras | × 0,6 | × 1 | × 1,4 |
+| Mancha mínima que cuenta como defecto | 4 cm² | 2 cm² | 1 cm² |
+| Chorrera más corta que cuenta | 10 mm | 5 mm | 3 mm |
+
+Todos son provisionales (**PENDIENTE VALIDAR**) y están en `data/dificultad/facil.tres`,
+`medio.tres` y `dificil.tres`. Propuesta: fácil para el primer día, medio para el curso y
+difícil para el examen final. El tutorial siempre usa el nivel medio.
+
 ### 2.3 Cuánto dura
 
 Con los valores actuales, pintar el panel plano entero lleva **menos de un minuto**. Con
@@ -119,11 +143,32 @@ escritorio, pero las pantallas son las mismas).
 |---|---|---|
 | 1 | **¿Quién va a pintar?** ([captura](../capturas/menu-1-alumno.png)) | Escribir el nombre con el teclado de la pantalla, o tocar uno de la lista **Recientes** (los 6 últimos). **Siguiente**. |
 | 2 | **Elige la pieza** ([captura](../capturas/menu-2-pieza.png)) | Tocar una pieza: aparece montada en el caballete. A la derecha salen su descripción, la especificación de espesor y las zonas críticas. **− / +** suben o bajan la pieza (de 0,8 a 1,7 m, de 5 en 5 cm). **Siguiente**. |
-| 3 | **¿Qué y cómo se pinta?** ([captura](../capturas/menu-3-producto-modo.png)) | Elegir el producto (el de la ficha de la pieza sale como *recomendado*) y el modo. **Empezar**. |
+| 3 | **¿Qué y cómo se pinta?** ([captura](../capturas/menu-3-producto-modo.png)) | Elegir el producto (el de la ficha de la pieza sale como *recomendado*), el modo y el **nivel de dificultad** (apartado 2.2 bis). **Siguiente: equipo**. |
+| 3 bis | **Prepara el equipo** | Como en el taller, antes de pintar: **boquilla** (las de la pistola; las que pide la hoja técnica del producto salen como *adecuadas*), **presión** con el manómetro (el rango del producto en verde) y **abanico**; y el **color** (de `data/colores/`). Son los mismos valores que el menú de mano. **Empezar**. |
 | 4 | **Cuenta atrás** (3 s) | El alumno se prepara. En aprendizaje, las zonas críticas se ven en color sobre la pieza. **Cancelar** vuelve al menú sin guardar nada. |
-| 5 | **Pintando** ([captura](../capturas/menu-4-pintando.png)) | El panel se aparta a un lado y se hace pequeño. Arriba, el reloj. En aprendizaje, los indicadores de distancia, velocidad y ángulo. **Terminar** cuando acabe; **Cancelar intento** lo anula (queda en el historial como *cancelado*, sin nota). |
+| 5 | **Pintando** ([captura](../capturas/menu-4-pintando.png)) | El panel se aparta a un lado y se hace pequeño. Arriba, el reloj. En aprendizaje, los indicadores de distancia, velocidad y ángulo y el **panel de cobertura** (ver abajo). **Terminar** cuando acabe; **Cancelar intento** lo anula (queda en el historial como *cancelado*, sin nota). |
 | 6 | **Evaluando…** | Unos segundos. Si en 15 s no hay nota, salen los resultados *sin nota* y el intento queda en el historial así. |
 | 7 | **Resultados** ([captura](../capturas/menu-5-resultados.png)) | Nota, apartados, métricas y 3 consejos. Sobre la pieza se alternan el acabado y el mapa de espesor (ver [apartado 6](#6-leer-el-resultado-la-nota-y-el-informe)). |
+
+**Preparar el equipo, qué pasa con cada cosa** (valores provisionales en `data/`):
+
+- **Boquilla:** más grande = **más caudal** (con 1,7 mm sale un 71 % más que con la de serie
+  de 1,3 mm). Si no es de las que pide la hoja técnica del producto, la película **chorrea
+  antes** (con el 60 % del espesor). El informe dice qué boquilla se usó y si era adecuada.
+- **Presión:** por debajo del rango del producto, mala atomización: **piel de naranja** y la
+  pintura llega más húmeda; por encima, **pulverizado seco** (mate, arenoso) y más rebote
+  (menos eficiencia). El manómetro marca en verde el rango del producto. El informe dice la
+  presión media y si estaba en rango.
+- **Abanico:** cerrarlo estrecha la franja y carga más pintura en ella.
+- Con **práctica rápida**, el siguiente alumno ve el equipo en un resumen y lo cambia con el
+  botón **Equipo**. Al cambiar de alumno los pomos vuelven a los de serie.
+
+**Panel de cobertura en directo** (solo en aprendizaje; nunca en examen): mientras se
+pinta, en el panel apartado sale un **mapa de calor pequeño** de la pieza (los mismos
+colores que el de resultados), el **espesor seco medio frente al objetivo**, el % en
+tolerancia, sin cubrir y con exceso, y los **defectos que van apareciendo** (chorreras,
+riesgo de descuelgue). Se actualiza cada 1,5 s con un mapa reducido (no en cada imagen:
+no frena las gafas). Se apaga con `panel_cobertura = false` en `data/sesion/por_defecto.tres`.
 
 Desde **Resultados**:
 
@@ -250,6 +295,12 @@ oculta el contador de FPS. Captura: [../capturas/panel-profesor.png](../capturas
   el intento queda en el historial como *cancelado*, sin nota ni informe. Úsalo si el
   alumno se marea, se enreda con el cable o se ha equivocado de pieza o de modo.
 - **Carpeta de datos:** abre la carpeta de informes e historial (apartado 4.2).
+- **Proyectar (F4):** abre una **vista de espectador** en otra ventana, para el proyector
+  de clase: **lo que ve el alumno** (suavizado, para que no maree) o, con **Cámara** (o la
+  tecla **C** en esa ventana), **la cabina desde fuera** (el alumno, la pistola y la pieza).
+  **F11** la pone a pantalla completa; **F4** la cierra. Solo en el PC (no en la gafa con
+  APK). Dibuja 30 imágenes por segundo a 1280 × 720 y solo gasta mientras está abierta
+  (`data/calidad/pc_alta.tres`); con ella abierta, comprueba que las gafas siguen a 90 FPS.
 - **Terminar y evaluar**, **Cancelar intento** y **Reiniciar puesto (F10)**: para actuar desde
   el PC si las gafas o los mandos fallan. *Reiniciar puesto* vuelve al menú desde cualquier
   pantalla (la tecla **F10** hace lo mismo).
@@ -309,7 +360,13 @@ Aquí va lo necesario para leerlo y explicárselo al alumno.
   (arranques · paradas encima de la pieza).
 - **NOTA LIMITADA** (en ámbar, solo si pasa): explica por qué la nota es más baja de lo que
   dicen las barras (zona crítica sin cubrir, ver 6.3).
+- **Chorreras** (en rojo, solo si las hay): cuántas, la más larga y los **puntos que han
+  restado** (apartado 6.2).
+- **Equipo** (en ámbar, solo si no era el del producto): boquilla o presión fuera de lo que
+  pide la hoja técnica.
 - **PARA MEJORAR:** las 3 cosas que más nota le han costado, en frases para el alumno.
+- **AHORRO FRENTE A PINTAR DE VERDAD:** tiempo, pintura, euros y gramos de COV que habría
+  costado la misma práctica en la cabina real (apartado 6.6 bis).
 - **Sobre la propia pieza** se alternan cada 4 s el **acabado** y el **mapa de espesor**:
   **azul** = falta pintura (oscuro = sin cubrir), **gris claro** = bien, **rojo** = sobra
   (oscuro = descuelgue). Los botones **Acabado** / **Espesor** dejan fija una de las dos.
@@ -326,7 +383,22 @@ Cinco apartados, cada uno de 0 a 100 %:
 | **Eficiencia** | Pintura que llega a la pieza, comparada con lo máximo que da la pistola (65 %). | 10 % |
 | **Defectos** | 100 % menos lo que resta cada defecto (más si es grande, grave o en zona importante). | 10 % |
 
-**Nota = 10 × (0,35 × espesor + 0,20 × uniformidad + 0,25 × técnica + 0,10 × eficiencia + 0,10 × defectos)**
+**Nota = 10 × (0,35 × espesor + 0,20 × uniformidad + 0,25 × técnica + 0,10 × eficiencia + 0,10 × defectos) − chorreras**
+
+**Chorreras.** Una chorrera es pintura que **ha descolgado de verdad** (la que se ve caer en
+la pieza). Antes no restaba nota: ahora cada una resta **0,3 puntos más 0,15 por cada cm
+que cae**, con un máximo de **3 puntos** entre todas (× el factor del nivel de dificultad:
+0,6 en fácil, 1,4 en difícil). Las de menos de 5 mm no cuentan (10 mm en fácil, 3 mm en
+difícil). Cada chorrera sale en los defectos con su causa (*te paraste 1,5 s a 12 cm*,
+*pasada demasiado lenta*, *boquilla de 2,0 mm, no adecuada para…*, *presión baja*…).
+Valores en `data/evaluacion/por_defecto.tres` (`puntos_chorrera`, `puntos_chorrera_por_cm`,
+`puntos_chorreras_maximo`, `longitud_minima_chorrera_m`), PENDIENTE VALIDAR.
+
+**Solape.** Se mide entre cada pasada y la anterior **paralela** de la misma mano (un repaso
+vertical del borde en medio ya no deja sin medir la pasada siguiente). Una pareja de
+pasadas cuenta como perfecta si su solape está dentro del **margen** del nivel de
+dificultad alrededor del 50 %: el margen por encima es algo mayor que el de por debajo
+(pasadas un poco más juntas cargan más pero no dejan rayas; más separadas, sí).
 
 | Nota | Nivel |
 |---|---|
@@ -353,8 +425,9 @@ habrían correspondido unos 6; la nota se limita a **4,5** y sale el aviso *NOTA
 
 ### 6.4 Defectos y sus causas
 
-El simulador busca manchas de al menos 2 cm² de cuatro tipos: **descuelgue**, **exceso de
-espesor**, **falta de espesor** y **zona sin cubrir**. Para cada una mira qué hacía la
+El simulador busca manchas de al menos 2 cm² (según el nivel) de cuatro tipos:
+**descuelgue** (zona con el doble del espesor objetivo: riesgo), **exceso de espesor**,
+**falta de espesor** y **zona sin cubrir**; y además las **chorreras** (apartado 6.2). Para cada una mira qué hacía la
 pistola al pasar por encima y da la causa más probable:
 
 - "Descuelgue en toda la chapa: te paraste 1,5 s a 12 cm"
@@ -378,7 +451,8 @@ Cada intento evaluado deja tres ficheros en `informes/<alumno>/` (y una fila en 
 
 Cómo está ordenado el `.csv` (columna *apartado*):
 
-1. **identificación:** alumno, intento, fecha, pieza, producto, pistola, criterios, sesión y duración.
+1. **identificación:** alumno, intento, fecha, pieza, producto, pistola, criterios,
+   **dificultad**, sesión y duración.
 2. **nota:** nota, nivel, *nota limitada* (si pasa) y la puntuación de cada apartado y de
    cada parte de la técnica.
 3. **especificación:** espesor objetivo, tolerancia y los umbrales de "sin cubrir" y de descuelgue.
@@ -393,7 +467,14 @@ Cómo está ordenado el `.csv` (columna *apartado*):
    velocidad, ángulo y solape con la anterior **de la misma mano**. Muy útil para enseñar al
    alumno *qué* pasada falló.
 8. **consumo:** pintura emitida y depositada (ml) y eficiencia.
-9. **defecto 1, 2…** con su causa y su gravedad, y **recomendación 1, 2, 3**.
+9. **chorreras:** número, la más larga (cm) y puntos restados.
+10. **equipo:** boquilla (y si era adecuada), presión media (y si estaba en el rango del
+    producto) y % de la pieza con pulverizado seco.
+11. **ahorro:** tiempo, pintura, disolvente, coste y COV de la práctica real equivalente.
+12. **defecto 1, 2…** con su causa y su gravedad, y **recomendación 1, 2, 3**.
+
+El `historial.csv` de cada alumno tiene también las columnas `dificultad`, `chorreras`,
+`puntos_chorreras`, `coste_ahorrado_eur` y `cov_ahorrado_g`.
 
 El apartado **identificación** dice también el **modo** del intento: *aprendizaje (con
 ayudas)*, *examen (sin ayudas)* o *tutorial*. El JSON lo lleva en el campo `modo`.
@@ -403,6 +484,24 @@ ayudas)*, *examen (sin ayudas)* o *tutorial*. El JSON lo lleva en el campo `modo
 al principio de la pieza). El solape solo se mide entre pasadas de la misma mano. Los dos
 valores están en `data/evaluacion/por_defecto.tres` (`pausa_nueva_mano_s` y
 `retroceso_nueva_mano_franjas`).
+
+### 6.6 bis Resumen de ahorro
+
+Al terminar, el alumno ve lo que **se ha ahorrado** haciendo la práctica en el simulador
+frente a hacerla en la cabina real:
+
+- **Tiempo:** preparación (15 min) + lo que ha pintado + limpieza (10 min).
+- **Pintura:** la gastada, pero como mínimo lo que se mezcla para una práctica (150 ml: lo
+  que sobra se tira).
+- **Coste:** pintura × su precio + disolvente de limpieza (200 ml × 6 €/l) + consumibles
+  (pieza, enmascarado, filtros, EPI: 4 €).
+- **COV:** gramos de compuestos orgánicos volátiles que no se han emitido (pintura × sus
+  g/l + disolvente × 850 g/l).
+
+Precio y COV de cada pintura: `data/productos/` (`precio_eur_litro`, `cov_g_l`); el resto:
+`data/ahorro/por_defecto.tres`. Todo **PENDIENTE VALIDAR** (pon los de vuestro proveedor).
+Sale en la pantalla de resultados, en el informe y en el historial de cada alumno (útil
+para justificar el simulador en la memoria del curso: basta con sumar la columna).
 
 ### 6.6 Cómo usar la nota para evaluar
 
@@ -431,7 +530,15 @@ de cambiarlos hay que **volver a generar** la versión de Windows (y la de las g
 | Producto recomendado y productos permitidos de una pieza | `data/piezas/<pieza>.tres` | `producto_id`, `productos_permitidos` |
 | Caudal, abanico y eficiencia de la pistola | `data/pistolas/hvlp_gravedad_1_3.tres` | `caudal_maximo_ml_min`, `anchura_abanico_m`… |
 | Gatillo y reguladores (A/B y menú de mano) | `data/ajustes_pistola/por_defecto.tres` | `umbral_apertura_pintura`, `paso_regulacion_caudal`… |
-| Distancia, velocidad, ángulo y solape correctos | `data/evaluacion/por_defecto.tres` | `distancia_optima_min_m`… |
+| Distancia, velocidad, ángulo, solape, tolerancia de espesor y defectos de cada **nivel de dificultad** | `data/dificultad/facil.tres`, `medio.tres`, `dificil.tres` | `distancia_optima_min_m`, `solape_tolerancia_inferior_pct`, `factor_tolerancia_espesor`… |
+| Nivel con el que empieza el menú | `data/sesion/por_defecto.tres` | `dificultad_por_defecto` |
+| Lo que restan las chorreras | `data/evaluacion/por_defecto.tres` | `puntos_chorrera`, `puntos_chorrera_por_cm`, `puntos_chorreras_maximo` |
+| Boquillas adecuadas, rango de presión, precio y COV de un producto | `data/productos/<producto>.tres` | `boquillas_adecuadas_mm`, `presion_minima_bar`, `presion_maxima_bar`, `precio_eur_litro`, `cov_g_l` |
+| Boquillas que se pueden montar y cuánto caudal dan | `data/pistolas/hvlp_gravedad_1_3.tres` | `boquillas_disponibles_mm`, `exponente_caudal_boquilla` |
+| Cuánto antes chorrea con una boquilla inadecuada | `data/ajustes_pintura/por_defecto.tres` | `factor_descuelgue_boquilla_inadecuada` |
+| Tiempo, mezcla mínima, disolvente y consumibles de una práctica real (ahorro) | `data/ahorro/por_defecto.tres` | `minutos_preparacion`, `volumen_minimo_mezcla_ml`… |
+| Panel de cobertura en directo (encendido, cada cuánto, tamaño del mapa) | `data/sesion/por_defecto.tres` | `panel_cobertura`, `intervalo_panel_cobertura_s`, `lado_mapa_panel_cobertura` |
+| Vista de espectador (imágenes por segundo, resolución, suavizado) | `data/calidad/pc_alta.tres` | `frecuencia_vista_espectador_hz`, `resolucion_vista_espectador`, `suavizado_vista_espectador_s` |
 | Pesos de la nota, niveles, tope por zona crítica, lo que resta cada defecto | `data/evaluacion/por_defecto.tres` | `peso_espesor`, `umbral_apto`, `nota_tope_zona_critica`… |
 | Peso de cada zona, si es crítica, y el consejo que lee el alumno | `data/piezas/<pieza>.tres` | dentro de cada zona: `peso`, `critica`, `consejo` |
 | Cuenta atrás, tiempo máximo de pintura, alturas del caballete | `data/sesion/por_defecto.tres` | `segundos_cuenta_atras`, `duracion_maxima_s`, `altura_soporte_*` |
@@ -558,9 +665,10 @@ Para que no te pille por sorpresa en clase:
 - **No se ha probado con las gafas.** La lista de comprobaciones está en
   [../pruebas-pendientes-gafas.md](../pruebas-pendientes-gafas.md).
 - **Valores provisionales:** ver [valores-pendientes-validar.md](valores-pendientes-validar.md).
-- **La nota todavía no penaliza la segunda mano prematura ni el pulverizado seco.** La
-  pintura ya los simula (la película húmeda orea con el tiempo y, de lejos, parte de la
-  pintura llega seca y se ve arenosa), pero la evaluación aún no los detecta como defectos.
+- **El pulverizado seco no resta nota** (el informe dice qué % de la pieza lo tiene, en
+  *equipo*). La segunda mano prematura sí resta si llega a descolgar (chorreras).
+- **Las pruebas de rendimiento de esta tanda son sin gafas**: los tirones que quedan se
+  miden con la línea `[rendimiento]` de las gafas (ver [../rendimiento.md](../rendimiento.md)).
 - **Las manos se separan por la pausa o por volver al principio** (apartado 6.5). Si un
   alumno da la segunda mano de abajo arriba sin parar, la primera pasada de esa mano puede
   contar como un solape muy alto con la última de la anterior.

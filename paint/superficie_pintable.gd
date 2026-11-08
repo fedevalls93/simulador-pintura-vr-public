@@ -534,8 +534,12 @@ func _al_pedir_lectura(lado_maximo: int) -> void:
 	if _lectura_en_marcha:
 		return
 	_lectura_en_marcha = true
+	# Con weakref: si la pieza se borra antes de que llegue la lectura, la lambda no la usa.
+	var yo: WeakRef = weakref(self)
 	obtener_mapa_async(maxi(lado_maximo, 8), func(mapa: MapaEspesor) -> void:
-		_lectura_en_marcha = false
+		var superficie := yo.get_ref() as SuperficiePintable
+		if superficie != null:
+			superficie._lectura_en_marcha = false
 		EventBus.lectura_mapa_lista.emit(mapa), true)
 
 

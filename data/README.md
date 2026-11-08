@@ -19,6 +19,8 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | `controles/` | `ConfiguracionControles` (xr/) | `por_defecto`: qué hace cada botón de los mandos y cada tecla (ver `docs/controles.md`) |
 | `colores/` | `PaletaColores` (core/) | `por_defecto`: colores que se pueden elegir en el menú de mano (solo aspecto) |
 | `jugador/` | `ConfiguracionJugador` (core/) | `por_defecto`: límites de volumen y estatura y dónde se guardan los ajustes del jugador |
+| `dificultad/` | `PerfilDificultad` (core/) | `facil`, `medio`, `dificil`: tolerancias de la nota en cada nivel |
+| `ahorro/` | `ParametrosAhorro` (core/) | `por_defecto`: lo que cuesta una práctica real (resumen de ahorro) |
 | `portada/` | `ConfiguracionPortada` (portada/) | `por_defecto`: nombre, destinos, tiempos, práctica rápida y calidad de la portada |
 
 Cómo añadir una pieza nueva solo con una ficha: ver `pieces/README.md`.

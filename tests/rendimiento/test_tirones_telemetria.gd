@@ -161,7 +161,7 @@ func test_precalentar_las_letras_del_tema() -> void:
 	var trabajo := PrecalentadorTexto.lanzar(TemaIndustrial.tema())
 	if trabajo != null:
 		trabajo.completar_ya()
-	assert_same(PrecalentadorTexto.lanzar(TemaIndustrial.tema()), trabajo, "una sola vez por programa")
+	assert_null(PrecalentadorTexto.lanzar(TemaIndustrial.tema()), "una sola vez por programa")
 
 
 func test_la_pantalla_de_resultados_se_construye_por_partes() -> void:

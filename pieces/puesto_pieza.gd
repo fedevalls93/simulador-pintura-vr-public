@@ -136,7 +136,7 @@ func montar_pieza_en_segundo_plano(ficha: FichaPieza) -> void:
 	_cancelar_generacion()
 	_serie_generacion += 1
 	_ficha_generando = ficha
-	_generando = TareaSegundoPlano.lanzar(_trabajo_generar(ficha), "pieza: generar")
+	_generando = TareaSegundoPlano.lanzar(_trabajo_generar(CatalogoPiezas.generador_de(ficha), ficha), "pieza: generar")
 	_generando.terminada.connect(_al_generar.bind(ficha, _serie_generacion))
 	EventBus.preparacion_pintura.emit(get_instance_id(), true)
 
@@ -146,9 +146,9 @@ func generando_pieza() -> bool:
 	return _generando != null
 
 
-static func _trabajo_generar(ficha: FichaPieza) -> Callable:
+static func _trabajo_generar(generador: RefCounted, ficha: FichaPieza) -> Callable:
 	return func() -> PiezaGenerada:
-		return CatalogoPiezas.generar(ficha)
+		return CatalogoPiezas.generar_con(generador, ficha)
 
 
 func _al_generar(generada: Variant, ficha: FichaPieza, serie: int) -> void:

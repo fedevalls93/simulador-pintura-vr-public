@@ -122,7 +122,7 @@ Más abajo, *Registro de las gafas*, lo que se ha añadido después.
 sondas, decals, partículas, mallas y triángulos del menú con el preset de las Pico y falla si
 vuelve a entrar algo caro), `tests/test_cabina.gd` y `tests/test_calidad.gd`.
 
-## Registro de las gafas (logcat): errores repetidos y error multivista
+## Registro de las gafas (logcat): errores repetidos y error multivista (arreglado)
 
 **Qué pasaba (primera prueba con la Pico, 5 nov 2026):** en cada frame salía este grupo de
 errores, que llenaba `adb logcat` y tapaba las líneas `[rendimiento]` (el monitor sí las
@@ -157,24 +157,17 @@ dibuja (la imagen de las gafas se veía bien, así que es una pasada secundaria)
   sale.** Lo que la Pico tiene y esa prueba no: el foveado del runtime de Pico
   (`XR_FB_foveation`, Monado no lo ofrece) y el driver de la Adreno 650.
 
-**Lo que se ha hecho:**
+**Cómo acabó (noviembre 2026):** el error venía del **foveado con imágenes
+submuestreadas** del runtime de Pico. Al apagarlo (`openxr/foveation_with_subsampled_images=false`
+en `project.godot`) dejó de salir en las gafas. El diagnóstico automático que buscaba el
+culpable quitando ajustes de uno en uno (`core/calidad/diagnostico_multivista.gd`,
+`biseccion_ajustes.gd` y el ajuste `diagnostico_multivista` de los presets) **se ha quitado**.
+Se conservan el registro de errores repetidos y el test que vigila que ningún SubViewport se
+dibuje con la vista de las gafas (`tests/test_vistas_gafas.gd`).
 
-1. **Diagnóstico automático en las gafas** (`core/calidad/diagnostico_multivista.gd`, lo
-   lleva el autoload `Calidad`; se activa con `diagnostico_multivista` en el preset). La
-   primera vez que sale el error:
-   - escribe cómo está montado el render (`[diagnostico]   gafas: 2 vistas…`,
-     `ventana: use_xr true, msaa_3d 1…`, cada SubViewport);
-   - quita **de uno en uno** lo que puede provocarlo: **foveado**, **MSAA**, **paneles de
-     menú y otras vistas** y **escala 3D / efectos de la ventana**. Cada prueba dura menos de
-     un segundo (todo junto, unos 2–3 s);
-   - si al quitar uno el error deja de salir, **lo deja quitado en esta sesión** y escribe
-     `[diagnostico] Multivista: el error desaparece sin MSAA. Se deja quitado en esta
-     sesión. Pasa esta línea a Claude.` Con esa línea se deja el arreglo fijo en `data/`.
-   - Si no es ninguno de esos, lo dice (entonces viene del motor o del runtime de Pico y
-     las líneas `[diagnostico]` sirven para buscarlo o para avisar a Godot).
-   Probado de punta a punta con Monado, simulando el error mientras el MSAA está puesto: lo
-   encuentra, deja el MSAA quitado y el error deja de salir.
-2. **Registro de errores** (`core/rendimiento/registro_errores.gd`, lo lleva el autoload
+**Lo que se queda:**
+
+1. **Registro de errores** (`core/rendimiento/registro_errores.gd`, lo lleva el autoload
    `Rendimiento`). Cuenta los errores distintos. Si uno sale en frames seguidos, escribe una
    sola línea `[registro] Error repetido en cada frame (no se vuelve a escribir…): «…»` y, en
    las Pico (`silenciar_errores_repetidos = true`), Godot deja de escribir errores. Cada
@@ -182,12 +175,12 @@ dibuja (la imagen de las gafas se veía bien, así que es una pasada secundaria)
    callar; si hay otro nuevo, se queda escrito; si ya no sale ninguno, deja de callar.
    **Lo que se pierde:** un error distinto que salga una sola vez mientras está callado.
    En el PC no se calla nada (`silenciar_errores_repetidos = false`).
-3. **Línea `[rendimiento]`** (cada 5 s en las Pico, en todas las fases): ahora termina con
+2. **Línea `[rendimiento]`** (cada 5 s en las Pico, en todas las fases): ahora termina con
    la fase y el registro, p. ej.
    `… escala 1.00 | fase: pintando | errores: 4 distintos (vistos 12 veces), 4 repetidos en
    cada frame, consola en silencio`.
 
-**Tests:** `tests/rendimiento/test_registro_errores.gd`, `tests/test_diagnostico_multivista.gd`
+**Tests:** `tests/rendimiento/test_registro_errores.gd`, `tests/test_vistas_gafas.gd`
 y `tests/test_calidad.gd` (línea del monitor y ajustes de los presets).
 
 ## paint/: horneado de la pieza y mapa al terminar (antes y después)

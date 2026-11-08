@@ -128,6 +128,8 @@ var _guardados: Array[TareaSegundoPlano] = []
 var _preparaciones: Dictionary = {}
 ## Segundos que la cuenta atrás lleva esperando en 0 a que acabe la preparación.
 var _espera_preparacion_s: float = 0.0
+## Criterios ajustados a la dificultad: "criterios_id|nivel" -> CriteriosEvaluacion.
+var _criterios_ajustados: Dictionary = {}
 
 
 func _ready() -> void:
@@ -270,7 +272,20 @@ func criterios_practica(ficha_pieza: FichaPieza = null) -> CriteriosEvaluacion:
 		return null
 	# En el tutorial manda el nivel medio: sus pasos están pensados con esas tolerancias.
 	var nivel := configuracion.dificultad_por_defecto if modo == MODO_TUTORIAL else dificultad
-	return Fichas.criterios_con_dificultad(ficha.criterios_evaluacion_id, nivel)
+	var base := Fichas.criterios(ficha.criterios_evaluacion_id)
+	if base == null:
+		return null
+	# Se guarda la copia ajustada (se pide en cada lectura en vivo). Si los criterios base
+	# han cambiado (otro objeto u otra carpeta de informes, en los tests), se rehace.
+	var clave := "%s|%s" % [ficha.criterios_evaluacion_id, nivel]
+	var guardados: CriteriosEvaluacion = _criterios_ajustados.get(clave)
+	if guardados == null or guardados.get_meta(&"base", null) != base \
+			or guardados.carpeta_informes != base.carpeta_informes:
+		guardados = Fichas.criterios_con_dificultad(ficha.criterios_evaluacion_id, nivel)
+		# Con la referencia, los criterios base no se descargan mientras se usan.
+		guardados.set_meta(&"base", base)
+		_criterios_ajustados[clave] = guardados
+	return guardados
 
 
 ## Altura del centro de la pieza (m), limitada al rango de la configuración.

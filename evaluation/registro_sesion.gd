@@ -191,6 +191,7 @@ func _on_sesion_iniciada(id_sesion: String, ficha_pieza: FichaPieza, ficha_produ
 	_datos.dificultad_id = _datos.criterios.dificultad_id if _datos.criterios != null else ""
 	_datos.dificultad_nombre = _datos.criterios.dificultad_nombre if _datos.criterios != null else ""
 	_datos.boquilla_mm = _boquilla_mm
+	_datos.parametros_ahorro = ParametrosAhorro.por_defecto()
 	# El modo se fija al empezar: es el de esta práctica aunque luego cambie en el menú.
 	_datos.modo = _modo_practica()
 	_grabando = true

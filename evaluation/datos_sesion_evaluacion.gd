@@ -30,6 +30,10 @@ var dificultad_id: String = ""
 var dificultad_nombre: String = ""
 ## Equipo con el que se pintó: boquilla (mm; 0 = la de la ficha de la pistola).
 var boquilla_mm: float = 0.0
+## Lo que cuesta una práctica real (data/ahorro/), para el resumen de ahorro. null = el de
+## por defecto. Lo carga RegistroSesion en el hilo principal: cargar un recurso dentro del
+## hilo de la evaluación dejaba un objeto sin liberar al cerrar el programa.
+var parametros_ahorro: ParametrosAhorro = null
 ## Pintura que salió por la boquilla según paint/ (ml). Negativo = desconocido:
 ## se calcula integrando el caudal de la telemetría.
 var volumen_emitido_ml: float = -1.0
@@ -60,6 +64,7 @@ func con_muestras() -> DatosSesionEvaluacion:
 	copia.dificultad_id = dificultad_id
 	copia.dificultad_nombre = dificultad_nombre
 	copia.boquilla_mm = boquilla_mm
+	copia.parametros_ahorro = parametros_ahorro
 	copia.muestras = grabacion.a_muestras()
 	return copia
 
