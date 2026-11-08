@@ -106,6 +106,8 @@ func _ready() -> void:
 	EventBus.telemetria_pistola_actualizada.connect(_al_recibir_telemetria)
 	guardado.repeticion_terminada.connect(pistola.continuar_desde)
 	interfaz.menu_mano.establecer_pistola(pistola)
+	# La preparación del equipo (menú) ajusta la misma pistola que el menú de mano.
+	interfaz.menu.pistola = pistola
 	interfaz.ayudas_pedidas.connect(alternar_ayudas)
 	interfaz.medir_estatura_pedido.connect(_medir_estatura)
 	if interfaz.puntero_raton != null:

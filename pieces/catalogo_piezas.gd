@@ -21,7 +21,8 @@ static func existe_generador(nombre: String) -> bool:
 	return not nombre.is_empty() and ResourceLoader.exists(ruta_generador(nombre))
 
 
-## Genera la malla y los datos de una pieza procedural (null si no se puede).
+## Genera la malla y los datos de una pieza procedural (null si no se puede). Solo
+## crea datos y recursos (mallas, materiales): se puede llamar desde otro hilo.
 static func generar(ficha: FichaPieza) -> PiezaGenerada:
 	if ficha == null:
 		push_error("CatalogoPiezas: ficha nula.")
@@ -44,7 +45,12 @@ static func crear(ficha: FichaPieza) -> PiezaMontada:
 		return null
 	if ficha.origen == "modelo":
 		return _crear_desde_modelo(ficha)
-	var generada := generar(ficha)
+	return montar(ficha, generar(ficha))
+
+
+## El nodo de la pieza a partir de lo que ha dado su generador (generar(), que puede
+## hacerse en otro hilo: solo crea datos y mallas). null si generada es null.
+static func montar(ficha: FichaPieza, generada: PiezaGenerada) -> PiezaMontada:
 	if generada == null:
 		return null
 	var pieza := PiezaMontada.new()

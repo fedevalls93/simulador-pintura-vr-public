@@ -1,8 +1,8 @@
 class_name Manometro
 extends Control
 ## Esfera de manómetro (bar) con aguja que gira, como el de la entrada de aire de la
-## pistola. Marca en verde la presión recomendada. Solo dibuja: el valor lo pone el
-## menú de mano.
+## pistola. Marca en verde el rango del producto (si se sabe) o la zona de la presión
+## recomendada. Solo dibuja: el valor lo ponen el menú de mano y la preparación del equipo.
 
 ## Ángulo de la escala (grados, desde la vertical): de −ANGULO a +ANGULO.
 const ANGULO_ESCALA := 135.0
@@ -10,6 +10,16 @@ const ANGULO_ESCALA := 135.0
 var minimo_bar: float = 0.0
 var maximo_bar: float = 4.0
 var recomendada_bar: float = 2.0
+## Rango de presión de la hoja técnica del producto (0 = no se sabe: se marca ±10 % del
+## rango alrededor de la recomendada).
+var minimo_producto_bar: float = 0.0:
+	set(v):
+		minimo_producto_bar = v
+		queue_redraw()
+var maximo_producto_bar: float = 0.0:
+	set(v):
+		maximo_producto_bar = v
+		queue_redraw()
 var valor_bar: float = 2.0:
 	set(v):
 		valor_bar = v
@@ -34,9 +44,12 @@ func _draw() -> void:
 	var radio := minf(size.x, size.y) * 0.5 - 4.0
 	draw_circle(centro, radio, TemaIndustrial.SUPERFICIE_ALTA)
 	draw_arc(centro, radio, 0.0, TAU, 64, TemaIndustrial.LINEA, 4.0, true)
-	# Zona recomendada (±10 % del rango alrededor de la recomendada) en verde.
-	var margen := (maximo_bar - minimo_bar) * 0.1
-	_arco_valores(centro, radio - 12.0, recomendada_bar - margen, recomendada_bar + margen, TemaIndustrial.BIEN, 8.0)
+	# En verde, el rango del producto o, si no se sabe, ±10 % del rango alrededor de la recomendada.
+	if maximo_producto_bar > minimo_producto_bar:
+		_arco_valores(centro, radio - 12.0, minimo_producto_bar, maximo_producto_bar, TemaIndustrial.BIEN, 8.0)
+	else:
+		var margen := (maximo_bar - minimo_bar) * 0.1
+		_arco_valores(centro, radio - 12.0, recomendada_bar - margen, recomendada_bar + margen, TemaIndustrial.BIEN, 8.0)
 	# Rayas cada 0,5 bar; más largas en los enteros.
 	var paso := 0.5
 	var p := ceilf(minimo_bar / paso) * paso

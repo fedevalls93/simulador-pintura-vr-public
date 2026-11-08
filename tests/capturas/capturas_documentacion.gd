@@ -67,7 +67,8 @@ func _hacer() -> void:
 	await _capturar_desde(Vector3(-3.1, 2.15, 1.65), Vector3(0.9, 1.05, -0.1), "escena-cabina.png")
 	pantalla_pieza.boton_siguiente.pressed.emit()
 	await _capturar_menu(interfaz, "menu-3-producto-modo.png")
-	(interfaz.menu.pantalla_actual as PantallaProductoModo).boton_empezar.pressed.emit()
+	(interfaz.menu.pantalla_actual as PantallaProductoModo).boton_siguiente.pressed.emit()
+	(interfaz.menu.pantalla_actual as PantallaEquipo).boton_empezar.pressed.emit()
 	await _esperar(10)
 
 	# 2. Pintar la mitad de las pasadas y capturar la pieza a medio pintar (húmeda).
