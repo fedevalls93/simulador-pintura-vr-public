@@ -7,7 +7,16 @@ extends RefCounted
 ## unos 6 MB en lugar de decenas.
 ##
 ## Los arrays son públicos para que evaluation/ los recorra sin copiar;
-## solo se deben leer. Para una muestra suelta: muestra(i).
+## solo se deben leer, y antes de leerlos hay que llamar a consolidar(). Para una
+## muestra suelta: muestra(i).
+##
+## Mientras se graba, las muestras van a bloques de MUESTRAS_POR_BLOQUE (arrays
+## pequeños): así añadir una muestra nunca obliga a copiar la grabación entera.
+## Un array empaquetado que crece se copia entero cada vez que dobla su tamaño:
+## con 17 columnas y varias grabaciones a la vez, en una práctica larga eso eran
+## varios ms en un solo frame de las gafas (docs/rendimiento.md, «Práctica larga»).
+## consolidar() junta los bloques en los arrays públicos (una vez, al leer);
+## instantanea() da los bloques sin juntar para hacerlo en otro hilo.
 
 const CABECERA_CSV := [
 	"tiempo_s",
@@ -21,6 +30,13 @@ const CABECERA_CSV := [
 	"eje_abanico_x", "eje_abanico_y", "eje_abanico_z",
 	"anchura_abanico_m", "alto_abanico_m", "regulacion_caudal", "regulacion_abanico",
 ]
+## Muestras de cada bloque mientras se graba (a 72 Hz, unos 14 s).
+const MUESTRAS_POR_BLOQUE := 1024
+## Columnas (nombres de los arrays públicos), en orden.
+const COLUMNAS := ["tiempos_s", "posiciones_m", "direcciones", "velocidades_m_s", "aperturas_gatillo",
+	"gatillos_pulsados", "caudales_ml_min", "apunta_a_pieza", "distancias_superficie_m",
+	"angulos_normal_grados", "puntos_impacto_m", "normales_superficie", "ejes_abanico",
+	"anchuras_abanico_m", "altos_abanico_m", "regulaciones_caudal", "regulaciones_abanico"]
 
 var tiempos_s := PackedFloat64Array()
 var posiciones_m := PackedVector3Array()
@@ -43,8 +59,103 @@ var regulaciones_caudal := PackedFloat32Array()
 var regulaciones_abanico := PackedFloat32Array()
 
 
-## Añade una muestra (también eje y medidas del abanico y reguladores).
+## Bloques llenos aún sin juntar a los arrays públicos (cada uno, una GrabacionTelemetria).
+var _bloques: Array[GrabacionTelemetria] = []
+## Bloque que se está llenando (null si no hay).
+var _cola: GrabacionTelemetria = null
+## Muestras en _bloques y _cola.
+var _sin_juntar: int = 0
+
+
+## Añade una muestra (también eje y medidas del abanico y reguladores). Va al bloque
+## en curso: coste constante, sin copiar lo ya grabado.
 func anadir(muestra: TelemetriaPistola) -> void:
+	if _cola == null:
+		_cola = GrabacionTelemetria.new()
+	_cola.anadir_directo(muestra)
+	_sin_juntar += 1
+	if _cola.tiempos_s.size() >= MUESTRAS_POR_BLOQUE:
+		_bloques.append(_cola)
+		_cola = null
+
+
+## Junta los bloques a los arrays públicos. Hay que llamarla antes de leer los
+## arrays directamente (las funciones de esta clase ya lo hacen). Si no hay nada
+## pendiente no hace nada.
+func consolidar() -> void:
+	if _sin_juntar == 0:
+		return
+	var partes := _bloques.duplicate()
+	if _cola != null:
+		partes.append(_cola)
+	for nombre: String in COLUMNAS:
+		var columna: Variant = get(nombre)
+		for bloque: GrabacionTelemetria in partes:
+			columna.append_array(bloque.get(nombre))
+		set(nombre, columna)
+	_bloques.clear()
+	_cola = null
+	_sin_juntar = 0
+
+
+## Lo grabado hasta ahora, sin juntar (barato: no copia datos). Para juntarlo en otro
+## hilo con GrabacionTelemetria.desde_instantanea() sin tocar esta grabación (que el
+## hilo principal puede seguir usando). Lo que se añada después no sale.
+func instantanea() -> Array:
+	var partes: Array = [self.columnas_base()]
+	for bloque: GrabacionTelemetria in _bloques:
+		partes.append(bloque.columnas_base())
+	if _cola != null:
+		# El bloque en curso puede seguir creciendo: se copia (como mucho MUESTRAS_POR_BLOQUE).
+		var copia := {}
+		for nombre: String in COLUMNAS:
+			copia[nombre] = _cola.get(nombre).duplicate()
+		partes.append(copia)
+	return partes
+
+
+## Los arrays públicos tal como están (sin los bloques pendientes), por nombre.
+func columnas_base() -> Dictionary:
+	var columnas := {}
+	for nombre: String in COLUMNAS:
+		columnas[nombre] = get(nombre)
+	return columnas
+
+
+## Grabación nueva con todo lo de una instantanea(). Solo datos: vale en otro hilo.
+static func desde_instantanea(partes: Array) -> GrabacionTelemetria:
+	var g := GrabacionTelemetria.new()
+	for nombre: String in COLUMNAS:
+		var columna: Variant = g.get(nombre)
+		for parte: Dictionary in partes:
+			columna.append_array(parte[nombre])
+		g.set(nombre, columna)
+	return g
+
+
+## Instante de la última muestra (s); -INF si no hay ninguna. No junta los bloques.
+func ultimo_tiempo_s() -> float:
+	if _cola != null and not _cola.tiempos_s.is_empty():
+		return _cola.tiempos_s[_cola.tiempos_s.size() - 1]
+	if not _bloques.is_empty():
+		var ultimo := _bloques[_bloques.size() - 1]
+		return ultimo.tiempos_s[ultimo.tiempos_s.size() - 1]
+	return tiempos_s[tiempos_s.size() - 1] if not tiempos_s.is_empty() else -INF
+
+
+## Todas las muestras como objetos (para evaluation/). Solo datos: vale en otro hilo.
+func a_muestras() -> Array[TelemetriaPistola]:
+	consolidar()
+	var lista: Array[TelemetriaPistola] = []
+	lista.resize(tamano())
+	for i in lista.size():
+		lista[i] = muestra(i)
+	return lista
+
+
+## Añade la muestra directamente a los arrays públicos (sin bloques). Para los bloques
+## y para quien construye una grabación ya cerrada.
+func anadir_directo(muestra: TelemetriaPistola) -> void:
 	tiempos_s.append(muestra.tiempo_s)
 	posiciones_m.append(muestra.posicion_boquilla_m)
 	direcciones.append(muestra.direccion)
@@ -64,17 +175,18 @@ func anadir(muestra: TelemetriaPistola) -> void:
 	regulaciones_abanico.append(muestra.regulacion_abanico)
 
 
-## Número de muestras grabadas.
+## Número de muestras grabadas (también las que aún están en bloques).
 func tamano() -> int:
-	return tiempos_s.size()
+	return tiempos_s.size() + _sin_juntar
 
 
 func esta_vacia() -> bool:
-	return tiempos_s.is_empty()
+	return tamano() == 0
 
 
 ## Tiempo entre la primera y la última muestra (s).
 func duracion_s() -> float:
+	consolidar()
 	if tiempos_s.size() < 2:
 		return 0.0
 	return tiempos_s[tiempos_s.size() - 1] - tiempos_s[0]
@@ -82,6 +194,7 @@ func duracion_s() -> float:
 
 ## Reconstruye la muestra número i (0 = la primera). null si no existe.
 func muestra(i: int) -> TelemetriaPistola:
+	consolidar()
 	if i < 0 or i >= tamano():
 		return null
 	var m := TelemetriaPistola.new()
@@ -107,6 +220,9 @@ func muestra(i: int) -> TelemetriaPistola:
 
 ## Borra todas las muestras.
 func limpiar() -> void:
+	_bloques.clear()
+	_cola = null
+	_sin_juntar = 0
 	tiempos_s.clear()
 	posiciones_m.clear()
 	direcciones.clear()
@@ -128,6 +244,7 @@ func limpiar() -> void:
 
 ## Texto CSV: una fila por muestra, separador "," y punto decimal.
 func a_csv() -> String:
+	consolidar()
 	var lineas := PackedStringArray()
 	lineas.append(",".join(PackedStringArray(CABECERA_CSV)))
 	for i in tamano():

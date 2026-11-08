@@ -64,24 +64,52 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 	r.pintura_depositada_ml = MetricasEspesor.volumen_humedo_ml(mapa)
 	r.eficiencia_transferencia = clampf(r.pintura_depositada_ml / r.pintura_emitida_ml, 0.0, 1.0) if r.pintura_emitida_ml > 0.0 else 0.0
 
-	# 4. Defectos con su causa probable.
-	var defectos := DetectorDefectos.detectar(mapa, zonas, seco, categorias, umbrales, sesion, dts, tecnica)
+	# 4. Defectos con su causa probable. Las chorreras cuentan todas para la nota, pero
+	# en la lista solo van las más graves.
+	var todos := DetectorDefectos.detectar(mapa, zonas, seco, categorias, umbrales, sesion, dts, tecnica)
+	var defectos: Array[Dictionary] = []
+	var chorreras: Array[Dictionary] = []
+	for defecto: Dictionary in todos:
+		if defecto["tipo"] == "chorrera":
+			chorreras.append(defecto)
+		else:
+			defectos.append(defecto)
+	defectos.append_array(chorreras.slice(0, criterios.maximo_defectos_por_tipo))
 	for defecto: Dictionary in defectos:
 		r.anadir_defecto(defecto["tipo"], defecto["causa"], defecto["posicion_uv"], defecto["severidad"])
 		var guardado: Dictionary = r.defectos[r.defectos.size() - 1]
 		for clave: String in ["descripcion", "zona", "zona_id", "area_cm2", "area_pct", "espesor_medio_um",
-				"espesor_extremo_um", "momento_s", "penalizacion"]:
+				"espesor_extremo_um", "momento_s", "penalizacion", "longitud_m"]:
 			guardado[clave] = defecto[clave]
 
 	# 5. Nota y nivel.
 	r.puntuaciones_tecnica = Calificador.puntuaciones_tecnica(resumen, tecnica["pasadas"], criterios)
+	# Para la nota cuentan todas las chorreras (no solo las de la lista).
+	var para_nota: Array[Dictionary] = []
+	for defecto: Dictionary in r.defectos:
+		if defecto["tipo"] != "chorrera":
+			para_nota.append(defecto)
+	para_nota.append_array(chorreras)
 	var calificacion := Calificador.calificar(espesor, r.puntuaciones_tecnica, r.eficiencia_transferencia,
-			r.defectos, sesion)
+			para_nota, sesion)
 	r.puntuaciones_parciales = calificacion["parciales"]
 	r.nota = calificacion["nota"]
 	r.nota_maxima = criterios.nota_maxima
 	r.nivel = calificacion["nivel"]
 	r.motivo_tope_nota = calificacion["motivo_tope"]
+	var longitud_total := 0.0
+	var longitud_maxima := 0.0
+	for chorrera: Dictionary in chorreras:
+		longitud_total += float(chorrera["longitud_m"])
+		longitud_maxima = maxf(longitud_maxima, float(chorrera["longitud_m"]))
+	r.chorreras = {
+		"numero": chorreras.size(),
+		"longitud_total_m": longitud_total,
+		"longitud_maxima_m": longitud_maxima,
+		"puntos": calificacion["puntos_chorreras"],
+	}
+	r.equipo = _equipo(sesion, mapa)
+	r.ahorro = ResumenAhorro.calcular(sesion.producto, r.pintura_emitida_ml, r.duracion_s, ParametrosAhorro.por_defecto())
 
 	# 6. Recomendaciones.
 	r.recomendaciones = Recomendador.recomendar(r, r.defectos, criterios)
@@ -90,6 +118,39 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 	r.mapa_calor = MapaCalor.generar_uv(mapa, seco, umbrales)
 	r.imagen_informe = MapaCalor.generar(mapa, seco, umbrales, r.defectos)
 	return r
+
+
+## Con qué equipo se pintó y si era el adecuado para el producto.
+static func _equipo(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Dictionary:
+	var producto := sesion.producto
+	var boquilla := sesion.boquilla_mm if sesion.boquilla_mm > 0.0 else float(CapasMapa.dato(mapa, "boquilla_mm", 0.0))
+	if boquilla <= 0.0 and sesion.pistola != null:
+		boquilla = sesion.pistola.diametro_boquilla_mm
+	var presion := float(CapasMapa.dato(mapa, "presion_aire_bar", -1.0))
+	var equipo := {
+		"boquilla_mm": boquilla,
+		"boquilla_adecuada": producto.boquilla_adecuada(boquilla),
+		"boquillas_producto": producto.texto_boquillas(),
+		"presion_media_bar": presion,
+		"presion_maxima_bar": float(CapasMapa.dato(mapa, "presion_aire_maxima_bar", -1.0)),
+		"presion_minima_producto_bar": producto.presion_minima_bar,
+		"presion_maxima_producto_bar": producto.presion_maxima_bar,
+		"presion_en_rango": presion <= 0.0 or producto.presion_en_rango(presion),
+	}
+	var seco := CapasMapa.capa(mapa, "pulverizado_seco_um")
+	if not seco.is_empty():
+		var area_total := 0.0
+		var area_seca := 0.0
+		for i in mapa.num_texels():
+			var a := mapa.area_m2[i]
+			if a <= 0.0:
+				continue
+			area_total += a
+			# Más de un 25 % de lo que tiene el texel llegó seco: se nota (mate, arenoso).
+			if seco[i] > 0.25 * maxf(mapa.humedo_um[i], 0.001):
+				area_seca += a
+		equipo["pulverizado_seco_pct"] = 100.0 * area_seca / area_total if area_total > 0.0 else 0.0
+	return equipo
 
 
 static func _identificacion(r: ResultadoEvaluacionCompleto, sesion: DatosSesionEvaluacion) -> void:
@@ -104,6 +165,9 @@ static func _identificacion(r: ResultadoEvaluacionCompleto, sesion: DatosSesionE
 	r.producto_nombre = sesion.producto.nombre
 	r.pistola_id = sesion.pistola.id
 	r.criterios_id = sesion.criterios.id
+	r.dificultad_id = sesion.dificultad_id if not sesion.dificultad_id.is_empty() else sesion.criterios.dificultad_id
+	r.dificultad_nombre = sesion.dificultad_nombre if not sesion.dificultad_nombre.is_empty() \
+			else sesion.criterios.dificultad_nombre
 	if sesion.muestras.size() > 1:
 		r.duracion_s = sesion.muestras[sesion.muestras.size() - 1].tiempo_s - sesion.muestras[0].tiempo_s
 

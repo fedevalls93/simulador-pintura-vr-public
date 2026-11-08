@@ -8,7 +8,8 @@ extends Resource
 
 ## Versión del formato del informe; subirla si cambian los campos.
 ## 2: zonas de la ficha de la pieza (con id y nombre) y criterios en un solo fichero.
-const VERSION_FORMATO := 2
+## 3: dificultad, chorreras, equipo y ahorro (evaluation/: ResultadoEvaluacionCompleto).
+const VERSION_FORMATO := 3
 
 @export_group("Identificación")
 @export var id_sesion: String = ""

@@ -6,6 +6,14 @@
 script = ExtResource("1_sesion")
 id = "por_defecto"
 pistola_id = "hvlp_gravedad_1_3"
+; Nivel de dificultad con el que empieza el menú: "facil", "medio" o "dificil" (data/dificultad/).
+dificultad_por_defecto = "medio"
+; --- Panel de cobertura en directo (VR, mientras se pinta; nunca en examen) ---
+; Espesor actual frente al objetivo y defectos que van apareciendo, con un mapa pequeño
+; leído cada 1,5 s (no cada frame: no añade tirones). Ajustes del programa, no de pintura.
+panel_cobertura = true
+intervalo_panel_cobertura_s = 1.5
+lado_mapa_panel_cobertura = 48
 ; Provisional (no son valores de pintura): ajustables por Fede.
 segundos_cuenta_atras = 3.0
 ; 0 = sin límite de tiempo.

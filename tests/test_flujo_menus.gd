@@ -96,6 +96,8 @@ func test_flujo_completo() -> void:
 	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_RESULTADOS)
 	var pantalla_resultados := _pantalla() as PantallaResultados
 	assert_not_null(pantalla_resultados)
+	# Se construye en trozos (uno por frame) para no parar las gafas: aquí, entera.
+	pantalla_resultados.completar_construccion()
 	assert_eq(pantalla_resultados.nota.text, "7,5")
 	assert_false(pantalla_resultados.recomendaciones.is_empty())
 	assert_false(pantalla_resultados.boton_espesor.disabled)

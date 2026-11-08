@@ -19,14 +19,49 @@ var producto: FichaProducto = null
 var pistola: FichaPistola = null
 var criterios: CriteriosEvaluacion = null
 
-## Muestras de la pistola ordenadas por tiempo.
+## Muestras de la pistola ordenadas por tiempo (las usa la evaluación).
 var muestras: Array[TelemetriaPistola] = []
+## Lo mismo grabado por columnas mientras se pinta (RegistroSesion): añadir una muestra
+## no crea objetos ni copia nada. con_muestras() la pasa a "muestras" (en el hilo de la
+## evaluación). null si las muestras se dieron directamente (tests).
+var grabacion: GrabacionTelemetria = null
+## Nivel de dificultad de la práctica (data/dificultad/): id y nombre. Vacío = medio.
+var dificultad_id: String = ""
+var dificultad_nombre: String = ""
+## Equipo con el que se pintó: boquilla (mm; 0 = la de la ficha de la pistola).
+var boquilla_mm: float = 0.0
 ## Pintura que salió por la boquilla según paint/ (ml). Negativo = desconocido:
 ## se calcula integrando el caudal de la telemetría.
 var volumen_emitido_ml: float = -1.0
 ## Pintura que llegó a la pieza según paint/ (ml). Solo se usa si el mapa no
 ## tiene tamaño real; si lo tiene, manda el mapa (única fuente de verdad).
 var volumen_depositado_ml: float = -1.0
+
+
+## Copia con "muestras" rellenas desde la grabación por columnas (si hace falta). Solo
+## datos: se llama en el hilo de la evaluación, y las muestras creadas se liberan allí
+## al acabar (crear y liberar decenas de miles de objetos en el hilo principal eran
+## tirones de decenas de ms al empezar la práctica siguiente).
+func con_muestras() -> DatosSesionEvaluacion:
+	if grabacion == null or not muestras.is_empty():
+		return self
+	var copia := DatosSesionEvaluacion.new()
+	copia.id_sesion = id_sesion
+	copia.alumno = alumno
+	copia.intento = intento
+	copia.fecha_iso = fecha_iso
+	copia.modo = modo
+	copia.pieza = pieza
+	copia.producto = producto
+	copia.pistola = pistola
+	copia.criterios = criterios
+	copia.volumen_emitido_ml = volumen_emitido_ml
+	copia.volumen_depositado_ml = volumen_depositado_ml
+	copia.dificultad_id = dificultad_id
+	copia.dificultad_nombre = dificultad_nombre
+	copia.boquilla_mm = boquilla_mm
+	copia.muestras = grabacion.a_muestras()
+	return copia
 
 
 func validar() -> PackedStringArray:

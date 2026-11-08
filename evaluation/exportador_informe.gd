@@ -26,7 +26,8 @@ const COLUMNAS_HISTORIAL := [
 	"intento", "fecha", "pieza", "producto", "nota", "nota_maxima", "nivel", "espesor_medio_um",
 	"en_tolerancia_pct", "sin_cubrir_pct", "sobrecargado_pct", "distancia_media_cm",
 	"velocidad_media_m_s", "angulo_medio_grados", "solape_medio_pct", "eficiencia_pct",
-	"pintura_emitida_ml", "defectos", "informe", "modo",
+	"pintura_emitida_ml", "defectos", "informe", "modo", "dificultad", "chorreras", "puntos_chorreras",
+	"coste_ahorrado_eur", "cov_ahorrado_g",
 ]
 ## Cómo se escribe el modo en los informes.
 const NOMBRES_MODOS := {
@@ -166,6 +167,7 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 	_fila(filas, "identificación", "producto", "%s (%s)" % [r.producto_nombre, r.producto_id])
 	_fila(filas, "identificación", "pistola", r.pistola_id)
 	_fila(filas, "identificación", "criterios", r.criterios_id)
+	_fila(filas, "identificación", "dificultad", r.dificultad_nombre if not r.dificultad_nombre.is_empty() else "—")
 	_fila(filas, "identificación", "sesión", r.id_sesion)
 	_fila(filas, "identificación", "duración", r.duracion_s, "s")
 	_fila(filas, "nota", "nota", r.nota, "sobre %s" % FormatoEs.num(r.nota_maxima, 0))
@@ -237,6 +239,28 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 	_fila(filas, "consumo", "pintura emitida", r.pintura_emitida_ml, "ml")
 	_fila(filas, "consumo", "pintura depositada", r.pintura_depositada_ml, "ml")
 	_fila(filas, "consumo", "eficiencia de transferencia", r.eficiencia_transferencia * 100.0, "%")
+	_fila(filas, "chorreras", "número", int(r.chorreras.get("numero", 0)))
+	_fila(filas, "chorreras", "la más larga", float(r.chorreras.get("longitud_maxima_m", 0.0)) * 100.0, "cm")
+	_fila(filas, "chorreras", "puntos restados", float(r.chorreras.get("puntos", 0.0)), "puntos")
+	var e := r.equipo
+	if not e.is_empty():
+		_fila(filas, "equipo", "boquilla", float(e.get("boquilla_mm", 0.0)), "mm")
+		_fila(filas, "equipo", "boquilla adecuada", "sí" if bool(e.get("boquilla_adecuada", true)) else
+				"no (el producto pide %s)" % str(e.get("boquillas_producto", "")))
+		if float(e.get("presion_media_bar", -1.0)) > 0.0:
+			_fila(filas, "equipo", "presión media", float(e["presion_media_bar"]), "bar")
+			_fila(filas, "equipo", "presión en el rango del producto", "sí" if bool(e.get("presion_en_rango", true)) else
+					"no (%s–%s bar)" % [FormatoEs.num(float(e.get("presion_minima_producto_bar", 0.0)), 1),
+					FormatoEs.num(float(e.get("presion_maxima_producto_bar", 0.0)), 1)])
+		if e.has("pulverizado_seco_pct"):
+			_fila(filas, "equipo", "pieza con pulverizado seco", float(e["pulverizado_seco_pct"]), "%")
+	var a := r.ahorro
+	if not a.is_empty():
+		_fila(filas, "ahorro", "tiempo de la práctica real", float(a.get("tiempo_real_min", 0.0)), "min")
+		_fila(filas, "ahorro", "pintura (mezcla mínima incluida)", float(a.get("pintura_real_ml", 0.0)), "ml")
+		_fila(filas, "ahorro", "disolvente de limpieza", float(a.get("disolvente_ml", 0.0)), "ml")
+		_fila(filas, "ahorro", "coste", float(a.get("coste_eur", 0.0)), "€")
+		_fila(filas, "ahorro", "COV no emitidos", float(a.get("cov_g", 0.0)), "g")
 	for k in r.defectos.size():
 		var d: Dictionary = r.defectos[k]
 		_fila(filas, "defecto %d" % (k + 1), String(d["tipo"]), d.get("descripcion", d["causa"]))
@@ -276,7 +300,8 @@ static func _anadir_historial(ruta: String, r: ResultadoEvaluacionCompleto, nomb
 		r.espesor_medio_um, r.porcentaje_en_tolerancia, r.porcentaje_sin_cubrir, r.porcentaje_sobrecargado,
 		r.distancia_media_m * 100.0, r.velocidad_media_m_s, r.angulo_medio_grados, r.solape_medio_pct,
 		r.eficiencia_transferencia * 100.0, r.pintura_emitida_ml, r.defectos.size(), nombre_informe,
-		r.modo,
+		r.modo, r.dificultad_nombre, int(r.chorreras.get("numero", 0)), float(r.chorreras.get("puntos", 0.0)),
+		float(r.ahorro.get("coste_eur", 0.0)), float(r.ahorro.get("cov_g", 0.0)),
 	]
 	var campos: Array = []
 	for valor: Variant in valores:

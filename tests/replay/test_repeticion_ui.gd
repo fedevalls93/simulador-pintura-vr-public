@@ -164,6 +164,8 @@ func test_resultados_defecto_lleva_a_su_momento() -> void:
 	var menu := _menu_en_resultados()
 	await wait_process_frames(3)
 	var pantalla := menu.pantalla_actual as PantallaResultados
+	if pantalla != null:
+		pantalla.completar_construccion()
 	assert_not_null(pantalla)
 	if pantalla == null:
 		return
@@ -208,6 +210,8 @@ func test_resultados_si_la_abre_el_profesor() -> void:
 	var menu := _menu_en_resultados()
 	await wait_process_frames(1)
 	var pantalla := menu.pantalla_actual as PantallaResultados
+	if pantalla != null:
+		pantalla.completar_construccion()
 	_repeticion.abrir(_grabacion)
 	assert_true(pantalla.panel_repeticion.visible, "el alumno ve los controles aunque la abra otro")
 	_repeticion.cerrar()
@@ -219,6 +223,8 @@ func test_resultados_sin_repeticion_en_la_escena() -> void:
 	var menu := _menu_en_resultados()
 	await wait_process_frames(1)
 	var pantalla := menu.pantalla_actual as PantallaResultados
+	if pantalla != null:
+		pantalla.completar_construccion()
 	assert_null(pantalla.panel_repeticion)
 	assert_false(pantalla.boton_repeticion.visible)
 	assert_eq(pantalla.botones_defecto.size(), 2, "los defectos se ven igual")

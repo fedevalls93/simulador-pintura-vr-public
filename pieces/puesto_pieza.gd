@@ -60,6 +60,9 @@ var _soporte: SoportePieza = null
 var _mapa_calor: Texture2D = null
 var _modo_zonas: StringName = ZONAS_NINGUNA
 var _cache_zonas: Dictionary = {}
+## Imágenes de zonas que se están dibujando en otro hilo (null si ninguna) y su serie.
+var _zonas_en_curso: TareaSegundoPlano = null
+var _serie_zonas: int = 0
 ## Giro de la pieza en el soporte giratorio (grados, −180…180).
 var _giro_grados: float = 0.0
 
@@ -122,9 +125,43 @@ func montar_pieza(ficha: FichaPieza) -> PiezaMontada:
 		return null
 	add_child(_pieza)
 	_colocar_pieza()
+	_preparar_zonas(ficha)
 	_actualizar_superposicion()
 	pieza_cambiada.emit(_pieza)
 	return _pieza
+
+
+## Dibuja en otro hilo las imágenes de zonas críticas (relleno y contorno) en cuanto
+## se monta la pieza: al empezar la cuenta atrás y al pintar ya están. Antes se dibujaban
+## al cambiar de fase, en el hilo principal (20–35 ms en el PC: un tirón al empezar).
+func _preparar_zonas(ficha: FichaPieza) -> void:
+	_serie_zonas += 1
+	_zonas_en_curso = null
+	if ficha == null or ficha.zonas_criticas().is_empty():
+		return
+	var tarea := TareaSegundoPlano.lanzar(_trabajo_zonas(ficha), "pieza: zonas críticas")
+	_zonas_en_curso = tarea
+	tarea.terminada.connect(_al_preparar_zonas.bind(_serie_zonas))
+
+
+static func _trabajo_zonas(ficha: FichaPieza) -> Callable:
+	return func() -> Dictionary:
+		return {
+			VisualizacionZonas.MODO_RELLENO: VisualizacionZonas.crear_imagen(ficha, LADO_IMAGEN_ZONAS, VisualizacionZonas.MODO_RELLENO),
+			VisualizacionZonas.MODO_CONTORNO: VisualizacionZonas.crear_imagen(ficha, LADO_IMAGEN_ZONAS, VisualizacionZonas.MODO_CONTORNO),
+		}
+
+
+func _al_preparar_zonas(imagenes: Variant, serie: int) -> void:
+	if serie != _serie_zonas:
+		return
+	_zonas_en_curso = null
+	if not imagenes is Dictionary:
+		return
+	for modo: StringName in imagenes:
+		if not _cache_zonas.has(modo):
+			_cache_zonas[modo] = ImageTexture.create_from_image(imagenes[modo])
+	_actualizar_superposicion()
 
 
 ## Altura del centro de la pieza sobre el suelo (m), dentro de los límites mecánicos.
@@ -234,6 +271,10 @@ func _actualizar_superposicion() -> void:
 	if vista == VISTA_ESPESOR and _mapa_calor != null:
 		_pieza.mostrar_superposicion(_mapa_calor, 1.0)
 	elif _modo_zonas != ZONAS_NINGUNA and _pieza.ficha != null:
+		if not _cache_zonas.has(_modo_zonas) and _zonas_en_curso != null:
+			# Aún se está dibujando en otro hilo (pieza recién montada): se espera. Solo
+			# pasa si se empieza nada más elegir la pieza.
+			_zonas_en_curso.esperar()
 		if not _cache_zonas.has(_modo_zonas):
 			var imagen := VisualizacionZonas.crear_imagen(_pieza.ficha, LADO_IMAGEN_ZONAS, _modo_zonas)
 			_cache_zonas[_modo_zonas] = ImageTexture.create_from_image(imagen)

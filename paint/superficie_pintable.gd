@@ -91,6 +91,9 @@ var _niebla: NieblaOverspray
 var _capas_render_originales := -1
 ## Presión de aire actual (bar) y las condiciones de pulverizado que le corresponden.
 var _presion_bar := 0.0
+## Boquilla montada (mm; 0 = la de la ficha) y umbral de descuelgue sin el efecto de la boquilla.
+var _boquilla_mm := 0.0
+var _umbral_descuelgue_base_um := 0.0
 var _condiciones: CondicionesPulverizacion
 ## Presión media y máxima mientras salía pintura (para la evaluación).
 var _presion_por_ml := 0.0
@@ -116,6 +119,7 @@ func _ready() -> void:
 		EventBus.telemetria_pistola_actualizada.connect(depositar)
 		EventBus.sesion_terminada.connect(_al_terminar_sesion)
 		EventBus.presion_aire_cambiada.connect(establecer_presion_aire)
+		EventBus.boquilla_cambiada.connect(establecer_boquilla)
 		EventBus.lectura_mapa_pedida.connect(_al_pedir_lectura)
 		if ficha_prevista != null:
 			# La pieza aún no está en su sitio (pieces/ la coloca después de añadirla):
@@ -126,11 +130,18 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_avisar_preparando(false)
 	_liberar_motor()
+	# Si ya no queda ninguna pieza que los use (vuelta a la portada), fuera los shaders.
+	if escuchar_bus:
+		MotorPinturaGPU.liberar_compartidos()
 
 
 func _process(delta: float) -> void:
 	if escuchar_bus and ficha_prevista != null and not _activa:
 		_preparar_por_adelantado()
+		# Con la pieza en el menú, los shaders de la pintura se compilan por adelantado
+		# (uno por frame): al empezar a pintar ya están.
+		if not forzar_cpu and MotorPinturaGPU.disponible():
+			MotorPinturaGPU.precalentar()
 	if _motor == null:
 		return
 	_reloj_s += delta
@@ -179,7 +190,13 @@ func inicializar(ficha_pieza_: FichaPieza, producto_: FichaProducto, pistola_: F
 
 	var usa_gpu := not forzar_cpu and MotorPinturaGPU.disponible()
 	_modelo = ModeloPulverizacion.crear(pistola, ajustes)
+	if producto.presion_recomendada_bar > 0.0:
+		# Los efectos de la presión (piel de naranja, pulverizado seco…) se miden respecto
+		# a la que pide la hoja técnica del producto.
+		_modelo.presion_recomendada_bar = producto.presion_recomendada_bar
 	_configuracion = ConfiguracionMotor.crear(ajustes, calidad, producto, ficha_pieza, _criterios)
+	_umbral_descuelgue_base_um = _configuracion.umbral_descuelgue_um
+	_aplicar_boquilla()
 	if _criterios == null:
 		push_warning("SuperficiePintable: sin criterios de evaluación no se dibujan descuelgues.")
 	_presion_bar = ajustes.presion_admitida(ajustes.presion_aire_bar)
@@ -240,6 +257,27 @@ func establecer_presion_aire(presion_bar: float) -> void:
 			_material.set_shader_parameter("factor_piel_naranja_presion", _condiciones.factor_piel_naranja)
 
 
+## Boquilla montada en la pistola (mm; EventBus.boquilla_cambiada). Si no es de las del
+## producto, la película descuelga antes (AjustesPintura.factor_descuelgue_boquilla_inadecuada).
+## El caudal ya llega cambiado en la telemetría.
+func establecer_boquilla(diametro_mm: float) -> void:
+	_boquilla_mm = diametro_mm
+	_aplicar_boquilla()
+
+
+func boquilla_mm() -> float:
+	return _boquilla_mm
+
+
+func _aplicar_boquilla() -> void:
+	if _configuracion == null or producto == null:
+		return
+	var factor := 1.0
+	if _boquilla_mm > 0.0 and not producto.boquilla_adecuada(_boquilla_mm):
+		factor = ajustes.factor_descuelgue_boquilla_inadecuada
+	_configuracion.umbral_descuelgue_um = _umbral_descuelgue_base_um * factor
+
+
 ## Presión de aire actual (bar).
 func presion_aire_bar() -> float:
 	return _presion_bar
@@ -260,9 +298,10 @@ func obtener_niebla() -> NieblaOverspray:
 func depositar(telemetria: TelemetriaPistola) -> void:
 	if not _activa or telemetria == null:
 		return
-	# gun/ puede reutilizar el mismo objeto en cada frame: se guarda una copia.
-	var muestra := telemetria.duplicate() as TelemetriaPistola
-	_a_pieza_horneada(muestra)
+	# gun/ crea una muestra nueva en cada frame y no la vuelve a tocar: solo se copia
+	# si hay que corregirla (pieza girada desde que se horneó). Copiar en cada frame
+	# (Resource.duplicate) costaba en el hilo principal sin hacer falta.
+	var muestra := _a_pieza_horneada(telemetria)
 	var condiciones := _condiciones
 	var subpasos := _modelo.subpasos(_anterior, muestra, condiciones.factor_abanico)
 	_anterior = muestra
@@ -283,12 +322,14 @@ func depositar(telemetria: TelemetriaPistola) -> void:
 ## fuselaje en el soporte giratorio), pasa la muestra a donde estaba la pieza al
 ## hornearla: pintar la pieza girada es lo mismo que pintarla sin girar con la pistola
 ## girada al revés. Así no hay que volver a hornear (sería un tirón).
-func _a_pieza_horneada(muestra: TelemetriaPistola) -> void:
+## Devuelve la muestra corregida (una copia) o la misma si no hace falta corregirla.
+func _a_pieza_horneada(original: TelemetriaPistola) -> TelemetriaPistola:
 	if _malla_instancia == null or not is_instance_valid(_malla_instancia) or not _malla_instancia.is_inside_tree():
-		return
+		return original
 	var actual := _malla_instancia.global_transform
 	if actual.is_equal_approx(_transform_horneado):
-		return
+		return original
+	var muestra := original.duplicate() as TelemetriaPistola
 	var correccion := _transform_horneado * actual.affine_inverse()
 	muestra.posicion_boquilla_m = correccion * muestra.posicion_boquilla_m
 	muestra.direccion = (correccion.basis * muestra.direccion).normalized()
@@ -296,6 +337,7 @@ func _a_pieza_horneada(muestra: TelemetriaPistola) -> void:
 	muestra.velocidad_m_s = correccion.basis * muestra.velocidad_m_s
 	muestra.punto_impacto_m = correccion * muestra.punto_impacto_m
 	muestra.normal_superficie = correccion.basis * muestra.normal_superficie
+	return muestra
 
 
 ## Deja la pieza sin pintura y pone a cero la contabilidad.
@@ -510,7 +552,8 @@ func _datos_practica() -> Dictionary:
 		"separacion_manos_s": _configuracion.separacion_manos_s,
 		"presion_aire_bar": _presion_por_ml / _emitida_ml if _emitida_ml > 0.0 else _presion_bar,
 		"presion_aire_maxima_bar": _presion_maxima_bar if _emitida_ml > 0.0 else _presion_bar,
-		"presion_recomendada_bar": ajustes.presion_recomendada_bar,
+		"presion_recomendada_bar": _modelo.presion_recomendada_bar if _modelo != null else ajustes.presion_recomendada_bar,
+		"boquilla_mm": _boquilla_mm if _boquilla_mm > 0.0 else (pistola.diametro_boquilla_mm if pistola != null else 0.0),
 		"oclusion": _configuracion.resolucion_oclusion > 0,
 	}
 

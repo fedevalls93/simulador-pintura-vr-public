@@ -10,6 +10,10 @@ const CARPETA_PRODUCTOS := "productos"
 const CARPETA_PISTOLAS := "pistolas"
 const CARPETA_PIEZAS := "piezas"
 const CARPETA_EVALUACION := "evaluacion"
+const CARPETA_DIFICULTAD := "dificultad"
+
+## Criterios ya ajustados a un nivel de dificultad: "criterios_id|dificultad_id" -> CriteriosEvaluacion.
+static var _criterios_ajustados: Dictionary = {}
 
 
 static func producto(id: String) -> FichaProducto:
@@ -26,6 +30,38 @@ static func pieza(id: String) -> FichaPieza:
 
 static func criterios(id: String) -> CriteriosEvaluacion:
 	return _cargar(CARPETA_EVALUACION, id) as CriteriosEvaluacion
+
+
+static func dificultad(id: String) -> PerfilDificultad:
+	return _cargar(CARPETA_DIFICULTAD, id) as PerfilDificultad
+
+
+## Los niveles de dificultad de data/dificultad/, de menos a más exigente.
+static func dificultades() -> Array[PerfilDificultad]:
+	var lista: Array[PerfilDificultad] = []
+	for id in listar(CARPETA_DIFICULTAD):
+		var perfil := dificultad(id)
+		if perfil != null:
+			lista.append(perfil)
+	lista.sort_custom(func(a: PerfilDificultad, b: PerfilDificultad) -> bool: return a.orden < b.orden)
+	return lista
+
+
+## Criterios de evaluación "criterios_id" con las tolerancias del nivel "dificultad_id"
+## (vacío o inexistente = los criterios tal cual). Se guardan para no copiarlos cada vez.
+static func criterios_con_dificultad(criterios_id: String, dificultad_id: String) -> CriteriosEvaluacion:
+	var base := criterios(criterios_id)
+	if base == null or dificultad_id.is_empty() or not ResourceLoader.exists(ruta(CARPETA_DIFICULTAD, dificultad_id)):
+		return base
+	var clave := "%s|%s" % [criterios_id, dificultad_id]
+	var guardados: CriteriosEvaluacion = _criterios_ajustados.get(clave)
+	# Si alguien ha cambiado los criterios base (tests), se vuelven a ajustar.
+	if guardados == null or guardados.get_meta(&"base", null) != base or guardados.get_meta(&"carpeta", "") != base.carpeta_informes:
+		guardados = dificultad(dificultad_id).aplicar(base)
+		guardados.set_meta(&"base", base)
+		guardados.set_meta(&"carpeta", base.carpeta_informes)
+		_criterios_ajustados[clave] = guardados
+	return guardados
 
 
 ## Identificadores disponibles en una carpeta de data/ (ordenados).

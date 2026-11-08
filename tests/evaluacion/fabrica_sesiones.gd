@@ -111,7 +111,12 @@ static func criterios() -> CriteriosEvaluacion:
 	c.area_minima_defecto_cm2 = 2.0
 	c.area_severidad_maxima_pct = 5.0
 	c.maximo_defectos_por_tipo = 5
-	c.penalizacion_defectos = {"descuelgue": 0.5, "exceso_espesor": 0.2, "falta_espesor": 0.2, "sin_cubrir": 0.4}
+	c.penalizacion_defectos = {"descuelgue": 0.5, "exceso_espesor": 0.2, "falta_espesor": 0.2, "sin_cubrir": 0.4,
+			"chorrera": 0.5}
+	c.longitud_minima_chorrera_m = 0.005
+	c.puntos_chorrera = 0.3
+	c.puntos_chorrera_por_cm = 0.15
+	c.puntos_chorreras_maximo = 3.0
 	c.velocidad_parada_m_s = 0.05
 	c.tiempo_parada_causa_s = 0.5
 	c.pasadas_excesivas = 3

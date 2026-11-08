@@ -43,8 +43,7 @@ func iniciar(id_sesion: String, pieza: FichaPieza, producto: FichaProducto, pist
 func anadir(muestra: TelemetriaPistola) -> void:
 	if not _grabando or muestra == null:
 		return
-	var tiempos := actual.telemetria.tiempos_s
-	if not tiempos.is_empty() and muestra.tiempo_s < tiempos[tiempos.size() - 1]:
+	if muestra.tiempo_s < actual.telemetria.ultimo_tiempo_s():
 		push_warning("GrabadorRepeticion: muestra fuera de orden (%.3f s); no se graba." % muestra.tiempo_s)
 		return
 	actual.telemetria.anadir(muestra)

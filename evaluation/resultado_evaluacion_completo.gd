@@ -21,6 +21,25 @@ extends ResultadoEvaluacion
 @export_group("Resultado")
 ## "no apto", "apto", "bien" o "excelente".
 @export var nivel: String = ""
+## Nivel de dificultad con el que se ha evaluado (data/dificultad/).
+@export var dificultad_id: String = ""
+@export var dificultad_nombre: String = ""
+
+@export_group("Chorreras")
+## Chorreras (pintura que ha descolgado): numero, longitud_total_m, longitud_maxima_m y
+## puntos (lo que han restado de la nota). Cada una está además en "defectos" (tipo
+## "chorrera") con su causa; en la lista solo van las más graves.
+@export var chorreras: Dictionary = {}
+
+@export_group("Equipo")
+## Con qué se pintó: boquilla_mm, boquilla_adecuada, boquillas_producto (texto),
+## presion_media_bar, presion_maxima_bar, presion_minima_producto_bar,
+## presion_maxima_producto_bar, presion_en_rango, pulverizado_seco_pct (de la pieza).
+@export var equipo: Dictionary = {}
+
+@export_group("Ahorro")
+## Lo ahorrado frente a pintar de verdad (ResumenAhorro.calcular).
+@export var ahorro: Dictionary = {}
 
 @export_group("Especificación (seco, µm)")
 @export var espesor_objetivo_um: float = 0.0
@@ -70,6 +89,11 @@ func a_diccionario() -> Dictionary:
 	datos["producto_nombre"] = producto_nombre
 	datos["criterios_id"] = criterios_id
 	datos["nivel"] = nivel
+	datos["dificultad_id"] = dificultad_id
+	datos["dificultad"] = dificultad_nombre
+	datos["chorreras"] = chorreras.duplicate(true)
+	datos["equipo"] = equipo.duplicate(true)
+	datos["ahorro"] = ahorro.duplicate(true)
 	datos["espesor_objetivo_um"] = espesor_objetivo_um
 	datos["espesor_tolerancia_min_um"] = espesor_tolerancia_min_um
 	datos["espesor_tolerancia_max_um"] = espesor_tolerancia_max_um

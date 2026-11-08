@@ -82,6 +82,9 @@ longitud_maxima_descuelgue_m = 0.06
 pendiente_minima_descuelgue = 0.3
 ; PENDIENTE VALIDAR (Fede): ajuste visual, revisar con gafas.
 abultamiento_labio_descuelgue = 0.5
+; PENDIENTE VALIDAR (Fede): con una boquilla que no es de las del producto (data/productos/),
+; la película descuelga con el 60 % del espesor fluido normal (chorrea antes).
+factor_descuelgue_boquilla_inadecuada = 0.6
 ; --- Bordes y cantos ---
 ; PENDIENTE VALIDAR (Fede): en una arista viva queda el 30 % del espesor; con 1 mm de
 ; radio, ~56 %; en el plegado de 6 mm de las pestañas, ~89 %.

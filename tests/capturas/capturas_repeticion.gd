@@ -73,6 +73,8 @@ func _hacer() -> void:
 	await _esperar(10)
 	var interfaz := _principal.get("interfaz") as InterfazSesion
 	var pantalla := interfaz.menu.pantalla_actual as PantallaResultados
+	if pantalla != null:
+		pantalla.completar_construccion()
 	await _capturar_menu(interfaz, "repeticion-1-resultados.png")
 
 	# 3. Pulsar el descuelgue: la repetición va a su momento y se para ahí.

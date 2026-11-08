@@ -9,6 +9,16 @@ extends Resource
 @export var id: String = ""
 ## Pistola que se usa en las prácticas (id de data/pistolas/).
 @export var pistola_id: String = ""
+## Nivel de dificultad con el que empieza el menú (id de data/dificultad/).
+@export var dificultad_por_defecto: String = "medio"
+
+@export_group("Panel de cobertura en directo (VR, mientras se pinta)")
+## Se enseña en aprendizaje (nunca en examen ni en el tutorial).
+@export var panel_cobertura: bool = true
+## Cada cuántos segundos se lee el mapa (lectura pequeña, sin parar la imagen).
+@export var intervalo_panel_cobertura_s: float = 1.5
+## Lado del mapa reducido que se lee para el panel (texels).
+@export var lado_mapa_panel_cobertura: int = 48
 
 @export_group("Tiempos (s)")
 ## Cuenta atrás antes de empezar a pintar. 0 = sin cuenta atrás.
@@ -91,4 +101,8 @@ func validar() -> PackedStringArray:
 		errores.append("muestras_por_frame_recuperacion debe ser mayor que 0.")
 	if segundos_gracia_mando < 0.0:
 		errores.append("segundos_gracia_mando no puede ser negativo.")
+	if dificultad_por_defecto.is_empty():
+		errores.append("Falta dificultad_por_defecto.")
+	if intervalo_panel_cobertura_s <= 0.0 or lado_mapa_panel_cobertura < 8:
+		errores.append("Panel de cobertura: intervalo > 0 y lado del mapa ≥ 8.")
 	return errores

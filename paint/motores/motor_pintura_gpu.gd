@@ -39,9 +39,22 @@ const BYTES_SUBPASO := ModeloPulverizacion.FLOATS_POR_SUBPASO * 4
 const VEC4_PARAMETROS := 12
 const TAMANO_GRUPO := 8
 
+## Shaders de cálculo y sus pipelines: se compilan una sola vez para todo el programa
+## (compartidos por todas las piezas) y se pueden compilar por adelantado con
+## precalentar(), uno por frame mientras se está en el menú. Antes se compilaban los 6
+## al empezar cada práctica, en el hilo principal (parte del tirón de «preparar pieza»).
+const SHADERS := [["deposito", RUTA_SHADER_DEPOSITO], ["oclusion", RUTA_SHADER_OCLUSION],
+		["pelicula", RUTA_SHADER_PELICULA], ["descuelgue", RUTA_SHADER_DESCUELGUE],
+		["acabado", RUTA_SHADER_ACABADO], ["bordes", RUTA_SHADER_BORDES]]
+static var _shaders_compartidos := {}
+static var _pipelines_compartidos := {}
+## Piezas que usan los shaders compartidos (al llegar a 0 se pueden liberar).
+static var _usuarios := 0
+
 var _rd: RenderingDevice
 var _shaders := {}
 var _pipelines := {}
+var _usa_compartidos := false
 
 var _tex_geo_posicion: RID
 var _tex_geo_normal: RID
@@ -95,15 +108,16 @@ func preparar(geometria_: MapaGeometria, modelo_: ModeloPulverizacion, configura
 	_rd = RenderingServer.get_rendering_device()
 	if _rd == null:
 		return false
-	for par: Array in [["deposito", RUTA_SHADER_DEPOSITO], ["oclusion", RUTA_SHADER_OCLUSION],
-			["pelicula", RUTA_SHADER_PELICULA], ["descuelgue", RUTA_SHADER_DESCUELGUE],
-			["acabado", RUTA_SHADER_ACABADO], ["bordes", RUTA_SHADER_BORDES]]:
-		var shader := _compilar(par[1])
-		if not shader.is_valid():
+	while not precalentar():
+		pass
+	for par: Array in SHADERS:
+		if not _shaders_compartidos.has(par[0]):
 			liberar()
 			return false
-		_shaders[par[0]] = shader
-		_pipelines[par[0]] = _rd.compute_pipeline_create(shader)
+	_shaders = _shaders_compartidos
+	_pipelines = _pipelines_compartidos
+	_usa_compartidos = true
+	_usuarios += 1
 
 	var ancho := geometria.ancho
 	var alto := geometria.alto
@@ -452,16 +466,56 @@ func liberar() -> void:
 			_tex_fluido, _tex_descuelgue, _tex_aplicacion, _tex_visual, _tex_acabado, _tex_aplicacion_visual,
 			_buffer_subpasos, _buffer_parametros, _buffer_profundidad]
 	recursos.append_array(_sets_contador.keys())
-	# Al liberar un shader se liberan también sus pipelines.
-	for shader: RID in _shaders.values():
-		recursos.append(shader)
+	# Los shaders son compartidos (ver precalentar()): no se liberan aquí.
+	if _usa_compartidos:
+		_usa_compartidos = false
+		_usuarios = maxi(_usuarios - 1, 0)
 	for rid in recursos:
 		if rid.is_valid():
 			_rd.free_rid(rid)
 	_sets_contador.clear()
 	_contadores_libres.clear()
-	_shaders.clear()
-	_pipelines.clear()
+	_shaders = {}
+	_pipelines = {}
+
+
+## Compila el siguiente shader compartido que falte (uno por llamada, para repartirlo
+## entre frames). Devuelve true cuando ya están todos (o si no hay GPU o uno falla: se
+## avisa y no se vuelve a intentar en cada frame). Hilo principal.
+static func precalentar() -> bool:
+	var rd := RenderingServer.get_rendering_device()
+	if rd == null:
+		return true
+	for par: Array in SHADERS:
+		if _shaders_compartidos.has(par[0]) or _shaders_compartidos.has("_fallo_" + par[0]):
+			continue
+		var inicio := Time.get_ticks_usec()
+		var shader := _compilar_con(rd, par[1])
+		if not shader.is_valid():
+			_shaders_compartidos["_fallo_" + par[0]] = true
+			return true
+		_shaders_compartidos[par[0]] = shader
+		_pipelines_compartidos[par[0]] = rd.compute_pipeline_create(shader)
+		var arbol := Engine.get_main_loop() as SceneTree
+		var rendimiento: Node = arbol.root.get_node_or_null(^"Rendimiento") if arbol != null else null
+		if rendimiento != null:
+			rendimiento.anotar("pintura: compilar shader", inicio)
+		return false
+	return true
+
+
+## Libera los shaders compartidos si ninguna pieza los usa (al salir de la escena).
+static func liberar_compartidos() -> void:
+	var rd := RenderingServer.get_rendering_device()
+	if _usuarios > 0 or rd == null:
+		return
+	# Al liberar un shader se liberan también sus pipelines.
+	for clave: String in _shaders_compartidos:
+		var valor: Variant = _shaders_compartidos[clave]
+		if valor is RID and (valor as RID).is_valid():
+			rd.free_rid(valor)
+	_shaders_compartidos = {}
+	_pipelines_compartidos = {}
 
 
 ## Parámetros de la muestra para shaders/deposito.glsl y oclusion.glsl (12 vec4).
@@ -534,7 +588,7 @@ static func _medios_a_floats(datos: PackedByteArray) -> PackedFloat32Array:
 	return resultado
 
 
-func _compilar(ruta: String) -> RID:
+static func _compilar_con(rd: RenderingDevice, ruta: String) -> RID:
 	var archivo := load(ruta) as RDShaderFile
 	if archivo == null:
 		push_error("MotorPinturaGPU: no se encuentra el shader '%s'." % ruta)
@@ -543,7 +597,7 @@ func _compilar(ruta: String) -> RID:
 	if not spirv.compile_error_compute.is_empty():
 		push_error("MotorPinturaGPU: error al compilar '%s':\n%s" % [ruta, spirv.compile_error_compute])
 		return RID()
-	return _rd.shader_create_from_spirv(spirv)
+	return rd.shader_create_from_spirv(spirv)
 
 
 func _crear_textura(formato: RenderingDevice.DataFormat, uso: int,

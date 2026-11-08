@@ -16,7 +16,11 @@ const NOMBRES := {
 	"exceso_espesor": "Exceso de espesor",
 	"falta_espesor": "Falta de espesor",
 	"sin_cubrir": "Zona sin cubrir",
+	"chorrera": "Chorrera",
 }
+## Longitud de chorrera (m) a la que su severidad llega a 1 (ajuste del algoritmo: con
+## esto una chorrera de 3 cm ya es grave).
+const LONGITUD_CHORRERA_GRAVE_M := 0.03
 ## Una pasada cuenta como "encima" de una mancha si aporta al menos esta fracción
 ## de lo que aporta la pasada que más le echa (ajuste del algoritmo).
 const FRACCION_PASADA_ENCIMA := 0.1
@@ -56,7 +60,41 @@ static func detectar(mapa: MapaEspesor, zonas: ZonasMapa, seco: PackedFloat32Arr
 					uv_muestras, area_pieza_cm2))
 		del_tipo.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["severidad"] > b["severidad"])
 		defectos.append_array(del_tipo.slice(0, criterios.maximo_defectos_por_tipo))
+	defectos.append_array(detectar_chorreras(mapa, zonas, seco, umbrales, sesion, dts, tecnica, uv_muestras,
+			area_pieza_cm2))
 	return defectos
+
+
+## Chorreras: la pintura que ha descolgado de verdad (capa "descuelgue_m" que manda
+## paint/ con el mapa). Cada grupo de texels vecinos que ha caído al menos
+## longitud_minima_chorrera_m es una chorrera; su largo es lo máximo que cae. Restan
+## nota según cuántas son y lo largas (Calificador). Todas cuentan para la nota; en
+## la lista salen las maximo_defectos_por_tipo más graves y un resumen.
+static func detectar_chorreras(mapa: MapaEspesor, zonas: ZonasMapa, seco: PackedFloat32Array, umbrales: Dictionary,
+		sesion: DatosSesionEvaluacion, dts: PackedFloat32Array, tecnica: Dictionary,
+		uv_muestras: PackedVector2Array, area_pieza_cm2: float) -> Array[Dictionary]:
+	var lista: Array[Dictionary] = []
+	var caida := CapasMapa.chorreras_m(mapa)
+	if caida.is_empty():
+		return lista
+	var criterios := sesion.criterios
+	var minimo := maxf(criterios.longitud_minima_chorrera_m, 0.0001)
+	var marca := PackedByteArray()
+	marca.resize(mapa.num_texels())
+	marca.fill(MetricasEspesor.FUERA)
+	var alguna := false
+	for i in mapa.num_texels():
+		if mapa.area_m2[i] > 0.0 and caida[i] >= minimo:
+			marca[i] = 1
+			alguna = true
+	if not alguna:
+		return lista
+	for comp: Dictionary in _componentes(mapa, zonas, seco, marca, [1], -1, caida):
+		var defecto := _describir("chorrera", comp, mapa, zonas, umbrales, sesion, dts, tecnica, uv_muestras,
+				area_pieza_cm2)
+		lista.append(defecto)
+	lista.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["longitud_m"] > b["longitud_m"])
+	return lista
 
 
 ## UV del punto de impacto de cada muestra que apunta a la pieza (UV_INVALIDA si
@@ -77,7 +115,7 @@ static func _proyectar_muestras(mapa: MapaEspesor, muestras: Array[TelemetriaPis
 ## "interior": categoría de la que se mide cuánta área hay dentro (−1 = ninguna).
 @warning_ignore("integer_division")
 static func _componentes(mapa: MapaEspesor, zonas: ZonasMapa, seco: PackedFloat32Array, categorias: PackedByteArray,
-		categorias_buscadas: Array, interior: int) -> Array[Dictionary]:
+		categorias_buscadas: Array, interior: int, extra: PackedFloat32Array = PackedFloat32Array()) -> Array[Dictionary]:
 	var buscada := PackedByteArray()
 	buscada.resize(256)
 	buscada.fill(0)
@@ -104,6 +142,7 @@ static func _componentes(mapa: MapaEspesor, zonas: ZonasMapa, seco: PackedFloat3
 		var y_min := mapa.alto
 		var y_max := -1
 		var por_zona := {}
+		var extra_max := 0.0
 		pila.clear()
 		pila.append(inicio)
 		visitado[inicio] = 1
@@ -122,6 +161,8 @@ static func _componentes(mapa: MapaEspesor, zonas: ZonasMapa, seco: PackedFloat3
 			suma_seco += seco[i] * a
 			maximo = maxf(maximo, seco[i])
 			minimo = minf(minimo, seco[i])
+			if not extra.is_empty():
+				extra_max = maxf(extra_max, extra[i])
 			x_min = mini(x_min, x)
 			x_max = maxi(x_max, x)
 			y_min = mini(y_min, y)
@@ -152,6 +193,7 @@ static func _componentes(mapa: MapaEspesor, zonas: ZonasMapa, seco: PackedFloat3
 			"maximo": maximo,
 			"minimo": minimo,
 			"zona": zona_mayor,
+			"extra_max": extra_max,
 		})
 	return componentes
 
@@ -191,9 +233,18 @@ static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesor, zonas:
 			extremo = comp["minimo"]
 	var por_area := clampf(area_pct / criterios.area_severidad_maxima_pct, 0.0, 1.0)
 	var severidad := clampf(0.5 * (por_area + intensidad), 0.0, 1.0)
+	var longitud := float(comp.get("extra_max", 0.0))
+	if tipo == "chorrera":
+		severidad = clampf(longitud / LONGITUD_CHORRERA_GRAVE_M, 0.0, 1.0)
 	var causa := _causa(tipo, influencia, criterios, zonas.es_critica(zona), tecnica)
+	if tipo == "chorrera" or tipo == "descuelgue":
+		var equipo := _causa_equipo(sesion, CapasMapa.dato(mapa, "presion_aire_bar", -1.0))
+		if not equipo.is_empty():
+			causa += "; " + equipo
 	var detalle := "%s cm²" % FormatoEs.num(area_cm2, 1)
-	if tipo == "descuelgue" or tipo == "exceso_espesor":
+	if tipo == "chorrera":
+		detalle = "cae %s cm" % FormatoEs.num(longitud * 100.0, 1)
+	elif tipo == "descuelgue" or tipo == "exceso_espesor":
 		detalle += ", hasta %s" % FormatoEs.um(extremo)
 	elif tipo == "falta_espesor":
 		detalle += ", media %s" % FormatoEs.um(float(comp["medio"]))
@@ -211,7 +262,24 @@ static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesor, zonas:
 		"espesor_extremo_um": extremo,
 		"momento_s": influencia["momento_s"],
 		"penalizacion": criterios.penalizacion(tipo) * severidad * zonas.peso(zona),
+		"longitud_m": longitud,
 	}
+
+
+## Lo que el equipo pudo poner de su parte en un descuelgue: boquilla que no es la del
+## producto (sale más pintura de la que el producto aguanta) o presión por debajo de su
+## rango (gotas gordas). Vacío si el equipo estaba bien o no se sabe.
+static func _causa_equipo(sesion: DatosSesionEvaluacion, presion_bar: Variant) -> String:
+	var partes := PackedStringArray()
+	var producto := sesion.producto
+	if producto != null and sesion.boquilla_mm > 0.0 and not producto.boquilla_adecuada(sesion.boquilla_mm):
+		partes.append("boquilla de %s mm, no adecuada para %s (%s)" % [FormatoEs.num(sesion.boquilla_mm, 1),
+				producto.nombre.to_lower(), producto.texto_boquillas()])
+	if producto != null and presion_bar is float and float(presion_bar) > 0.0 and producto.presion_minima_bar > 0.0 \
+			and float(presion_bar) < producto.presion_minima_bar:
+		partes.append("presión baja (%s bar; el producto pide %s–%s)" % [FormatoEs.num(float(presion_bar), 1),
+				FormatoEs.num(producto.presion_minima_bar, 1), FormatoEs.num(producto.presion_maxima_bar, 1)])
+	return "; ".join(partes)
 
 
 ## Qué hizo la pistola encima de la mancha.
@@ -340,7 +408,7 @@ static func _causa(tipo: String, inf: Dictionary, criterios: CriteriosEvaluacion
 	var a: float = inf["angulo_grados"]
 	var hay_pintura := float(inf["tiempo_s"]) > 0.0
 	var causas := PackedStringArray()
-	if tipo == "descuelgue" or tipo == "exceso_espesor":
+	if tipo == "descuelgue" or tipo == "exceso_espesor" or tipo == "chorrera":
 		if float(inf["parada_s"]) >= criterios.tiempo_parada_causa_s:
 			causas.append("te paraste %s a %s" % [FormatoEs.segundos(float(inf["parada_s"])), FormatoEs.cm(float(inf["parada_distancia_m"]))])
 		var problemas := PackedStringArray()
