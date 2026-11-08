@@ -284,12 +284,17 @@ func leer_capas() -> Dictionary:
 ## 100 MB con un mapa de 2048 y llenarían el búfer de descargas de Godot, que entonces
 ## sí espera a la tarjeta. Mientras tanto la película no avanza (actualizar_acabado no
 ## hace nada), así que se leen como estaban al pedirlas, igual que con leer_capas().
-func pedir_datos_mapa(al_terminar: Callable) -> void:
+## Con ligera = true solo se leen el espesor y la caída de las chorreras (2 texturas de
+## 4, la mitad de bytes y de frames): para las lecturas en vivo mientras se pinta.
+func pedir_datos_mapa(al_terminar: Callable, ligera: bool = false) -> void:
 	if _liberado:
 		al_terminar.call(func() -> Dictionary: return {"espesor": PackedFloat32Array(), "capas": {}})
 		return
 	_despachar("pelicula", _set_pelicula, _constantes_pelicula(0.0, true))
 	_lecturas_mapa += 1
+	if ligera:
+		_descargar_mapa([["espesor", _tex_espesor], ["visual", _tex_visual]], 0, {}, al_terminar)
+		return
 	_descargar_mapa([["espesor", _tex_espesor], ["aplicacion", _tex_aplicacion],
 			["descuelgue", _tex_descuelgue], ["visual", _tex_visual]], 0, {}, al_terminar)
 
@@ -316,6 +321,12 @@ func _descargar_mapa(texturas: Array, k: int, recibidos: Dictionary, al_terminar
 ## y las capas, como leer_espesor() y leer_capas().
 static func _trabajo_datos_mapa(recibidos: Dictionary) -> Callable:
 	return func() -> Dictionary:
+		if not recibidos.has("aplicacion"):
+			# Lectura ligera: solo el espesor y la caída de las chorreras.
+			return {
+				"espesor": (recibidos["espesor"] as PackedByteArray).to_float32_array(),
+				"capas": {"descuelgue_m": (recibidos["visual"] as PackedByteArray).to_float32_array()},
+			}
 		return {
 			"espesor": (recibidos["espesor"] as PackedByteArray).to_float32_array(),
 			"capas": _capas_de_texturas(recibidos["aplicacion"], recibidos["descuelgue"], recibidos["visual"]),

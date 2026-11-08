@@ -40,7 +40,6 @@ var _desde_redibujado_s: float = 0.0
 var _pantalla: MeshInstance3D = null
 var _contenido_pendiente: Control = null
 var _ultimo_pixel: Vector2 = Vector2(-1.0, -1.0)
-var _redibujado_pausado: bool = false
 
 
 func _ready() -> void:
@@ -123,27 +122,9 @@ func colocar_delante_de(camara: Node3D, distancia_m: float, bajada_m: float = 0.
 func establecer_frecuencia_redibujado(hz: float) -> void:
 	frecuencia_redibujado_hz = maxf(hz, 0.0)
 	set_process(frecuencia_redibujado_hz > 0.0)
-	if viewport != null and not _redibujado_pausado and is_visible_in_tree():
+	if viewport != null and is_visible_in_tree():
 		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if frecuencia_redibujado_hz <= 0.0 \
 				else SubViewport.UPDATE_ONCE
-
-
-## Deja de dibujar la interfaz (si = true): la pantalla se queda con la última
-## imagen y el SubViewport no gasta nada. Lo usa el diagnóstico de multivista
-## (core/calidad/diagnostico_multivista.gd) para ver si un error de render viene
-## de aquí. Con false vuelve a la frecuencia de redibujado que tenía.
-func pausar_redibujado(si: bool) -> void:
-	_redibujado_pausado = si
-	if viewport == null:
-		return
-	if si:
-		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	else:
-		establecer_frecuencia_redibujado(frecuencia_redibujado_hz)
-
-
-func redibujado_pausado() -> bool:
-	return _redibujado_pausado
 
 
 ## Cualquier campo de texto que aparezca dentro del panel (p. ej. al cambiar de
@@ -159,7 +140,7 @@ func _al_aplicar_preset(preset: PresetCalidad) -> void:
 
 ## Oculto no se dibuja (un SubViewport en UPDATE_ALWAYS gasta GPU aunque no se vea).
 func _notification(que: int) -> void:
-	if que == NOTIFICATION_VISIBILITY_CHANGED and viewport != null and not _redibujado_pausado:
+	if que == NOTIFICATION_VISIBILITY_CHANGED and viewport != null:
 		if is_visible_in_tree():
 			viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if frecuencia_redibujado_hz <= 0.0 \
 					else SubViewport.UPDATE_ONCE
@@ -175,7 +156,7 @@ func _process(delta: float) -> void:
 
 func _redibujar() -> void:
 	_desde_redibujado_s = 0.0
-	if viewport != null and frecuencia_redibujado_hz > 0.0 and not _redibujado_pausado and is_visible_in_tree():
+	if viewport != null and frecuencia_redibujado_hz > 0.0 and is_visible_in_tree():
 		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 

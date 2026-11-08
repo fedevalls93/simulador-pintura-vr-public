@@ -164,7 +164,7 @@ func leer_capas() -> Dictionary:
 
 ## Copia el estado ahora (unos ms en el hilo principal); lo que cuesta, calcular la
 ## caída final de cada descuelgue, va en `leer`, en otro hilo.
-func pedir_datos_mapa(al_terminar: Callable) -> void:
+func pedir_datos_mapa(al_terminar: Callable, _ligera: bool = false) -> void:
 	al_terminar.call(_trabajo_datos_mapa(_espesor.duplicate(), _seco.duplicate(), _previo.duplicate(),
 			_manos.duplicate(), _exceso_max.duplicate(), _longitud.duplicate(), _fluido.duplicate(),
 			_indices.duplicate(), _pendientes.duplicate(), configuracion))

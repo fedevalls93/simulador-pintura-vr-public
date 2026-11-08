@@ -99,6 +99,8 @@ var _vigilantes_mando: Dictionary = {
 
 
 func _ready() -> void:
+	# En las Pico los mandos llegan también como gamepad: se ignoran (docs/controles.md, «Error del botón 734»).
+	FiltroMandosAndroid.aplicar()
 	# Siempre activo: aunque alguien pause el árbol, los mandos se siguen moviendo y la
 	# vuelta de las gafas se detecta.
 	process_mode = Node.PROCESS_MODE_ALWAYS

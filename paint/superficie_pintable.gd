@@ -109,6 +109,8 @@ var _serie_horneado := 0
 var _datos_horneado: Array = []
 var _datos_fallidos: Array = []
 var _avisado_preparando := false
+## Hay una lectura en vivo del mapa en marcha (EventBus.lectura_mapa_pedida).
+var _lectura_en_marcha := false
 
 
 func _ready() -> void:
@@ -170,6 +172,7 @@ func inicializar(ficha_pieza_: FichaPieza, producto_: FichaProducto, pistola_: F
 	_inicio_us = Time.get_ticks_usec()
 	_liberar_motor()
 	_activa = false
+	_lectura_en_marcha = false
 	for par: Array in [[ficha_pieza_, "pieza"], [producto_, "producto"], [pistola_, "pistola"],
 			[ajustes, "ajustes de pintura"], [calidad, "calidad de pintura"]]:
 		if par[0] == null:
@@ -412,12 +415,14 @@ func obtener_mapa(lado_maximo: int = 0) -> MapaEspesor:
 ## asíncrona y el agrupado se hace en otro hilo. Unos frames después llama, en el
 ## hilo principal, a al_terminar(mapa: MapaEspesor) (mapa null si no hay pieza
 ## preparada). Lo que se pinte después de pedirlo no sale en el mapa.
-func obtener_mapa_async(lado_maximo: int, al_terminar: Callable) -> void:
+## Con ligera = true el mapa solo trae, de las capas, la caída de las chorreras
+## (lecturas en vivo: menú de mano y panel de cobertura).
+func obtener_mapa_async(lado_maximo: int, al_terminar: Callable, ligera: bool = false) -> void:
 	if _motor == null:
 		al_terminar.call(null)
 		return
 	_motor.pedir_datos_mapa(_al_tener_datos_mapa(_geometria, lado_maximo, producto.solidos_volumen_pct / 100.0,
-			_emitida_ml, _datos_practica(), al_terminar))
+			_emitida_ml, _datos_practica(), al_terminar), ligera)
 
 
 ## Capas de la aplicación a resolución completa (ver MotorPintura.CAPAS).
@@ -524,8 +529,14 @@ func _al_terminar_sesion(id_sesion: String, motivo: StringName) -> void:
 func _al_pedir_lectura(lado_maximo: int) -> void:
 	if not _activa or _motor == null:
 		return
+	# Varios pueden pedir a la vez (menú de mano y panel de cobertura): una sola lectura
+	# en marcha; los que piden mientras tanto reciben esa misma.
+	if _lectura_en_marcha:
+		return
+	_lectura_en_marcha = true
 	obtener_mapa_async(maxi(lado_maximo, 8), func(mapa: MapaEspesor) -> void:
-		EventBus.lectura_mapa_lista.emit(mapa))
+		_lectura_en_marcha = false
+		EventBus.lectura_mapa_lista.emit(mapa), true)
 
 
 func _publicar_mapa(id_sesion: String) -> void:

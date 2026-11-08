@@ -76,10 +76,6 @@ extends Resource
 ## Mientras hay silencio, cada cuántos segundos se escucha un frame para ver si
 ## sigue el mismo error o ha salido otro.
 @export var intervalo_muestreo_errores_s: float = 30.0
-## Si al ver con gafas el error de multivista ("Layers of our texture doesn't match
-## view count") se busca solo qué ajuste lo provoca, quitándolos de uno en uno
-## (core/calidad/diagnostico_multivista.gd).
-@export var diagnostico_multivista: bool = false
 
 @export_group("Presupuesto de rendimiento")
 ## Un frame que dura más de factor_tiron × (1000 / frecuencia objetivo) ms cuenta

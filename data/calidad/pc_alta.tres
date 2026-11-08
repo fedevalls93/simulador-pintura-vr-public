@@ -41,8 +41,6 @@ monitor_intervalo_consola_s = 0.0
 ; En el PC se escriben todos los errores (se ven en la consola o en Godot).
 silenciar_errores_repetidos = false
 intervalo_muestreo_errores_s = 30.0
-; Si con las gafas por cable sale el error de multivista, buscar qué lo provoca.
-diagnostico_multivista = true
 ; --- Presupuesto de rendimiento (docs/rendimiento.md) ---
 ; Tirón = frame de más de 1,5 × 11,1 ms = 16,7 ms. PENDIENTE VALIDAR (gafas).
 factor_tiron = 1.5

@@ -52,8 +52,6 @@ monitor_intervalo_consola_s = 5.0
 ; frame para ver si sigue o ha salido otro.
 silenciar_errores_repetidos = true
 intervalo_muestreo_errores_s = 30.0
-; Si sale el error de multivista, buscar solo qué ajuste lo provoca (y dejarlo quitado).
-diagnostico_multivista = true
 ; --- Presupuesto de rendimiento (docs/rendimiento.md) ---
 ; Tirón = frame de más de 1,5 × 13,9 ms = 20,8 ms. PENDIENTE VALIDAR (gafas).
 factor_tiron = 1.5

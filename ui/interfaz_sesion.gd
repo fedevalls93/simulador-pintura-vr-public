@@ -95,6 +95,9 @@ func _ready() -> void:
 		add_child(panel_profesor)
 	GestorSesion.estado_cambiado.connect(_al_cambiar_estado)
 	_colocar_panel(GestorSesion.estado, false)
+	# Las letras de todos los tamaños, dibujadas por adelantado en el menú (un tamaño por
+	# frame): al cambiar de pantalla o salir la nota no hay que dibujarlas de golpe.
+	PrecalentadorTexto.lanzar(TemaIndustrial.tema())
 
 
 ## true si OpenXR está funcionando con unas gafas.
