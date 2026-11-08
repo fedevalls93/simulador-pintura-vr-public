@@ -43,11 +43,72 @@ la GPU se reparte entre frames (`TrabajoRepartido`).
 | Cifras en directo (panel y profesor) | cada frame | 15 y 10 veces/s | — |
 | **Horneado de la pieza al empezar** (paint/) | **~850 ms** (mapa 1024), **~2800 ms** (2048) | **0** al empezar | otro hilo, al montar la pieza |
 | Mapa de espesor al terminar (paint/, → 256) | **50–100 ms** (CPU 256), **700–3300 ms** (GPU 1024–2048, software) | **0,1–0,2 ms** | otro hilo + lectura asíncrona |
-| Montar la pieza al elegirla en el menú (pieces/) | ~75 ms | igual: pendiente | ver abajo |
+| Montar la pieza al elegirla en el menú (pieces/) | ~75 ms | 0 (otro hilo, 8 nov) | *Práctica larga* |
 
 En las Pico el procesador es bastante más lento: hay que multiplicar estos tiempos.
 Las medidas de GPU (render de cabina, pintura, panel) **solo se pueden tomar con gafas**:
 F3 en el PC o las líneas `[rendimiento]` de `adb logcat` en las Pico.
+
+## Práctica larga: tirones de la telemetría, al empezar y al salir la nota (8 nov 2026)
+
+**Qué pasaba en las gafas** (Pico 4 Enterprise, escala 1,0: 72 FPS, GPU 8–12 ms pintando,
+CPU 0,2 ms): tirones de 20–45 ms cada pocos segundos pintando, de 100 ms al empezar a
+pintar, de 126 ms al salir la nota y de 56–69 ms en el menú. La línea solo decía
+`(telemetría: receptores, pistola)`: esas dos secciones se anotan en **todos** los frames,
+así que salían en todos los tirones aunque no fueran la causa.
+
+**Cómo se ha medido:** `tests/rendimiento/medicion_practica_larga.gd` (no lo ejecuta
+`check.sh`; comando en el fichero). Escena principal sin gafas, pasos del menú, práctica de
+**120 s de reloj a 72 Hz** en zigzag con el menú de mano abierto (lectura en vivo cada 2 s),
+terminar y nota, y otra práctica. Mide **cada receptor** de las señales que más trabajan
+(envolviendo sus conexiones) y los tirones del contador. Nube, CPU x86 de 4 núcleos,
+headless (la pintura va con el motor de CPU, que en las gafas no se usa: su receptor,
+`SuperficiePintable.depositar`, sale aparte y no cuenta abajo). En las Pico el procesador es
+más lento: hay que multiplicar por 3–4.
+
+| Qué (hilo principal) | Antes | Después | Qué se ha hecho |
+|---|---|---|---|
+| Análisis de pasadas en vivo (línea guía de aprendizaje y tutorial), cada 0,2 s con el gatillo apretado | **5,7 ms** (media 0,15) | 1,8 ms (media 0,04) | `MetricasTecnica` sobre la ventana, en otro hilo (`AnalizadorPasadasTutorial.en_segundo_plano`) |
+| Registro de la evaluación: copia de cada muestra (`Resource.duplicate`) | 0,8 ms (media 0,033) | 0,3 ms (media 0,010) | grabación por columnas, sin crear objetos |
+| Liberar las ~8600 muestras de la práctica anterior al empezar la siguiente | **53 ms** | 0,45 ms | las muestras se crean y liberan en el hilo de la evaluación |
+| Grabaciones que crecen (pistola, repetición, evaluación): copia entera al doblar | crece con la práctica (≈1–4 ms a los 10 min, las tres en el mismo frame) | constante | `GrabacionTelemetria` por bloques de 1024 muestras |
+| pintura: copia de cada muestra en `depositar` | cada frame | solo si la pieza se ha girado | |
+| Zonas críticas sobre la pieza (cuenta atrás y al empezar a pintar) | **20–36 ms** | < 0,1 ms | se dibujan en otro hilo al montar la pieza |
+| Al salir la nota: guardar la repetición (juntar, comprimir, escribir) | **13 ms** (120 s; más en prácticas largas) | 0,4 ms | en otro hilo |
+| Al salir la nota: construir la pantalla de resultados | 16,7 ms | 6,5 ms el primer frame, el resto en 2 frames más | por partes (`PantallaResultados`), letras precalentadas |
+| Al salir la nota, todo junto (`evaluacion_lista`) | 19,3 ms + 13,1 ms | 9,2 ms + 0,4 ms | |
+| Menú: elegir pieza (generar su malla) | **73 ms** (panel; 420–590 ms el fuselaje) | 0 (otro hilo) | `PuestoPieza.generar_en_segundo_plano`; la cuenta atrás espera (`preparacion_pintura`) |
+| Menú: peor frame | 72,7 ms | 27,2 ms | (lo que queda: cambiar de pantalla, 8–11 ms en el PC) |
+| Pintura: compilar los 6 shaders al empezar | ~30 ms (lavapipe) | en el menú, uno por frame | `MotorPinturaGPU.precalentar()`, compartidos |
+| Lectura en vivo del mapa (menú de mano, panel de cobertura) | 4 texturas | 2 texturas, una lectura a la vez | `obtener_mapa_async(…, ligera)` |
+
+Peor receptor de la telemetría (sin la pintura de CPU), después: **3,0 ms** en un frame
+suelto (`ControlEscritorio`, que solo guarda la muestra: es el reloj del sistema, no el
+código) y medias de **0,002–0,04 ms**. Ningún receptor se acerca a los 13,9 ms.
+
+**Lo que queda, y cómo verlo en las gafas:**
+
+- La línea de cada tirón dice ahora **los ms de cada sección y de cada receptor** en ese
+  frame, y cuánto suma lo medido en el hilo principal:
+  `Tirón de 25 ms durante: pintando (telemetría: receptores 1,2 ms, telemetría:
+  SuperficiePintable.depositar 0,9 ms, pistola 0,2 ms; medido en el hilo principal: 1,4 ms)`.
+  Si lo medido es poco y el tirón grande, **el frame lo alargó el render (GPU) o el
+  sistema**, no el código (p. ej. GPU 8–12 ms pintando + la pasada de acabado). Con una
+  línea así se sabe qué recortar después.
+- `pintura: preparar pieza` al empezar (crear las texturas del mapa en la tarjeta): con el
+  motor de CPU 66–96 ms (no se usa en las gafas); en GPU, pendiente de medir con gafas (los
+  shaders ya no están en esa cuenta).
+- `menú: cambiar de pantalla`: 4–11 ms en el PC (×3–4 en las Pico) al pasar de un paso a otro.
+- Cerrar las pasadas del tutorial al terminar (`ControladorTutorial`, al pasar a «evaluando»):
+  6 ms.
+- Un tirón de 174 ms «evaluando» con solo 9,7 ms medidos en el hilo principal: es el hilo de
+  la evaluación ocupando la CPU de la nube (4 núcleos); en las Pico hay 8.
+
+**Tests:** `tests/rendimiento/test_tirones_telemetria.gd` (cada receptor medido y nombrado en
+la línea del tirón; grabación por bloques; evaluación sin un objeto por muestra; análisis de
+pasadas en otro hilo; zonas al montar la pieza; letras; resultados por partes),
+`tests/piezas/test_pieza_en_segundo_plano.gd` y `tests/replay/test_repeticion_escena.gd`
+(guardado en otro hilo).
 
 ## Pico: lo que se ha recortado (primera prueba con gafas, 5 nov 2026)
 
@@ -255,8 +316,7 @@ los tests y si no hay RenderingDevice, nunca en las gafas) prepara además sus p
 ## Lo que falta (fuera de este cambio)
 
 1. **paint/ — preparar pieza en GPU**: lo de *Lo que queda* arriba, medirlo con gafas.
-2. **pieces/ — montar la pieza** (~75 ms; medido ahora 95–110 ms el panel y 420–590 ms el
-   fuselaje, en «menu»): generar la malla en otro hilo o tener las piezas ya generadas.
+2. ~~**pieces/ — montar la pieza**~~: hecho (8 nov 2026), la malla se genera en otro hilo.
 3. **Prueba de resistencia de 30 prácticas seguidas** (memoria y rendimiento): no se ha hecho
    en este cambio. `Rendimiento.instantanea_memoria()` ya da memoria, objetos, nodos,
    nodos huérfanos y tareas pendientes para escribirla.

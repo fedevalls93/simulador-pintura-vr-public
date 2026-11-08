@@ -176,7 +176,8 @@ parar y pasar a Claude los mensajes de la consola.
    bolita azul.
 3. **Menú con el rayo del mando:** al apuntar al panel sale un rayo amarillo; el gatillo pulsa
    los botones (también los pequeños y las teclas del teclado en pantalla). Completar alumno,
-   pieza (*Panel plano de calibración*), producto y modo *aprendizaje*.
+   pieza (*Panel plano de calibración*), producto, modo *aprendizaje* y nivel *medio*; en
+   *Equipo*, dejar la boquilla, la presión y el abanico como vienen.
 4. **El clic del menú no pinta:** mientras el rayo de la mano de la pistola apunta al panel,
    apretar el gatillo pulsa el botón pero **no sale pintura** (en la ventana del profesor,
    "Gatillo: cerrado"). Fuera del panel, el gatillo pinta.
