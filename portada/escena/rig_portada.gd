@@ -7,6 +7,11 @@ extends Node3D
 ## ayuda de controles en pantalla. Los rayos y el ratón son los de ui/ (PunteroMando y
 ## PunteroRaton), los mismos que en los menús de la práctica.
 ## Con gafas, al pasar el rayo por un botón del menú el mando vibra un instante.
+##
+## Sesión de las gafas: el mismo CicloSesionXR que la práctica (líneas [sesion_xr] en
+## logcat). En Android no se pasa nunca a escritorio (no lo hay): al quitarse las gafas
+## se espera a que la sesión vuelva. En el PC, con la sesión parada se pasa al ratón y,
+## al volver, otra vez a VR.
 
 ## Se ha pulsado un botón del mando, una tecla o el ratón (para saltar la entrada).
 signal boton_pulsado
@@ -25,7 +30,11 @@ var camara_escritorio: CamaraCinematica = null
 var punteros_mando: Array[PunteroMando] = []
 var puntero_raton: PunteroRaton = null
 
-var _interfaz_xr: XRInterface = null
+var ciclo_sesion: CicloSesionXR = null
+var es_android: bool = OS.has_feature("android")
+
+var _interfaz_xr: Object = null
+var _interfaz_real: bool = false
 
 
 func _ready() -> void:
@@ -54,13 +63,46 @@ func _ready() -> void:
 	camara_escritorio.name = "CamaraCine"
 	add_child(camara_escritorio)
 
-	_interfaz_xr = XRServer.find_interface("OpenXR")
-	if _interfaz_xr != null and _interfaz_xr.has_signal(&"session_stopping"):
-		_interfaz_xr.connect(&"session_stopping", _al_parar_sesion_xr)
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var bus := get_node_or_null(^"/root/EventBus")
 	if bus != null:
 		bus.connect(&"menu_elemento_resaltado", _al_resaltar_elemento)
-	_aplicar_modo(_interfaz_xr != null and _interfaz_xr.is_initialized())
+	var openxr := XRServer.find_interface("OpenXR")
+	if openxr != null and openxr.is_initialized():
+		usar_interfaz_xr(openxr, true)
+	else:
+		_aplicar_modo(false)
+
+
+func _process(_delta: float) -> void:
+	if ciclo_sesion != null and _interfaz_xr.has_method(&"get_session_state"):
+		ciclo_sesion.sondear(int(_interfaz_xr.call(&"get_session_state")))
+
+
+func _notification(que: int) -> void:
+	if ciclo_sesion == null:
+		return
+	if que == NOTIFICATION_APPLICATION_PAUSED:
+		ciclo_sesion.aplicacion_en_segundo_plano(true)
+	elif que == NOTIFICATION_APPLICATION_RESUMED:
+		ciclo_sesion.aplicacion_en_segundo_plano(false)
+
+
+## Engancha la interfaz OpenXR (la de verdad; en los tests, una simulada con real = false).
+func usar_interfaz_xr(interfaz: Object, real: bool = false) -> void:
+	_interfaz_xr = interfaz
+	_interfaz_real = real
+	ciclo_sesion = CicloSesionXR.new(int(interfaz.call(&"get_session_state")) if interfaz.has_method(&"get_session_state") else 0)
+	if not real:
+		ciclo_sesion.escribir = func(_l: String) -> void: pass
+	ciclo_sesion.anotar("portada: sesión %s" % CicloSesionXR.nombre(ciclo_sesion.estado))
+	for senal: StringName in CicloSesionXR.SENALES:
+		if interfaz.has_signal(senal):
+			interfaz.connect(senal, ciclo_sesion.recibir_senal.bind(senal))
+	if interfaz.has_signal(&"user_presence_changed"):
+		interfaz.connect(&"user_presence_changed", ciclo_sesion.presencia_usuario)
+	ciclo_sesion.estado_cambiado.connect(_al_cambiar_estado_sesion)
+	_aplicar_modo(bool(interfaz.call(&"is_initialized")) if interfaz.has_method(&"is_initialized") else false)
 
 
 ## Cámara con la que se ve ahora la portada.
@@ -106,7 +148,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 func _aplicar_modo(vr: bool) -> void:
 	modo_vr = vr
-	get_viewport().use_xr = vr
+	if _interfaz_real or not vr:
+		get_viewport().use_xr = vr and _interfaz_real
 	origen_xr.visible = vr
 	if vr:
 		camara_xr.current = true
@@ -125,10 +168,15 @@ func _aplicar_modo(vr: bool) -> void:
 		puntero.set_process(vr)
 
 
-func _al_parar_sesion_xr() -> void:
-	if modo_vr:
-		_aplicar_modo(false)
-		modo_cambiado.emit(false)
+func _al_cambiar_estado_sesion(_anterior: int, nuevo: int, _origen: String) -> void:
+	if ciclo_sesion.sesion_parada():
+		# PC: el profesor sigue con el ratón. Android: se espera a que vuelva la sesión.
+		if modo_vr and not es_android and nuevo != CicloSesionXR.IDLE:
+			_aplicar_modo(false)
+			modo_cambiado.emit(false)
+	elif ciclo_sesion.sesion_corriendo() and not modo_vr:
+		_aplicar_modo(true)
+		modo_cambiado.emit(true)
 
 
 func _al_resaltar_elemento(_id: StringName) -> void:

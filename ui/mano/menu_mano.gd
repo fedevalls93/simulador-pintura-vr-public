@@ -44,6 +44,14 @@ var pistola: Object = null
 ## Fila elegida con el joystick.
 var seleccion: StringName = FILA_PRESION
 var ayudas_visibles: bool = true
+## Lo pone InterfazSesion: el panel está abierto. (Un Control dentro de un SubViewport
+## no sabe si su panel 3D está oculto: is_visible_in_tree() da true igualmente.)
+var abierto: bool = false:
+	set(valor):
+		abierto = valor
+		set_process(valor)
+		if valor:
+			_desde_lectura_s = PERIODO_LECTURA_MAPA_S
 
 var manometro: Manometro = null
 var etiqueta_presion: Label = null
@@ -96,11 +104,12 @@ func _ready() -> void:
 	GestorSesion.estado_cambiado.connect(func(_e: StringName) -> void: refrescar())
 	GestorSesion.configuracion_cambiada.connect(refrescar)
 	GestorSesion.color_cambiado.connect(func(_i: int) -> void: refrescar())
+	set_process(abierto)
 	refrescar()
 
 
 func _process(delta: float) -> void:
-	if not is_visible_in_tree():
+	if not abierto:
 		return
 	_desde_texto_s += delta
 	if _desde_texto_s >= PERIODO_TEXTO_S:

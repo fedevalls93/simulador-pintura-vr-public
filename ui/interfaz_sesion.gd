@@ -201,6 +201,7 @@ func abrir_menu_mano() -> void:
 	if _ancla_mano != null:
 		panel_mano.global_transform = _ancla_mano.global_transform * _transform_ancla_mano
 	menu_mano.refrescar()
+	menu_mano.abierto = true
 	panel_mano.visible = true
 	menu_mano_cambiado.emit(true)
 
@@ -209,6 +210,7 @@ func cerrar_menu_mano() -> void:
 	if not menu_mano_abierto():
 		return
 	panel_mano.visible = false
+	menu_mano.abierto = false
 	menu_mano_cambiado.emit(false)
 
 

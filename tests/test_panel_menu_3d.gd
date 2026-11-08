@@ -118,3 +118,38 @@ func test_rayo_del_mando_avisa_al_entrar_y_salir_del_panel() -> void:
 	await wait_process_frames(2)
 	assert_false(puntero.apunta_a_panel())
 	assert_signal_emitted_with_parameters(puntero, "apuntando_a_panel_cambiado", [false])
+
+
+## Panel maquetado a 800 × 500 y dibujado con menos píxeles (preset de las Pico): el
+## rayo sigue pulsando el mismo botón.
+func test_resolucion_reducida_mantiene_la_maqueta_y_los_clics() -> void:
+	var pulsado := [false]
+	_boton.pressed.connect(func() -> void: pulsado[0] = true)
+	_panel.establecer_resolucion(Vector2i(600, 375))
+	assert_eq(_panel.viewport.size, Vector2i(600, 375))
+	assert_eq(_panel.viewport.size_2d_override, Vector2i(800, 500), "la maqueta no cambia")
+	await wait_process_frames(2)
+	var centro_boton := _boton.position + _boton.size * 0.5
+	var origen := _punto_de_pixel(centro_boton) + Vector3(0.0, 0.0, 1.0)
+	var corte := _panel.interseccion_rayo(origen, Vector3.FORWARD)
+	assert_false(corte.is_empty())
+	_panel.enviar_movimiento(corte["pixel"], false)
+	_panel.enviar_boton(corte["pixel"], true)
+	_panel.enviar_boton(corte["pixel"], false)
+	assert_true(pulsado[0], "el botón recibe el clic en su sitio")
+
+
+func test_oculto_no_se_dibuja() -> void:
+	_panel.visible = false
+	assert_eq(_panel.viewport.render_target_update_mode, SubViewport.UPDATE_DISABLED, "cerrado no gasta GPU")
+	_panel.visible = true
+	assert_ne(_panel.viewport.render_target_update_mode, SubViewport.UPDATE_DISABLED)
+
+
+func test_paneles_flotantes_mas_pequenos_en_las_pico() -> void:
+	var pico := load("res://data/calidad/pico_standalone.tres") as PresetCalidad
+	var pc := load("res://data/calidad/pc_alta.tres") as PresetCalidad
+	assert_lt(pico.escala_paneles_flotantes, 1.0, "las Pico dibujan los menús de pausa y de mano con menos píxeles")
+	assert_eq(pc.escala_paneles_flotantes, 1.0)
+	# Legible: el texto pequeño de la maqueta (TAM_PEQUENO) no baja de ~16 px reales.
+	assert_gte(TemaIndustrial.TAM_PEQUENO * pico.escala_paneles_flotantes, 16.0)

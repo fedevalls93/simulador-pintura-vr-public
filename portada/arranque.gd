@@ -55,6 +55,14 @@ func _ready() -> void:
 		fundido.fundir(0.0, configuracion.duracion_fundido_s * 2.0)
 
 
+## Una carga en segundo plano que se queda sin recoger sigue trabajando en otro hilo
+## después de que el arranque se haya ido (y puede tocar el árbol desde allí): se recoge.
+func _exit_tree() -> void:
+	for ruta: String in _cargando.keys():
+		ResourceLoader.load_threaded_get(ruta)
+	_cargando.clear()
+
+
 ## Va a un destino del menú. Devuelve false si no se puede ahora (o no existe).
 func ir_a(id: StringName) -> bool:
 	if ocupado:
