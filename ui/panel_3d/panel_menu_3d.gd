@@ -20,8 +20,16 @@ const ACENTO_ALTO_M := 0.008
 @export var tamano_m: Vector2 = Vector2(0.8, 0.5)
 ## Resolución de la interfaz (px). Misma proporción que tamano_m.
 @export var resolucion_px: Vector2i = Vector2i(1280, 800)
+## Tamaño (px) con el que se maquetan los controles. Vector2i.ZERO = el mismo que
+## resolucion_px. Si es mayor, la interfaz se dibuja reducida en resolucion_px: así
+## un panel se maqueta una vez y en las Pico se dibuja con menos píxeles (preset de
+## calidad) sin que cambie la colocación de nada.
+@export var resolucion_logica_px: Vector2i = Vector2i.ZERO
 ## Si false, los punteros lo ignoran.
 @export var interactivo: bool = true
+## Si el alumno lo puede coger con el grip del mando libre (o la rueda pulsada) y
+## dejarlo donde quiera.
+@export var agarrable: bool = true
 
 ## Veces por segundo que se redibuja la interfaz (0 = en cada frame). La pone el
 ## preset de calidad (frecuencia_panel_menu_hz); en las Pico ahorra GPU. Al recibir
@@ -40,6 +48,7 @@ func _ready() -> void:
 	viewport = SubViewport.new()
 	viewport.name = "Interfaz"
 	viewport.size = resolucion_px
+	_aplicar_resolucion_logica()
 	viewport.disable_3d = true
 	viewport.transparent_bg = false
 	viewport.gui_embed_subwindows = true
@@ -69,13 +78,52 @@ func _ready() -> void:
 	_pantalla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_pantalla)
 	_crear_marco()
+	if not is_visible_in_tree():
+		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
+## Cambia los píxeles con que se dibuja (p. ej. el preset de calidad de las Pico).
+## La maqueta (resolucion_logica_px) no cambia.
+func establecer_resolucion(px: Vector2i) -> void:
+	if px.x <= 0 or px.y <= 0:
+		return
+	if resolucion_logica_px == Vector2i.ZERO:
+		resolucion_logica_px = resolucion_px
+	resolucion_px = px
+	if viewport != null:
+		viewport.size = px
+		_aplicar_resolucion_logica()
+		_redibujar()
+
+
+func _aplicar_resolucion_logica() -> void:
+	if resolucion_logica_px != Vector2i.ZERO and resolucion_logica_px != resolucion_px:
+		viewport.size_2d_override = resolucion_logica_px
+		viewport.size_2d_override_stretch = true
+	else:
+		viewport.size_2d_override = Vector2i.ZERO
+		viewport.size_2d_override_stretch = false
+
+
+## Pone el panel a distancia_m delante de una cámara, a la altura de los ojos menos
+## bajada_m y mirándola (solo gira sobre la vertical: no se tumba si se mira al suelo).
+func colocar_delante_de(camara: Node3D, distancia_m: float, bajada_m: float = 0.0) -> void:
+	if camara == null:
+		return
+	var ojos := camara.global_position
+	var delante := -camara.global_transform.basis.z
+	delante.y = 0.0
+	delante = delante.normalized() if not delante.is_zero_approx() else Vector3.FORWARD
+	var posicion := ojos + delante * distancia_m + Vector3.DOWN * bajada_m
+	# La cara visible (+Z) mira hacia los ojos.
+	global_transform = Transform3D(Basis.looking_at(delante, Vector3.UP), posicion)
 
 
 ## Cada cuánto se redibuja (veces por segundo; 0 = en cada frame).
 func establecer_frecuencia_redibujado(hz: float) -> void:
 	frecuencia_redibujado_hz = maxf(hz, 0.0)
 	set_process(frecuencia_redibujado_hz > 0.0)
-	if viewport != null and not _redibujado_pausado:
+	if viewport != null and not _redibujado_pausado and is_visible_in_tree():
 		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if frecuencia_redibujado_hz <= 0.0 \
 				else SubViewport.UPDATE_ONCE
 
@@ -109,6 +157,16 @@ func _al_aplicar_preset(preset: PresetCalidad) -> void:
 	establecer_frecuencia_redibujado(preset.frecuencia_panel_menu_hz)
 
 
+## Oculto no se dibuja (un SubViewport en UPDATE_ALWAYS gasta GPU aunque no se vea).
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_VISIBILITY_CHANGED and viewport != null and not _redibujado_pausado:
+		if is_visible_in_tree():
+			viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if frecuencia_redibujado_hz <= 0.0 \
+					else SubViewport.UPDATE_ONCE
+		else:
+			viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
 func _process(delta: float) -> void:
 	_desde_redibujado_s += delta
 	if _desde_redibujado_s >= 1.0 / frecuencia_redibujado_hz:
@@ -117,7 +175,7 @@ func _process(delta: float) -> void:
 
 func _redibujar() -> void:
 	_desde_redibujado_s = 0.0
-	if viewport != null and frecuencia_redibujado_hz > 0.0 and not _redibujado_pausado:
+	if viewport != null and frecuencia_redibujado_hz > 0.0 and not _redibujado_pausado and is_visible_in_tree():
 		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
@@ -201,6 +259,10 @@ func enviar_salida() -> void:
 ## Devuelve true si la ha usado.
 func enviar_tecla(evento: InputEventKey) -> bool:
 	if viewport == null or not (viewport.gui_get_focus_owner() is LineEdit):
+		return false
+	# Esc (pausa), Tab (menú de mano) y las teclas de función son del simulador, no del campo.
+	var codigo := evento.keycode if evento.keycode != KEY_NONE else evento.physical_keycode
+	if codigo == KEY_ESCAPE or codigo == KEY_TAB or (codigo >= KEY_F1 and codigo <= KEY_F12):
 		return false
 	_empujar(evento)
 	return true

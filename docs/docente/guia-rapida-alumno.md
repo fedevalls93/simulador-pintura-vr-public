@@ -12,10 +12,15 @@
 
 ## 2. Controles
 
-- **Mando derecho:** gatillo = pintar (el primer tramo solo echa aire) · A / B = cerrar /
-  abrir caudal · pulsar el joystick = cono de ayuda (solo en aprendizaje).
-- **Mando izquierdo:** X / Y = cerrar / abrir abanico.
+- **Mando derecho (pistola):** gatillo = pintar (el primer tercio solo echa aire) · A / B =
+  cerrar / abrir caudal · joystick = girar la pieza (sección de fuselaje).
+- **Mando izquierdo:** botón de menú (☰) = **pausa** · X = **menú de mano** (presión, caudal,
+  abanico, espesor en vivo, color) · Y = ayudas (cono y anillo de distancia; solo aprendizaje)
+  · grip = coger un panel y moverlo · joystick = bajar por las listas.
 - **Menús:** apunta al panel (sale un rayo amarillo) y pulsa el gatillo. Así no se pinta.
+- **Si te quitas las gafas**, se pausa solo: al volver, **Continuar**. La pistola no pinta hasta
+  que sueltes el gatillo.
+- **Zurdos:** en *Ajustes*, mano de la pistola *Izquierda* (todo se cambia de mando menos la pausa).
 
 ## 3. Pasos de la práctica
 

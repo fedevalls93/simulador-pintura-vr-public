@@ -51,3 +51,5 @@ presupuesto_tarea_ms = 2.0
 frecuencia_panel_menu_hz = 0.0
 ; La vista en directo del profesor es una tercera cámara: a 30 imágenes/s basta.
 frecuencia_vista_profesor_hz = 30.0
+; Menú de pausa y menú de mano a su resolución de maqueta.
+escala_paneles_flotantes = 1.0

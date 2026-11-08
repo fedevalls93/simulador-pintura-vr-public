@@ -34,7 +34,10 @@ los demás.
 | `robustez/guardado_intento.gd` | `GuardadoIntento`: guardado automático del intento y recuperación al reiniciar. |
 | `robustez/escritura_segura.gd` | `EscrituraSegura`: ficheros que no se rompen con un corte de luz. |
 | `robustez/codec_telemetria.gd` | `CodecTelemetria`: telemetría compacta para guardarla y repetirla. |
-| `principal.tscn` / `.gd` | Escena principal: monta cabina, caballete, menús, rig con la pistola, evaluación y tutorial, y los conecta. |
+| `principal.tscn` / `.gd` | Escena principal: monta cabina, caballete, menús, rig con la pistola, evaluación y tutorial, y los conecta (acciones de los mandos, pausa automática al quitarse las gafas, menú de mano, ayudas visuales, giro de la pieza, ajustes del jugador, destinos de la portada con `abrir_destino()`). |
+| `ajustes_jugador.gd` | `AjustesJugador`: volumen, mano dominante y estatura. Una sola instancia, `AjustesJugador.compartidos()`, para la portada y el menú de pausa; se guarda en `user://ajustes_jugador.cfg`. |
+| `tipos/configuracion_jugador.gd` | `ConfiguracionJugador`: límites de esos ajustes (`data/jugador/`). |
+| `tipos/paleta_colores.gd` | `PaletaColores`: colores del menú de mano (`data/colores/`). `GestorSesion.establecer_color()` solo deja cambiarlo entre piezas y `producto_de_sesion()` pinta con él (una copia del producto). |
 
 ## Interfaz pública
 
@@ -51,6 +54,10 @@ los demás.
 | `mapa_espesor_listo(id_sesion, mapa)` | paint (al completarse la práctica) | evaluation |
 | `evaluacion_lista(resultado)` | evaluation | core, ui, pieces |
 | `boton_pulsado(texto, ventana_profesor)` | ui (también en tutorial/ y replay/, con los botones de ui/) | audio |
+| `presion_aire_cambiada(presion_bar)` | gun (pomo de presión) | paint |
+| `lectura_mapa_pedida(lado_maximo)` / `lectura_mapa_lista(mapa)` | ui (menú de mano) / paint | paint / ui |
+| `portada_*`, `menu_elemento_*`, `menu_pantalla_cambiada`, `ajustes_jugador_cambiados` | portada | (sonido de la portada) |
+| `menu_principal_pedido` | ui (botón Menú, menú de pausa) | portada (arranque) |
 
 ### Tipos compartidos que viajan por el bus
 
@@ -100,6 +107,12 @@ los demás.
 Fases: `menu` → `cuenta_atras` → `pintando` → `evaluando` → `resultados`, y `recuperando` al
 recuperar un intento interrumpido (constantes `ESTADO_*`).
 
+- Menú de pausa: `reiniciar_pieza()` (anula el intento y empieza otro con la pieza limpia),
+  `cambiar_de_pieza()`, `practica_en_marcha()`. Color del menú de mano: `paleta`,
+  `puede_cambiar_color()`, `establecer_color(indice)` (solo entre piezas), `color_pintura()`,
+  `nombre_color()`, `producto_de_sesion()`; señal `color_cambiado`.
+- La pausa no usa `get_tree().paused`: la imagen, los mandos y los menús siguen vivos; el reloj
+  de la práctica y la pistola se paran.
 - Nuevo: `siguiente_alumno()` / `practica_rapida_lista()` / `salir_de_practica_rapida()`,
   `pausar(id, texto)` / `reanudar(id)` / `en_pausa()`, `forzar_menu()`, `ofrecer_recuperacion()` /
   `recuperar_intento(continuar)` / `descartar_intento_recuperable()`, `esperar_guardados()`.
@@ -138,7 +151,16 @@ Monta `booth/cabina.tscn`, `pieces/puesto_pieza.tscn`, `ui/interfaz_sesion.tscn`
 - El cono de pulverización solo se ve con ayudas (aprendizaje y tutorial), nunca en examen.
 - Sin gafas, encuadra la cámara mirando la pieza de frente, con el menú a la vista, y deja la
   pistola a `distancia_inicial_boquilla_m` (17 cm) de la pieza.
-- Si se desconectan las gafas, pasa el manejo del menú al ratón.
+- Si se desconectan las gafas, pasa el manejo del menú al ratón (y abre el menú de pausa si
+  había un intento en marcha). Si el alumno se las quita, pausa y abre el menú de pausa; al
+  volver, el menú espera a *Continuar*.
+- Acciones de `data/controles/` (`RigAlumno.accion_pedida`): pausa, menú de mano, ayudas
+  visuales (cono e indicador de distancia, solo en aprendizaje), coger paneles; joysticks
+  (listas y menú de mano; giro de la pieza en el soporte giratorio).
+- Ajustes del jugador (`AjustesJugador.compartidos()`): mano de la pistola y altura de la pieza
+  según la estatura (también al elegir pieza).
+- `abrir_destino(&"tutorial" | &"repeticion")`: lo llama la portada al entrar.
+- Al salir de la escena quita sus motivos de pausa (no se quedan colgados en GestorSesion).
 
 paint/ no aparece: pieces/ añade a cada pieza su `SuperficiePintable`.
 

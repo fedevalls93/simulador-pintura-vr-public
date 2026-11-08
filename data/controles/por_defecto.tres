@@ -1,0 +1,133 @@
+[gd_resource type="Resource" script_class="ConfiguracionControles" load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://xr/controles/configuracion_controles.gd" id="1_config"]
+[ext_resource type="Script" path="res://xr/controles/asignacion_control.gd" id="2_asignacion"]
+
+; Mandos y teclado. No son valores de pintura: se pueden cambiar libremente.
+; Se edita con un editor de texto (si se guarda desde Godot, se borran los comentarios).
+; Explicación para Fede: docs/controles.md. Lo comprueba tests/xr/test_mapa_controles.gd.
+;
+; mano: "pistola" (la mano que lleva la pistola), "libre" (la otra), "izquierda" o "derecha".
+;   Con "pistola" y "libre", si el alumno es zurdo todo se espeja solo.
+;   La pausa va fija en el mando izquierdo: en la Pico 4 el botón de menú solo está en
+;   ese mando (el del derecho es el botón Pico, reservado para el sistema).
+; entrada_xr: acción de openxr_action_map.tres ("trigger", "menu_button", "ax_button" = A/X,
+;   "by_button" = B/Y, "grip_click", "primary" = joystick). Vacío = solo teclado.
+; teclas: nombres de tecla de Godot; un joystick lleva 4 (izquierda, derecha, abajo, arriba).
+
+[sub_resource type="Resource" id="A_pintar"]
+script = ExtResource("2_asignacion")
+accion = &"pintar"
+mano = &"pistola"
+entrada_xr = &"trigger"
+teclas = PackedStringArray()
+descripcion = "Pintar (gatillo; en escritorio, clic izquierdo)"
+
+[sub_resource type="Resource" id="A_pausa"]
+script = ExtResource("2_asignacion")
+accion = &"pausa"
+mano = &"izquierda"
+entrada_xr = &"menu_button"
+teclas = PackedStringArray("Escape")
+descripcion = "Menú de pausa"
+
+[sub_resource type="Resource" id="A_menu_mano"]
+script = ExtResource("2_asignacion")
+accion = &"menu_mano"
+mano = &"libre"
+entrada_xr = &"ax_button"
+teclas = PackedStringArray("Tab")
+descripcion = "Abrir / cerrar el menú de mano"
+
+[sub_resource type="Resource" id="A_ayudas"]
+script = ExtResource("2_asignacion")
+accion = &"ayudas"
+mano = &"libre"
+entrada_xr = &"by_button"
+teclas = PackedStringArray("C")
+descripcion = "Ayudas visuales (solo aprendizaje)"
+
+[sub_resource type="Resource" id="A_coger_panel"]
+script = ExtResource("2_asignacion")
+accion = &"coger_panel"
+mano = &"libre"
+entrada_xr = &"grip_click"
+teclas = PackedStringArray("raton_central")
+descripcion = "Coger un panel y moverlo"
+
+[sub_resource type="Resource" id="A_desplazar"]
+script = ExtResource("2_asignacion")
+accion = &"desplazar"
+mano = &"libre"
+entrada_xr = &"primary"
+teclas = PackedStringArray("Left", "Right", "Down", "Up")
+descripcion = "Recorrer listas y ajustar el valor elegido"
+
+[sub_resource type="Resource" id="A_girar_pieza"]
+script = ExtResource("2_asignacion")
+accion = &"girar_pieza"
+mano = &"pistola"
+entrada_xr = &"primary"
+teclas = PackedStringArray("Z", "X", "", "")
+descripcion = "Girar la pieza en el soporte giratorio"
+
+[sub_resource type="Resource" id="A_caudal_menos"]
+script = ExtResource("2_asignacion")
+accion = &"caudal_menos"
+mano = &"pistola"
+entrada_xr = &"ax_button"
+teclas = PackedStringArray("1")
+descripcion = "Caudal −"
+
+[sub_resource type="Resource" id="A_caudal_mas"]
+script = ExtResource("2_asignacion")
+accion = &"caudal_mas"
+mano = &"pistola"
+entrada_xr = &"by_button"
+teclas = PackedStringArray("2")
+descripcion = "Caudal +"
+
+[sub_resource type="Resource" id="A_abanico_menos"]
+script = ExtResource("2_asignacion")
+accion = &"abanico_menos"
+mano = &"libre"
+entrada_xr = &""
+teclas = PackedStringArray("3")
+descripcion = "Abanico −"
+
+[sub_resource type="Resource" id="A_abanico_mas"]
+script = ExtResource("2_asignacion")
+accion = &"abanico_mas"
+mano = &"libre"
+entrada_xr = &""
+teclas = PackedStringArray("4")
+descripcion = "Abanico +"
+
+[sub_resource type="Resource" id="A_presion_menos"]
+script = ExtResource("2_asignacion")
+accion = &"presion_menos"
+mano = &"libre"
+entrada_xr = &""
+teclas = PackedStringArray("5")
+descripcion = "Presión −"
+
+[sub_resource type="Resource" id="A_presion_mas"]
+script = ExtResource("2_asignacion")
+accion = &"presion_mas"
+mano = &"libre"
+entrada_xr = &""
+teclas = PackedStringArray("6")
+descripcion = "Presión +"
+
+[resource]
+script = ExtResource("1_config")
+id = "por_defecto"
+asignaciones = Array[ExtResource("2_asignacion")]([SubResource("A_pintar"), SubResource("A_pausa"), SubResource("A_menu_mano"), SubResource("A_ayudas"), SubResource("A_coger_panel"), SubResource("A_desplazar"), SubResource("A_girar_pieza"), SubResource("A_caudal_menos"), SubResource("A_caudal_mas"), SubResource("A_abanico_menos"), SubResource("A_abanico_mas"), SubResource("A_presion_menos"), SubResource("A_presion_mas")])
+; El joystick de la Pico 4 en reposo puede marcar hasta ~0,1.
+zona_muerta_joystick = 0.25
+; Un paso (lista, valor) al pasar del 60 % de inclinación; mantenido, repite.
+umbral_paso_joystick = 0.6
+espera_repeticion_s = 0.45
+intervalo_repeticion_s = 0.15
+; Con el joystick a fondo la pieza da media vuelta en 3 s.
+velocidad_giro_pieza_grados_s = 60.0

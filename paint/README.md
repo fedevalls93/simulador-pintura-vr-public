@@ -261,3 +261,18 @@ queda mate y deja ver el metal; recién pintado brilla (húmedo) y se apaga en ~
   principal (modelo de hilos por defecto, "Safe"). No activar el modelo "Separate".
 - La versión Android solo se ha probado con el renderer Mobile en un Vulkan por
   software, no en las Pico: ver `docs/pruebas-pendientes-gafas.md`.
+
+## Presión de aire y pieza girada (noviembre 2026)
+
+- **Presión desde el menú de mano:** gun/ emite `EventBus.presion_aire_cambiada(bar)` y la
+  `SuperficiePintable` de la práctica la aplica con `establecer_presion_aire()` (eficiencia,
+  abanico, pulverizado seco, humedad y piel de naranja). Al empezar cada práctica, gun/ le
+  recuerda su presión (los pomos se conservan entre intentos).
+- **Lectura en vivo:** con `EventBus.lectura_mapa_pedida(lado)` la superficie activa contesta
+  con `lectura_mapa_lista(mapa)` usando `obtener_mapa_async()` (sin parar la imagen). La usa el
+  menú de mano cada 2 s, solo abierto y pintando.
+- **Pieza girada después de hornear** (soporte giratorio): la geometría horneada está en
+  coordenadas del mundo con la pieza como estaba al empezar. Si la pieza se mueve después,
+  `depositar()` pasa cada muestra a esa posición (pintar la pieza girada es lo mismo que pintar
+  la pieza sin girar con la pistola girada al revés), sin volver a hornear. Test:
+  `test_pieza_girada_tras_hornear_pinta_en_el_mismo_sitio`.

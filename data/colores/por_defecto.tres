@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PaletaColores" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/paleta_colores.gd" id="1_paleta"]
+
+; Colores del menú de mano. Solo cambian el aspecto: espesor, defectos y nota no dependen
+; del color. Se eligen entre piezas, nunca a mitad de capa.
+; tipos: "imprimacion", "acabado" o "" (vale para los dos). Un valor por color.
+; Se edita con un editor de texto (si se guarda desde Godot, se borran los comentarios).
+
+[resource]
+script = ExtResource("1_paleta")
+id = "por_defecto"
+nombres = PackedStringArray("Verde epoxi", "Gris imprimación", "Amarillo cromato", "Blanco", "Gris aeronáutico", "Azul marino", "Rojo", "Amarillo seguridad", "Negro mate")
+colores = PackedColorArray(0.55, 0.62, 0.42, 1, 0.62, 0.64, 0.64, 1, 0.83, 0.74, 0.32, 1, 0.94, 0.94, 0.92, 1, 0.55, 0.58, 0.6, 1, 0.09, 0.2, 0.36, 1, 0.7, 0.1, 0.1, 1, 0.95, 0.72, 0.02, 1, 0.08, 0.08, 0.08, 1)
+tipos = PackedStringArray("imprimacion", "imprimacion", "imprimacion", "acabado", "acabado", "acabado", "acabado", "acabado", "acabado")

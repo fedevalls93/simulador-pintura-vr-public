@@ -96,6 +96,10 @@ extends Resource
 ## profesor (solo PC). 0 = en cada frame. Es una tercera cámara además de los
 ## dos ojos de las gafas.
 @export var frecuencia_vista_profesor_hz: float = 0.0
+## Fracción de la resolución de maqueta con que se dibujan los paneles del menú de
+## pausa y del menú de mano (1 = la de maqueta). En las Pico, la menor que se sigue
+## leyendo bien: ahorra GPU sin mover nada de sitio (PanelMenu3D.resolucion_logica_px).
+@export_range(0.4, 1.0, 0.05) var escala_paneles_flotantes: float = 1.0
 
 
 ## Lista de problemas de coherencia (vacía si el preset es correcto).
@@ -133,6 +137,8 @@ func validar() -> PackedStringArray:
 		errores.append("factor_tiron debe ser mayor que 1.")
 	if presupuesto_tarea_ms <= 0.0:
 		errores.append("presupuesto_tarea_ms debe ser mayor que 0.")
+	if escala_paneles_flotantes < 0.4 or escala_paneles_flotantes > 1.0:
+		errores.append("escala_paneles_flotantes debe estar entre 0,4 y 1.")
 	if frecuencia_panel_menu_hz < 0.0 or frecuencia_vista_profesor_hz < 0.0:
 		errores.append("Las frecuencias de redibujado no pueden ser negativas.")
 	return errores

@@ -19,6 +19,13 @@ var pantalla_actual: Control = null
 ## fase. Oculto si no hay pausa.
 var aviso_pausa: Label = null
 
+## Botón para volver a la portada (solo en el menú y si hay portada que lo atienda).
+var boton_menu_principal: Button = null
+## Se ha entrado desde la opción Tutorial de la portada: tras el nombre, al tutorial.
+var destino_tutorial: bool = false
+## Se enseña la lista de "Repetir sesiones" (opción de la portada).
+var en_repeticiones: bool = false
+
 var _contenedor: MarginContainer = null
 var _pasos: HBoxContainer = null
 
@@ -69,12 +76,45 @@ func abrir_tutorial(nombre_alumno: String) -> bool:
 	var tutorial: ControladorTutorial = ControladorTutorial.buscar(get_tree()) if is_inside_tree() else null
 	if tutorial == null or not GestorSesion.establecer_alumno(nombre_alumno) or not tutorial.entrar():
 		return false
+	destino_tutorial = false
 	_al_cambiar_estado(GestorSesion.estado)
 	return true
 
 
+## Desde la portada (Tutorial): pide el nombre y entra en el tutorial. Si ya hay
+## alumno, entra directamente. Devuelve false si la escena no tiene tutorial.
+func preparar_tutorial() -> bool:
+	if not tutorial_disponible():
+		return false
+	en_repeticiones = false
+	if not GestorSesion.alumno.is_empty() and abrir_tutorial(GestorSesion.alumno):
+		return true
+	destino_tutorial = true
+	paso = PASO_ALUMNO
+	if GestorSesion.estado == GestorSesion.ESTADO_MENU:
+		_mostrar_menu()
+	return true
+
+
+## Desde la portada (Repetir sesiones): lista de prácticas grabadas.
+func mostrar_repeticiones() -> void:
+	if GestorSesion.estado != GestorSesion.ESTADO_MENU:
+		return
+	en_repeticiones = true
+	_mostrar_menu()
+
+
+## Sale de la lista de repeticiones al menú normal de la práctica.
+func salir_de_repeticiones() -> void:
+	en_repeticiones = false
+	if GestorSesion.estado == GestorSesion.ESTADO_MENU:
+		_mostrar_menu()
+
+
 func _al_cambiar_estado(estado: StringName) -> void:
 	var inicio := Time.get_ticks_usec()
+	if estado != GestorSesion.ESTADO_MENU:
+		en_repeticiones = false
 	# En el tutorial, sus pantallas sustituyen a las del menú, pintando y resultados
 	# (salvo si hay un intento interrumpido que recuperar: eso va antes).
 	var recuperar := estado == GestorSesion.ESTADO_MENU and not GestorSesion.intento_recuperable.is_empty()
@@ -108,9 +148,21 @@ func _al_cambiar_recuperacion(_disponible: bool) -> void:
 		_mostrar_menu()
 
 
+## true si alguien atiende EventBus.menu_principal_pedido (la escena de arranque,
+## portada/arranque.gd). Abriendo core/principal.tscn sola, no hay portada.
+static func hay_portada() -> bool:
+	return not EventBus.menu_principal_pedido.get_connections().is_empty()
+
+
 func _mostrar_menu() -> void:
 	if not GestorSesion.intento_recuperable.is_empty():
 		_poner(PantallaRecuperar.new())
+	elif en_repeticiones:
+		_poner(PantallaRepeticiones.new(self))
+	elif destino_tutorial:
+		paso = PASO_ALUMNO
+		_poner(PantallaAlumno.new(self))
+		_actualizar_pasos()
 	elif GestorSesion.practica_rapida_lista():
 		_poner(PantallaPracticaRapida.new(self))
 	else:
@@ -127,8 +179,9 @@ func _mostrar_menu() -> void:
 
 ## Los pasos de la cabecera solo tienen sentido en el menú completo.
 func _actualizar_visibilidad_pasos() -> void:
-	_pasos.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU \
+	_pasos.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU and not en_repeticiones \
 			and GestorSesion.intento_recuperable.is_empty() and not GestorSesion.practica_rapida_lista()
+	boton_menu_principal.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU and hay_portada()
 
 
 func _poner(pantalla: Control) -> void:
@@ -161,6 +214,12 @@ func _crear_cabecera() -> Control:
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 18)
 	barra.add_child(fila)
+	boton_menu_principal = ComponentesUI.boton("Menú", "", 56.0)
+	boton_menu_principal.custom_minimum_size.x = 150.0
+	boton_menu_principal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	boton_menu_principal.visible = false
+	boton_menu_principal.pressed.connect(func() -> void: EventBus.menu_principal_pedido.emit())
+	fila.add_child(boton_menu_principal)
 	var marca := ColorRect.new()
 	marca.color = TemaIndustrial.ACENTO
 	marca.custom_minimum_size = Vector2(14.0, 44.0)

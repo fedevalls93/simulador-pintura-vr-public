@@ -23,7 +23,11 @@ extends Node3D
 ## Interfaz pública (también en pieces/README.md):
 ##   montar_pieza(ficha), establecer_altura(m), establecer_vista(vista),
 ##   mostrar_mapa_calor(imagen), mostrar_zonas(modo), obtener_pieza(),
-##   tipo_soporte(), obtener_soporte()
+##   tipo_soporte(), obtener_soporte(), girar_pieza(grados), giro_grados()
+##
+## Soporte giratorio: girar_pieza() gira la sección sobre su eje (joystick de la mano
+## de la pistola). paint/ corrige la pintura sola (SuperficiePintable pasa la pistola
+## a la pieza sin girar), así que se puede girar también a mitad de práctica.
 
 ## Se ha montado una pieza nueva en el caballete.
 signal pieza_cambiada(pieza: PiezaMontada)
@@ -56,6 +60,8 @@ var _soporte: SoportePieza = null
 var _mapa_calor: Texture2D = null
 var _modo_zonas: StringName = ZONAS_NINGUNA
 var _cache_zonas: Dictionary = {}
+## Giro de la pieza en el soporte giratorio (grados, −180…180).
+var _giro_grados: float = 0.0
 
 
 func _ready() -> void:
@@ -105,6 +111,7 @@ func montar_pieza(ficha: FichaPieza) -> PiezaMontada:
 		_pieza = null
 	_mapa_calor = null
 	_cache_zonas.clear()
+	_giro_grados = 0.0
 	if ficha == null:
 		_actualizar_soporte()
 		return null
@@ -152,10 +159,38 @@ func mostrar_zonas(modo: StringName) -> void:
 	_actualizar_superposicion()
 
 
+## Con soporte giratorio: gira la pieza "grados" más sobre el eje del soporte.
+## Devuelve false si la pieza no está en un soporte giratorio.
+func girar_pieza(grados: float) -> bool:
+	if _pieza == null or tipo_soporte() != PiezaGenerada.SOPORTE_GIRATORIO or _pieza.puntos_sujecion_m.size() < 2:
+		return false
+	_giro_grados = wrapf(_giro_grados + grados, -180.0, 180.0)
+	# El soporte no cambia (el eje no se mueve): solo se recoloca la pieza.
+	_pieza.transform = _colocacion_pieza()
+	return true
+
+
+func giro_grados() -> float:
+	return _giro_grados
+
+
 func _colocar_pieza() -> void:
 	if _pieza != null:
-		_pieza.position = Vector3(0.0, altura_m, 0.0) - _pieza.anclaje_m
+		_pieza.transform = _colocacion_pieza()
 	_actualizar_soporte()
+
+
+## Dónde va la pieza: su anclaje a la altura de trabajo y, en el soporte giratorio,
+## girada sobre el eje que pasa por los dos extremos de la sujeción.
+func _colocacion_pieza() -> Transform3D:
+	var colocacion := Transform3D(Basis.IDENTITY, Vector3(0.0, altura_m, 0.0) - _pieza.anclaje_m)
+	if not is_zero_approx(_giro_grados) and _pieza.puntos_sujecion_m.size() >= 2:
+		var a := colocacion * _pieza.puntos_sujecion_m[0]
+		var b := colocacion * _pieza.puntos_sujecion_m[1]
+		var centro := (a + b) * 0.5
+		var giro := Transform3D(Basis((b - a).normalized(), deg_to_rad(_giro_grados)), Vector3.ZERO)
+		colocacion = Transform3D(Basis.IDENTITY, centro) * giro * Transform3D(Basis.IDENTITY, -centro) * colocacion
+	return colocacion
 
 
 ## Enseña el soporte que corresponde a la pieza y lo ajusta a su posición.

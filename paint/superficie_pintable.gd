@@ -74,6 +74,8 @@ var _modelo: ModeloPulverizacion
 var _motor: MotorPintura
 var _material: ShaderMaterial
 var _activa := false
+## Dónde estaba la malla cuando se horneó su geometría (ver _a_pieza_horneada()).
+var _transform_horneado := Transform3D.IDENTITY
 var _anterior: TelemetriaPistola
 var _reloj_s := 0.0
 var _ultimo_deposito_s := -INF
@@ -113,6 +115,8 @@ func _ready() -> void:
 		EventBus.sesion_iniciada.connect(_al_iniciar_sesion)
 		EventBus.telemetria_pistola_actualizada.connect(depositar)
 		EventBus.sesion_terminada.connect(_al_terminar_sesion)
+		EventBus.presion_aire_cambiada.connect(establecer_presion_aire)
+		EventBus.lectura_mapa_pedida.connect(_al_pedir_lectura)
 		if ficha_prevista != null:
 			# La pieza aún no está en su sitio (pieces/ la coloca después de añadirla):
 			# el horneado empieza en el primer _process.
@@ -192,6 +196,8 @@ func inicializar(ficha_pieza_: FichaPieza, producto_: FichaProducto, pistola_: F
 	_crear_niebla()
 	_reiniciar_contabilidad()
 	_motor.actualizar_acabado(_reloj_s)
+	# La geometría horneada está en coordenadas del mundo con la pieza así colocada.
+	_transform_horneado = _malla_instancia.global_transform
 	_activa = true
 	_anotar("pintura: preparar pieza", _inicio_us)
 	inicializada.emit()
@@ -256,6 +262,7 @@ func depositar(telemetria: TelemetriaPistola) -> void:
 		return
 	# gun/ puede reutilizar el mismo objeto en cada frame: se guarda una copia.
 	var muestra := telemetria.duplicate() as TelemetriaPistola
+	_a_pieza_horneada(muestra)
 	var condiciones := _condiciones
 	var subpasos := _modelo.subpasos(_anterior, muestra, condiciones.factor_abanico)
 	_anterior = muestra
@@ -270,6 +277,25 @@ func depositar(telemetria: TelemetriaPistola) -> void:
 	_acabado_pendiente = true
 	_motor.depositar(subpasos, muestra.tiempo_s, condiciones,
 			_al_contabilizar.bind(muestra, emitido_ml, condiciones.factor_eficiencia, _generacion))
+
+
+## Si la pieza se ha movido desde que se horneó (p. ej. el alumno gira la sección de
+## fuselaje en el soporte giratorio), pasa la muestra a donde estaba la pieza al
+## hornearla: pintar la pieza girada es lo mismo que pintarla sin girar con la pistola
+## girada al revés. Así no hay que volver a hornear (sería un tirón).
+func _a_pieza_horneada(muestra: TelemetriaPistola) -> void:
+	if _malla_instancia == null or not is_instance_valid(_malla_instancia) or not _malla_instancia.is_inside_tree():
+		return
+	var actual := _malla_instancia.global_transform
+	if actual.is_equal_approx(_transform_horneado):
+		return
+	var correccion := _transform_horneado * actual.affine_inverse()
+	muestra.posicion_boquilla_m = correccion * muestra.posicion_boquilla_m
+	muestra.direccion = (correccion.basis * muestra.direccion).normalized()
+	muestra.eje_abanico = (correccion.basis * muestra.eje_abanico).normalized()
+	muestra.velocidad_m_s = correccion.basis * muestra.velocidad_m_s
+	muestra.punto_impacto_m = correccion * muestra.punto_impacto_m
+	muestra.normal_superficie = correccion.basis * muestra.normal_superficie
 
 
 ## Deja la pieza sin pintura y pone a cero la contabilidad.
@@ -451,6 +477,15 @@ func _al_terminar_sesion(id_sesion: String, motivo: StringName) -> void:
 
 
 ## Pide el mapa sin parar la imagen y lo publica cuando llega (unos frames después).
+## Lectura en vivo para el menú de mano (EventBus.lectura_mapa_pedida). Solo contesta
+## la superficie de la práctica en marcha.
+func _al_pedir_lectura(lado_maximo: int) -> void:
+	if not _activa or _motor == null:
+		return
+	obtener_mapa_async(maxi(lado_maximo, 8), func(mapa: MapaEspesor) -> void:
+		EventBus.lectura_mapa_lista.emit(mapa))
+
+
 func _publicar_mapa(id_sesion: String) -> void:
 	if not is_inside_tree():
 		return

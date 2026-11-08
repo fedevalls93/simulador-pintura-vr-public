@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ConfiguracionJugador" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/configuracion_jugador.gd" id="1_config"]
+
+; Ajustes del jugador: se eligen en la portada (Ajustes) y en el menú de pausa (Ajustes)
+; y se guardan en un solo fichero (ruta_ajustes). No son valores de pintura.
+; Se edita con un editor de texto (si se guarda desde Godot, se borran los comentarios).
+
+[resource]
+script = ExtResource("1_config")
+id = "por_defecto"
+ruta_ajustes = "user://ajustes_jugador.cfg"
+volumen_defecto = 0.8
+estatura_defecto_m = 1.7
+estatura_min_m = 1.4
+estatura_max_m = 2.1
+paso_estatura_m = 0.05
+; Las fichas de piezas ponen la pieza a 1,2 m pensando en un alumno de 1,70 m.
+estatura_referencia_m = 1.7
+; La pieza sube 0,75 m por cada metro de más (3,75 cm cada 5 cm). PENDIENTE VALIDAR (Fede).
+factor_altura_pieza = 0.75
+; Altura de los ojos ≈ 93,6 % de la estatura (tablas de antropometría).
+proporcion_ojos_estatura = 0.936

@@ -150,3 +150,11 @@ Capturas: `docs/capturas/repeticion-*.png` (se rehacen con
   reproducción, no con el de la práctica.
 - Mientras se ve una repetición, la pistola del alumno sigue en su mano (no pinta: no hay
   práctica en marcha).
+- **Giro de la pieza y presión de aire:** la telemetría no guarda el giro de la sección de
+  fuselaje en el soporte giratorio ni la presión del menú de mano. Una práctica en la que el
+  alumno giró la pieza o cambió la presión se repite (y se recupera tras un cierre de golpe)
+  como si no lo hubiera hecho: la pintura de la repetición sale en otro sitio o con otra
+  eficiencia. TODO: guardar el giro y la presión con cada muestra (`TelemetriaPistola`,
+  `GrabacionTelemetria`, `CodecTelemetria`); no se ha hecho aún porque cambia el formato de las
+  grabaciones y de la recuperación (habría que leer también las antiguas). La nota no se ve
+  afectada: sale del mapa de espesor de la práctica de verdad.

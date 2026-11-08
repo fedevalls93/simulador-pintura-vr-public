@@ -9,18 +9,18 @@ extends Node3D
 ##   Rueda .......................... alejar / acercar la pistola
 ##   Clic izquierdo ................. gatillo (con rampa, como un gatillo real)
 ##   Mayús + clic izquierdo ......... medio gatillo
-##   1 / 2 .......................... cerrar / abrir caudal
-##   3 / 4 .......................... cerrar / abrir abanico
+##   Ctrl + clic izquierdo .......... solo aire (el primer tramo del gatillo, sin pintura)
 ##   R .............................. girar la pistola 90° sobre su eje (abanico vertical / horizontal)
-##   C .............................. mostrar / ocultar el cono
 ##   H .............................. mostrar / ocultar esta ayuda
+##   Las teclas de las acciones (Esc = pausa, Tab = menú de mano, C = ayudas, 1/2 caudal,
+##   3/4 abanico, 5/6 presión, flechas, Z/X, rueda pulsada = coger panel) salen de
+##   data/controles/por_defecto.tres (MapaControles), igual que los botones de los mandos.
 ##
 ## Lo usa RigAlumno (xr/rig_alumno.gd); no se usa suelto.
 
-## Se pide mover un regulador de la pistola ("caudal" o "abanico").
-signal ajuste_pedido(parametro: StringName, pasos: int)
-## Se pide mostrar u ocultar el cono de pulverización.
-signal visualizacion_cono_alternada
+## Se pulsa o se suelta la tecla de una acción (ver MapaControles.ACCION_*).
+signal accion_pedida(accion: StringName)
+signal accion_soltada(accion: StringName)
 
 @export_group("Cámara")
 @export var velocidad_movimiento_m_s: float = 1.2
@@ -52,6 +52,11 @@ signal visualizacion_cono_alternada
 @export var tiempo_bajada_gatillo_s: float = 0.1
 ## Apertura con Mayús + clic (0–1).
 @export_range(0.0, 1.0) var apertura_medio_gatillo: float = 0.5
+## Apertura con Ctrl + clic: solo aire. La pone el rig con el umbral de la pistola.
+var apertura_solo_aire: float = 0.15
+
+## Qué hace cada tecla (lo pone el rig; si no, el de data/controles/).
+var mapa_controles: MapaControles = null
 
 ## Cada cuánto se refresca el texto de la pantalla (s).
 const _PERIODO_TEXTO_S := 0.1
@@ -76,6 +81,8 @@ var _medidas_visibles: bool = true
 
 
 func _ready() -> void:
+	if mapa_controles == null:
+		mapa_controles = MapaControles.new()
 	_rampa = RampaGatillo.new(tiempo_subida_gatillo_s, tiempo_bajada_gatillo_s)
 	_guinada_rad = _camara.rotation.y
 	_inclinacion_rad = _camara.rotation.x
@@ -108,7 +115,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_posicion_raton = movimiento.position
 	elif event is InputEventMouseButton:
 		_al_pulsar_raton(event as InputEventMouseButton)
-	elif event is InputEventKey and event.is_pressed() and not event.is_echo():
+	elif event is InputEventKey and not event.is_echo():
 		_al_pulsar_tecla(event as InputEventKey)
 
 
@@ -140,6 +147,23 @@ func obtener_apertura_gatillo() -> float:
 	return _rampa.valor()
 
 
+## Joystick simulado con las teclas de data/controles/ (izquierda, derecha, abajo, arriba).
+func obtener_eje(accion: StringName) -> Vector2:
+	if not _activo or mapa_controles == null:
+		return Vector2.ZERO
+	var teclas := mapa_controles.teclas_eje(accion)
+	var eje := Vector2.ZERO
+	if teclas[0] != KEY_NONE and Input.is_physical_key_pressed(teclas[0]):
+		eje.x -= 1.0
+	if teclas[1] != KEY_NONE and Input.is_physical_key_pressed(teclas[1]):
+		eje.x += 1.0
+	if teclas[2] != KEY_NONE and Input.is_physical_key_pressed(teclas[2]):
+		eje.y -= 1.0
+	if teclas[3] != KEY_NONE and Input.is_physical_key_pressed(teclas[3]):
+		eje.y += 1.0
+	return eje
+
+
 ## Nodo donde se cuelga la pistola en modo escritorio.
 func obtener_anclaje_herramienta() -> Node3D:
 	return _anclaje
@@ -151,7 +175,10 @@ func _al_pulsar_raton(boton: InputEventMouseButton) -> void:
 	match boton.button_index:
 		MOUSE_BUTTON_LEFT:
 			if boton.pressed:
-				_rampa.objetivo = apertura_medio_gatillo if boton.shift_pressed else 1.0
+				if boton.ctrl_pressed:
+					_rampa.objetivo = apertura_solo_aire
+				else:
+					_rampa.objetivo = apertura_medio_gatillo if boton.shift_pressed else 1.0
 			else:
 				_rampa.objetivo = 0.0
 		MOUSE_BUTTON_RIGHT:
@@ -160,6 +187,12 @@ func _al_pulsar_raton(boton: InputEventMouseButton) -> void:
 				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 			else:
 				_dejar_de_mirar()
+		MOUSE_BUTTON_MIDDLE:
+			if mapa_controles.usa_raton_central(MapaControles.ACCION_COGER_PANEL):
+				if boton.pressed:
+					accion_pedida.emit(MapaControles.ACCION_COGER_PANEL)
+				else:
+					accion_soltada.emit(MapaControles.ACCION_COGER_PANEL)
 		MOUSE_BUTTON_WHEEL_UP:
 			if boton.pressed:
 				_cambiar_distancia(paso_rueda_m * maxf(boton.factor, 1.0))
@@ -169,19 +202,19 @@ func _al_pulsar_raton(boton: InputEventMouseButton) -> void:
 
 
 func _al_pulsar_tecla(tecla: InputEventKey) -> void:
-	match tecla.physical_keycode:
-		KEY_1:
-			ajuste_pedido.emit(&"caudal", -1)
-		KEY_2:
-			ajuste_pedido.emit(&"caudal", 1)
-		KEY_3:
-			ajuste_pedido.emit(&"abanico", -1)
-		KEY_4:
-			ajuste_pedido.emit(&"abanico", 1)
+	var codigo := tecla.physical_keycode if tecla.physical_keycode != KEY_NONE else tecla.keycode
+	var accion := mapa_controles.accion_de_tecla(codigo)
+	if accion != &"":
+		if tecla.pressed:
+			accion_pedida.emit(accion)
+		else:
+			accion_soltada.emit(accion)
+		return
+	if not tecla.pressed:
+		return
+	match codigo:
 		KEY_R:
 			_abanico_girado = not _abanico_girado
-		KEY_C:
-			visualizacion_cono_alternada.emit()
 		KEY_H:
 			_ayuda_visible = not _ayuda_visible
 			_actualizar_texto()
@@ -296,8 +329,9 @@ func _actualizar_texto() -> void:
 	if _ayuda_visible:
 		lineas.append("")
 		lineas.append("Botón derecho + ratón: mirar · WASD: moverse · Q/E: bajar/subir · Mayús: rápido")
-		lineas.append("Rueda: alejar/acercar pistola · Clic izq.: gatillo · Mayús+clic: medio gatillo")
-		lineas.append("1/2: caudal −/+ · 3/4: abanico −/+ · R: girar abanico · C: cono · H: ocultar ayuda")
+		lineas.append("Rueda: alejar/acercar pistola · Clic izq.: gatillo · Mayús+clic: medio gatillo · Ctrl+clic: solo aire")
+		lineas.append("R: girar abanico · H: ocultar ayuda")
+		lineas.append(mapa_controles.texto_teclas())
 	_texto.text = "\n".join(lineas)
 
 

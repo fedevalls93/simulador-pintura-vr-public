@@ -1,0 +1,441 @@
+class_name Portada
+extends Node3D
+## Portada del simulador, dentro de la propia cabina (booth/).
+##
+## Fases (EventBus.portada_fase_cambiada):
+##   intro    -> se ve la cabina con la pieza recién pintada girando y la bruma en el aire.
+##   titulo   -> aparece el título (se pinta con una pasada de aerógrafo).
+##   menu     -> aparece el panel del menú principal.
+##   saliendo -> se ha elegido un destino; el panel se pliega (Arranque funde a negro).
+## Cualquier botón, tecla o clic durante intro/título salta directamente al menú.
+##
+## Sin gafas: la cámara recorre la pieza despacio (CamaraCinematica) y el título y el
+## panel van "pegados" a la cámara para leerse siempre.
+## Con gafas: la cabeza no se mueve nunca sola; la pieza gira delante del alumno, el
+## título flota por encima y el panel aparece delante, algo por debajo de los ojos.
+##
+## No navega: emite opcion_elegida(id) y la escena de arranque (portada/arranque.gd) decide.
+## Se puede abrir sola (botón "Ejecutar escena actual") para verla; entonces las opciones
+## solo escriben un aviso en la consola.
+
+## Se ha elegido una opción del menú (ver OpcionesMenuPrincipal).
+signal opcion_elegida(id: StringName)
+
+const FASE_INTRO := &"intro"
+const FASE_TITULO := &"titulo"
+const FASE_MENU := &"menu"
+const FASE_SALIENDO := &"saliendo"
+## Opciones que salen de la portada (las demás se quedan en el menú).
+const OPCIONES_QUE_SALEN: Array[StringName] = [&"practica", &"practica_rapida", &"tutorial", &"repeticion", &"salir"]
+
+const PANEL_TAMANO_M := Vector2(0.8, 0.5)
+const PANEL_RESOLUCION := Vector2i(1280, 800)
+## Con gafas: dónde va el título (delante y por encima de los ojos) y el panel.
+const VR_DISTANCIA_TITULO_M := 2.0
+const VR_ANCHO_TITULO_M := 1.3
+const VR_ALTURA_TITULO_INTRO_M := 0.12
+const VR_ALTURA_TITULO_MENU_M := 0.5
+const VR_DISTANCIA_PANEL_M := 1.05
+const VR_BAJADA_PANEL_M := 0.34
+const VR_INCLINACION_PANEL_GRADOS := 16.0
+const VR_GIRO_MAXIMO_PANEL_GRADOS := 35.0
+## Sin gafas: a qué distancia de la cámara van el título y el panel.
+const ESCRITORIO_DISTANCIA_M := 1.2
+const DURACION_PESO_MENU_S := 1.6
+const DURACION_APARICION_PANEL_S := 0.5
+
+var configuracion: ConfiguracionPortada = null
+var ajustes: AjustesJugador = null
+var calidad: CalidadPortada = null
+## Si se puede abrir la ventana del profesor (PC, no en las gafas ni en headless).
+var admite_ventanas: bool = true
+var fase: StringName = &""
+var modo_vr: bool = false
+
+var cabina: Cabina = null
+var escenario: Node3D = null
+var pieza: PiezaHeroe = null
+var aire: AireCabina = null
+var rig: RigPortada = null
+var titulo: Titulo3D = null
+var panel: PanelMenu3D = null
+var menu: MenuPrincipal = null
+var sonido: SonidoPortada = null
+var entorno: Environment = null
+
+var _tiempo_fase: float = 0.0
+var _peso_menu: float = 0.0
+var _aparicion_panel: float = 0.0
+var _pie_vr: Transform3D = Transform3D.IDENTITY
+var _panel_vr: Transform3D = Transform3D.IDENTITY
+var _ojos_vr_m: float = 1.6
+var _sin_anclaje: Node3D = null
+
+
+## Antes de añadirla al árbol: configuración y ajustes del jugador compartidos con el
+## arranque. Si no se llama, la portada carga los de por defecto.
+func configurar(config: ConfiguracionPortada, ajustes_jugador: AjustesJugador) -> void:
+	configuracion = config
+	ajustes = ajustes_jugador
+
+
+func _ready() -> void:
+	if configuracion == null:
+		configuracion = ConfiguracionPortada.por_defecto()
+	if ajustes == null:
+		ajustes = AjustesJugador.compartidos()
+		ajustes.aplicar_volumen()
+	admite_ventanas = admite_ventanas and not OS.has_feature("android") and DisplayServer.get_name() != "headless"
+	var calidad_global := get_node_or_null(^"/root/Calidad")
+	var id_preset := ""
+	if calidad_global != null and calidad_global.get("preset_actual") != null:
+		id_preset = (calidad_global.get("preset_actual") as PresetCalidad).id
+	calidad = configuracion.calidad_para(id_preset)
+	cabina = $Cabina as Cabina
+
+	_montar_escenario()
+	_montar_rig()
+	_montar_titulo()
+	_montar_menu()
+	sonido = SonidoPortada.new(configuracion)
+	add_child(sonido)
+	rig.boton_pulsado.connect(_al_pulsar_boton)
+	rig.modo_cambiado.connect(_al_cambiar_modo)
+	_cambiar_fase(FASE_INTRO)
+	_colocar_todo()
+
+
+func _process(delta: float) -> void:
+	avanzar(delta)
+
+
+## Avanza la portada (lo llama _process; los tests, a mano).
+func avanzar(delta: float) -> void:
+	_tiempo_fase += delta
+	match fase:
+		FASE_INTRO:
+			if _tiempo_fase >= configuracion.segundos_antes_del_titulo:
+				_cambiar_fase(FASE_TITULO)
+				avanzar(0.0)
+		FASE_TITULO:
+			var duracion := configuracion.duracion_titulo_s
+			titulo.establecer_progreso(_tiempo_fase / duracion if duracion > 0.0 else 1.0)
+			if _tiempo_fase >= duracion + configuracion.segundos_titulo_antes_del_menu:
+				mostrar_menu()
+	var hacia_menu := 1.0 if fase == FASE_MENU or fase == FASE_SALIENDO else 0.0
+	_peso_menu = move_toward(_peso_menu, hacia_menu, delta / DURACION_PESO_MENU_S)
+	var hacia_panel := 1.0 if fase == FASE_MENU else 0.0
+	_aparicion_panel = move_toward(_aparicion_panel, hacia_panel, delta / DURACION_APARICION_PANEL_S)
+	_colocar_todo()
+
+
+## Salta la entrada: título entero y menú a la vista.
+func saltar_intro() -> void:
+	if fase == FASE_INTRO or fase == FASE_TITULO:
+		titulo.establecer_progreso(1.0)
+		mostrar_menu()
+
+
+func mostrar_menu() -> void:
+	if fase == FASE_MENU:
+		return
+	if titulo.progreso < 1.0:
+		titulo.establecer_progreso(1.0)
+	if modo_vr:
+		_calcular_panel_vr()
+	_cambiar_fase(FASE_MENU)
+	panel.visible = true
+	panel.interactivo = true
+	menu.animar_entrada()
+
+
+## Vuelve a dejar la portada en el menú (p. ej. si el destino elegido no se pudo abrir).
+func volver_al_menu() -> void:
+	if fase == FASE_SALIENDO:
+		fase = &""
+		mostrar_menu()
+
+
+## Mensaje corto en el panel del menú.
+func avisar(texto: String) -> void:
+	menu.mostrar_aviso(texto)
+
+
+# --- Montaje -----------------------------------------------------------------------------------
+
+func _montar_escenario() -> void:
+	var punto := cabina.obtener_punto_pieza()
+	var interior := cabina.obtener_aabb_interior()
+	var hacia_alumno := -punto.basis.z
+	hacia_alumno.y = 0.0
+	hacia_alumno = hacia_alumno.normalized() if not hacia_alumno.is_zero_approx() else Vector3.BACK
+	var suelo := interior.position.y if interior.has_volume() else 0.0
+	escenario = Node3D.new()
+	escenario.name = "Escenario"
+	add_child(escenario)
+	escenario.global_transform = Transform3D(Basis.looking_at(-hacia_alumno, Vector3.UP), Vector3(punto.origin.x, suelo, punto.origin.z))
+
+	pieza = PiezaHeroe.new()
+	pieza.name = "PiezaHeroe"
+	pieza.altura_pieza_m = configuracion.altura_pieza_m
+	pieza.altura_techo_m = interior.size.y if interior.has_volume() else 2.8
+	pieza.amplitud_giro_grados = configuracion.giro_pieza_amplitud_grados
+	pieza.periodo_giro_s = configuracion.giro_pieza_periodo_s
+	pieza.color_pintura = configuracion.color_pintura
+	pieza.color_franja = configuracion.color_franja
+	pieza.divisiones_perfil = calidad.divisiones_perfil
+	pieza.divisiones_envergadura = calidad.divisiones_envergadura
+	# Viga del techo a lo largo del eje largo de la cabina, de pared a pared.
+	if interior.has_volume():
+		var eje := Vector3.RIGHT if interior.size.x >= interior.size.z else Vector3.BACK
+		var largo := interior.size.x if eje == Vector3.RIGHT else interior.size.z
+		var centro := Vector3(punto.origin.x, suelo, punto.origin.z)
+		var mitad := interior.get_center() - centro
+		mitad = Vector3(mitad.x, 0.0, mitad.z) * eje.abs()
+		var a := centro + mitad - eje * (largo * 0.5)
+		var b := centro + mitad + eje * (largo * 0.5)
+		pieza.extremos_viga = [escenario.global_transform.affine_inverse() * a, escenario.global_transform.affine_inverse() * b]
+	escenario.add_child(pieza)
+
+	if calidad.luz_recorte:
+		var recorte := SpotLight3D.new()
+		recorte.name = "LuzRecorte"
+		recorte.light_color = Color(1.0, 0.86, 0.68)
+		recorte.light_energy = 2.6
+		recorte.spot_range = 5.0
+		recorte.spot_angle = 26.0
+		recorte.shadow_enabled = false
+		recorte.light_bake_mode = Light3D.BAKE_DISABLED
+		escenario.add_child(recorte)
+		var centro_pieza := pieza.centro_global()
+		var origen_luz := centro_pieza - hacia_alumno * 1.7 + Vector3.UP * 0.9 + escenario.global_transform.basis.x * 0.6
+		recorte.look_at_from_position(origen_luz, centro_pieza, Vector3.UP)
+
+	aire = AireCabina.new()
+	aire.name = "Aire"
+	add_child(aire)
+	var aire_global := cabina.global_transform.basis * configuracion.direccion_aire
+	aire.construir(cabina.luces(), interior, pieza.centro_global(), calidad, aire_global, configuracion.velocidad_aire_m_s)
+
+	entorno = crear_entorno(calidad, _glow_del_preset())
+
+
+func _montar_rig() -> void:
+	rig = RigPortada.new()
+	rig.name = "Rig"
+	add_child(rig)
+	modo_vr = rig.modo_vr
+	# Con gafas: el alumno de pie, a distancia_vr_m de la pieza, mirándola.
+	var centro := pieza.centro_global()
+	var hacia_alumno := escenario.global_transform.basis.z
+	var interior := cabina.obtener_aabb_interior()
+	var pie := Vector3(centro.x, escenario.global_position.y, centro.z) + hacia_alumno * configuracion.distancia_vr_m
+	if interior.has_volume():
+		var dentro := interior.grow(-0.4)
+		pie = Vector3(clampf(pie.x, dentro.position.x, dentro.end.x), pie.y, clampf(pie.z, dentro.position.z, dentro.end.z))
+	_pie_vr = Transform3D(Basis.looking_at(-hacia_alumno, Vector3.UP), pie)
+	rig.origen_xr.global_transform = _pie_vr
+	_ojos_vr_m = ajustes.altura_ojos_m()
+
+	var camara := rig.camara_escritorio
+	camara.objetivo = centro
+	camara.frente = hacia_alumno
+	camara.limites = interior.grow(-0.35) if interior.has_volume() else AABB()
+	var atributos := CameraAttributesPractical.new()
+	atributos.dof_blur_far_enabled = calidad.profundidad_campo
+	atributos.dof_blur_far_transition = 2.5
+	atributos.dof_blur_amount = 0.045
+	rig.establecer_entorno(entorno, atributos)
+	camara.aplicar()
+	_sin_anclaje = Node3D.new()
+	_sin_anclaje.name = "AnclajeMundo"
+	add_child(_sin_anclaje)
+
+
+func _montar_titulo() -> void:
+	titulo = Titulo3D.new()
+	titulo.name = "Titulo"
+	_anclaje().add_child(titulo)
+	titulo.construir(configuracion.titulo, configuracion.distintivo, configuracion.centro, configuracion.lema,
+		calidad.particulas_titulo)
+	titulo.establecer_progreso(0.0)
+	titulo.aparicion_terminada.connect(func() -> void: _avisar_bus(&"portada_titulo_mostrado", []))
+
+
+func _montar_menu() -> void:
+	panel = PanelMenu3D.new()
+	panel.name = "PanelMenu"
+	panel.tamano_m = PANEL_TAMANO_M
+	panel.resolucion_px = PANEL_RESOLUCION
+	panel.visible = false
+	panel.interactivo = false
+	menu = MenuPrincipal.new(configuracion, ajustes, admite_ventanas, modo_vr)
+	menu.opcion_elegida.connect(_al_elegir_opcion)
+	menu.medir_estatura_pedido.connect(func() -> void: ajustes.medir_estatura(rig.altura_ojos(_ojos_vr_m)))
+	panel.establecer_contenido(menu)
+	_anclaje().add_child(panel)
+
+
+## Entorno visual de la portada: el de la cabina con algo más de ambiente (niebla suave y,
+## en el PC, brillo de los paneles y de los reflejos). Se pone en las cámaras de la
+## portada, así no se toca el de booth/.
+static func crear_entorno(calidad_portada: CalidadPortada, glow: bool) -> Environment:
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.03, 0.032, 0.036)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.82, 0.85, 0.9)
+	e.ambient_light_energy = 0.22
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	e.glow_enabled = glow
+	e.glow_intensity = 0.55
+	e.glow_bloom = 0.04
+	e.glow_hdr_threshold = 1.05
+	if calidad_portada != null and calidad_portada.niebla:
+		e.fog_enabled = true
+		e.fog_light_color = Color(0.7, 0.74, 0.8)
+		e.fog_light_energy = 0.6
+		e.fog_density = 0.016
+		e.fog_sky_affect = 0.0
+	return e
+
+
+# --- Colocación --------------------------------------------------------------------------------
+
+## Padre del título y del panel: la cámara sin gafas; el mundo con gafas.
+func _anclaje() -> Node3D:
+	if modo_vr:
+		if _sin_anclaje == null:
+			_sin_anclaje = Node3D.new()
+			_sin_anclaje.name = "AnclajeMundo"
+			add_child(_sin_anclaje)
+		return _sin_anclaje
+	return rig.camara_escritorio
+
+
+func _colocar_todo() -> void:
+	if titulo == null or panel == null:
+		return
+	rig.camara_escritorio.peso_menu = _peso_menu
+	var m := _suave(_peso_menu)
+	if modo_vr:
+		_colocar_vr(m)
+	else:
+		_colocar_escritorio(m)
+	# El panel se abre de arriba abajo como una persiana y se pliega al salir.
+	var a := _aparicion_panel
+	var apertura := 1.0 + 2.2 * pow(a - 1.0, 3.0) + 1.2 * pow(a - 1.0, 2.0) if a > 0.0 else 0.0
+	panel.scale = Vector3(panel.scale.x, panel.scale.x * maxf(0.02, apertura), panel.scale.z)
+	panel.visible = a > 0.0
+	panel.interactivo = fase == FASE_MENU and a > 0.6
+
+
+func _colocar_vr(m: float) -> void:
+	var ojos := rig.altura_ojos(_ojos_vr_m)
+	var pie := _pie_vr
+	var adelante := -pie.basis.z
+	var posicion_titulo := pie.origin + adelante * VR_DISTANCIA_TITULO_M \
+			+ Vector3.UP * (ojos + lerpf(VR_ALTURA_TITULO_INTRO_M, VR_ALTURA_TITULO_MENU_M, m))
+	titulo.global_transform = Transform3D(pie.basis, posicion_titulo)
+	titulo.ajustar_ancho(lerpf(VR_ANCHO_TITULO_M, VR_ANCHO_TITULO_M * 0.85, m))
+	panel.global_transform = _panel_vr
+
+
+func _calcular_panel_vr() -> void:
+	var pie := _pie_vr
+	var adelante := -pie.basis.z
+	# Delante de donde mira, pero sin alejarse demasiado de la pieza.
+	var mirada := rig.direccion_mirada()
+	var angulo := clampf(adelante.signed_angle_to(mirada, Vector3.UP),
+		-deg_to_rad(VR_GIRO_MAXIMO_PANEL_GRADOS), deg_to_rad(VR_GIRO_MAXIMO_PANEL_GRADOS))
+	var direccion := adelante.rotated(Vector3.UP, angulo)
+	var cabeza := rig.camara_xr.global_position if modo_vr else pie.origin + Vector3.UP * _ojos_vr_m
+	var ojos := rig.altura_ojos(_ojos_vr_m)
+	var centro := Vector3(cabeza.x, pie.origin.y + ojos - VR_BAJADA_PANEL_M, cabeza.z) + direccion * VR_DISTANCIA_PANEL_M
+	var base := Basis.looking_at(direccion, Vector3.UP) * Basis(Vector3.RIGHT, deg_to_rad(-VR_INCLINACION_PANEL_GRADOS))
+	_panel_vr = Transform3D(base, centro)
+
+
+func _colocar_escritorio(m: float) -> void:
+	var camara := rig.camara_escritorio
+	var aspecto := 16.0 / 9.0
+	var vista := get_viewport()
+	if vista != null:
+		var tamano := vista.get_visible_rect().size
+		if tamano.y > 0.0:
+			aspecto = tamano.x / tamano.y
+	var d := ESCRITORIO_DISTANCIA_M
+	var medio_alto := d * tan(deg_to_rad(camara.fov * 0.5))
+	var medio_ancho := medio_alto * aspecto
+	# Título: centrado durante la entrada; arriba a la izquierda con el menú.
+	var ndc_titulo := Vector2(0.0, 0.1).lerp(Vector2(-0.5, 0.68), m)
+	var ancho_titulo := lerpf(1.24, 0.82, m) * medio_ancho
+	titulo.position = Vector3(ndc_titulo.x * medio_ancho, ndc_titulo.y * medio_alto, -d)
+	titulo.rotation = Vector3.ZERO
+	titulo.ajustar_ancho(ancho_titulo)
+	# Panel: mitad derecha, lo más grande que quepa.
+	var escala := minf(0.98 * medio_ancho / PANEL_TAMANO_M.x, 1.62 * medio_alto / PANEL_TAMANO_M.y)
+	panel.position = Vector3(0.47 * medio_ancho, -0.07 * medio_alto, -d)
+	panel.rotation = Vector3.ZERO
+	panel.scale = Vector3.ONE * escala
+
+
+# --- Eventos -----------------------------------------------------------------------------------
+
+func _cambiar_fase(nueva: StringName) -> void:
+	fase = nueva
+	_tiempo_fase = 0.0
+	_avisar_bus(&"portada_fase_cambiada", [fase])
+
+
+func _al_pulsar_boton() -> void:
+	if fase == FASE_INTRO or fase == FASE_TITULO:
+		saltar_intro()
+
+
+func _unhandled_input(evento: InputEvent) -> void:
+	var tecla := evento as InputEventKey
+	if tecla != null and tecla.pressed and not tecla.echo and tecla.keycode == KEY_ESCAPE and fase == FASE_MENU:
+		menu.atras()
+		get_viewport().set_input_as_handled()
+
+
+func _al_elegir_opcion(id: StringName) -> void:
+	if fase != FASE_MENU:
+		return
+	if opcion_elegida.get_connections().is_empty():
+		print("[portada] Opción '%s': ábrela desde portada/arranque.tscn para ir a ella." % id)
+		return
+	if OPCIONES_QUE_SALEN.has(id):
+		_cambiar_fase(FASE_SALIENDO)
+	opcion_elegida.emit(id)
+
+
+func _al_cambiar_modo(es_vr: bool) -> void:
+	# Las gafas se han desconectado: título y panel pasan a ir con la cámara.
+	modo_vr = es_vr
+	for nodo: Node3D in [titulo, panel]:
+		var transformacion := nodo.global_transform
+		nodo.get_parent().remove_child(nodo)
+		_anclaje().add_child(nodo)
+		nodo.global_transform = transformacion
+	_colocar_todo()
+
+
+func _glow_del_preset() -> bool:
+	var calidad_global := get_node_or_null(^"/root/Calidad")
+	if calidad_global != null and calidad_global.get("preset_actual") != null:
+		return (calidad_global.get("preset_actual") as PresetCalidad).glow_activado
+	return false
+
+
+static func _suave(x: float) -> float:
+	var t := clampf(x, 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
+
+func _avisar_bus(senal: StringName, argumentos: Array) -> void:
+	var bus := get_node_or_null(^"/root/EventBus")
+	if bus != null:
+		bus.callv(&"emit_signal", [senal] + argumentos)

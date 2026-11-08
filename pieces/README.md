@@ -99,6 +99,9 @@ particulares (bordes, nervio, remaches) después.
   Si existe la clase global `SuperficiePintable` (paint/), se añade sola como hija de la malla.
   Colisión en la capa de física 2, "piezas" (`PiezaMontada.CAPA_FISICA_PIEZAS`).
 - Escena `puesto_pieza.tscn` (`PuestoPieza`, grupo `"puesto_pieza"`): caballete + pieza.
+  - `girar_pieza(grados)` / `giro_grados()`: en el soporte giratorio (sección de fuselaje), gira
+    la pieza sobre el eje del soporte (joystick de la mano de la pistola). Devuelve false con
+    otros soportes. paint/ corrige la pintura sola, así que se puede girar a mitad de práctica.
   - `montar_pieza(ficha)`, `obtener_pieza()`, `establecer_altura(m)` (centro de la pieza sobre el suelo),
     `establecer_vista(&"acabado" | &"espesor")`, `mostrar_mapa_calor(imagen)`, `mostrar_zonas(modo)`.
   - Señales locales: `pieza_cambiada(pieza)`, `altura_cambiada(altura_m)`.

@@ -12,25 +12,82 @@ extends Node3D
 ## - Los punteros avisan con apuntando_a_panel_cambiado: quien monta la escena lo
 ##   usa para que el clic sobre un panel no dispare la pistola.
 ## - F2 enseña u oculta la ventana del profesor.
+## - Menú de pausa (MenuPausa) en su propio panel flotante, delante del alumno:
+##   abrir_pausa() / cerrar_pausa(). Mientras está abierto, la práctica está en pausa
+##   (GestorSesion.pausar con PAUSA_MENU).
+## - Menú de mano (MenuMano) en un panel pequeño pegado a la muñeca del mando libre (o
+##   abajo a la derecha de la vista en escritorio): alternar_menu_mano().
+## - Cualquier panel agarrable se coge con coger_panel() (grip del mando libre o rueda
+##   pulsada) y se suelta con soltar_panel(); el panel principal recuerda dónde lo dejó
+##   el alumno en el menú y pintando.
+## - desplazar(): el joystick del mando libre recorre listas (rueda) y ajusta el valor
+##   del control que hay bajo el rayo; con el menú de mano abierto, maneja ese menú.
+## Los paneles flotantes usan la escala de resolución del preset de calidad
+## (escala_paneles_flotantes: menos píxeles en las Pico) y no gastan nada cerrados.
 
 ## Crear la ventana del profesor (nunca en Android).
 @export var mostrar_panel_profesor: bool = true
 ## Duración del movimiento del panel entre posiciones (s).
 @export var duracion_movimiento_s: float = 0.35
 
+@export_group("Menú de pausa")
+@export var tamano_pausa_m: Vector2 = Vector2(0.64, 0.48)
+@export var resolucion_pausa_px: Vector2i = Vector2i(1024, 768)
+## Distancia a los ojos (m) y cuánto por debajo de ellos aparece.
+@export var distancia_pausa_vr_m: float = 0.75
+@export var distancia_pausa_escritorio_m: float = 0.9
+@export var bajada_pausa_m: float = 0.08
+
+@export_group("Menú de mano")
+@export var tamano_menu_mano_m: Vector2 = Vector2(0.24, 0.144)
+@export var resolucion_menu_mano_px: Vector2i = Vector2i(800, 480)
+## Con gafas: dónde va respecto al mando libre (pose "aim": −Z hacia delante): sobre la
+## muñeca, inclinado hacia los ojos. PENDIENTE VALIDAR (gafas): comodidad.
+@export var transform_menu_mano_vr: Transform3D = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-40.0)), Vector3(0.0, 0.07, 0.11))
+## Sin gafas: dónde va respecto a la cámara (abajo a la derecha de la vista).
+@export var transform_menu_mano_escritorio: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.17, -0.11, -0.42))
+
+const PAUSA_MENU := &"menu_pausa"
+
+## Se abre o se cierra el menú de pausa.
+signal pausa_cambiada(abierta: bool)
+## Se abre o se cierra el menú de mano.
+signal menu_mano_cambiado(abierto: bool)
+## El menú de mano pide encender o apagar las ayudas visuales.
+signal ayudas_pedidas
+## Ajustes del menú de pausa: medir la estatura con las gafas.
+signal medir_estatura_pedido
+
 var panel: PanelMenu3D = null
 var menu: MenuSesion = null
 var panel_profesor: PanelProfesor = null
 var puntero_raton: PunteroRaton = null
+var panel_pausa: PanelMenu3D = null
+var menu_pausa: MenuPausa = null
+var panel_mano: PanelMenu3D = null
+var menu_mano: MenuMano = null
+## Panel que lleva ahora el alumno en la mano (ver coger_panel()).
+var agarre := AgarrePanel.new()
 
 var _movimiento: Tween = null
+## Mando que lleva el panel cogido (null: el ratón).
+var _mando_agarre: Node3D = null
+## Dónde ha dejado el alumno el panel principal: "menu" / "pintando" -> Transform3D local.
+var _posiciones_propias: Dictionary = {}
+## A qué va pegado el menú de mano y cómo.
+var _ancla_mano: Node3D = null
+var _transform_ancla_mano := Transform3D.IDENTITY
 
 
 func _ready() -> void:
+	# Los menús funcionan aunque alguien pause el árbol (get_tree().paused).
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	panel = $PanelMenu as PanelMenu3D
 	menu = MenuSesion.new()
 	menu.name = "MenuSesion"
 	panel.establecer_contenido(menu)
+	_crear_menu_pausa()
+	_crear_menu_mano()
 	usar_raton(not es_vr())
 	if mostrar_panel_profesor and not OS.has_feature("android") and DisplayServer.get_name() != "headless":
 		panel_profesor = PanelProfesor.new()
@@ -74,20 +131,238 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Si la escena se va (vuelta a la portada) con el menú de pausa abierto, su motivo de
+## pausa no puede quedarse en GestorSesion (el siguiente intento empezaría en pausa).
+func _exit_tree() -> void:
+	GestorSesion.reanudar(PAUSA_MENU)
+
+
+func _process(_delta: float) -> void:
+	if agarre.llevando():
+		agarre.mover(_mano_agarre())
+	if panel_mano != null and panel_mano.visible and _ancla_mano != null and is_instance_valid(_ancla_mano):
+		panel_mano.global_transform = _ancla_mano.global_transform * _transform_ancla_mano
+
+
+# --- Menú de pausa -------------------------------------------------------------------
+
+## Abre el menú de pausa delante del alumno y pausa la práctica. motivo: por qué se ha
+## abierto solo ("" si lo ha abierto el alumno).
+func abrir_pausa(motivo: String = "") -> void:
+	if pausa_abierta():
+		if not motivo.is_empty():
+			menu_pausa.preparar(motivo)
+		return
+	cerrar_menu_mano()
+	menu_pausa.preparar(motivo)
+	panel_pausa.colocar_delante_de(_camara(), distancia_pausa_vr_m if es_vr() else distancia_pausa_escritorio_m,
+			bajada_pausa_m)
+	panel_pausa.visible = true
+	GestorSesion.pausar(PAUSA_MENU, "Menú de pausa abierto.")
+	pausa_cambiada.emit(true)
+
+
+## Cierra el menú de pausa (Continuar). La práctica sigue si no hay otro motivo de
+## pausa; la pistola no pinta hasta que se suelte el gatillo.
+func cerrar_pausa() -> void:
+	if not pausa_abierta():
+		return
+	if agarre.panel == panel_pausa:
+		soltar_panel()
+	panel_pausa.visible = false
+	GestorSesion.reanudar(PAUSA_MENU)
+	pausa_cambiada.emit(false)
+
+
+func alternar_pausa() -> void:
+	if pausa_abierta():
+		cerrar_pausa()
+	else:
+		abrir_pausa()
+
+
+func pausa_abierta() -> bool:
+	return panel_pausa != null and panel_pausa.visible
+
+
+# --- Menú de mano --------------------------------------------------------------------
+
+## A qué nodo va pegado el menú de mano (el mando libre con gafas; la cámara sin ellas).
+func establecer_ancla_menu_mano(ancla: Node3D, vr: bool) -> void:
+	_ancla_mano = ancla
+	_transform_ancla_mano = transform_menu_mano_vr if vr else transform_menu_mano_escritorio
+
+
+func abrir_menu_mano() -> void:
+	if menu_mano_abierto() or pausa_abierta():
+		return
+	if _ancla_mano == null or not is_instance_valid(_ancla_mano):
+		establecer_ancla_menu_mano(_camara(), false)
+	if _ancla_mano != null:
+		panel_mano.global_transform = _ancla_mano.global_transform * _transform_ancla_mano
+	menu_mano.refrescar()
+	menu_mano.abierto = true
+	panel_mano.visible = true
+	menu_mano_cambiado.emit(true)
+
+
+func cerrar_menu_mano() -> void:
+	if not menu_mano_abierto():
+		return
+	panel_mano.visible = false
+	menu_mano.abierto = false
+	menu_mano_cambiado.emit(false)
+
+
+func alternar_menu_mano() -> void:
+	if menu_mano_abierto():
+		cerrar_menu_mano()
+	else:
+		abrir_menu_mano()
+
+
+func menu_mano_abierto() -> bool:
+	return panel_mano != null and panel_mano.visible
+
+
+# --- Coger y mover paneles -----------------------------------------------------------
+
+## Coge el panel al que apunta el rayo de ese mando (o, con mando null, el que está bajo
+## el ratón). Devuelve true si ha cogido alguno.
+func coger_panel(mando: Node3D = null) -> bool:
+	if agarre.llevando():
+		return true
+	var objetivo := _panel_bajo(mando)
+	if objetivo == null:
+		return false
+	_mando_agarre = mando
+	if objetivo == panel and _movimiento != null:
+		_movimiento.kill()
+	return agarre.coger(objetivo, _mano_agarre())
+
+
+## Suelta el panel cogido. Si es el principal, recuerda el sitio para esta fase.
+func soltar_panel() -> void:
+	var suelto := agarre.soltar()
+	_mando_agarre = null
+	if suelto == panel:
+		_posiciones_propias[_clave_posicion(GestorSesion.estado)] = panel.transform
+
+
+## Joystick del mando libre (o flechas): con el menú de mano abierto lo maneja; si no,
+## arriba/abajo desplaza la lista bajo el rayo (o el ratón) y izquierda/derecha ajusta
+## el control deslizante que haya debajo.
+func desplazar(paso_x: int, paso_y: int, mando: Node3D = null) -> void:
+	if menu_mano_abierto():
+		if paso_y != 0:
+			menu_mano.mover_seleccion(-paso_y)
+		if paso_x != 0:
+			menu_mano.ajustar_seleccion(paso_x)
+		return
+	var puntero := _puntero_de(mando)
+	if puntero == null or puntero.panel == null or puntero.impacto.is_empty():
+		return
+	if paso_y != 0:
+		puntero.rueda(paso_y > 0)
+	if paso_x != 0:
+		var rango := puntero.panel.viewport.gui_get_hovered_control() as Range
+		if rango != null and rango.editable:
+			var paso := rango.step if rango.step > 0.0 else (rango.max_value - rango.min_value) / 20.0
+			rango.value += paso * paso_x
+
+
 func _al_cambiar_estado(estado: StringName) -> void:
 	_colocar_panel(estado, true)
 
 
-## Mientras se pinta, el panel se aparta y se hace más pequeño.
+## Mientras se pinta, el panel se aparta y se hace más pequeño (o va donde lo dejó el
+## alumno en esa fase).
 func _colocar_panel(estado: StringName, animar: bool) -> void:
+	if agarre.panel == panel:
+		return
 	var nombre := ^"PosicionPintando" if estado == GestorSesion.ESTADO_PINTANDO else ^"PosicionMenu"
 	var destino := get_node_or_null(nombre) as Node3D
 	if destino == null:
 		return
+	var final: Transform3D = _posiciones_propias.get(_clave_posicion(estado), destino.transform)
 	if _movimiento != null:
 		_movimiento.kill()
 	if not animar or duracion_movimiento_s <= 0.0:
-		panel.transform = destino.transform
+		panel.transform = final
 		return
 	_movimiento = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_movimiento.tween_property(panel, ^"transform", destino.transform, duracion_movimiento_s)
+	_movimiento.tween_property(panel, ^"transform", final, duracion_movimiento_s)
+
+
+static func _clave_posicion(estado: StringName) -> String:
+	return "pintando" if estado == GestorSesion.ESTADO_PINTANDO else "menu"
+
+
+func _crear_menu_pausa() -> void:
+	panel_pausa = _crear_panel_flotante("PanelPausa", tamano_pausa_m, resolucion_pausa_px)
+	menu_pausa = MenuPausa.new(es_vr())
+	menu_pausa.name = "MenuPausa"
+	panel_pausa.establecer_contenido(menu_pausa)
+	menu_pausa.continuar_pedido.connect(cerrar_pausa)
+	menu_pausa.cambiar_pieza_pedido.connect(func() -> void: menu.ir_a_paso(MenuSesion.PASO_PIEZA))
+	menu_pausa.medir_estatura_pedido.connect(func() -> void: medir_estatura_pedido.emit())
+
+
+func _crear_menu_mano() -> void:
+	panel_mano = _crear_panel_flotante("PanelMano", tamano_menu_mano_m, resolucion_menu_mano_px)
+	panel_mano.agarrable = false
+	menu_mano = MenuMano.new()
+	menu_mano.name = "MenuMano"
+	panel_mano.establecer_contenido(menu_mano)
+	menu_mano.pausa_pedida.connect(func() -> void: abrir_pausa())
+	menu_mano.ayudas_pedidas.connect(func() -> void: ayudas_pedidas.emit())
+
+
+## Panel oculto, fuera de la jerarquía del caballete (va donde haga falta en el mundo),
+## con la resolución reducida del preset de calidad.
+func _crear_panel_flotante(nombre: String, tamano: Vector2, resolucion: Vector2i) -> PanelMenu3D:
+	var nuevo := PanelMenu3D.new()
+	nuevo.name = nombre
+	nuevo.tamano_m = tamano
+	nuevo.resolucion_logica_px = resolucion
+	nuevo.resolucion_px = _resolucion_flotante(resolucion)
+	nuevo.top_level = true
+	nuevo.visible = false
+	add_child(nuevo)
+	return nuevo
+
+
+func _resolucion_flotante(resolucion: Vector2i) -> Vector2i:
+	var escala := 1.0
+	var calidad := get_node_or_null(^"/root/Calidad")
+	if calidad != null and calidad.get(&"preset_actual") is PresetCalidad:
+		escala = (calidad.preset_actual as PresetCalidad).escala_paneles_flotantes
+	return Vector2i(roundi(resolucion.x * escala), roundi(resolucion.y * escala))
+
+
+func _camara() -> Camera3D:
+	return get_viewport().get_camera_3d() if is_inside_tree() else null
+
+
+## El puntero de un mando (su PunteroMando) o el del ratón (mando null).
+func _puntero_de(mando: Node3D) -> PunteroMenu:
+	if mando != null:
+		var rayo := mando.get_node_or_null(^"PunteroMenu") as PunteroMando
+		return rayo.puntero if rayo != null else null
+	return puntero_raton.puntero if puntero_raton != null else null
+
+
+func _panel_bajo(mando: Node3D) -> PanelMenu3D:
+	var puntero := _puntero_de(mando)
+	if puntero == null or puntero.panel == null or not is_instance_valid(puntero.panel):
+		return null
+	return puntero.panel if puntero.panel.agarrable else null
+
+
+func _mano_agarre() -> Transform3D:
+	if _mando_agarre != null and is_instance_valid(_mando_agarre):
+		return _mando_agarre.global_transform
+	var camara := _camara()
+	if camara == null:
+		return Transform3D.IDENTITY
+	return AgarrePanel.mano_del_raton(camara, get_viewport().get_mouse_position())

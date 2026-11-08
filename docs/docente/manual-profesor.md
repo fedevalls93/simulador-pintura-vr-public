@@ -430,7 +430,7 @@ de cambiarlos hay que **volver a generar** la versión de Windows (y la de las g
 | Una especificación distinta solo para una pieza | `data/piezas/<pieza>.tres` | `espesor_seco_objetivo_um`, `_min_um`, `_max_um` (0 = usar los del producto) |
 | Producto recomendado y productos permitidos de una pieza | `data/piezas/<pieza>.tres` | `producto_id`, `productos_permitidos` |
 | Caudal, abanico y eficiencia de la pistola | `data/pistolas/hvlp_gravedad_1_3.tres` | `caudal_maximo_ml_min`, `anchura_abanico_m`… |
-| Gatillo y reguladores (A/B, X/Y) | `data/ajustes_pistola/por_defecto.tres` | `umbral_apertura_pintura`, `paso_regulacion_caudal`… |
+| Gatillo y reguladores (A/B y menú de mano) | `data/ajustes_pistola/por_defecto.tres` | `umbral_apertura_pintura`, `paso_regulacion_caudal`… |
 | Distancia, velocidad, ángulo y solape correctos | `data/evaluacion/por_defecto.tres` | `distancia_optima_min_m`… |
 | Pesos de la nota, niveles, tope por zona crítica, lo que resta cada defecto | `data/evaluacion/por_defecto.tres` | `peso_espesor`, `umbral_apto`, `nota_tope_zona_critica`… |
 | Peso de cada zona, si es crítica, y el consejo que lee el alumno | `data/piezas/<pieza>.tres` | dentro de cada zona: `peso`, `critica`, `consejo` |

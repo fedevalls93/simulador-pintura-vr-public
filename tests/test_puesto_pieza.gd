@@ -109,3 +109,29 @@ func test_ayudas_solo_en_modo_aprendizaje() -> void:
 	assert_true(pieza.superposicion_visible(), "aprendizaje: contorno de zonas críticas")
 	GestorSesion.estado_cambiado.emit(GestorSesion.ESTADO_RESULTADOS)
 	assert_false(pieza.superposicion_visible())
+
+
+func test_el_soporte_giratorio_gira_la_pieza_sobre_su_eje() -> void:
+	var pieza := _puesto.montar_pieza(Fichas.pieza("seccion_fuselaje"))
+	assert_eq(_puesto.tipo_soporte(), PiezaGenerada.SOPORTE_GIRATORIO)
+	var a := pieza.transform * pieza.puntos_sujecion_m[0]
+	var b := pieza.transform * pieza.puntos_sujecion_m[1]
+	var centro_malla := pieza.transform * pieza.obtener_malla().mesh.get_aabb().get_center()
+	assert_true(_puesto.girar_pieza(90.0))
+	assert_almost_eq(_puesto.giro_grados(), 90.0, 0.001)
+	assert_almost_eq(pieza.transform * pieza.puntos_sujecion_m[0], a, Vector3.ONE * 1e-4, "el eje no se mueve")
+	assert_almost_eq(pieza.transform * pieza.puntos_sujecion_m[1], b, Vector3.ONE * 1e-4)
+	assert_almost_eq((pieza.transform * pieza.obtener_malla().mesh.get_aabb().get_center()).distance_to((a + b) * 0.5),
+			centro_malla.distance_to((a + b) * 0.5), 1e-3, "gira alrededor del eje")
+	_puesto.girar_pieza(300.0)
+	assert_between(_puesto.giro_grados(), -180.0, 180.0, "el ángulo se queda en ±180°")
+	_puesto.establecer_altura(_puesto.altura_m + 0.1)
+	assert_almost_eq(_puesto.giro_grados(), 30.0, 0.001, "cambiar la altura no quita el giro")
+	_puesto.montar_pieza(Fichas.pieza("seccion_fuselaje"))
+	assert_eq(_puesto.giro_grados(), 0.0, "una pieza nueva empieza sin girar")
+
+
+func test_las_demas_piezas_no_giran() -> void:
+	_puesto.montar_pieza(Fichas.pieza("panel_plano"))
+	assert_false(_puesto.girar_pieza(45.0))
+	assert_eq(_puesto.obtener_pieza().transform.basis, Basis.IDENTITY)

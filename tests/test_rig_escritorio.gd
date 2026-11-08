@@ -81,7 +81,36 @@ func test_teclas_de_ajuste_salen_por_el_rig() -> void:
 	_tecla(KEY_4)
 	assert_signal_emitted_with_parameters(_rig, "ajuste_pedido", [&"abanico", 1])
 	_tecla(KEY_C)
-	assert_signal_emitted(_rig, "visualizacion_cono_alternada")
+	assert_signal_emitted_with_parameters(_rig, "accion_pedida", [&"ayudas"])
+	_tecla(KEY_ESCAPE)
+	assert_signal_emitted_with_parameters(_rig, "accion_pedida", [&"pausa"])
+	_tecla(KEY_TAB)
+	assert_signal_emitted_with_parameters(_rig, "accion_pedida", [&"menu_mano"])
+	_tecla(KEY_6)
+	assert_signal_emitted_with_parameters(_rig, "ajuste_pedido", [&"presion", 1])
+
+
+func test_rueda_pulsada_coge_y_suelta_panel() -> void:
+	watch_signals(_rig)
+	var boton := InputEventMouseButton.new()
+	boton.button_index = MOUSE_BUTTON_MIDDLE
+	boton.pressed = true
+	_escritorio._unhandled_input(boton)
+	assert_signal_emitted_with_parameters(_rig, "accion_pedida", [&"coger_panel"])
+	boton.pressed = false
+	_escritorio._unhandled_input(boton)
+	assert_signal_emitted_with_parameters(_rig, "accion_soltada", [&"coger_panel"])
+
+
+func test_ctrl_y_clic_es_solo_aire() -> void:
+	_rig.establecer_apertura_solo_aire(0.15)
+	var evento := InputEventMouseButton.new()
+	evento.button_index = MOUSE_BUTTON_LEFT
+	evento.pressed = true
+	evento.ctrl_pressed = true
+	_escritorio._unhandled_input(evento)
+	_escritorio._physics_process(10.0)
+	assert_almost_eq(_rig.obtener_apertura_gatillo(), 0.15, 0.0001)
 
 
 func test_rueda_cambia_la_distancia_dentro_de_limites() -> void:

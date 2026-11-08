@@ -16,7 +16,7 @@ queda pendiente de cada parte. Para empezar a probar: [primer-arranque.md](prime
 | #15 | Rendimiento y robustez | Integrado. |
 | #16 | Piezas aeronáuticas | Integrado. |
 | #11 | Cabina realista | **No integrado**: está a medias. |
-| #14 | Portada y menú principal | **No integrado**: está a medias. La escena de arranque sigue siendo `core/principal.tscn`. |
+| #14 | Portada y menú principal | **Integrado y terminado** en el PR de controles, menús y robustez (noviembre de 2026), que lo sustituye: la portada es la escena de arranque, con Tutorial y Repetir sesiones enlazados, tests y capturas. Ver `portada/README.md`. |
 
 Al juntarlos hubo que resolver choques en la escena principal, el menú, la ventana del
 profesor y la pantalla de resultados. Arreglos de convivencia:

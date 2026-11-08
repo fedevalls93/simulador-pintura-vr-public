@@ -33,7 +33,11 @@ func actualizar(hay_senal: bool, delta: float) -> bool:
 	return false
 
 
-## Vuelve a dar el dispositivo por disponible (p. ej. al volver a modo VR).
-func reiniciar() -> void:
+## Vuelve a dar el dispositivo por disponible (p. ej. al volver a modo VR o al
+## recuperar el foco). Devuelve true si estaba perdido: quien lo use debe avisar de
+## que ha vuelto (si no, la pausa por "mando sin señal" no se quitaría nunca).
+func reiniciar() -> bool:
 	_sin_senal_s = 0.0
+	var estaba_perdido := not disponible
 	disponible = true
+	return estaba_perdido

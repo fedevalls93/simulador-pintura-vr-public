@@ -75,7 +75,10 @@ func _init(menu: MenuSesion) -> void:
 
 
 func _ready() -> void:
-	boton_tutorial.visible = _menu.tutorial_disponible()
+	boton_tutorial.visible = _menu.tutorial_disponible() and not _menu.destino_tutorial
+	if _menu.destino_tutorial:
+		# Se ha venido desde la opción Tutorial de la portada: el botón principal entra en él.
+		boton_siguiente.text = "EMPEZAR TUTORIAL"
 	campo.grab_focus()
 
 
@@ -90,5 +93,8 @@ func _elegir_reciente(nombre: String) -> void:
 
 
 func _siguiente() -> void:
+	if _menu.destino_tutorial:
+		_menu.abrir_tutorial(campo.text)
+		return
 	if GestorSesion.establecer_alumno(campo.text):
 		_menu.ir_a_paso(MenuSesion.PASO_PIEZA)

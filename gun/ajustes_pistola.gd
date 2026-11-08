@@ -30,6 +30,11 @@ extends Resource
 @export var regulacion_abanico_maxima: float = 1.0
 @export var paso_regulacion_abanico: float = 0.1
 
+@export_group("Regulador de presión de aire")
+## Cuánto cambia la presión (bar) con cada pulsación o paso del joystick. El rango y
+## la presión inicial son los de paint/ (data/ajustes_pintura/), que es quien la aplica.
+@export var paso_presion_bar: float = 0.1
+
 @export_group("Vibración del mando")
 ## Intensidad de vibración (0–1) con el gatillo a fondo. 0 = sin vibración.
 @export_range(0.0, 1.0) var amplitud_vibracion_maxima: float = 0.0
@@ -52,7 +57,7 @@ func validar() -> PackedStringArray:
 	if not (0.0 < regulacion_abanico_minima and regulacion_abanico_minima <= regulacion_abanico_inicial
 			and regulacion_abanico_inicial <= regulacion_abanico_maxima and regulacion_abanico_maxima <= 1.0):
 		errores.append("Abanico: debe cumplirse 0 < mínima ≤ inicial ≤ máxima ≤ 1.")
-	if paso_regulacion_caudal <= 0.0 or paso_regulacion_abanico <= 0.0:
+	if paso_regulacion_caudal <= 0.0 or paso_regulacion_abanico <= 0.0 or paso_presion_bar <= 0.0:
 		errores.append("Los pasos de regulación deben ser mayores que 0.")
 	if alcance_rayo_m <= 0.0:
 		errores.append("El alcance del rayo debe ser mayor que 0.")

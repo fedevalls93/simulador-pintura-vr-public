@@ -38,9 +38,20 @@ La lógica no depende de nada más del modelo.
 - `configurar(ficha_pistola: FichaPistola)`
 - `establecer_fuente_entrada(fuente: Object)` — objeto con `obtener_apertura_gatillo() -> float`;
   opcionalmente `vibrar(amplitud)`, señal `ajuste_pedido(parametro, pasos)` y señal
-  `visualizacion_cono_alternada()`. Es el rig de xr/.
-- `ajustar(parametro: StringName, pasos: int)` — `Pistola.AJUSTE_CAUDAL` o `Pistola.AJUSTE_ABANICO`.
+  `visualizacion_cono_alternada()` (el rig de xr/ ya no la emite: las ayudas las decide
+  core/principal con `establecer_cono_visible`). Es el rig de xr/.
+- `ajustar(parametro: StringName, pasos: int)` — `Pistola.AJUSTE_CAUDAL`, `AJUSTE_ABANICO` o
+  `AJUSTE_PRESION` (de `paso_presion_bar` en `paso_presion_bar`).
 - `obtener_regulacion_caudal()` / `obtener_regulacion_abanico()` — 0–1.
+- `establecer_presion(bar)` / `obtener_presion_bar()` / `rango_presion_bar()` /
+  `presion_recomendada_bar()` — presión de aire. El rango, la inicial y la recomendada son las
+  de `data/ajustes_pintura/` (paint/ es quien la aplica).
+- `reiniciar_reguladores()` — pomos y presión como al empezar. Los pomos **se conservan** de un
+  intento al siguiente (el alumno los ajusta en el menú de mano antes de pintar); core/principal
+  los reinicia con cada alumno nuevo.
+- `establecer_bloqueada(si)` — pausa: no sale pintura, el reloj no corre y no se publica ni
+  graba telemetría (el tiempo en pausa no cuenta, tampoco en examen). Al quitarla, no pinta
+  hasta que se suelte el gatillo.
 - `establecer_cono_visible(visible)` / `alternar_cono()` / propiedad `mostrar_cono`.
 - `reiniciar_seguimiento()` — tras un salto de posición (lo llama el rig).
 - `posicion_boquilla_local() -> Vector3` — dónde está la punta de la boquilla respecto al
@@ -49,7 +60,7 @@ La lógica no depende de nada más del modelo.
 - `esta_grabando() -> bool`, `obtener_ultima_telemetria()`.
 - `procesar_muestra(delta)` — lo que se hace en cada frame de física (público para los tests).
 - Señales locales: `reguladores_cambiados(regulacion_caudal, regulacion_abanico)`,
-  `visualizacion_cono_cambiada(visible)`.
+  `presion_cambiada(presion_bar)`, `visualizacion_cono_cambiada(visible)`.
 
 Emite en `EventBus`:
 
@@ -57,18 +68,20 @@ Emite en `EventBus`:
   `TelemetriaPistola` (core/) con el eje y las medidas del abanico y los reguladores.
 - `gatillo_cambiado(pulsado, telemetria)` — al empezar y al dejar de salir pintura (no al
   rozar el gatillo: la primera parte del recorrido es solo aire).
+- `presion_aire_cambiada(presion_bar)` — al mover la presión y al empezar cada práctica.
 
 Escucha:
 
-- `sesion_iniciada` — toma la ficha de pistola, pone el tiempo a 0, reinicia los reguladores
-  y empieza una grabación nueva.
+- `sesion_iniciada` — toma la ficha de pistola, pone el tiempo a 0, recuerda su presión a paint/
+  y empieza una grabación nueva (los pomos no se tocan).
 - `sesion_terminada` — deja de grabar (la grabación se conserva).
 
 ## Modelo
 
 - **Caudal** (ml/min) = caudal máximo de la ficha × regulador de caudal × f(gatillo), con
-  f = 0 por debajo de `umbral_apertura_pintura` y de 0 a 1 en el resto del recorrido
-  (curva con `exponente_curva_caudal`).
+  f = 0 por debajo de `umbral_apertura_pintura` (ahora el 35 % del recorrido: tramo de solo
+  aire, que antes era del 10 % y no se notaba) y de 0 a 1 en el resto del recorrido (curva
+  con `exponente_curva_caudal`).
 - **Abanico:** anchura = anchura de la ficha × regulador de abanico; alto = anchura de la ficha ×
   relación de aspecto, sin superar la anchura (al cerrar el abanico se vuelve redondo).
 - **Velocidad:** desplazamiento de la boquilla en una ventana de 0,05 s (quita el temblor del

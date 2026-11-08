@@ -20,9 +20,10 @@ volumen_compresor = 0.25
 volumen_extraccion = 0.35
 volumen_clic = 0.5
 ; --- Pistola: gatillo y caudal ---
-; PENDIENTE VALIDAR (Fede): el aire sale a tope con el primer 10 % del gatillo
-; (el mismo tramo de solo aire que umbral_apertura_pintura en data/ajustes_pistola/).
-apertura_aire_pleno = 0.1
+; PENDIENTE VALIDAR (Fede): el siseo del aire va subiendo durante el tramo de solo aire
+; y está a tope al 25 % del gatillo, antes de que salga pintura (umbral_apertura_pintura,
+; 35 %, en data/ajustes_pistola/). No puede pasar de ese umbral (lo comprueba un test).
+apertura_aire_pleno = 0.25
 ; Solo se usa antes de empezar la práctica; durante la práctica manda el caudal
 ; máximo de la ficha de la pistola (data/pistolas/).
 caudal_referencia_ml_min = 200.0

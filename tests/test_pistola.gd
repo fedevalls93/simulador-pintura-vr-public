@@ -231,10 +231,43 @@ func test_graba_solo_durante_la_sesion() -> void:
 			"sin ficha en la sesión se conserva la que había")
 
 
-func test_nueva_sesion_reinicia_los_reguladores() -> void:
+## Los pomos se ajustan antes de pintar (menú de mano): una sesión nueva no los toca.
+## Vuelven a como empiezan con reiniciar_reguladores() (alumno nuevo).
+func test_nueva_sesion_conserva_los_pomos_y_se_reinician_a_mano() -> void:
 	_pistola.ajustar(Pistola.AJUSTE_CAUDAL, -3)
 	EventBus.sesion_iniciada.emit("s", null, null, null)
+	assert_almost_eq(_pistola.obtener_regulacion_caudal(), 0.7, 0.00001)
+	_pistola.reiniciar_reguladores()
 	assert_almost_eq(_pistola.obtener_regulacion_caudal(), 1.0, 0.00001)
+
+
+func test_presion_dentro_del_rango_de_pintura_y_avisa_por_el_bus() -> void:
+	var rango := _pistola.rango_presion_bar()
+	assert_lt(rango.x, rango.y)
+	watch_signals(EventBus)
+	var inicial := _pistola.obtener_presion_bar()
+	_pistola.ajustar(Pistola.AJUSTE_PRESION, 1)
+	assert_almost_eq(_pistola.obtener_presion_bar(), inicial + _pistola.ajustes.paso_presion_bar, 0.0001)
+	assert_signal_emitted_with_parameters(EventBus, "presion_aire_cambiada", [_pistola.obtener_presion_bar()])
+	_pistola.ajustar(Pistola.AJUSTE_PRESION, 1000)
+	assert_almost_eq(_pistola.obtener_presion_bar(), rango.y, 0.0001, "no pasa del máximo")
+	_pistola.ajustar(Pistola.AJUSTE_PRESION, -1000)
+	assert_almost_eq(_pistola.obtener_presion_bar(), rango.x, 0.0001, "ni baja del mínimo")
+
+
+func test_en_pausa_no_corre_el_reloj_ni_se_publica() -> void:
+	_pistola.procesar_muestra(0.5)
+	var antes := _pistola.obtener_ultima_telemetria().tiempo_s
+	var publicadas := [0]
+	var contar := func(_t: TelemetriaPistola) -> void: publicadas[0] += 1
+	EventBus.telemetria_pistola_actualizada.connect(contar)
+	_pistola.establecer_bloqueada(true)
+	_pistola.procesar_muestra(3.0)
+	EventBus.telemetria_pistola_actualizada.disconnect(contar)
+	assert_eq(publicadas[0], 0, "en pausa no sale telemetría")
+	_pistola.establecer_bloqueada(false)
+	var despues := _pistola.procesar_muestra(0.5)
+	assert_almost_eq(despues.tiempo_s, antes + 0.5, 0.0001, "los 3 s de pausa no cuentan")
 
 
 func test_rayo_mide_distancia_y_angulo_a_la_pieza() -> void:
