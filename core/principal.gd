@@ -6,7 +6,8 @@ extends Node3D
 ##   Cabina (booth/)               escenario; dice dónde van la pieza y el alumno.
 ##   PuestoPieza (pieces/)         caballete con la pieza elegida, en el sitio de la pieza.
 ##                                 Cada pieza lleva su SuperficiePintable (paint/).
-##   InterfazSesion (ui/)          menús 3D junto al caballete (y ventana del profesor en el PC).
+##   InterfazSesion (ui/)          menús 3D junto al caballete, menú de pausa, menú de
+##                                 mano (y ventana del profesor en el PC).
 ##   Rig (xr/)                     gafas y mandos, o cámara con ratón y teclado sin gafas.
 ##   Pistola (gun/)                en la mano del alumno (o siguiendo al ratón).
 ##   RegistroSesion (evaluation/)  graba la práctica y la evalúa al terminar (en otro hilo).
@@ -21,12 +22,18 @@ extends Node3D
 ##   - con gafas, cada mando lleva un rayo para los menús;
 ##   - mientras el ratón, o el rayo del mando de la pistola, apunta a un panel de
 ##     menú, el gatillo no dispara: ese clic es para el menú;
-##   - el cono de pulverización solo se ve con ayudas (aprendizaje y tutorial); en
-##     examen no se puede encender y, sin gafas, no se ven las medidas de la pistola;
+##   - acciones de los mandos y del teclado (data/controles/): pausa, menú de mano,
+##     ayudas visuales, coger un panel, joystick de listas y giro de la pieza;
+##   - ayudas visuales (cono e indicador de distancia): solo en aprendizaje; el alumno
+##     las enciende y apaga (Y o el menú de mano); en examen no se pueden encender y,
+##     sin gafas, no se ven las medidas de la pistola;
+##   - ajustes del jugador (AjustesJugador.compartidos(), los de la portada y el menú
+##     de pausa): mano de la pistola y altura de la pieza según la estatura;
 ##   - sin gafas, la cámara empieza mirando la pieza de frente, con el menú a la vista;
 ##   - robustez: si el alumno se quita las gafas, se desconectan o el mando de la
-##     pistola se queda sin señal, la práctica se pausa (GestorSesion.pausar) y la
-##     pistola no pinta hasta que vuelva y se suelte el gatillo;
+##     pistola se queda sin señal, la práctica se pausa (GestorSesion.pausar); al
+##     quitarse las gafas se abre además el menú de pausa (al volver, Continuar). La
+##     pistola no pinta hasta que se suelte el gatillo;
 ##   - al recuperar un intento, la pistola se suspende mientras se repite lo guardado
 ##     y después sigue su reloj desde donde se quedó;
 ##   - F10 (teclado del PC): vuelta de emergencia al menú desde cualquier fase.
@@ -35,7 +42,6 @@ extends Node3D
 const TECLA_EMERGENCIA := KEY_F10
 const PAUSA_GAFAS := &"gafas"
 const PAUSA_MANDO := &"mando"
-const PAUSA_APLICACION := &"aplicacion"
 
 ## Sin gafas: dónde empieza la cámara, en coordenadas del puesto (origen en el
 ## suelo bajo la pieza, +Z hacia el alumno). A la izquierda para ver también el menú.
@@ -46,6 +52,10 @@ const PAUSA_APLICACION := &"aplicacion"
 
 ## true si OpenXR arrancó con unas gafas conectadas.
 var modo_vr: bool = false
+## El alumno quiere ver las ayudas visuales (solo cuentan en aprendizaje).
+var ayudas_visibles: bool = true
+## Ajustes del jugador (los mismos que la portada y el menú de pausa).
+var ajustes: AjustesJugador = null
 
 @onready var cabina: Cabina = $Cabina
 @onready var puesto: PuestoPieza = $PuestoPieza
@@ -59,6 +69,10 @@ var modo_vr: bool = false
 var _punteros_mando: Dictionary = {}
 ## true si en algún momento ha habido gafas (para saber si perderlas es un problema).
 var _hubo_gafas: bool = false
+## Indicador de distancia (anillo sobre la pieza) de las ayudas visuales.
+var _indicador_distancia: GuiaTutorialDistancia = null
+var _pasos_x: PasosEje = null
+var _pasos_y: PasosEje = null
 
 
 func _ready() -> void:
@@ -68,30 +82,95 @@ func _ready() -> void:
 		print("[principal] Gafas detectadas (OpenXR): modo VR.")
 	else:
 		print("[principal] Sin gafas: modo escritorio.")
+	ajustes = AjustesJugador.compartidos()
+	rig.establecer_mano_pistola(String(ajustes.mano_dominante))
+	ajustes.cambiado.connect(_al_cambiar_ajustes)
 	colocar_en_la_cabina()
 	rig.sujetar_herramienta(pistola)
 	pistola.establecer_fuente_entrada(rig)
 	rig.segundos_gracia_mando = GestorSesion.configuracion.segundos_gracia_mando
+	rig.establecer_apertura_solo_aire(pistola.ajustes.umbral_apertura_pintura * 0.5)
 	rig.modo_cambiado.connect(_al_cambiar_modo)
 	rig.gafas_en_uso_cambiado.connect(_al_cambiar_uso_gafas)
 	rig.mando_disponible_cambiado.connect(_al_cambiar_mando)
+	rig.accion_pedida.connect(_al_pedir_accion)
+	rig.accion_soltada.connect(_al_soltar_accion)
+	rig.anclaje_herramienta_cambiado.connect(func(_a: Node3D) -> void: _anclar_menu_mano())
+	var controles := rig.mapa_controles.configuracion
+	_pasos_x = PasosEje.new(controles.umbral_paso_joystick, controles.espera_repeticion_s, controles.intervalo_repeticion_s)
+	_pasos_y = PasosEje.new(controles.umbral_paso_joystick, controles.espera_repeticion_s, controles.intervalo_repeticion_s)
 	GestorSesion.estado_cambiado.connect(_al_cambiar_estado)
 	GestorSesion.pausa_cambiada.connect(_al_cambiar_pausa)
+	GestorSesion.configuracion_cambiada.connect(_al_cambiar_configuracion)
+	EventBus.pieza_seleccionada.connect(_al_seleccionar_pieza)
+	EventBus.telemetria_pistola_actualizada.connect(_al_recibir_telemetria)
 	guardado.repeticion_terminada.connect(pistola.continuar_desde)
+	interfaz.menu_mano.establecer_pistola(pistola)
+	interfaz.ayudas_pedidas.connect(alternar_ayudas)
+	interfaz.medir_estatura_pedido.connect(_medir_estatura)
 	if interfaz.puntero_raton != null:
 		interfaz.puntero_raton.apuntando_a_panel_cambiado.connect(rig.establecer_gatillo_bloqueado)
+	_crear_indicador_distancia()
 	if modo_vr:
 		_preparar_punteros_mando()
 	else:
 		encuadrar_escritorio()
+	_anclar_menu_mano()
 	# La pistola como toca en la fase actual (normalmente, el menú).
 	_al_cambiar_estado(GestorSesion.estado)
 
 
-## Mano que lleva la pistola ("derecha" o "izquierda"). La pasa la portada
-## (portada/arranque.gd) con la mano dominante de los ajustes del jugador.
+func _process(delta: float) -> void:
+	# Joystick del mando libre (o flechas): listas, valores y menú de mano.
+	var eje := rig.obtener_eje(MapaControles.ACCION_DESPLAZAR)
+	var paso_x := _pasos_x.actualizar(eje.x, delta)
+	var paso_y := _pasos_y.actualizar(eje.y, delta)
+	if paso_x != 0 or paso_y != 0:
+		interfaz.desplazar(paso_x, paso_y, _mando_libre())
+	# Joystick de la mano de la pistola (o Z/X): girar la pieza en el soporte giratorio.
+	var giro := rig.obtener_eje(MapaControles.ACCION_GIRAR_PIEZA).x
+	if not is_zero_approx(giro) and not GestorSesion.en_pausa():
+		puesto.girar_pieza(giro * rig.mapa_controles.configuracion.velocidad_giro_pieza_grados_s * delta)
+
+
+## Si la escena se va (vuelta a la portada) con alguna pausa suya puesta, se quita: si
+## no, el siguiente intento empezaría en pausa y no saldría nunca de ella.
+func _exit_tree() -> void:
+	GestorSesion.reanudar(PAUSA_GAFAS)
+	GestorSesion.reanudar(PAUSA_MANDO)
+
+
+## Mano que lleva la pistola ("derecha" o "izquierda"). Normalmente sale de los ajustes
+## del jugador; esto la cambia solo en esta escena.
 func establecer_mano_pistola(mano: String) -> void:
 	rig.establecer_mano_pistola(mano)
+	_anclar_menu_mano()
+
+
+## Lo llama la portada (portada/arranque.gd) al entrar desde una de sus opciones:
+## &"tutorial" (pide el nombre y entra en el tutorial) o &"repeticion" (lista de
+## prácticas guardadas para volver a verlas). Otras: el menú normal.
+func abrir_destino(destino: StringName) -> void:
+	match destino:
+		&"tutorial":
+			interfaz.menu.preparar_tutorial()
+		&"repeticion":
+			interfaz.menu.mostrar_repeticiones()
+
+
+## Enciende o apaga las ayudas visuales (cono e indicador de distancia). Solo en
+## aprendizaje: en examen y en el tutorial no hace nada (devuelve false).
+func alternar_ayudas() -> bool:
+	if GestorSesion.modo != GestorSesion.MODO_APRENDIZAJE:
+		return false
+	ayudas_visibles = not ayudas_visibles
+	_aplicar_ayudas()
+	return true
+
+
+## true si ahora se ven las ayudas visuales del alumno.
+func ayudas_activas() -> bool:
+	return GestorSesion.ayudas_visuales_activas() and (ayudas_visibles or GestorSesion.modo == GestorSesion.MODO_TUTORIAL)
 
 
 ## Pone el caballete y los menús en el sitio de la pieza de la cabina, y al alumno
@@ -127,18 +206,87 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 	var tecla := evento as InputEventKey
 	if tecla != null and tecla.pressed and not tecla.echo and tecla.keycode == TECLA_EMERGENCIA:
 		print("[principal] F10: vuelta de emergencia al menú.")
+		interfaz.cerrar_pausa()
 		GestorSesion.forzar_menu()
 		get_viewport().set_input_as_handled()
 
 
-func _notification(que: int) -> void:
-	# Android (Pico): el sistema manda el simulador a segundo plano (botón de inicio,
-	# gafas dormidas). Al volver, la práctica sigue parada hasta que todo esté bien.
-	if que == NOTIFICATION_APPLICATION_PAUSED:
-		GestorSesion.pausar(PAUSA_APLICACION, "El simulador ha estado en segundo plano.")
-	elif que == NOTIFICATION_APPLICATION_RESUMED:
-		GestorSesion.reanudar(PAUSA_APLICACION)
+# --- Acciones de los mandos y del teclado -------------------------------------------
 
+func _al_pedir_accion(accion: StringName) -> void:
+	match accion:
+		MapaControles.ACCION_PAUSA:
+			interfaz.alternar_pausa()
+		MapaControles.ACCION_MENU_MANO:
+			interfaz.alternar_menu_mano()
+		MapaControles.ACCION_AYUDAS:
+			alternar_ayudas()
+		MapaControles.ACCION_COGER_PANEL:
+			interfaz.coger_panel(_mando_libre())
+
+
+func _al_soltar_accion(accion: StringName) -> void:
+	if accion == MapaControles.ACCION_COGER_PANEL:
+		interfaz.soltar_panel()
+
+
+## Con gafas, el mando libre (su rayo coge paneles y su joystick recorre listas).
+## Sin gafas, null (el ratón).
+func _mando_libre() -> Node3D:
+	return rig.obtener_mando(rig.obtener_mano_libre()) if rig.es_vr() else null
+
+
+## El menú de mano va sobre la muñeca del mando libre (con gafas) o en la vista (sin ellas).
+func _anclar_menu_mano() -> void:
+	if rig == null or interfaz == null:
+		return
+	if rig.es_vr():
+		interfaz.establecer_ancla_menu_mano(rig.obtener_mando(rig.obtener_mano_libre()), true)
+	else:
+		interfaz.establecer_ancla_menu_mano(rig.obtener_camara(), false)
+
+
+# --- Ajustes del jugador ----------------------------------------------------------------
+
+func _al_cambiar_ajustes() -> void:
+	if rig.obtener_mano_pistola() != String(ajustes.mano_dominante):
+		print("[principal] Mano de la pistola: %s." % ajustes.mano_dominante)
+		establecer_mano_pistola(String(ajustes.mano_dominante))
+	# La estatura sube o baja la pieza cuando se puede (no pintando).
+	if GestorSesion.pieza != null:
+		GestorSesion.establecer_altura_soporte(_altura_para(GestorSesion.pieza))
+
+
+## La pieza elegida empieza a una altura proporcionada a la estatura del alumno.
+## (GestorSesion ya la ha puesto a la altura de la ficha: se conectó antes.)
+func _al_seleccionar_pieza(ficha: FichaPieza) -> void:
+	if _indicador_distancia != null:
+		_indicador_distancia.criterios = null
+	if ficha == null or GestorSesion.pieza != ficha:
+		return
+	GestorSesion.establecer_altura_soporte(_altura_para(ficha))
+
+
+func _altura_para(ficha: FichaPieza) -> float:
+	var altura := ficha.altura_trabajo_m if ficha.altura_trabajo_m > 0.0 else GestorSesion.configuracion.altura_soporte_defecto_m
+	return ajustes.altura_pieza_para(altura)
+
+
+## Con gafas puestas y de pie: la estatura sale de la altura de los ojos sobre el suelo.
+func _medir_estatura() -> void:
+	if not rig.es_vr():
+		return
+	var ojos := rig.obtener_camara().global_position.y - cabina.obtener_aabb_interior().position.y
+	ajustes.medir_estatura(ojos)
+
+
+## Alumno nuevo: los pomos de la pistola vuelven a como empiezan.
+func _al_cambiar_configuracion() -> void:
+	if GestorSesion.alumno.is_empty():
+		pistola.reiniciar_reguladores()
+
+
+# --- Gafas, mandos y pausa -------------------------------------------------------------
 
 func _al_cambiar_modo(es_vr: bool) -> void:
 	modo_vr = es_vr
@@ -146,6 +294,8 @@ func _al_cambiar_modo(es_vr: bool) -> void:
 	if raton != null and not raton.apuntando_a_panel_cambiado.is_connected(rig.establecer_gatillo_bloqueado):
 		raton.apuntando_a_panel_cambiado.connect(rig.establecer_gatillo_bloqueado)
 	rig.establecer_gatillo_bloqueado(false)
+	interfaz.soltar_panel()
+	_anclar_menu_mano()
 	if es_vr:
 		# Las gafas han vuelto (o han llegado después de arrancar).
 		_hubo_gafas = true
@@ -156,14 +306,22 @@ func _al_cambiar_modo(es_vr: bool) -> void:
 		# terminar o cancelar) y la práctica se para hasta que vuelvan.
 		encuadrar_escritorio()
 		if _hubo_gafas:
-			GestorSesion.pausar(PAUSA_GAFAS, "Las gafas se han desconectado. Vuelve a conectarlas o termina el intento con el ratón.")
+			var texto := "Las gafas se han desconectado. Vuelve a conectarlas o termina el intento con el ratón."
+			GestorSesion.pausar(PAUSA_GAFAS, texto)
+			if GestorSesion.practica_en_marcha():
+				interfaz.abrir_pausa(texto)
 
 
 func _al_cambiar_uso_gafas(en_uso: bool) -> void:
 	if en_uso:
+		# Las gafas vuelven: el menú de pausa (si se abrió solo) espera a Continuar.
 		GestorSesion.reanudar(PAUSA_GAFAS)
+		interfaz.soltar_panel()
 	else:
-		GestorSesion.pausar(PAUSA_GAFAS, "Te has quitado las gafas o has abierto el menú del sistema.")
+		var texto := "Te has quitado las gafas o has abierto el menú del sistema."
+		GestorSesion.pausar(PAUSA_GAFAS, texto)
+		if GestorSesion.practica_en_marcha():
+			interfaz.abrir_pausa(texto)
 
 
 func _al_cambiar_mando(mano: String, disponible: bool) -> void:
@@ -175,8 +333,8 @@ func _al_cambiar_mando(mano: String, disponible: bool) -> void:
 		GestorSesion.pausar(PAUSA_MANDO, "El mando de la pistola no tiene señal: ¿batería? ¿fuera de la vista de las gafas?")
 
 
-## Mientras la práctica está en pausa la pistola no pinta (y al seguir, no pinta
-## hasta que se suelte el gatillo).
+## Mientras la práctica está en pausa la pistola no pinta ni cuenta tiempo (y al
+## seguir, no pinta hasta que se suelte el gatillo).
 func _al_cambiar_pausa(en_pausa: bool, _motivo: String) -> void:
 	pistola.establecer_bloqueada(en_pausa)
 
@@ -196,17 +354,51 @@ func _al_apuntar_con_mando(apuntando: bool, mano: String) -> void:
 		rig.establecer_gatillo_bloqueado(apuntando)
 
 
-## El cono de pulverización es una ayuda: nunca en examen. Se decide al
-## empezar el intento (cuenta atrás o, si no la hay, directamente al pintar).
-## Mientras se recupera un intento, la pistola no publica (lo hace GuardadoIntento).
-## En examen, desde la cuenta atrás hasta los resultados, ninguna ayuda: el cono no
-## se puede volver a encender y sin gafas no se ven las medidas de la pistola.
+# --- Ayudas visuales -------------------------------------------------------------------
+
+## El cono de pulverización y el indicador de distancia son ayudas: nunca en examen.
+## Se deciden al empezar el intento (cuenta atrás o, si no la hay, directamente al
+## pintar). Mientras se recupera un intento, la pistola no publica (lo hace
+## GuardadoIntento). En examen, desde la cuenta atrás hasta los resultados, ninguna
+## ayuda: el cono no se puede volver a encender y sin gafas no se ven las medidas.
 func _al_cambiar_estado(estado: StringName) -> void:
 	pistola.suspender(estado == GestorSesion.ESTADO_RECUPERANDO)
+	if estado == GestorSesion.ESTADO_MENU:
+		# Cada intento empieza con las ayudas encendidas (en aprendizaje).
+		ayudas_visibles = true
+	_aplicar_ayudas()
+
+
+func _aplicar_ayudas() -> void:
+	var estado := GestorSesion.estado
 	var practica_en_curso := estado != GestorSesion.ESTADO_MENU and estado != GestorSesion.ESTADO_RESULTADOS
-	var ayudas := GestorSesion.ayudas_visuales_activas() or not practica_en_curso
-	pistola.establecer_ayudas_permitidas(ayudas)
-	rig.establecer_ayudas_visuales(ayudas)
+	var permitidas := GestorSesion.ayudas_visuales_activas() or not practica_en_curso
+	pistola.establecer_ayudas_permitidas(permitidas)
+	rig.establecer_ayudas_visuales(permitidas and (ayudas_visibles or not practica_en_curso))
 	if estado == GestorSesion.ESTADO_CUENTA_ATRAS or estado == GestorSesion.ESTADO_PINTANDO \
 			or estado == GestorSesion.ESTADO_RECUPERANDO:
-		pistola.establecer_cono_visible(GestorSesion.ayudas_visuales_activas())
+		pistola.establecer_cono_visible(ayudas_activas())
+	interfaz.menu_mano.establecer_ayudas_visibles(ayudas_visibles)
+	if _indicador_distancia != null and not _indicador_mostrable():
+		_indicador_distancia.visible = false
+
+
+## El indicador de distancia de las ayudas: solo en aprendizaje (el tutorial tiene el suyo)
+## y pintando.
+func _indicador_mostrable() -> bool:
+	return GestorSesion.modo == GestorSesion.MODO_APRENDIZAJE and ayudas_visibles \
+			and (GestorSesion.estado == GestorSesion.ESTADO_PINTANDO or GestorSesion.estado == GestorSesion.ESTADO_CUENTA_ATRAS)
+
+
+func _crear_indicador_distancia() -> void:
+	_indicador_distancia = GuiaTutorialDistancia.new()
+	_indicador_distancia.name = "IndicadorDistancia"
+	add_child(_indicador_distancia)
+
+
+func _al_recibir_telemetria(muestra: TelemetriaPistola) -> void:
+	if _indicador_distancia == null or not _indicador_mostrable():
+		return
+	if _indicador_distancia.criterios == null and GestorSesion.pieza != null:
+		_indicador_distancia.criterios = Fichas.criterios(GestorSesion.pieza.criterios_evaluacion_id)
+	_indicador_distancia.actualizar(muestra)

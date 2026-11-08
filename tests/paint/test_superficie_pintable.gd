@@ -293,3 +293,31 @@ func test_fichas_incorrectas() -> void:
 	assert_push_error("ficha de producto incorrecta")
 	assert_false(_superficie.esta_lista())
 
+
+
+## Pieza girada después de hornearla (soporte giratorio): pintar la pieza girada con la
+## pistola girada igual debe dejar exactamente la misma pintura que sin girar nada.
+func test_pieza_girada_tras_hornear_pinta_en_el_mismo_sitio() -> void:
+	_crear()
+	Ayudas.pasada(_superficie, Vector3(-0.3, 0.05, 0.15), Vector3(0.3, -0.05, 0.15), 0.45)
+	var sin_girar := _espesor()
+	_superficie.reiniciar()
+	var giro := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(70.0)), Vector3(0.0, 0.1, -0.05))
+	_malla.global_transform = giro * _malla.global_transform
+	var duracion := Vector3(-0.3, 0.05, 0.15).distance_to(Vector3(0.3, -0.05, 0.15)) / 0.45
+	var muestras := roundi(duracion * Ayudas.FRECUENCIA_HZ)
+	for i in muestras + 1:
+		var f := float(i) / muestras
+		var t := Ayudas.telemetria(i / Ayudas.FRECUENCIA_HZ, Vector3(-0.3, 0.05, 0.15).lerp(Vector3(0.3, -0.05, 0.15), f))
+		t.velocidad_m_s = (Vector3(0.3, -0.05, 0.15) - Vector3(-0.3, 0.05, 0.15)).normalized() * 0.45
+		t.posicion_boquilla_m = giro * t.posicion_boquilla_m
+		t.direccion = giro.basis * t.direccion
+		t.eje_abanico = giro.basis * t.eje_abanico
+		t.velocidad_m_s = giro.basis * t.velocidad_m_s
+		_superficie.depositar(t)
+	var girada := _espesor()
+	var maximo := 0.0
+	for i in sin_girar.size():
+		maximo = maxf(maximo, absf(sin_girar[i] - girada[i]))
+	assert_gt(Array(sin_girar).max(), 10.0, "la pasada ha pintado")
+	assert_lt(maximo, 0.01, "misma pintura texel a texel (diferencia máxima %.4f µm)" % maximo)

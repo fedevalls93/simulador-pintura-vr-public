@@ -4,23 +4,33 @@ extends Node3D
 ## con ratón y teclado sin gafas (modo escritorio, ver ControlEscritorio).
 ##
 ## Traduce la entrada de cada plataforma a lo mismo: un anclaje donde va la
-## pistola, una apertura de gatillo 0–1, peticiones de ajuste y vibración.
-## No emite nada en EventBus: la pistola (gun/) publica gatillo y telemetría.
+## pistola, una apertura de gatillo 0–1, acciones (pausa, menú de mano, ayudas,
+## coger un panel…), joysticks y vibración. No emite nada en EventBus: la pistola
+## (gun/) publica gatillo y telemetría.
 ##
-## Botones con gafas (Pico 4 / perfil por defecto de OpenXR de Godot):
-##   Mano de la pistola: gatillo = gatillo;  A/X = cerrar caudal;  B/Y = abrir caudal;
-##                       pulsar joystick = mostrar/ocultar cono.
-##   Otra mano:          A/X = cerrar abanico;  B/Y = abrir abanico.
+## Botones: los dice data/controles/por_defecto.tres (MapaControles). Por defecto,
+## con la pistola en la derecha (con la izquierda se espeja):
+##   Mano de la pistola: gatillo = pintar;  A/B = caudal − / +;  joystick = girar la pieza.
+##   Mano libre:         X = menú de mano;  Y = ayudas visuales;  grip = coger un panel;
+##                       joystick = recorrer listas y ajustar el valor elegido.
+##   Mando izquierdo:    botón de menú = pausa.
+##
+## Sesión de las gafas: CicloSesionXR sigue el estado de OpenXR (señales y sondeo en
+## cada frame) y la pausa y reanudación de Android, en cualquier orden. Escribe una
+## línea [sesion_xr] por cada cambio (logcat). El rig se procesa siempre, aunque el
+## árbol esté en pausa (get_tree().paused), para que la vuelta no se quede bloqueada.
 ##
 ## Interfaz pública: ver xr/README.md.
 
 ## Se ha pasado de gafas a escritorio o al revés.
 signal modo_cambiado(es_vr: bool)
-## Se pide mover un regulador de la herramienta: parametro &"caudal" o &"abanico";
-## pasos +1 abre, −1 cierra.
+## Se pide mover un regulador de la herramienta: parametro &"caudal", &"abanico" o
+## &"presion"; pasos +1 abre, −1 cierra.
 signal ajuste_pedido(parametro: StringName, pasos: int)
-## Se pide mostrar u ocultar el cono de pulverización.
-signal visualizacion_cono_alternada
+## Se ha pulsado (accion_pedida) o soltado (accion_soltada) el botón o la tecla de una
+## acción (ver MapaControles.ACCION_*). Los reguladores salen además por ajuste_pedido.
+signal accion_pedida(accion: StringName)
+signal accion_soltada(accion: StringName)
 ## La herramienta ha cambiado de anclaje (cambio de mano o de modo).
 signal anclaje_herramienta_cambiado(anclaje: Node3D)
 ## Con gafas: el alumno las lleva puestas y el simulador tiene el foco (true), o se
@@ -66,11 +76,21 @@ const MANO_IZQUIERDA := &"izquierda"
 @onready var _mando_izquierdo: XRController3D = $OrigenXR/ManoIzquierda
 @onready var _escritorio: ControlEscritorio = $Escritorio
 
-var _interfaz_xr: XRInterface = null
+## Qué hace cada botón (data/controles/). Público para la ayuda y los menús.
+var mapa_controles: MapaControles = null
+## Estado de la sesión de las gafas (null sin OpenXR).
+var ciclo_sesion: CicloSesionXR = null
+## true en las Pico (APK): al pararse la sesión no hay escritorio al que pasar. Los
+## tests lo cambian para probar los dos comportamientos.
+var es_android: bool = OS.has_feature("android")
+
+var _interfaz_xr: Object = null
+## true si _interfaz_xr es el OpenXR de verdad (no uno de prueba): solo entonces se
+## toca el viewport.
+var _interfaz_real: bool = false
 var _es_vr: bool = false
 var _herramienta: Node3D = null
 var _gatillo_bloqueado: bool = false
-var _gafas_en_uso: bool = true
 ## Mano -> VigilanteDispositivo.
 var _vigilantes_mando: Dictionary = {
 	MANO_DERECHA: VigilanteDispositivo.new(0.5),
@@ -79,37 +99,55 @@ var _vigilantes_mando: Dictionary = {
 
 
 func _ready() -> void:
-	_mando_derecho.button_pressed.connect(_al_pulsar_boton.bind(_mando_derecho))
-	_mando_izquierdo.button_pressed.connect(_al_pulsar_boton.bind(_mando_izquierdo))
-	# Las peticiones del teclado salen por las mismas señales que las de los mandos.
-	_escritorio.ajuste_pedido.connect(
-			func(parametro: StringName, pasos: int) -> void: ajuste_pedido.emit(parametro, pasos))
-	_escritorio.visualizacion_cono_alternada.connect(
-			func() -> void: visualizacion_cono_alternada.emit())
+	# Siempre activo: aunque alguien pause el árbol, los mandos se siguen moviendo y la
+	# vuelta de las gafas se detecta.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if mapa_controles == null:
+		mapa_controles = MapaControles.new()
+	for error in mapa_controles.validar():
+		push_error("RigAlumno: data/controles incorrecto: %s" % error)
+	_escritorio.mapa_controles = mapa_controles
+	_mando_derecho.button_pressed.connect(_al_cambiar_boton.bind(_mando_derecho, true))
+	_mando_derecho.button_released.connect(_al_cambiar_boton.bind(_mando_derecho, false))
+	_mando_izquierdo.button_pressed.connect(_al_cambiar_boton.bind(_mando_izquierdo, true))
+	_mando_izquierdo.button_released.connect(_al_cambiar_boton.bind(_mando_izquierdo, false))
+	# Las teclas salen por las mismas señales que los botones de los mandos.
+	_escritorio.accion_pedida.connect(_al_pedir_accion)
+	_escritorio.accion_soltada.connect(func(accion: StringName) -> void: accion_soltada.emit(accion))
 
 	# La frecuencia de la física con gafas la pone el autoload Calidad (core/).
-	_interfaz_xr = XRServer.find_interface("OpenXR")
-	if _interfaz_xr != null:
-		_conectar_si_existe(_interfaz_xr, &"session_stopping", _al_parar_sesion_xr)
-		_conectar_si_existe(_interfaz_xr, &"session_begun", _al_empezar_sesion_xr)
-		_conectar_si_existe(_interfaz_xr, &"session_focussed", _establecer_gafas_en_uso.bind(true))
-		_conectar_si_existe(_interfaz_xr, &"session_visible", _establecer_gafas_en_uso.bind(false))
-		_conectar_si_existe(_interfaz_xr, &"session_loss_pending", _establecer_gafas_en_uso.bind(false))
-		_conectar_si_existe(_interfaz_xr, &"user_presence_changed", _establecer_gafas_en_uso)
-		_conectar_si_existe(_interfaz_xr, &"pose_recentered", _al_recentrar)
-	_aplicar_modo(_interfaz_xr != null and _interfaz_xr.is_initialized())
+	var openxr := XRServer.find_interface("OpenXR")
+	if openxr != null and openxr.is_initialized():
+		usar_interfaz_xr(openxr, true)
+	else:
+		_aplicar_modo(false)
 
 
 func _process(delta: float) -> void:
-	if not _es_vr:
+	if _interfaz_xr != null and ciclo_sesion != null and _interfaz_xr.has_method(&"get_session_state"):
+		# Corrige las señales que se pierdan (STOPPING -> IDLE no tiene señal; en Android
+		# llegan de golpe al volver a primer plano).
+		ciclo_sesion.sondear(int(_interfaz_xr.call(&"get_session_state")))
+	if not _es_vr or not gafas_en_uso():
+		# Sin foco OpenXR no actualiza los mandos: no se cuenta como "sin señal".
 		return
 	for mano: String in [MANO_DERECHA, MANO_IZQUIERDA]:
 		var mando := obtener_mando(mano)
 		var hay_senal := mando.get_is_active() and mando.get_has_tracking_data()
 		var vigilante: VigilanteDispositivo = _vigilantes_mando[mano]
 		if vigilante.actualizar(hay_senal, delta):
-			print("[xr] Mando %s %s." % [mano, "con señal" if vigilante.disponible else "SIN SEÑAL (¿batería?)"])
-			mando_disponible_cambiado.emit(mano, vigilante.disponible)
+			_avisar_mando(mano, vigilante.disponible)
+
+
+func _notification(que: int) -> void:
+	# Android (Pico): el sistema manda el simulador a segundo plano (botón Pico, gafas
+	# quitadas o dormidas) y lo trae de vuelta.
+	if ciclo_sesion == null:
+		return
+	if que == NOTIFICATION_APPLICATION_PAUSED:
+		ciclo_sesion.aplicacion_en_segundo_plano(true)
+	elif que == NOTIFICATION_APPLICATION_RESUMED:
+		ciclo_sesion.aplicacion_en_segundo_plano(false)
 
 
 # --- Interfaz pública -------------------------------------------------------
@@ -117,6 +155,33 @@ func _process(delta: float) -> void:
 ## true si se está usando con gafas.
 func es_vr() -> bool:
 	return _es_vr
+
+
+## Engancha el rig a una interfaz OpenXR (la de verdad al arrancar; en los tests, un
+## objeto con las mismas señales y get_session_state()). real = false: no se toca el
+## viewport (use_xr) ni la cámara.
+func usar_interfaz_xr(interfaz: Object, real: bool = false) -> void:
+	_interfaz_xr = interfaz
+	_interfaz_real = real
+	var inicial := CicloSesionXR.UNKNOWN
+	if interfaz.has_method(&"get_session_state"):
+		inicial = int(interfaz.call(&"get_session_state"))
+	ciclo_sesion = CicloSesionXR.new(inicial)
+	if not real:
+		ciclo_sesion.escribir = func(_linea: String) -> void: pass
+	ciclo_sesion.anotar("inicio: sesión %s, %s" % [CicloSesionXR.nombre(inicial),
+			"Android" if es_android else "PC"])
+	ciclo_sesion.estado_cambiado.connect(_al_cambiar_estado_sesion)
+	ciclo_sesion.en_uso_cambiado.connect(_al_cambiar_en_uso)
+	for senal: StringName in CicloSesionXR.SENALES:
+		if interfaz.has_signal(senal):
+			interfaz.connect(senal, ciclo_sesion.recibir_senal.bind(senal))
+	if interfaz.has_signal(&"user_presence_changed"):
+		interfaz.connect(&"user_presence_changed", ciclo_sesion.presencia_usuario)
+	if interfaz.has_signal(&"pose_recentered"):
+		interfaz.connect(&"pose_recentered", _al_recentrar)
+	var inicializada: bool = interfaz.has_method(&"is_initialized") and bool(interfaz.call(&"is_initialized"))
+	_aplicar_modo(inicializada)
 
 
 ## Nodo donde va la herramienta: la mano elegida con gafas, o el punto que
@@ -141,10 +206,35 @@ func obtener_apertura_gatillo() -> float:
 	if not _es_vr:
 		return _escritorio.obtener_apertura_gatillo()
 	var mando := _mando_pistola()
-	if not mando.get_is_active() or not mando.get_has_tracking_data():
+	if not gafas_en_uso() or not mando.get_is_active() or not mando.get_has_tracking_data():
 		# Sin seguimiento la pistola se queda congelada: mejor no pintar.
 		return 0.0
-	return remapear_gatillo(mando.get_float(&"trigger"), zona_muerta_gatillo, valor_gatillo_a_fondo)
+	var entrada := mapa_controles.entrada_de(MapaControles.ACCION_PINTAR, mano_pistola)
+	var nombre: StringName = entrada.get("entrada", &"trigger")
+	return remapear_gatillo(mando.get_float(nombre), zona_muerta_gatillo, valor_gatillo_a_fondo)
+
+
+## Joystick de una acción (MapaControles.ACCION_DESPLAZAR o ACCION_GIRAR_PIEZA), con
+## la zona muerta quitada: x a la derecha, y hacia delante (arriba), de −1 a 1.
+## Sin gafas sale de las teclas de data/controles/ (flechas, Z/X).
+func obtener_eje(accion: StringName) -> Vector2:
+	if not _es_vr:
+		return _escritorio.obtener_eje(accion)
+	if not gafas_en_uso():
+		return Vector2.ZERO
+	var entrada := mapa_controles.entrada_de(accion, mano_pistola)
+	if entrada.is_empty():
+		return Vector2.ZERO
+	var mando := obtener_mando(entrada["mano"])
+	if not mando.get_is_active():
+		return Vector2.ZERO
+	return mapa_controles.aplicar_zona_muerta(mando.get_vector2(entrada["entrada"]))
+
+
+## Sin gafas: apertura del gatillo con Ctrl + clic ("solo aire", por debajo del umbral
+## de pintura de la pistola). La pone quien monta la escena con el umbral de gun/.
+func establecer_apertura_solo_aire(apertura: float) -> void:
+	_escritorio.apertura_solo_aire = clampf(apertura, 0.0, 1.0)
 
 
 ## Bloquea el gatillo (la pistola no pinta) mientras el puntero de menú de la mano
@@ -166,15 +256,20 @@ func encuadrar_escritorio(posicion: Vector3, direccion: Vector3, distancia_herra
 		_escritorio.encuadrar(posicion, direccion, distancia_herramienta_m)
 
 
-## Cámara de escritorio (null con gafas).
 ## Ayudas visuales del rig (sin gafas: las medidas de la pistola en el texto de la
 ## pantalla). Con false (modo examen) no se enseñan.
 func establecer_ayudas_visuales(activas: bool) -> void:
 	_escritorio.establecer_medidas_visibles(activas)
 
 
+## Cámara de escritorio (null con gafas).
 func obtener_camara_escritorio() -> Camera3D:
 	return null if _es_vr else _escritorio.obtener_camara()
+
+
+## La cámara que ve el alumno (la de las gafas o la de escritorio).
+func obtener_camara() -> Camera3D:
+	return _camara_xr if _es_vr else _escritorio.obtener_camara()
 
 
 ## Mando de una mano (MANO_DERECHA o MANO_IZQUIERDA), p. ej. para colgarle el
@@ -183,10 +278,15 @@ func obtener_mando(mano: String) -> XRController3D:
 	return _mando_izquierdo if mano == MANO_IZQUIERDA else _mando_derecho
 
 
+## La mano que no lleva la pistola.
+func obtener_mano_libre() -> String:
+	return MANO_DERECHA if mano_pistola == MANO_IZQUIERDA else MANO_IZQUIERDA
+
+
 ## Vibración del mando de la pistola. amplitud 0–1; hay que llamarla en cada
 ## frame mientras deba vibrar. Sin gafas no hace nada.
 func vibrar(amplitud: float) -> void:
-	if not _es_vr or amplitud <= 0.0:
+	if not _es_vr or amplitud <= 0.0 or not gafas_en_uso():
 		return
 	_mando_pistola().trigger_haptic_pulse(&"haptic", frecuencia_vibracion_hz,
 			clampf(amplitud, 0.0, 1.0), duracion_pulso_vibracion_s, 0.0)
@@ -195,7 +295,7 @@ func vibrar(amplitud: float) -> void:
 ## Con gafas: si el alumno las lleva puestas y el simulador tiene el foco.
 ## Sin gafas: siempre true.
 func gafas_en_uso() -> bool:
-	return not _es_vr or _gafas_en_uso
+	return not _es_vr or (ciclo_sesion != null and ciclo_sesion.en_uso)
 
 
 ## Con gafas: si el mando de esa mano tiene señal. Sin gafas: siempre true.
@@ -206,7 +306,8 @@ func mando_disponible(mano: String) -> bool:
 	return vigilante == null or vigilante.disponible
 
 
-## Cambia la mano de la pistola: MANO_DERECHA o MANO_IZQUIERDA.
+## Cambia la mano de la pistola: MANO_DERECHA o MANO_IZQUIERDA. Los botones se
+## espejan solos (MapaControles).
 func establecer_mano_pistola(mano: String) -> void:
 	if mano != MANO_DERECHA and mano != MANO_IZQUIERDA:
 		push_error("RigAlumno: mano desconocida '%s' (usa 'derecha' o 'izquierda')." % mano)
@@ -236,7 +337,8 @@ func _mando_pistola() -> XRController3D:
 
 func _aplicar_modo(vr: bool) -> void:
 	_es_vr = vr
-	get_viewport().use_xr = vr
+	if _interfaz_real or not vr:
+		get_viewport().use_xr = vr and _interfaz_real
 	if vr:
 		_escritorio.desactivar()
 		_camara_xr.current = true
@@ -275,51 +377,73 @@ func _actualizar_marcadores_manos() -> void:
 	(_mando_izquierdo.get_node("Marcador") as Node3D).visible = _es_vr and pistola_en_derecha
 
 
-func _al_pulsar_boton(nombre: String, mando: XRController3D) -> void:
+func _al_cambiar_boton(nombre: String, mando: XRController3D, pulsado: bool) -> void:
 	if not _es_vr:
 		return
-	var es_mano_pistola := mando == _mando_pistola()
-	var regulador := &"caudal" if es_mano_pistola else &"abanico"
-	match nombre:
-		"ax_button":
-			ajuste_pedido.emit(regulador, -1)
-		"by_button":
-			ajuste_pedido.emit(regulador, 1)
-		"primary_click":
-			if es_mano_pistola:
-				visualizacion_cono_alternada.emit()
-
-
-func _al_parar_sesion_xr() -> void:
-	# Las gafas se han desconectado o el runtime se cierra: se sigue en escritorio.
-	_establecer_gafas_en_uso(false)
-	if _es_vr:
-		_aplicar_modo(false)
-
-
-## La sesión de las gafas vuelve a empezar (se han vuelto a conectar o a poner tras
-## dormirse): se vuelve a modo VR. Al arrancar con gafas ya se está en VR.
-func _al_empezar_sesion_xr() -> void:
-	if not _es_vr and _interfaz_xr != null and _interfaz_xr.is_initialized():
-		print("[xr] Las gafas han vuelto: modo VR otra vez.")
-		for vigilante: VigilanteDispositivo in _vigilantes_mando.values():
-			vigilante.reiniciar()
-		_aplicar_modo(true)
-	_establecer_gafas_en_uso(true)
-
-
-func _establecer_gafas_en_uso(en_uso: bool) -> void:
-	if en_uso == _gafas_en_uso:
+	var mano := MANO_IZQUIERDA if mando == _mando_izquierdo else MANO_DERECHA
+	var accion := mapa_controles.accion_de_boton(mano, StringName(nombre), mano_pistola)
+	if accion == &"":
 		return
-	_gafas_en_uso = en_uso
+	if pulsado:
+		_al_pedir_accion(accion)
+	else:
+		accion_soltada.emit(accion)
+
+
+## Una acción pedida por un botón o una tecla. Los reguladores de la pistola salen
+## además por ajuste_pedido (gun/ los escucha).
+func _al_pedir_accion(accion: StringName) -> void:
+	match accion:
+		MapaControles.ACCION_CAUDAL_MENOS:
+			ajuste_pedido.emit(&"caudal", -1)
+		MapaControles.ACCION_CAUDAL_MAS:
+			ajuste_pedido.emit(&"caudal", 1)
+		MapaControles.ACCION_ABANICO_MENOS:
+			ajuste_pedido.emit(&"abanico", -1)
+		MapaControles.ACCION_ABANICO_MAS:
+			ajuste_pedido.emit(&"abanico", 1)
+		MapaControles.ACCION_PRESION_MENOS:
+			ajuste_pedido.emit(&"presion", -1)
+		MapaControles.ACCION_PRESION_MAS:
+			ajuste_pedido.emit(&"presion", 1)
+	accion_pedida.emit(accion)
+
+
+func _al_cambiar_estado_sesion(_anterior: int, nuevo: int, _origen: String) -> void:
+	if ciclo_sesion.sesion_parada():
+		# Las gafas se han desconectado o el runtime se cierra. En el PC se sigue con el
+		# ratón (el profesor puede terminar el intento). En Android no hay escritorio:
+		# se sigue en VR esperando a que vuelva la sesión (cambiar a escritorio dejaba de
+		# mandar imágenes a las gafas y la vuelta se quedaba colgada).
+		if _es_vr and not es_android and nuevo != CicloSesionXR.IDLE:
+			_aplicar_modo(false)
+		if nuevo == CicloSesionXR.LOSS_PENDING:
+			ciclo_sesion.anotar("el runtime de las gafas ha perdido la sesión; si no vuelve sola, hay que reiniciar el simulador")
+		return
+	if ciclo_sesion.sesion_corriendo() and not _es_vr:
+		# La sesión de las gafas vuelve a empezar (cable enchufado otra vez en el PC).
+		var inicializada: bool = _interfaz_xr.has_method(&"is_initialized") and bool(_interfaz_xr.call(&"is_initialized"))
+		if inicializada:
+			print("[xr] Las gafas han vuelto: modo VR otra vez.")
+			_aplicar_modo(true)
+
+
+func _al_cambiar_en_uso(en_uso: bool) -> void:
+	if en_uso:
+		# Al recuperar el foco los mandos empiezan de cero: si alguno se había dado por
+		# perdido, se avisa de que ha vuelto (si no, su pausa no se quitaría nunca).
+		for mano: String in [MANO_DERECHA, MANO_IZQUIERDA]:
+			var vigilante: VigilanteDispositivo = _vigilantes_mando[mano]
+			if vigilante.reiniciar():
+				_avisar_mando(mano, true)
 	print("[xr] Gafas %s." % ("en uso" if en_uso else "sin usar (quitadas, menú del sistema o desconectadas)"))
 	gafas_en_uso_cambiado.emit(en_uso)
 
 
+func _avisar_mando(mano: String, disponible: bool) -> void:
+	print("[xr] Mando %s %s." % [mano, "con señal" if disponible else "SIN SEÑAL (¿batería?)"])
+	mando_disponible_cambiado.emit(mano, disponible)
+
+
 func _al_recentrar() -> void:
 	XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, true)
-
-
-static func _conectar_si_existe(objeto: Object, senal: StringName, destino: Callable) -> void:
-	if objeto.has_signal(senal):
-		objeto.connect(senal, destino)

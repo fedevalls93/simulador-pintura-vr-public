@@ -11,6 +11,9 @@ extends Node
 ##   gatillo_cambiado                     -> gun/
 ##   telemetria_pistola_actualizada       -> gun/
 ##   preparacion_pintura                  -> paint/
+##   presion_aire_cambiada                -> gun/
+##   lectura_mapa_pedida                  -> ui/ (menú de mano: lectura en vivo)
+##   lectura_mapa_lista                   -> paint/
 ##   pintura_aplicada                     -> paint/
 ##   mapa_espesor_listo                   -> paint/
 ##   evaluacion_lista                     -> evaluation/
@@ -42,10 +45,22 @@ signal preparacion_pintura(id: int, preparando: bool)
 ## paint/ la usa para depositar pintura y evaluation/ para medir la técnica.
 signal telemetria_pistola_actualizada(telemetria: TelemetriaPistola)
 
+## La presión de aire de la pistola cambia (bar): pomo del menú de mano o teclas.
+## paint/ la aplica (eficiencia, abanico, pulverizado seco, humedad, piel de naranja).
+signal presion_aire_cambiada(presion_bar: float)
+
 ## paint/ ha depositado pintura en este frame.
 ## volumen_emitido_ml: lo que salió por la boquilla.
 ## volumen_depositado_ml: lo que llegó a la pieza (el resto es overspray).
 signal pintura_aplicada(telemetria: TelemetriaPistola, volumen_emitido_ml: float, volumen_depositado_ml: float)
+
+## ui/ pide una lectura en vivo del mapa de espesor (menú de mano: espesor medio y
+## cobertura). paint/ contesta unos frames después con lectura_mapa_lista, con un mapa
+## pequeño (lado_maximo texels) leído de la tarjeta sin parar la imagen.
+signal lectura_mapa_pedida(lado_maximo: int)
+
+## Respuesta a lectura_mapa_pedida (mapa null si no hay práctica en marcha).
+signal lectura_mapa_lista(mapa: MapaEspesor)
 
 ## paint/ ha leído el mapa de espesor de la práctica que acaba de completarse
 ## (no se emite si se cancela). evaluation/ lo usa para calcular la nota.

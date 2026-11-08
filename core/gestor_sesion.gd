@@ -13,8 +13,10 @@ extends Node
 ## producto, modo y altura, y al arrancar se recuerdan los del último intento.
 ##
 ## Pausa: quien monta la escena (core/principal) avisa con pausar()/reanudar() de
-## lo que impide pintar (gafas quitadas, mando sin señal). Mientras dure, en la
-## cuenta atrás o pintando, el reloj se para y la pistola no pinta.
+## lo que impide pintar (menú de pausa abierto, gafas quitadas, mando sin señal).
+## Mientras dure, en la cuenta atrás o pintando, el reloj se para y la pistola no
+## pinta ni cuenta tiempo (tampoco en examen: el tiempo en pausa no cuenta).
+## No se usa get_tree().paused: la imagen, los mandos y los menús siguen vivos.
 ##
 ## Recuperación: GuardadoIntento (core/robustez/) guarda el intento en curso; si el
 ## programa se cerró de golpe, al arrancar ofrece recuperarlo (intento_recuperable).
@@ -55,6 +57,8 @@ signal recuperacion_solicitada(intento: Dictionary)
 signal recuperacion_progreso(hechas: int, total: int)
 ## Se ha descartado el intento interrumpido (GuardadoIntento borra sus ficheros).
 signal recuperacion_descartada
+## Ha cambiado el color de la pintura (índice de la paleta; -1 = el del producto).
+signal color_cambiado(indice: int)
 
 const ESTADO_MENU := &"menu"
 const ESTADO_CUENTA_ATRAS := &"cuenta_atras"
@@ -103,6 +107,9 @@ var historial: Array[Dictionary] = []
 var practica_rapida_activa: bool = false
 ## Intento interrumpido que se puede recuperar (vacío = ninguno). Ver GuardadoIntento.
 var intento_recuperable: Dictionary = {}
+## Colores que se pueden elegir (data/colores/) y el elegido (-1 = el del producto).
+var paleta: PaletaColores = null
+var color_indice: int = -1
 
 var _restante_s: float = 0.0
 var _ultimo_segundo_anunciado: int = -1
@@ -139,6 +146,9 @@ func inicializar(config: ConfiguracionSesion) -> void:
 	for error in configuracion.validar():
 		push_error("GestorSesion: configuración incorrecta: %s" % error)
 	pistola = Fichas.pistola(configuracion.pistola_id) if not configuracion.pistola_id.is_empty() else null
+	paleta = PaletaColores.por_defecto()
+	for error in paleta.validar():
+		push_error("GestorSesion: data/colores incorrecto: %s" % error)
 	altura_soporte_m = configuracion.altura_soporte_defecto_m
 	_cargar_historial()
 	_recordar_ultima_practica()
@@ -179,8 +189,43 @@ func seleccionar_producto(producto_id: String) -> bool:
 	if ficha == null:
 		return false
 	producto = ficha
+	_comprobar_color()
 	configuracion_cambiada.emit()
 	return true
+
+
+## true si ahora se puede cambiar el color: entre piezas (menú, resultados o la cuenta
+## atrás, antes de echar pintura), nunca a mitad de capa.
+func puede_cambiar_color() -> bool:
+	return estado == ESTADO_MENU or estado == ESTADO_RESULTADOS or estado == ESTADO_CUENTA_ATRAS
+
+
+## Elige el color de la paleta (índice; -1 = el del producto). Devuelve false si no se
+## puede ahora o si el color no vale para el producto (imprimación / acabado).
+func establecer_color(indice: int) -> bool:
+	if not puede_cambiar_color():
+		return false
+	if indice >= 0 and (paleta == null or not paleta.vale_para(indice, producto)):
+		return false
+	if indice == color_indice:
+		return true
+	color_indice = indice
+	color_cambiado.emit(color_indice)
+	return true
+
+
+## Color con el que se pintará (el elegido o el del producto).
+func color_pintura() -> Color:
+	if color_indice >= 0 and paleta != null and color_indice < paleta.cantidad():
+		return paleta.colores[color_indice]
+	return producto.color if producto != null else Color.WHITE
+
+
+## Nombre del color ("" = el del producto).
+func nombre_color() -> String:
+	if color_indice >= 0 and paleta != null and color_indice < paleta.cantidad():
+		return paleta.nombres[color_indice]
+	return ""
 
 
 ## Solo en el menú o en resultados: con la práctica en marcha el modo no cambia (si
@@ -315,6 +360,29 @@ func terminar_sesion(motivo: StringName = MOTIVO_COMPLETADA) -> bool:
 	return true
 
 
+## Desde el menú de pausa: anula el intento en curso (queda en el historial como
+## cancelado) y empieza otro con la misma pieza, producto y modo, con la pieza limpia.
+## Solo en la cuenta atrás o pintando.
+func reiniciar_pieza() -> bool:
+	if estado != ESTADO_PINTANDO and estado != ESTADO_CUENTA_ATRAS:
+		return false
+	terminar_sesion(MOTIVO_CANCELADA)
+	return iniciar_sesion()
+
+
+## Desde el menú de pausa: anula el intento en curso (cancelado) y vuelve al menú
+## para elegir otra pieza. También desde resultados. Devuelve false si no se puede.
+func cambiar_de_pieza() -> bool:
+	if estado == ESTADO_PINTANDO or estado == ESTADO_CUENTA_ATRAS:
+		terminar_sesion(MOTIVO_CANCELADA)
+	return volver_al_menu()
+
+
+## true si hay un intento en marcha (cuenta atrás o pintando).
+func practica_en_marcha() -> bool:
+	return estado == ESTADO_PINTANDO or estado == ESTADO_CUENTA_ATRAS
+
+
 ## Otro intento con la misma pieza, producto y modo.
 func repetir() -> bool:
 	if estado != ESTADO_RESULTADOS:
@@ -426,6 +494,7 @@ func restablecer() -> void:
 	alternar_vista_automatico = true
 	practica_rapida_activa = false
 	intento_recuperable = {}
+	color_indice = -1
 	_terminar_tras_recuperar = false
 	_motivos_pausa.clear()
 	altura_soporte_m = configuracion.altura_soporte_defecto_m
@@ -434,7 +503,7 @@ func restablecer() -> void:
 	configuracion_cambiada.emit()
 
 
-# --- Pausa (gafas quitadas, mando sin señal) -----------------------------------------
+# --- Pausa (menú de pausa, gafas quitadas, mando sin señal) ------------------------------
 
 ## Avisa de algo que impide pintar (id: p. ej. &"gafas", &"mando"; texto para el
 ## alumno). Solo para la práctica en la cuenta atrás y pintando; si ocurre en otra
@@ -508,7 +577,7 @@ func recuperar_intento(continuar: bool = true) -> bool:
 	_terminar_tras_recuperar = not continuar or str(datos.get("fase", "")) == "evaluando"
 	establecer_vista_pieza(VISTA_ACABADO)
 	_cambiar_estado(ESTADO_RECUPERANDO)
-	EventBus.sesion_iniciada.emit(id_sesion, pieza, producto, pistola)
+	EventBus.sesion_iniciada.emit(id_sesion, pieza, producto_de_sesion(), pistola)
 	recuperacion_solicitada.emit(datos)
 	return true
 
@@ -629,7 +698,23 @@ func _comenzar_pintura() -> void:
 	_restante_s = 0.0
 	tiempo_pintando_s = 0.0
 	_cambiar_estado(ESTADO_PINTANDO)
-	EventBus.sesion_iniciada.emit(id_sesion, pieza, producto, pistola)
+	EventBus.sesion_iniciada.emit(id_sesion, pieza, producto_de_sesion(), pistola)
+
+
+## El producto tal como se pinta: el elegido, con el color del menú de mano si se ha
+## cambiado (una copia: la ficha de data/ no se toca).
+func producto_de_sesion() -> FichaProducto:
+	if producto == null or color_indice < 0:
+		return producto
+	var copia := producto.duplicate() as FichaProducto
+	copia.color = color_pintura()
+	return copia
+
+
+func _comprobar_color() -> void:
+	if color_indice >= 0 and (paleta == null or not paleta.vale_para(color_indice, producto)):
+		color_indice = -1
+		color_cambiado.emit(color_indice)
 
 
 func _al_cambiar_preparacion(id: int, preparando: bool) -> void:
@@ -645,6 +730,7 @@ func _al_seleccionar_pieza(ficha: FichaPieza) -> void:
 	pieza = ficha
 	if producto == null or not pieza.admite_producto(producto.id):
 		producto = Fichas.producto(pieza.producto_id)
+		_comprobar_color()
 	var altura := pieza.altura_trabajo_m if pieza.altura_trabajo_m > 0.0 else configuracion.altura_soporte_defecto_m
 	establecer_altura_soporte(altura)
 	configuracion_cambiada.emit()
@@ -678,6 +764,7 @@ func _resumen_intento(resultado: ResultadoEvaluacion, estado_intento: String) ->
 		"producto_id": producto.id if producto != null else "",
 		"producto_nombre": producto.nombre if producto != null else "",
 		"modo": String(modo),
+		"color": nombre_color(),
 		"altura_soporte_m": altura_soporte_m,
 		"estado": estado_intento,
 		"duracion_s": snappedf(tiempo_pintando_s, 0.1),

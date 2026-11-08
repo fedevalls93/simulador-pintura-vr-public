@@ -1,18 +1,18 @@
 class_name AjustesJugador
 extends RefCounted
-## Ajustes del jugador que se eligen en la portada: volumen general, mano dominante
-## (la que lleva la pistola) y estatura del alumno.
-##
-## Se guardan en un fichero de texto (ConfiguracionPortada.ruta_ajustes, por defecto
-## user://ajustes_jugador.cfg) cada vez que cambian, y se avisan por la señal local
+## Ajustes del jugador: volumen general, mano dominante (la que lleva la pistola) y
+## estatura del alumno. Se cambian en la portada (Ajustes) y en el menú de pausa
+## (Ajustes): los dos usan la misma instancia, AjustesJugador.compartidos(), y se
+## guardan en un solo fichero (ConfiguracionJugador.ruta_ajustes, por defecto
+## user://ajustes_jugador.cfg) cada vez que cambian. Se avisa por la señal local
 ## "cambiado" y por EventBus.ajustes_jugador_cambiados.
 ##
-## Qué hace cada uno:
+## Qué hace cada uno (lo aplica core/principal en la práctica):
 ##   volumen        -> volumen del bus "Master" (se aplica en el momento).
-##   mano_dominante -> la escena de arranque la pasa a la práctica (core/principal).
-##   estatura_m     -> la pieza de la práctica empieza a una altura proporcionada a la
-##                     estatura (altura_pieza_para()); el alumno la sigue pudiendo
-##                     cambiar con − / + en el menú de la pieza.
+##   mano_dominante -> mano de la pistola; los botones de los mandos se espejan.
+##   estatura_m     -> la pieza empieza a una altura proporcionada a la estatura
+##                     (altura_pieza_para()); el alumno la sigue pudiendo cambiar con
+##                     − / + en el menú de la pieza.
 
 signal cambiado
 
@@ -28,18 +28,21 @@ var estatura_m: float = 1.7
 ## Fichero donde se guardan. Vacío = no se guardan (tests).
 var ruta: String = ""
 
-var _config: ConfiguracionPortada = null
+var _config: ConfiguracionJugador = null
+
+## La instancia que comparten la portada, la práctica y el menú de pausa.
+static var _compartidos: AjustesJugador = null
 
 
-func _init(config: ConfiguracionPortada = null, ruta_fichero: String = "") -> void:
-	_config = config if config != null else ConfiguracionPortada.new()
+func _init(config: ConfiguracionJugador = null, ruta_fichero: String = "") -> void:
+	_config = config if config != null else ConfiguracionJugador.new()
 	ruta = ruta_fichero
 	_poner_por_defecto()
 
 
 ## Ajustes guardados (o los de por defecto si no hay fichero o está mal).
 ## ruta_fichero vacía = la de la configuración.
-static func cargar(config: ConfiguracionPortada, ruta_fichero: String = "") -> AjustesJugador:
+static func cargar(config: ConfiguracionJugador, ruta_fichero: String = "") -> AjustesJugador:
 	var ajustes := AjustesJugador.new(config, ruta_fichero if not ruta_fichero.is_empty() else config.ruta_ajustes)
 	var fichero := ConfigFile.new()
 	if FileAccess.file_exists(ajustes.ruta) and fichero.load(ajustes.ruta) == OK:
@@ -49,6 +52,27 @@ static func cargar(config: ConfiguracionPortada, ruta_fichero: String = "") -> A
 			ajustes.mano_dominante = mano
 		ajustes.estatura_m = ajustes._limitar_estatura(float(fichero.get_value(SECCION, "estatura_m", ajustes.estatura_m)))
 	return ajustes
+
+
+## Los ajustes de este equipo (se cargan del fichero la primera vez).
+static func compartidos() -> AjustesJugador:
+	if _compartidos == null:
+		_compartidos = cargar(ConfiguracionJugador.por_defecto())
+	return _compartidos
+
+
+## Sustituye la instancia compartida (los tests, con una sin fichero). null = volver a cargar.
+static func establecer_compartidos(ajustes: AjustesJugador) -> void:
+	_compartidos = ajustes
+
+
+func configuracion() -> ConfiguracionJugador:
+	return _config
+
+
+## Altura de los ojos (m) que corresponde a la estatura.
+func altura_ojos_m() -> float:
+	return estatura_m * _config.proporcion_ojos_estatura
 
 
 func guardar() -> Error:

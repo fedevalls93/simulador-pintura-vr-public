@@ -11,8 +11,11 @@ extends Node3D
 ##
 ## Interfaz pública: ver gun/README.md.
 
-## Los reguladores cambian (por botones del mando o teclas).
+## Los reguladores cambian (por botones del mando, teclas o el menú de mano).
 signal reguladores_cambiados(regulacion_caudal: float, regulacion_abanico: float)
+## Cambia la presión de aire de la pistola (bar). También sale por
+## EventBus.presion_aire_cambiada para que paint/ la aplique.
+signal presion_cambiada(presion_bar: float)
 ## Se muestra u oculta el cono de pulverización.
 signal visualizacion_cono_cambiada(visible: bool)
 
@@ -20,6 +23,7 @@ signal visualizacion_cono_cambiada(visible: bool)
 ## ajuste_pedido(parametro, pasos) de la fuente de entrada.
 const AJUSTE_CAUDAL := &"caudal"
 const AJUSTE_ABANICO := &"abanico"
+const AJUSTE_PRESION := &"presion"
 
 ## Ficha técnica de la pistola. Al empezar una sesión se usa la que llega en
 ## EventBus.sesion_iniciada.
@@ -48,6 +52,9 @@ var _grabando: bool = false
 var _pulsado_anterior: bool = false
 var _regulacion_caudal: float = 1.0
 var _regulacion_abanico: float = 1.0
+var _presion_bar: float = 0.0
+## Rango de presión (bar): el de paint/ (data/ajustes_pintura/), que es quien la aplica.
+var _ajustes_pintura: AjustesPintura = null
 var _ultima: TelemetriaPistola = null
 ## false en examen: el cono no se puede encender (ni con la tecla C ni con el joystick).
 var _ayudas_permitidas: bool = true
@@ -65,7 +72,8 @@ func _ready() -> void:
 	if not errores.is_empty():
 		push_error("Pistola: ajustes incoherentes: " + " ".join(errores))
 	_velocidad = CalculadorVelocidad.new(ventana_velocidad_s)
-	_reiniciar_reguladores()
+	_ajustes_pintura = AjustesPintura.por_defecto()
+	reiniciar_reguladores()
 	establecer_cono_visible(mostrar_cono)
 	EventBus.sesion_iniciada.connect(_al_iniciar_sesion)
 	EventBus.sesion_terminada.connect(_al_terminar_sesion)
@@ -103,9 +111,12 @@ func establecer_fuente_entrada(fuente: Object) -> void:
 
 
 ## Mueve un regulador "pasos" posiciones (+ abre, − cierra).
-## parametro: AJUSTE_CAUDAL o AJUSTE_ABANICO.
+## parametro: AJUSTE_CAUDAL, AJUSTE_ABANICO o AJUSTE_PRESION (más presión).
 func ajustar(parametro: StringName, pasos: int) -> void:
 	match parametro:
+		AJUSTE_PRESION:
+			establecer_presion(_presion_bar + pasos * ajustes.paso_presion_bar)
+			return
 		AJUSTE_CAUDAL:
 			_regulacion_caudal = CalculosPistola.regular(_regulacion_caudal, pasos,
 					ajustes.paso_regulacion_caudal, ajustes.regulacion_caudal_minima,
@@ -128,6 +139,44 @@ func obtener_regulacion_caudal() -> float:
 ## Regulador de abanico: fracción de la anchura de abanico de la ficha (0–1).
 func obtener_regulacion_abanico() -> float:
 	return _regulacion_abanico
+
+
+## Presión de aire (bar), recortada al rango de data/ajustes_pintura/. La aplica paint/
+## (eficiencia, abanico, pulverizado seco, humedad y piel de naranja).
+func establecer_presion(presion_bar: float) -> void:
+	var nueva := snappedf(_ajustes_pintura.presion_admitida(presion_bar), 0.01) if _ajustes_pintura != null else presion_bar
+	if is_equal_approx(nueva, _presion_bar):
+		return
+	_presion_bar = nueva
+	_publicar_presion()
+
+
+func obtener_presion_bar() -> float:
+	return _presion_bar
+
+
+## Rango de la presión (bar): Vector2(mínima, máxima).
+func rango_presion_bar() -> Vector2:
+	if _ajustes_pintura == null:
+		return Vector2(_presion_bar, _presion_bar)
+	return Vector2(_ajustes_pintura.presion_minima_bar, _ajustes_pintura.presion_maxima_bar)
+
+
+## Presión recomendada para esta pistola (bar; la de data/ajustes_pintura/).
+func presion_recomendada_bar() -> float:
+	return _ajustes_pintura.presion_recomendada_bar if _ajustes_pintura != null else _presion_bar
+
+
+## Pomos de caudal y abanico y presión como al empezar (data/ajustes_pistola/ y
+## data/ajustes_pintura/). Se mantienen de un intento al siguiente (el alumno los
+## ajusta antes de pintar); quien monta la escena los reinicia al cambiar de alumno.
+func reiniciar_reguladores() -> void:
+	_regulacion_caudal = ajustes.regulacion_caudal_inicial
+	_regulacion_abanico = ajustes.regulacion_abanico_inicial
+	reguladores_cambiados.emit(_regulacion_caudal, _regulacion_abanico)
+	if _ajustes_pintura != null:
+		_presion_bar = _ajustes_pintura.presion_admitida(_ajustes_pintura.presion_aire_bar)
+		_publicar_presion()
 
 
 func establecer_cono_visible(visible_: bool) -> void:
@@ -168,11 +217,16 @@ func reiniciar_seguimiento() -> void:
 		_velocidad.reiniciar()
 
 
-## Bloquea la salida de pintura (la telemetría sigue). Al desbloquear, no pinta
-## hasta que se suelte el gatillo: así no se dispara de golpe al volver de una pausa.
+## Pausa (gafas quitadas, menú de pausa…): no sale pintura, el reloj de la sesión se
+## para y no se publica ni se graba telemetría (el tiempo en pausa no cuenta, tampoco
+## en examen). Al desbloquear, no pinta hasta que se suelte el gatillo: así no se
+## dispara de golpe al volver de una pausa.
 func establecer_bloqueada(bloqueada: bool) -> void:
 	if _bloqueada and not bloqueada:
 		exigir_soltar_gatillo()
+		if _velocidad != null:
+			# La mano se ha movido durante la pausa: sin esto saldría un pico de velocidad.
+			_velocidad.reiniciar()
 	_bloqueada = bloqueada
 
 
@@ -225,7 +279,8 @@ func obtener_ultima_telemetria() -> TelemetriaPistola:
 ## frame de física; es pública para poder probarla en los tests.
 func procesar_muestra(delta: float) -> TelemetriaPistola:
 	var inicio := Time.get_ticks_usec()
-	_tiempo_s += delta
+	if not _bloqueada:
+		_tiempo_s += delta
 	var apertura := _leer_apertura()
 	var base := _punta.global_transform.basis.orthonormalized()
 
@@ -244,6 +299,12 @@ func procesar_muestra(delta: float) -> TelemetriaPistola:
 	m.alto_abanico_m = CalculosPistola.alto_abanico_m(ficha_pistola, _regulacion_abanico)
 	_medir_superficie(m)
 
+	if _bloqueada:
+		# En pausa solo se mueve el cono; nada sale hacia paint/ ni evaluation/.
+		_vibrar(0.0)
+		_actualizar_cono(m)
+		_ultima = m
+		return m
 	var inicio_bus := Time.get_ticks_usec()
 	if m.gatillo_pulsado != _pulsado_anterior:
 		_pulsado_anterior = m.gatillo_pulsado
@@ -273,7 +334,10 @@ func _al_iniciar_sesion(_id_sesion: String, _ficha_pieza: FichaPieza, _ficha_pro
 	_tiempo_s = 0.0
 	_velocidad.reiniciar()
 	_pulsado_anterior = false
-	_reiniciar_reguladores()
+	# Los pomos no se tocan (el alumno los ajusta antes de pintar), pero paint/ empieza
+	# cada práctica con su presión por defecto: se le recuerda la de la pistola cuando
+	# todos han recibido sesion_iniciada.
+	_publicar_presion.call_deferred()
 	# Grabación nueva: quien tenga la anterior la conserva intacta.
 	_grabacion = GrabacionTelemetria.new()
 	_grabando = true
@@ -283,10 +347,10 @@ func _al_terminar_sesion(_id_sesion: String, _motivo: StringName) -> void:
 	_grabando = false
 
 
-func _reiniciar_reguladores() -> void:
-	_regulacion_caudal = ajustes.regulacion_caudal_inicial
-	_regulacion_abanico = ajustes.regulacion_abanico_inicial
-	reguladores_cambiados.emit(_regulacion_caudal, _regulacion_abanico)
+func _publicar_presion() -> void:
+	presion_cambiada.emit(_presion_bar)
+	if is_inside_tree():
+		EventBus.presion_aire_cambiada.emit(_presion_bar)
 
 
 func _leer_apertura() -> float:

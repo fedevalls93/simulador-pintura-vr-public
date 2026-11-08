@@ -83,7 +83,7 @@ func _ready() -> void:
 	if configuracion == null:
 		configuracion = ConfiguracionPortada.por_defecto()
 	if ajustes == null:
-		ajustes = AjustesJugador.cargar(configuracion)
+		ajustes = AjustesJugador.compartidos()
 		ajustes.aplicar_volumen()
 	admite_ventanas = admite_ventanas and not OS.has_feature("android") and DisplayServer.get_name() != "headless"
 	var calidad_global := get_node_or_null(^"/root/Calidad")
@@ -235,7 +235,7 @@ func _montar_rig() -> void:
 		pie = Vector3(clampf(pie.x, dentro.position.x, dentro.end.x), pie.y, clampf(pie.z, dentro.position.z, dentro.end.z))
 	_pie_vr = Transform3D(Basis.looking_at(-hacia_alumno, Vector3.UP), pie)
 	rig.origen_xr.global_transform = _pie_vr
-	_ojos_vr_m = ajustes.estatura_m * configuracion.proporcion_ojos_estatura
+	_ojos_vr_m = ajustes.altura_ojos_m()
 
 	var camara := rig.camara_escritorio
 	camara.objetivo = centro

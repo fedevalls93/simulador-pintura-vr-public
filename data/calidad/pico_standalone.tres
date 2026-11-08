@@ -63,3 +63,8 @@ presupuesto_tarea_ms = 2.0
 frecuencia_panel_menu_hz = 36.0
 ; En Android no hay ventana del profesor.
 frecuencia_vista_profesor_hz = 0.0
+; Menú de pausa (768 × 576 px) y menú de mano (600 × 360 px) al 75 % de su maqueta: la
+; menor resolución con la que el texto se sigue leyendo a su distancia (≈ la densidad de
+; píxeles de la pantalla de la Pico a esa distancia). Solo gastan mientras están abiertos.
+; PENDIENTE VALIDAR (gafas): que se lean bien.
+escala_paneles_flotantes = 0.75

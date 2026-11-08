@@ -4,8 +4,10 @@
 
 [resource]
 script = ExtResource("1_ajustes")
-; PENDIENTE VALIDAR (Fede): primer 10 % del gatillo solo aire (provisional, no viene de CLAUDE.md).
-umbral_apertura_pintura = 0.1
+; PENDIENTE VALIDAR (Fede): primer 35 % del recorrido del gatillo solo aire (sin pintura),
+; como en una HVLP real, que abre primero el aire y después la aguja. Antes era el 10 %
+; y no se notaba. Debe ir a juego con apertura_aire_pleno de data/audio/ (el siseo).
+umbral_apertura_pintura = 0.35
 ; PENDIENTE VALIDAR (Fede): caudal proporcional al gatillo (provisional).
 exponente_curva_caudal = 1.0
 ; PENDIENTE VALIDAR (Fede): aguja abierta del todo al empezar (provisional).
@@ -22,6 +24,9 @@ regulacion_abanico_minima = 0.3
 regulacion_abanico_maxima = 1.0
 ; PENDIENTE VALIDAR (Fede): cada pulsación cambia un 10 % (provisional).
 paso_regulacion_abanico = 0.1
+; PENDIENTE VALIDAR (Fede): cada pulsación o paso del joystick cambia la presión 0,1 bar.
+; El rango (0,5–4 bar) y la presión inicial (2 bar) están en data/ajustes_pintura/.
+paso_presion_bar = 0.1
 ; Comodidad, no es un valor de pintura: ajustar con las gafas puestas.
 amplitud_vibracion_maxima = 0.3
 ; Alcance del rayo de medida (no es un valor de pintura).

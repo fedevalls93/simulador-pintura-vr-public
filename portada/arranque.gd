@@ -6,14 +6,15 @@ extends Node
 ##   portada ──Práctica────────> core/principal.tscn (menú de la práctica: alumno, pieza…)
 ##           ──Práctica rápida─> core/principal.tscn, con alumno "Invitado", la pieza y el
 ##                               modo de data/portada/ y la cuenta atrás ya en marcha
-##           ──Tutorial / Repetir sesiones──> su escena, cuando exista
+##           ──Tutorial────────> core/principal.tscn: pide el nombre y entra en el tutorial
+##           ──Repetir sesiones> core/principal.tscn: lista de prácticas grabadas
 ##           ──Profesor────────> abre la ventana del profesor (PC) sin salir de la portada
 ##           ──Salir───────────> cierra el programa
 ##   cualquier escena ──EventBus.menu_principal_pedido──> portada
 ##
 ## Mientras se ve la portada, la escena de la práctica se va cargando en segundo plano.
-## Ajustes del jugador: la mano dominante pasa a la práctica (core/principal) y la
-## estatura sube o baja la pieza al elegirla (AjustesJugador.altura_pieza_para).
+## Ajustes del jugador: AjustesJugador.compartidos() (los mismos que el menú de pausa);
+## la práctica (core/principal) aplica la mano dominante y la estatura.
 
 ## Ha cambiado lo que se ve: &"portada", &"practica", &"practica_rapida", &"tutorial"…
 signal destino_cambiado(destino: StringName)
@@ -39,7 +40,7 @@ func _ready() -> void:
 	if configuracion == null:
 		configuracion = ConfiguracionPortada.por_defecto()
 	if ajustes == null:
-		ajustes = AjustesJugador.cargar(configuracion)
+		ajustes = AjustesJugador.compartidos()
 	ajustes.aplicar_volumen()
 	if DisplayServer.get_name() != "headless" and not OS.has_feature("android"):
 		DisplayServer.window_set_title(configuracion.nombre_completo())
@@ -47,7 +48,6 @@ func _ready() -> void:
 	fundido.name = "Fundido"
 	add_child(fundido)
 	EventBus.menu_principal_pedido.connect(_al_pedir_menu_principal)
-	EventBus.pieza_seleccionada.connect(_al_seleccionar_pieza)
 	_mostrar_portada()
 	ajustes.publicar()
 	if configuracion.duracion_fundido_s > 0.0:
@@ -91,8 +91,8 @@ func ir_a(id: StringName) -> bool:
 	_cerrar_panel_profesor()
 	_preparar_sesion(id)
 	_poner_escena(paquete.instantiate(), id)
-	if escena_actual.has_method(&"establecer_mano_pistola"):
-		escena_actual.call(&"establecer_mano_pistola", String(ajustes.mano_dominante))
+	if escena_actual.has_method(&"abrir_destino"):
+		escena_actual.call(&"abrir_destino", id)
 	if id == OpcionesMenuPrincipal.PRACTICA_RAPIDA:
 		_empezar_practica_rapida()
 	await fundido.fundir(0.0, configuracion.duracion_fundido_s)
@@ -159,8 +159,13 @@ func _preparar_sesion(id: StringName) -> void:
 			GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA)
 		GestorSesion.ESTADO_RESULTADOS:
 			GestorSesion.volver_al_menu()
-	# Tras una práctica rápida, la práctica normal pide el nombre de verdad.
-	if id == OpcionesMenuPrincipal.PRACTICA and GestorSesion.alumno == configuracion.alumno_practica_rapida:
+	# El tutorial vive en la escena de la práctica: al salir de ella se deja en aprendizaje
+	# (si se vuelve a elegir Tutorial, él mismo se pone).
+	if GestorSesion.modo == GestorSesion.MODO_TUTORIAL:
+		GestorSesion.establecer_modo(GestorSesion.MODO_APRENDIZAJE)
+	# Tras una práctica rápida, la práctica normal y el tutorial piden el nombre de verdad.
+	if (id == OpcionesMenuPrincipal.PRACTICA or id == OpcionesMenuPrincipal.TUTORIAL) \
+			and GestorSesion.alumno == configuracion.alumno_practica_rapida:
 		GestorSesion.cambiar_alumno()
 
 
@@ -175,15 +180,6 @@ func _empezar_practica_rapida() -> void:
 	GestorSesion.establecer_modo(configuracion.modo_practica_rapida)
 	if not GestorSesion.iniciar_sesion():
 		push_warning("Arranque: la práctica rápida no ha podido empezar: %s" % ", ".join(GestorSesion.requisitos_pendientes()))
-
-
-## La pieza elegida empieza a una altura proporcionada a la estatura del alumno.
-## (GestorSesion ya la ha puesto a la altura de la ficha: se conectó antes.)
-func _al_seleccionar_pieza(ficha: FichaPieza) -> void:
-	if ficha == null or GestorSesion.pieza != ficha:
-		return
-	var altura := ficha.altura_trabajo_m if ficha.altura_trabajo_m > 0.0 else GestorSesion.configuracion.altura_soporte_defecto_m
-	GestorSesion.establecer_altura_soporte(ajustes.altura_pieza_para(altura))
 
 
 func _al_pedir_menu_principal() -> void:
