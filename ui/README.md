@@ -26,6 +26,10 @@ ratón, `tools/capturas.sh`): `docs/capturas/menu-1-alumno.png` … `menu-5-resu
 ## Cómo se maneja el panel 3D
 
 `PanelMenu3D` dibuja una interfaz 2D (Control) en un SubViewport pegado a un rectángulo.
+El SubViewport es solo 2D (`disable_3d`), de una vista y nunca usa la vista de las gafas
+(`use_xr`): con gafas, lo único que se dibuja para los dos ojos es la ventana principal.
+`pausar_redibujado(true/false)` deja la pantalla quieta con la última imagen (lo usa el
+diagnóstico multivista de `core/calidad/`).
 Un puntero calcula dónde corta su rayo al panel y le envía eventos de ratón:
 
 - **VR**: `PunteroMando` colgado de un `XRController3D` (rayo amarillo; pulsar = gatillo,

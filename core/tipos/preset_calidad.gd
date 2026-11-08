@@ -68,6 +68,19 @@ extends Resource
 ## En las Pico se leen con "adb logcat".
 @export var monitor_intervalo_consola_s: float = 0.0
 
+@export_group("Registro de errores")
+## Si un error que se repite en cada frame deja de escribirse en la consola después
+## de avisarlo una vez (core/rendimiento/registro_errores.gd). En las Pico, para que
+## un error repetido no llene "adb logcat" y no se pierdan las líneas [rendimiento].
+@export var silenciar_errores_repetidos: bool = false
+## Mientras hay silencio, cada cuántos segundos se escucha un frame para ver si
+## sigue el mismo error o ha salido otro.
+@export var intervalo_muestreo_errores_s: float = 30.0
+## Si al ver con gafas el error de multivista ("Layers of our texture doesn't match
+## view count") se busca solo qué ajuste lo provoca, quitándolos de uno en uno
+## (core/calidad/diagnostico_multivista.gd).
+@export var diagnostico_multivista: bool = false
+
 @export_group("Presupuesto de rendimiento")
 ## Un frame que dura más de factor_tiron × (1000 / frecuencia objetivo) ms cuenta
 ## como tirón (autoload Rendimiento; ver docs/rendimiento.md).
@@ -114,6 +127,8 @@ func validar() -> PackedStringArray:
 		errores.append("foveacion_nivel debe estar entre 0 y 3.")
 	if monitor_intervalo_consola_s < 0.0:
 		errores.append("El intervalo de consola del monitor no puede ser negativo.")
+	if intervalo_muestreo_errores_s < 1.0:
+		errores.append("intervalo_muestreo_errores_s debe ser de 1 s o más.")
 	if factor_tiron <= 1.0:
 		errores.append("factor_tiron debe ser mayor que 1.")
 	if presupuesto_tarea_ms <= 0.0:

@@ -24,8 +24,11 @@ los demás.
 | `calidad/calidad.gd` | Autoload `Calidad`: elige el preset de la plataforma y lo aplica. |
 | `calidad/monitor_rendimiento.gd` | `MonitorRendimiento`: FPS y tiempo de frame en pantalla (F3) y en consola. |
 | `calidad/estadisticas_frame.gd` | `EstadisticasFrame`: cálculo de FPS, tiempo medio y peor frame. |
+| `calidad/diagnostico_multivista.gd` | `DiagnosticoMultivista`: si con gafas sale el error de render multivista, describe el render y busca qué ajuste lo provoca (ver `docs/rendimiento.md`, *Registro de las gafas*). |
+| `calidad/biseccion_ajustes.gd` | `BiseccionAjustes`: quita sospechosos de uno en uno hasta que un error deja de salir (sin nodos: se prueba en headless). |
 | `calidad/coste_escena.gd` | `CosteEscena`: recuento de lo que cuesta dibujar una escena (luces, sombras, sondas, mallas, triángulos…), también sin tarjeta. |
 | `rendimiento/rendimiento.gd` | Autoload `Rendimiento`: presupuesto de frame, contador de tirones, coste por sistema (ver `docs/rendimiento.md`). |
+| `rendimiento/registro_errores.gd` | `RegistroErrores`: cuenta los errores distintos y calla los que se repiten en cada frame (en las Pico), para que logcat sea legible. |
 | `rendimiento/tarea_segundo_plano.gd` | `TareaSegundoPlano`: trabajo en otro hilo con aviso en el principal; carriles en orden. |
 | `rendimiento/trabajo_repartido.gd` | `TrabajoRepartido`: trabajo del hilo principal repartido entre frames con presupuesto en ms. |
 | `robustez/guardado_intento.gd` | `GuardadoIntento`: guardado automático del intento y recuperación al reiniciar. |
@@ -77,7 +80,14 @@ los demás.
 - `Calidad.preset_actual`, `Calidad.aplicar(preset)`.
 - `Calidad.resolucion_mapa_pintura(ficha_pieza) -> int`: resolución del mapa de espesor
   para esa pieza en esta plataforma (para paint/).
-- `Calidad.mostrar_monitor(bool)`, `Calidad.monitor_visible()`; tecla **F3**.
+- `Calidad.mostrar_monitor(bool)`, `Calidad.monitor_visible()`; tecla **F3**. En consola, la
+  línea `[rendimiento]` dice además la fase de la práctica y el resumen de errores.
+- `Calidad.diagnostico_multivista()`: el diagnóstico del error de render multivista
+  (opción `diagnostico_multivista` del preset).
+- `Rendimiento.registro_errores` (`RegistroErrores`): errores distintos, `resumen()`,
+  `veces_que_contienen(texto)`, `mantener_visible(bool)`; señales `error_nuevo` y
+  `error_repetido`. Opciones del preset: `silenciar_errores_repetidos`,
+  `intervalo_muestreo_errores_s`.
 
 ### Métodos
 

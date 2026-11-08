@@ -39,18 +39,25 @@ Todo lo que el proyecto necesita y no está escrito por nosotros.
   `export/preparar_mac.sh` y `export/exportar_android.sh`). Va a
   `addons/godotopenxrvendors/`, que **no se sube al repositorio** (~85 MB).
 - **Ajustes de OpenXR necesarios para las Pico** (están en `project.godot`, sección `[xr]`;
-  `tests/test_calidad.gd` comprueba que no se pierdan):
-  - `openxr/foveation_eye_tracked=false` — **obligatorio**. Godot pide por defecto el foveado
-    que sigue los ojos, pero la Pico 4 Enterprise no tiene seguimiento de ojos y **el runtime
-    de Pico se cae al arrancar** (pasó en la primera prueba, 5 nov 2026). Con `false` se usa
-    el foveado fijo (más detalle en el centro de la imagen), que el simulador regula con el
-    preset de calidad (`foveacion_nivel`).
-  - `openxr/extensions/hand_tracking=false` — seguimiento de manos apagado (se usan los
-    mandos). Es el valor por defecto, pero tiene que estar **escrito** en el fichero: el
-    plugin lo lee al cargarse, antes de que Godot lo declare, y si no está escribe
-    `WARNING: Property not found: 'xr/openxr/extensions/hand_tracking'` (en el editor y en
-    `adb logcat`). Si algún día se guarda la configuración del proyecto desde el editor de
-    Godot y esta línea desaparece, el test avisa: hay que volver a ponerla.
+  `tests/test_calidad.gd` falla si alguno se pierde o cambia). Los tres primeros salieron de
+  la **primera prueba del APK en una Pico 4 Enterprise** (5 nov 2026: runtime *Pico(XRT)
+  3.0.1*, OpenXR 1.0, GPU Adreno 650); con ellos funciona a 72 FPS (GPU 4,5 ms en el menú):
+
+  | Ajuste | Valor por defecto de Godot | Qué pasaba con el de por defecto |
+  |---|---|---|
+  | `openxr/foveation_eye_tracked=false` | `true` | **El runtime de Pico se caía al arrancar**: Godot pide un foveado que sigue los ojos y la Pico 4 Enterprise no tiene seguimiento de ojos. |
+  | `openxr/foveation_with_subsampled_images=false` | `true` | **La imagen salía deformada e ilegible**: con imágenes submuestreadas, las gafas reescalan la imagen como si Godot la hubiera dibujado a trozos con menos resolución (lo más probable es que Godot no la dibuje así en este proyecto). |
+  | `openxr/target_api_version="1.0.0"` | vacío (Godot pide OpenXR 1.1) | **Los mandos no tenían señal y la pistola se quedaba en el suelo**: el runtime acepta 1.1, pero con 1.1 no llegan los datos de los mandos (seguramente por cómo trata el runtime de Pico los perfiles de mando en 1.1). Con 1.0 funcionan. |
+  | `openxr/extensions/hand_tracking=false` | `false` | Ya es el valor por defecto, pero tiene que estar **escrito**: el plugin lo lee al cargarse, antes de que Godot lo declare, y si no está escribe `WARNING: Property not found: 'xr/openxr/extensions/hand_tracking'` (en el editor y en `adb logcat`). |
+
+  Con `foveation_eye_tracked=false` se usa el foveado fijo (más detalle en el centro de la
+  imagen), que el simulador regula con el preset de calidad (`foveacion_nivel`).
+  **Cuidado con el editor de Godot:** si algún día se guarda la configuración del proyecto
+  desde el editor, puede quitar líneas que coinciden con el valor por defecto o reordenar el
+  fichero. Si el test avisa, hay que volver a poner la línea que falte, tal cual está aquí.
+- **En el preset de las Pico** (`data/calidad/pico_standalone.tres`) también se subió en esa
+  prueba la escala de resolución de 0,8 a **1,0** (`escala_resolucion`): a 0,8 sobraba margen
+  (72 FPS, GPU 4,5 ms en el menú). Falta medir con 1,0 (ver `docs/pruebas-pendientes-gafas.md`).
 
 ## Para exportar (solo en el Mac)
 
@@ -114,6 +121,23 @@ Ver `docs/instalacion-pc.md`: controlador NVIDIA, PICO Business Streaming y Stea
 - **Cómo instalarlo (Ubuntu):** `sudo apt-get install mesa-vulkan-drivers xvfb` y después:
   `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a tools/bin/godot --path . --xr-mode off --rendering-driver vulkan -s res://addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gprefix=test_ -gexit`
   (`tools/capturas.sh` ya lo hace solo si no hay pantalla).
+
+## Monado: gafas simuladas para probar OpenXR sin gafas (opcional, solo Linux)
+
+- **Para qué:** comprobar en un Linux sin gafas cómo se comporta el simulador con un runtime
+  OpenXR de verdad (dos ojos, swapchains de OpenXR). Se usó para buscar el error multivista
+  de las Pico (`docs/rendimiento.md`, *Registro de las gafas*). No lo usan `tools/check.sh` ni
+  los demás scripts: es solo para quien quiera repetir esa prueba.
+- **Licencia:** Boost 1.0 (libre). Web: monado.freedesktop.org
+- **Cómo instalarlo (Ubuntu 24.04):** `sudo apt-get install monado-service libopenxr1-monado
+  mesa-vulkan-drivers xvfb`. Para usarlo, con una pantalla virtual (`Xvfb :99 &` y
+  `export DISPLAY=:99 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`):
+  `sleep infinity | XRT_COMPOSITOR_FORCE_XCB=1 SIMULATED_ENABLE=1 monado-service &` y después
+  `tools/bin/godot --path . --rendering-driver vulkan --rendering-method mobile -- --calidad=pico_standalone`
+  (sin `--xr-mode off`). En la consola debe salir `[principal] Gafas detectadas (OpenXR): modo VR.`
+- **Límites:** no tiene foveado (`XR_FB_foveation`) ni mandos, va a unos 8 FPS (todo por
+  software) y no imita el driver de la Adreno: lo que solo pasa en la Pico hay que verlo
+  en la Pico.
 
 ## Avisos conocidos sin importancia
 

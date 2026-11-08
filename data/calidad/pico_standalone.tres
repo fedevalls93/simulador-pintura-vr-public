@@ -33,9 +33,10 @@ msaa_3d = 1
 umbral_detalle_px = 2.0
 ; Sin post-procesado pesado en Android.
 glow_activado = false
-; Escala de resolución: 0,8 = 80 % de lado de lo que recomiendan las gafas (unos 2/3
-; de los píxeles). Subir a 0,9 o 1,0 si hay margen; bajar a 0,7 si no llega a 72 FPS.
-; PENDIENTE VALIDAR (gafas).
+; Escala de resolución: 1,0 = la que recomiendan las gafas. Primera prueba (5 nov
+; 2026): con 0,8 iba a 72 FPS y GPU 4,5 ms en el menú, así que Fede la subió a 1,0
+; (más nítido). Falta medir los FPS con 1,0 en el menú y pintando; si no llega a 72,
+; volver a 0,9 o 0,8. PENDIENTE VALIDAR (gafas).
 escala_resolucion = 1.0
 frecuencia_objetivo_hz = 72.0
 frecuencia_fisica_hz = 72
@@ -45,6 +46,14 @@ foveacion_dinamica = true
 ; Dentro de las gafas no hay pantalla de escritorio: FPS por "adb logcat" cada 5 s.
 monitor_visible = false
 monitor_intervalo_consola_s = 5.0
+; --- Registro de errores (docs/rendimiento.md, «Registro de las gafas») ---
+; Un error que sale en cada frame se escribe una vez y después se calla: si no,
+; llena "adb logcat" y se pierden las líneas [rendimiento]. Cada 30 s se escucha un
+; frame para ver si sigue o ha salido otro.
+silenciar_errores_repetidos = true
+intervalo_muestreo_errores_s = 30.0
+; Si sale el error de multivista, buscar solo qué ajuste lo provoca (y dejarlo quitado).
+diagnostico_multivista = true
 ; --- Presupuesto de rendimiento (docs/rendimiento.md) ---
 ; Tirón = frame de más de 1,5 × 13,9 ms = 20,8 ms. PENDIENTE VALIDAR (gafas).
 factor_tiron = 1.5

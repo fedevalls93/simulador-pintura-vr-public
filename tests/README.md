@@ -25,7 +25,9 @@ Tests actuales:
 | `test_panel_menu_3d.gd` | Paneles 3D: cálculo del rayo y clic simulado que llega a los botones. |
 | `test_flujo_menus.gd` | Recorre los menús reales de principio a fin (nombre → resultados → repetir). |
 | `test_monitor_y_recomendaciones.gd` | Indicadores en directo, recomendaciones y formato de números en español. |
-| `test_calidad.gd` | Presets de calidad, elección por plataforma, autoload `Calidad`, monitor de rendimiento, recortes del preset de las Pico y ajustes de OpenXR de `project.godot` (foveado sin ojos, `hand_tracking`). |
+| `test_calidad.gd` | Presets de calidad, elección por plataforma, autoload `Calidad`, monitor de rendimiento (también su línea de logcat con fase y errores), recortes del preset de las Pico y ajustes de OpenXR de `project.godot` que necesita la Pico 4 (`target_api_version="1.0.0"`, foveado sin ojos, sin imágenes submuestreadas, `hand_tracking`): falla si alguno se quita. |
+| `test_diagnostico_multivista.gd` | Diagnóstico del error de render multivista de las gafas: la búsqueda del ajuste culpable (lo deja quitado, devuelve los demás), que sin gafas no toca nada, la descripción del render y que en la escena principal ningún SubViewport se dibuja con la vista de las gafas. |
+| `rendimiento/test_registro_errores.gd` | Registro de errores: cuenta los distintos, avisa una vez de los repetidos, los calla (solo si el preset lo pide), muestreo cada 30 s, desde varios hilos. |
 | `test_cabina.gd` | Cabina: medidas, preparación para el horneado, reflejos, puntos de pieza/alumno y calidad (en las Pico, luz simple, sin sonda y materiales por vértice). |
 | `test_teclado_sistema.gd` | Ningún campo de texto abre el teclado del sistema (en las Pico tapaba la escena): `ComponentesUI.campo_texto()`, el panel 3D y una revisión de todo el código y las escenas. |
 | `rendimiento/test_coste_escena_pico.gd` | Presupuesto de dibujo del menú con el preset de las Pico (una luz, sin sombras, sin sonda, sin decals ni partículas, mallas y triángulos acotados) y que el PC sigue con la iluminación completa. |
