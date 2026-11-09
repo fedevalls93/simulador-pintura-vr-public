@@ -27,6 +27,19 @@ static func velocidad(valor_m_s: float) -> String:
 	return "%s m/s" % decimal(valor_m_s, 2)
 
 
+## Ventana de velocidad óptima con dos decimales: "0,24–0,40 m/s". Las velocidades buenas
+## salen del equipo (VelocidadCorrecta) y un decimal las confunde (0,3 y 0,4 son el 33 % de diferencia).
+static func rango_velocidad(minimo_m_s: float, maximo_m_s: float) -> String:
+	return rango(minimo_m_s, maximo_m_s, 2, "m/s")
+
+
+## "Velocidad buena con este equipo: 0,32 m/s" (vacío si aún no se ha calculado).
+static func velocidad_buena(criterios: CriteriosEvaluacion) -> String:
+	if criterios == null or criterios.velocidad_correcta_m_s <= 0.0:
+		return ""
+	return "Velocidad buena con este equipo: %s" % velocidad(criterios.velocidad_correcta_m_s)
+
+
 static func grados(valor: float) -> String:
 	return "%s°" % decimal(valor, 0)
 

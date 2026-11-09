@@ -98,13 +98,16 @@ static func _tecnica(lista: Array[Dictionary], r: ResultadoEvaluacion, c: Criter
 	if margen_distancia > 0.0 and r.distancia_desviacion_m > margen_distancia:
 		_anadir(lista, "La distancia cambia mucho (± %s): mueve todo el brazo en paralelo a la pieza, no gires solo la muñeca." % FormatoUI.centimetros(r.distancia_desviacion_m),
 			0.4 + 0.3 * r.distancia_desviacion_m / margen_distancia, "distancia")
-	var velocidad_optima := FormatoUI.rango(c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s, 1, "m/s")
-	if r.velocidad_media_m_s > 0.0 and r.velocidad_media_m_s < c.velocidad_optima_min_m_s:
-		_anadir(lista, "Pasadas demasiado lentas: %s de media (óptimo %s). Riesgo de descuelgue." % [FormatoUI.velocidad(r.velocidad_media_m_s), velocidad_optima],
-			0.45 + (c.velocidad_optima_min_m_s - r.velocidad_media_m_s) / c.velocidad_optima_min_m_s, "velocidad")
-	elif r.velocidad_media_m_s > c.velocidad_optima_max_m_s:
-		_anadir(lista, "Pasadas demasiado rápidas: %s de media (óptimo %s). La capa queda fina e irregular." % [FormatoUI.velocidad(r.velocidad_media_m_s), velocidad_optima],
-			0.45 + (r.velocidad_media_m_s - c.velocidad_optima_max_m_s) / c.velocidad_optima_max_m_s, "velocidad")
+	if c.velocidad_correcta_m_s > 0.0:
+		# La velocidad buena depende del equipo: se dice cuál es con el que se pintó.
+		var velocidad_optima := "%s; la velocidad buena con este equipo es %s" % [
+			FormatoUI.rango_velocidad(c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s), FormatoUI.velocidad(c.velocidad_correcta_m_s)]
+		if r.velocidad_media_m_s > 0.0 and r.velocidad_media_m_s < c.velocidad_optima_min_m_s:
+			_anadir(lista, "Pasadas demasiado lentas: %s de media (óptimo %s). Riesgo de descuelgue." % [FormatoUI.velocidad(r.velocidad_media_m_s), velocidad_optima],
+				0.45 + (c.velocidad_optima_min_m_s - r.velocidad_media_m_s) / c.velocidad_optima_min_m_s, "velocidad")
+		elif r.velocidad_media_m_s > c.velocidad_optima_max_m_s:
+			_anadir(lista, "Pasadas demasiado rápidas: %s de media (óptimo %s). La capa queda fina e irregular." % [FormatoUI.velocidad(r.velocidad_media_m_s), velocidad_optima],
+				0.45 + (r.velocidad_media_m_s - c.velocidad_optima_max_m_s) / c.velocidad_optima_max_m_s, "velocidad")
 	if r.angulo_medio_grados > c.angulo_maximo_grados:
 		_anadir(lista, "La pistola va inclinada: %s de media (máximo %s). Mantenla perpendicular a la superficie." % [FormatoUI.grados(r.angulo_medio_grados), FormatoUI.grados(c.angulo_maximo_grados)],
 			0.4 + 0.3 * (r.angulo_medio_grados - c.angulo_maximo_grados) / c.angulo_maximo_grados, "angulo")

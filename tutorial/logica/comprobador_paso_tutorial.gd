@@ -124,7 +124,7 @@ static func _rango_cm(minimo_m: float, maximo_m: float) -> String:
 
 
 static func _rango_velocidad(minimo: float, maximo: float) -> String:
-	return FormatoUI.rango(minimo, maximo, 1, "m/s")
+	return FormatoUI.rango_velocidad(minimo, maximo)
 
 
 static func _segundos(valor: float) -> String:

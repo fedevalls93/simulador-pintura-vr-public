@@ -8,10 +8,13 @@
 [ext_resource type="Script" path="res://tutorial/tipos/paso_tutorial_pieza.gd" id="6_pieza"]
 
 ; Tutorial para principiantes: cuatro pasos en orden. Explicación en docs/tutorial.md.
-; Los rangos de buena técnica (distancia 15–20 cm, velocidad 0,3–0,6 m/s, ángulo ±10°,
-; solape 50 % ± 15 %) NO están aquí: salen de los criterios de evaluación de la pieza
-; (data/evaluacion/por_defecto.tres), los mismos de la nota. Aquí solo va cuánto hay que
+; Los rangos de buena técnica (distancia, ángulo, solape y anchura de la ventana de velocidad)
+; NO están aquí: salen de los criterios de evaluación de la pieza (data/evaluacion/por_defecto.tres)
+; con las tolerancias del nivel FÁCIL (data/dificultad/facil.tres; el tutorial se evalúa siempre
+; con él: dificultad_tutorial en data/sesion/por_defecto.tres). Aquí solo va cuánto hay que
 ; demostrarlos para superar cada paso.
+; La velocidad correcta NO es un valor fijo: se calcula con el producto, la boquilla, el caudal,
+; la presión y el abanico (core/velocidad_correcta.gd), y la bola azul va a ella.
 ; Guías de cada paso: guia_distancia (anillo de colores), guia_ritmo (bola azul que va a
 ; la velocidad correcta) y linea_guia ("ninguna", "centro" o "siguiente_pasada").
 
@@ -84,12 +87,13 @@ guia_distancia = true
 guia_ritmo = true
 linea_guia = "siguiente_pasada"
 reiniciar_linea_al_final = false
-; PENDIENTE VALIDAR (Fede): se supera con un 5 (apto) en la evaluación normal…
+; PENDIENTE VALIDAR (Fede): se supera con un 5 (apto) en la evaluación normal (nivel Fácil)…
 nota_minima = 5.0
-; PENDIENTE VALIDAR (Fede): …al menos el 60 % de la superficie con el espesor en tolerancia…
-porcentaje_en_tolerancia_minimo = 60.0
-; PENDIENTE VALIDAR (Fede): …y como mucho un 5 % sin cubrir.
-porcentaje_sin_cubrir_maximo = 5.0
+; PENDIENTE VALIDAR (Fede): …sin exigir un mínimo de superficie con el espesor en tolerancia
+; (0 = no se mira; antes era el 60 %: con la guía y la nota ya basta)…
+porcentaje_en_tolerancia_minimo = 0.0
+; PENDIENTE VALIDAR (Fede): …y como mucho un 10 % sin cubrir.
+porcentaje_sin_cubrir_maximo = 10.0
 
 [resource]
 script = ExtResource("1_ficha")
@@ -100,8 +104,6 @@ pasos = Array[ExtResource("2_paso")]([SubResource("paso_distancia"), SubResource
 ; true = un paso se desbloquea al superar el anterior.
 exigir_orden = true
 ruta_progreso = "user://tutorial/progreso.json"
-; Bola de ritmo: 0 = el centro del rango de velocidad óptima de los criterios (0,45 m/s).
-velocidad_ritmo_m_s = 0.0
 ; PENDIENTE VALIDAR (Fede): la línea guía sigue 8 cm fuera de la chapa por cada lado
 ; (dónde apretar y soltar el gatillo).
 prolongacion_linea_m = 0.08

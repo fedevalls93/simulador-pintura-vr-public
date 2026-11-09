@@ -81,8 +81,10 @@ static func criterios() -> CriteriosEvaluacion:
 	c.distancia_optima_max_m = 0.20
 	c.distancia_aceptable_min_m = 0.12
 	c.distancia_aceptable_max_m = 0.25
-	c.velocidad_optima_min_m_s = 0.3
-	c.velocidad_optima_max_m_s = 0.6
+	# Velocidad correcta 0,45 m/s con ± 33,3 %: la ventana de 0,3 a 0,6 m/s (fija para que los tests no
+	# dependan del equipo; con 0 Evaluador la calcularía con el equipo de la sesión).
+	c.velocidad_correcta_m_s = 0.45
+	c.velocidad_tolerancia_pct = 100.0 / 3.0
 	c.solape_objetivo_pct = 50.0
 	c.solape_tolerancia_pct = 15.0
 	c.angulo_maximo_grados = 10.0

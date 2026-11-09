@@ -67,13 +67,15 @@ static func _texto_tecnica(parte: String, r: ResultadoEvaluacionCompleto, c: Cri
 			return "Mantén la distancia constante: solo el %s del tiempo estuviste a %s (variaste ±%s)." % [
 				FormatoEs.pct(float(t["distancia_pct_optimo"])), rango, FormatoEs.cm(r.distancia_desviacion_m)]
 		"velocidad":
-			var rango := "%s–%s" % [FormatoEs.num(c.velocidad_optima_min_m_s, 1), FormatoEs.num(c.velocidad_optima_max_m_s, 1) + " m/s"]
+			# La velocidad buena depende del equipo (producto, boquilla, caudal, presión, abanico).
+			var rango := "%s–%s m/s" % [FormatoEs.num(c.velocidad_optima_min_m_s, 2), FormatoEs.num(c.velocidad_optima_max_m_s, 2)]
+			var buena := "la velocidad buena con este equipo es %s (entre %s)" % [FormatoEs.m_s(c.velocidad_correcta_m_s), rango]
 			if r.velocidad_media_m_s < c.velocidad_optima_min_m_s:
-				return "Mueve la pistola más rápido: tu velocidad media fue %s y lo correcto es %s." % [FormatoEs.m_s(r.velocidad_media_m_s), rango]
+				return "Mueve la pistola más rápido: tu velocidad media fue %s y %s." % [FormatoEs.m_s(r.velocidad_media_m_s), buena]
 			if r.velocidad_media_m_s > c.velocidad_optima_max_m_s:
-				return "Mueve la pistola más despacio: tu velocidad media fue %s y lo correcto es %s." % [FormatoEs.m_s(r.velocidad_media_m_s), rango]
-			return "Mantén un ritmo constante de %s: solo el %s del tiempo fuiste a esa velocidad." % [
-				rango, FormatoEs.pct(float(t["velocidad_pct_optimo"]))]
+				return "Mueve la pistola más despacio: tu velocidad media fue %s y %s." % [FormatoEs.m_s(r.velocidad_media_m_s), buena]
+			return "Mantén un ritmo constante: %s y solo el %s del tiempo fuiste a esa velocidad." % [
+				buena, FormatoEs.pct(float(t["velocidad_pct_optimo"]))]
 		"angulo":
 			return "Mantén la pistola perpendicular a la pieza (máximo %s de inclinación): de media la inclinaste %s." % [
 				FormatoEs.grados(c.angulo_maximo_grados), FormatoEs.grados(r.angulo_medio_grados)]

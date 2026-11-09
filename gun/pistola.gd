@@ -42,8 +42,6 @@ const AJUSTE_BOQUILLA := &"boquilla"
 ## Ventana de tiempo para calcular la velocidad (s). Ver CalculadorVelocidad.
 @export var ventana_velocidad_s: float = 0.05
 
-const _RUTA_AJUSTES_POR_DEFECTO := "res://data/ajustes_pistola/por_defecto.tres"
-
 @onready var _punta: Marker3D = $PuntaBoquilla
 @onready var _cono: ConoPulverizacion = $PuntaBoquilla/Cono
 
@@ -72,7 +70,7 @@ var _nodo_rendimiento: Node = null
 
 func _ready() -> void:
 	if ajustes == null:
-		ajustes = load(_RUTA_AJUSTES_POR_DEFECTO) as AjustesPistola
+		ajustes = AjustesPistola.por_defecto()
 	var errores := ajustes.validar()
 	if not errores.is_empty():
 		push_error("Pistola: ajustes incoherentes: " + " ".join(errores))
@@ -143,7 +141,7 @@ func ajustar(parametro: StringName, pasos: int) -> void:
 		_:
 			push_warning("Pistola: regulador desconocido '%s'." % parametro)
 			return
-	reguladores_cambiados.emit(_regulacion_caudal, _regulacion_abanico)
+	_publicar_reguladores()
 
 
 ## Regulador de caudal: fracción del caudal máximo de la ficha (0–1).
@@ -210,7 +208,7 @@ func presion_recomendada_bar() -> float:
 func reiniciar_reguladores() -> void:
 	_regulacion_caudal = ajustes.regulacion_caudal_inicial
 	_regulacion_abanico = ajustes.regulacion_abanico_inicial
-	reguladores_cambiados.emit(_regulacion_caudal, _regulacion_abanico)
+	_publicar_reguladores()
 	if _ajustes_pintura != null:
 		_presion_bar = _ajustes_pintura.presion_admitida(_ajustes_pintura.presion_aire_bar)
 		_publicar_presion()
@@ -383,6 +381,7 @@ func _al_iniciar_sesion(_id_sesion: String, _ficha_pieza: FichaPieza, _ficha_pro
 	# todos han recibido sesion_iniciada.
 	_publicar_presion.call_deferred()
 	_publicar_boquilla.call_deferred()
+	_publicar_reguladores.call_deferred()
 	# Grabación nueva: quien tenga la anterior la conserva intacta.
 	_grabacion = GrabacionTelemetria.new()
 	_grabando = true
@@ -390,6 +389,12 @@ func _al_iniciar_sesion(_id_sesion: String, _ficha_pieza: FichaPieza, _ficha_pro
 
 func _al_terminar_sesion(_id_sesion: String, _motivo: StringName) -> void:
 	_grabando = false
+
+
+func _publicar_reguladores() -> void:
+	reguladores_cambiados.emit(_regulacion_caudal, _regulacion_abanico)
+	if is_inside_tree():
+		EventBus.reguladores_cambiados.emit(_regulacion_caudal, _regulacion_abanico)
 
 
 func _publicar_boquilla() -> void:

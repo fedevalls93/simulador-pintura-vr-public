@@ -13,6 +13,7 @@ extends Node
 ##   preparacion_pintura                  -> paint/
 ##   presion_aire_cambiada                -> gun/
 ##   boquilla_cambiada                    -> gun/
+##   reguladores_cambiados                -> gun/
 ##   lectura_mapa_pedida                  -> ui/ (menú de mano: lectura en vivo)
 ##   lectura_mapa_lista                   -> paint/
 ##   pintura_aplicada                     -> paint/
@@ -49,6 +50,11 @@ signal telemetria_pistola_actualizada(telemetria: TelemetriaPistola)
 ## La presión de aire de la pistola cambia (bar): pomo del menú de mano o teclas.
 ## paint/ la aplica (eficiencia, abanico, pulverizado seco, humedad, piel de naranja).
 signal presion_aire_cambiada(presion_bar: float)
+
+## Cambian los pomos de caudal y de abanico de la pistola (fracción 0–1 de lo que da la
+## ficha). Con la boquilla y la presión, decide la velocidad de pasada correcta
+## (core/ la recalcula: GestorSesion.velocidad_correcta_m_s).
+signal reguladores_cambiados(regulacion_caudal: float, regulacion_abanico: float)
 
 ## paint/ ha depositado pintura en este frame.
 ## volumen_emitido_ml: lo que salió por la boquilla.

@@ -34,11 +34,14 @@ static func para_estado(estado: StringName, menu: MenuSesion) -> Control:
 ## de evaluación de su pieza.
 static func texto_objetivo(paso: PasoTutorial) -> String:
 	var pieza: FichaPieza = Fichas.pieza(paso.pieza_id) if paso != null and not paso.pieza_id.is_empty() else null
-	var c: CriteriosEvaluacion = Fichas.criterios(pieza.criterios_evaluacion_id) if pieza != null else null
+	var c: CriteriosEvaluacion = GestorSesion.criterios_practica(pieza) if pieza != null else null
 	if c == null:
 		return ""
 	var distancia := FormatoUI.rango(c.distancia_optima_min_m * 100.0, c.distancia_optima_max_m * 100.0, 0, "cm")
-	var velocidad := FormatoUI.rango(c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s, 1, "m/s")
+	# La velocidad buena depende del equipo (producto, boquilla, caudal, presión y abanico).
+	var velocidad := "la velocidad de la bola azul"
+	if c.velocidad_correcta_m_s > 0.0:
+		velocidad += " (%s con este equipo)" % FormatoUI.velocidad(c.velocidad_correcta_m_s)
 	if paso is PasoTutorialDistancia:
 		var d := paso as PasoTutorialDistancia
 		var texto := "Mantén la boquilla a %s de la chapa" % distancia

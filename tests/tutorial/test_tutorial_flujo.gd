@@ -98,7 +98,8 @@ func test_entrar_desde_el_menu_principal() -> void:
 	assert_eq(GestorSesion.producto.id, GestorSesion.pieza.producto_id, "con su producto recomendado")
 	assert_eq(pasos.botones_paso.size(), 4)
 	assert_false(pasos.boton_empezar.disabled)
-	assert_string_contains(pasos.objetivo.text, "15–20 cm", "el objetivo usa los criterios de evaluación")
+	# El objetivo usa los criterios de evaluación con el nivel del tutorial: Fácil (13–22 cm).
+	assert_string_contains(pasos.objetivo.text, "13–22 cm", "el objetivo usa los criterios de evaluación del nivel Fácil")
 	pasos.botones_paso[1].pressed.emit()
 	assert_eq(_tutorial.indice_paso, 1)
 	assert_true(pasos.boton_empezar.disabled, "el paso 2 está bloqueado hasta superar el 1")
@@ -170,7 +171,8 @@ func test_pieza_entera_se_decide_con_la_nota() -> void:
 	var resultado := _pantalla() as PantallaTutorialResultado
 	assert_false(resultado.superado)
 	assert_eq(resultado.titulo.text, "Todavía no")
-	assert_string_contains("\n".join(resultado.lineas), "No cumple: Nota 3,0")
+	assert_string_contains("\n".join(resultado.lineas), "No cumple: Nota: 3,0 (mínimo 5,0)")
+	assert_string_contains("\n".join(resultado.lineas), "No cumple: Sin cubrir: 20 % (máximo 5 %)")
 	assert_null(resultado.boton_siguiente)
 	assert_false(_tutorial.esta_superado(3))
 
@@ -187,6 +189,23 @@ func test_pieza_entera_se_decide_con_la_nota() -> void:
 	assert_eq(GestorSesion.modo, GestorSesion.MODO_APRENDIZAJE, "sale del tutorial")
 	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_MENU)
 	assert_is(_pantalla(), PantallaAlumno, "vuelve al menú principal")
+
+
+func test_la_bola_de_ritmo_va_a_la_velocidad_correcta_y_la_sigue_al_cambiar_el_equipo() -> void:
+	GestorSesion.establecer_dificultad("dificil")
+	_entrar()
+	var v := GestorSesion.velocidad_correcta_m_s()
+	assert_gt(v, 0.0, "hay velocidad correcta con el producto y la pistola de la práctica")
+	assert_almost_eq(_tutorial.velocidad_ritmo_m_s(), v, 1e-6, "la bola va a la velocidad correcta, no a una fija")
+	var criterios := GestorSesion.criterios_practica(GestorSesion.pieza)
+	assert_eq(criterios.dificultad_id, "facil", "el tutorial se evalúa siempre con el nivel Fácil")
+	# El alumno cambia la boquilla (menú de mano): la bola cambia de velocidad al momento.
+	EventBus.boquilla_cambiada.emit(1.5)
+	assert_gt(GestorSesion.velocidad_correcta_m_s(), v)
+	assert_almost_eq(_tutorial.guias.ritmo.velocidad_m_s, GestorSesion.velocidad_correcta_m_s(), 1e-6)
+	assert_almost_eq(criterios.velocidad_correcta_m_s, GestorSesion.velocidad_correcta_m_s(), 1e-6, "y la ventana de la nota")
+	EventBus.boquilla_cambiada.emit(1.3)
+	assert_almost_eq(_tutorial.guias.ritmo.velocidad_m_s, v, 1e-6)
 
 
 func test_salir_deja_el_modo_de_antes() -> void:

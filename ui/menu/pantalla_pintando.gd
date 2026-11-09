@@ -109,4 +109,6 @@ func _refrescar_indicadores() -> void:
 		_distancia.mostrar("—", MonitorEnVivo.SIN_DATO, "no apuntas a la pieza")
 		_angulo.mostrar("—", MonitorEnVivo.SIN_DATO)
 	_velocidad.mostrar(FormatoUI.velocidad(monitor.velocidad_m_s), monitor.estado_velocidad(),
-		"óptimo %s" % FormatoUI.rango(c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s, 1, "m/s") if c != null else "")
+		"buena %s · óptimo %s" % [FormatoUI.velocidad(c.velocidad_correcta_m_s),
+			FormatoUI.rango_velocidad(c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s)] \
+			if c != null and c.velocidad_correcta_m_s > 0.0 else "")

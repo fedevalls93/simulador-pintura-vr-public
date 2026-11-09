@@ -244,6 +244,12 @@ func _reconstruir_marcas() -> void:
 	var pieza := Repeticion.cargar_ficha(Fichas.CARPETA_PIEZAS, g.pieza_id) as FichaPieza
 	if pieza != null:
 		_criterios = Repeticion.cargar_ficha(Fichas.CARPETA_EVALUACION, pieza.criterios_evaluacion_id) as CriteriosEvaluacion
+		if _criterios != null:
+			# La ventana de velocidad de la práctica grabada (con su equipo), no una fija.
+			_criterios = _criterios.duplicate(true) as CriteriosEvaluacion
+			_criterios.velocidad_correcta_m_s = g.velocidad_correcta_m_s
+			if g.velocidad_tolerancia_pct > 0.0:
+				_criterios.velocidad_tolerancia_pct = g.velocidad_tolerancia_pct
 	var partes := PackedStringArray()
 	if not g.alumno.is_empty():
 		partes.append(g.alumno)
@@ -307,7 +313,8 @@ func _texto_pistola(m: TelemetriaPistola) -> String:
 		partes.append("Distancia %s" % _coloreado("fuera de la pieza", MonitorEnVivo.SIN_DATO))
 	var rapidez := m.rapidez_m_s()
 	var estado_v := MonitorEnVivo.clasificar(rapidez, c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s,
-			c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s) if c != null else MonitorEnVivo.SIN_DATO
+			c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s) if c != null and c.velocidad_correcta_m_s > 0.0 \
+			else MonitorEnVivo.SIN_DATO
 	partes.append("Velocidad %s" % _coloreado(FormatoUI.velocidad(rapidez), estado_v))
 	if m.apunta_a_pieza:
 		var angulo := absf(m.angulo_normal_grados)

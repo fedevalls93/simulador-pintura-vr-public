@@ -15,7 +15,8 @@
 Al terminar, el alumno es capaz de:
 
 1. Mantener la pistola a **15–20 cm** de la pieza y **perpendicular** (±10°) durante toda la pasada.
-2. Mover la pistola a **velocidad constante** entre 0,3 y 0,6 m/s.
+2. Mover la pistola a **velocidad constante**, la que marca la bola azul (con el equipo de serie y la
+   imprimación epoxi, unos 0,59 m/s).
 3. **Solapar** cada pasada con la anterior en torno al **50 %**.
 4. Apretar y soltar el gatillo **siempre fuera** de la pieza.
 5. Aplicar **una mano** de imprimación dentro de la tolerancia, **bordes incluidos**.
@@ -45,10 +46,10 @@ verde de principio a fin de cada pasada.
 5. Última pasada con la mitad del abanico por debajo del borde inferior. **Terminar**.
 6. Lee los 3 consejos y el mapa de espesor. Apunta en el registro qué vas a cambiar.
 
-> **Pista** (con los valores actuales del simulador, todavía provisionales): una mano a
-> 15 cm y 0,45 m/s con un 50 % de solape deja unas **16 µm** secas, justo por encima del
-> mínimo. Un poco más despacio, a unos **0,35 m/s**, se acerca a las **20 µm** del objetivo.
-> Es mejor ajustar la velocidad que dar una segunda mano.
+> **Pista** (con los valores actuales del simulador, todavía provisionales): con la pistola de serie
+> (boquilla de 1,3 mm, 2 bar), a 17,5 cm y con un 50 % de solape, **0,59 m/s** deja las **20 µm** del
+> objetivo en una mano. Más despacio se carga la capa; más deprisa queda fina. La bola azul va a
+> esa velocidad (y cambia si cambias el equipo).
 
 **Intento 4 — Examen.** Lo mismo, sin ayudas en pantalla.
 
@@ -63,7 +64,7 @@ Propuesta: ajusta los números a tu criterio.
 | 3 | Bordes sin cubrir | ≤ 5 % | Informe `.csv`: *zona Bordes (crítica)* → *sin cubrir* |
 | 4 | Descuelgues | Ninguno | Resultados (consejos) o `.csv`: *defecto* |
 | 5 | Distancia media | 15–20 cm (en verde) | Resultados: *Distancia media* |
-| 6 | Velocidad media | 0,3–0,6 m/s (en verde) | Resultados: *Velocidad media* |
+| 6 | Velocidad media | dentro de la ventana de la velocidad correcta (en verde) | Resultados: *Velocidad media* («buena 0,59 m/s») |
 | 7 | Ángulo medio | ≤ 10° | Resultados: *Ángulo medio* |
 | 8 | Gatillo encima de la pieza | 0 veces (como mucho 2) | Resultados: *Gatillo en pieza* |
 

@@ -8,6 +8,8 @@ extends Resource
 ## "PENDIENTE VALIDAR (Fede)"). Ver gun/README.md para la propuesta de
 ## pasar los campos técnicos a FichaPistola (core/).
 
+const RUTA_POR_DEFECTO := "res://data/ajustes_pistola/por_defecto.tres"
+
 @export_group("Gatillo")
 ## Fracción del recorrido del gatillo en la que solo sale aire (0–1).
 ## Por debajo de este valor no sale pintura.
@@ -42,6 +44,10 @@ extends Resource
 @export_group("Medida")
 ## Alcance del rayo por el eje de la boquilla para medir distancia y ángulo (m).
 @export var alcance_rayo_m: float = 1.0
+
+
+static func por_defecto() -> AjustesPistola:
+	return load(RUTA_POR_DEFECTO) as AjustesPistola
 
 
 ## Lista de problemas de coherencia (vacía si los ajustes son correctos).

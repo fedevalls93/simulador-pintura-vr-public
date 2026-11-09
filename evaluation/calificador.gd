@@ -4,7 +4,8 @@ extends RefCounted
 ##
 ## Cada apartado puntúa de 0 a 1:
 ##   espesor      % de la pieza en tolerancia, ponderado por el peso de cada zona.
-##   uniformidad  1 − (desviación / media) / coeficiente_variacion_maximo.
+##   uniformidad  1 − factor_uniformidad × (desviación / media) / coeficiente_variacion_maximo
+##                (el factor lo pone el nivel de dificultad: en Fácil la falta de uniformidad resta menos).
 ##   tecnica      media ponderada de distancia, velocidad, ángulo, solape y gatillo.
 ##   eficiencia   eficiencia de transferencia / eficiencia base de la pistola.
 ##   defectos     1 − suma de penalizaciones de los defectos encontrados (sin las chorreras).
@@ -88,7 +89,7 @@ static func calificar(espesor: Dictionary, puntuaciones_tec: Dictionary, eficien
 	parciales["espesor"] = clampf(float(ponderado["en_tolerancia_pct"]) / 100.0, 0.0, 1.0)
 	var media: float = ponderado["medio_um"]
 	var cv := float(ponderado["desviacion_um"]) / media if media > 0.0 else INF
-	parciales["uniformidad"] = clampf(1.0 - cv / criterios.coeficiente_variacion_maximo, 0.0, 1.0)
+	parciales["uniformidad"] = clampf(1.0 - criterios.factor_penalizacion_uniformidad * cv / criterios.coeficiente_variacion_maximo, 0.0, 1.0)
 	var pesos_tec := pesos_tecnica_usados(puntuaciones_tec, criterios)
 	var tecnica := 0.0
 	for clave: String in pesos_tec:

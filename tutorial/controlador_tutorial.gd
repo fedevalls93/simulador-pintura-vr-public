@@ -89,6 +89,7 @@ func _ready() -> void:
 	guias.name = "Guias"
 	add_child(guias)
 	GestorSesion.estado_cambiado.connect(_al_cambiar_estado)
+	GestorSesion.velocidad_correcta_cambiada.connect(_al_cambiar_velocidad_correcta)
 	EventBus.sesion_iniciada.connect(_al_iniciar_sesion)
 	EventBus.telemetria_pistola_actualizada.connect(_al_recibir_telemetria)
 
@@ -236,11 +237,10 @@ func guias_activas() -> Dictionary:
 	return {}
 
 
-## Velocidad de la bola de ritmo (m/s): la de la ficha o el centro del rango óptimo.
+## Velocidad de la bola de ritmo (m/s): la velocidad correcta con el equipo de ahora
+## (producto, boquilla, caudal, abanico y presión; GestorSesion la recalcula al momento).
 func velocidad_ritmo_m_s() -> float:
-	if ficha.velocidad_ritmo_m_s > 0.0 or _criterios == null:
-		return ficha.velocidad_ritmo_m_s
-	return (_criterios.velocidad_optima_min_m_s + _criterios.velocidad_optima_max_m_s) / 2.0
+	return GestorSesion.velocidad_correcta_m_s()
 
 
 ## Altura de la línea guía (coordenadas de la pieza) y si se está viendo.
@@ -265,6 +265,12 @@ func _al_cambiar_estado(estado: StringName) -> void:
 			_apagar_guias()
 			comprobador = null
 			analizador = null
+
+
+## El alumno ha cambiado el equipo: la bola va ya a la nueva velocidad correcta.
+func _al_cambiar_velocidad_correcta(velocidad_m_s: float) -> void:
+	if guias != null:
+		guias.ritmo.velocidad_m_s = velocidad_m_s
 
 
 func _al_iniciar_sesion(id_sesion: String, ficha_pieza: FichaPieza, _producto: FichaProducto, ficha_pistola: FichaPistola) -> void:
@@ -346,7 +352,9 @@ func _montar_pieza_del_paso(p: PasoTutorial) -> bool:
 func _preparar_intento(ficha_pieza: FichaPieza, ficha_pistola: FichaPistola) -> void:
 	_ficha_pieza = ficha_pieza
 	_pistola = ficha_pistola
-	_criterios = Fichas.criterios(ficha_pieza.criterios_evaluacion_id) if ficha_pieza != null else null
+	# Los criterios de la práctica: en el tutorial, con el nivel Fácil (GestorSesion), y con la
+	# velocidad correcta del equipo de ahora (se actualiza sola en este mismo objeto).
+	_criterios = GestorSesion.criterios_practica(ficha_pieza) if ficha_pieza != null else null
 	comprobador = null
 	analizador = null
 	_fin_pedido = false

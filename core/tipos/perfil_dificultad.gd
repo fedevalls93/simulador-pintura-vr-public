@@ -25,9 +25,10 @@ extends Resource
 @export var distancia_aceptable_min_m: float = 0.0
 @export var distancia_aceptable_max_m: float = 0.0
 
-@export_group("Velocidad de pasada (m/s)")
-@export var velocidad_optima_min_m_s: float = 0.0
-@export var velocidad_optima_max_m_s: float = 0.0
+@export_group("Velocidad de pasada")
+## Anchura de la ventana de velocidad óptima: ± este % de la velocidad correcta con el
+## equipo de la práctica (VelocidadCorrecta). Va en proporción, no en m/s fijos.
+@export var velocidad_tolerancia_pct: float = 0.0
 
 @export_group("Ángulo (grados respecto a la perpendicular)")
 @export var angulo_maximo_grados: float = 0.0
@@ -42,6 +43,11 @@ extends Resource
 ## Multiplica la anchura de la tolerancia de espesor de la ficha (objetivo − mínimo y
 ## máximo − objetivo). 1 = la de la ficha; 1,5 = un 50 % más ancha; 0,7 = más estrecha.
 @export var factor_tolerancia_espesor: float = 1.0
+
+@export_group("Uniformidad")
+## Multiplica lo que resta la falta de uniformidad en la nota (1 = lo de data/evaluacion/;
+## 0,5 = resta la mitad).
+@export var factor_penalizacion_uniformidad: float = 1.0
 
 @export_group("Defectos")
 ## Multiplica lo que restan los defectos (también las chorreras). 1 = lo de data/evaluacion/.
@@ -61,13 +67,13 @@ func aplicar(base: CriteriosEvaluacion) -> CriteriosEvaluacion:
 	c.distancia_optima_max_m = distancia_optima_max_m
 	c.distancia_aceptable_min_m = distancia_aceptable_min_m
 	c.distancia_aceptable_max_m = distancia_aceptable_max_m
-	c.velocidad_optima_min_m_s = velocidad_optima_min_m_s
-	c.velocidad_optima_max_m_s = velocidad_optima_max_m_s
+	c.velocidad_tolerancia_pct = velocidad_tolerancia_pct
 	c.angulo_maximo_grados = angulo_maximo_grados
 	c.solape_tolerancia_pct = solape_tolerancia_inferior_pct
 	c.solape_tolerancia_superior_pct = solape_tolerancia_superior_pct
 	c.factor_tolerancia_espesor = factor_tolerancia_espesor
 	c.factor_penalizacion_defectos = factor_penalizacion_defectos
+	c.factor_penalizacion_uniformidad = factor_penalizacion_uniformidad
 	c.area_minima_defecto_cm2 = area_minima_defecto_cm2
 	c.longitud_minima_chorrera_m = longitud_minima_chorrera_m
 	c.dificultad_id = id
@@ -85,16 +91,16 @@ func validar() -> PackedStringArray:
 	if not (0.0 < distancia_aceptable_min_m and distancia_aceptable_min_m <= distancia_optima_min_m
 			and distancia_optima_min_m <= distancia_optima_max_m and distancia_optima_max_m <= distancia_aceptable_max_m):
 		errores.append("Distancias: debe cumplirse 0 < aceptable_min ≤ óptima_min ≤ óptima_max ≤ aceptable_max.")
-	if not (0.0 < velocidad_optima_min_m_s and velocidad_optima_min_m_s <= velocidad_optima_max_m_s):
-		errores.append("Velocidad: debe cumplirse 0 < óptima_min ≤ óptima_max.")
+	if velocidad_tolerancia_pct <= 0.0 or velocidad_tolerancia_pct >= 100.0:
+		errores.append("La tolerancia de velocidad debe estar entre 0 y 100 %.")
 	if angulo_maximo_grados <= 0.0 or angulo_maximo_grados >= 90.0:
 		errores.append("El ángulo máximo debe estar entre 0 y 90 grados.")
 	if solape_tolerancia_inferior_pct < 0.0 or solape_tolerancia_superior_pct < 0.0:
 		errores.append("Las tolerancias de solape no pueden ser negativas.")
 	if factor_tolerancia_espesor <= 0.0:
 		errores.append("El factor de tolerancia de espesor debe ser mayor que 0.")
-	if factor_penalizacion_defectos < 0.0:
-		errores.append("El factor de penalización de defectos no puede ser negativo.")
+	if factor_penalizacion_defectos < 0.0 or factor_penalizacion_uniformidad < 0.0:
+		errores.append("Los factores de penalización no pueden ser negativos.")
 	if area_minima_defecto_cm2 <= 0.0:
 		errores.append("El área mínima de defecto debe ser mayor que 0.")
 	if longitud_minima_chorrera_m < 0.0:

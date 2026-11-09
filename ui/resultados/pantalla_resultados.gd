@@ -126,6 +126,11 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 	# Los criterios con las tolerancias del nivel de dificultad de la práctica.
 	var criterios := GestorSesion.criterios_practica(pieza) if pieza != null else null
 	var completo := r as ResultadoEvaluacionCompleto
+	if criterios != null and completo != null and completo.velocidad_correcta_m_s > 0.0:
+		# La velocidad correcta con el equipo con que se pintó (no el que haya ahora en la pistola).
+		criterios = criterios.duplicate(true) as CriteriosEvaluacion
+		criterios.velocidad_correcta_m_s = completo.velocidad_correcta_m_s
+		criterios.velocidad_tolerancia_pct = completo.velocidad_tolerancia_pct
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 20)
 	fila.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -309,7 +314,8 @@ func _indicadores(r: ResultadoEvaluacion, c: CriteriosEvaluacion, pieza: FichaPi
 			"± %s" % FormatoUI.centimetros(r.distancia_desviacion_m))
 		velocidad.mostrar(FormatoUI.velocidad(r.velocidad_media_m_s),
 			MonitorEnVivo.clasificar(r.velocidad_media_m_s, c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s, c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s),
-			FormatoUI.rango(c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s, 1, "m/s"))
+			"buena %s · óptimo %s" % [FormatoUI.velocidad(c.velocidad_correcta_m_s),
+				FormatoUI.rango_velocidad(c.velocidad_optima_min_m_s, c.velocidad_optima_max_m_s)])
 		angulo.mostrar(FormatoUI.grados(r.angulo_medio_grados),
 			MonitorEnVivo.clasificar(r.angulo_medio_grados, 0.0, c.angulo_maximo_grados, 0.0, c.angulo_maximo_grados),
 			"máximo %s" % FormatoUI.grados(c.angulo_maximo_grados))

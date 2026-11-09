@@ -17,7 +17,9 @@ los demás.
 | `tipos/criterios_evaluacion.gd` | `CriteriosEvaluacion`: todo lo que decide la nota (técnica, defectos, pesos, niveles, informes), en un solo fichero de `data/evaluacion/`. |
 | `tipos/zona_evaluacion.gd` | `ZonaEvaluacion`: zona de una pieza (bordes, remaches…) en UV, con peso. |
 | `tipos/configuracion_sesion.gd` | `ConfiguracionSesion`: cuenta atrás, rango del caballete, historial. |
-| `gestor_sesion.gd` | Autoload `GestorSesion`: flujo de la práctica e historial de intentos. |
+| `gestor_sesion.gd` | Autoload `GestorSesion`: flujo de la práctica e historial de intentos. También sabe el equipo de la pistola (boquilla, pomos y presión, por `EventBus`) y mantiene al día la velocidad de pasada correcta (`velocidad_correcta_m_s()`, señal `velocidad_correcta_cambiada`), que pone en los criterios de la práctica. |
+| `velocidad_correcta.gd` | `VelocidadCorrecta`: velocidad de pasada que deposita el espesor seco objetivo del producto por mano con un equipo dado, calculada con las fórmulas de `paint/` y `gun/` (no es un valor fijo). La usan la bola guía, la ventana de velocidad de la nota, los textos y el informe. |
+| `tipos/equipo_pulverizacion.gd` | `EquipoPulverizacion`: boquilla, pomo de caudal, pomo de abanico y presión de aire con los que se pinta. |
 | `tipos/resultado_evaluacion.gd` | `ResultadoEvaluacion`: nota, métricas y defectos de una práctica. |
 | `tipos/preset_calidad.gd` | `PresetCalidad`: preset de calidad gráfica de una plataforma. |
 | `fichas.gd` | `Fichas`: carga las fichas de `data/` por identificador. |
@@ -35,7 +37,7 @@ los demás.
 | `principal.tscn` / `.gd` | Escena principal: monta cabina, caballete, menús, rig con la pistola, evaluación y tutorial, y los conecta (acciones de los mandos, pausa automática al quitarse las gafas, menú de mano, ayudas visuales, giro de la pieza, ajustes del jugador, destinos de la portada con `abrir_destino()`). |
 | `ajustes_jugador.gd` | `AjustesJugador`: volumen, mano dominante y estatura. Una sola instancia, `AjustesJugador.compartidos()`, para la portada y el menú de pausa; se guarda en `user://ajustes_jugador.cfg`. |
 | `tipos/configuracion_jugador.gd` | `ConfiguracionJugador`: límites de esos ajustes (`data/jugador/`). |
-| `tipos/perfil_dificultad.gd` | `PerfilDificultad`: nivel de dificultad (`data/dificultad/`); `aplicar(criterios)` da una copia de los criterios con sus tolerancias. `GestorSesion.dificultad`, `establecer_dificultad(id)` y `criterios_practica(pieza)` (los que usan la nota, el panel de cobertura y las ayudas). |
+| `tipos/perfil_dificultad.gd` | `PerfilDificultad`: nivel de dificultad (`data/dificultad/`); `aplicar(criterios)` da una copia de los criterios con sus tolerancias (también la anchura **relativa** de la ventana de velocidad y cuánto resta la falta de uniformidad). `GestorSesion.dificultad`, `establecer_dificultad(id)` y `criterios_practica(pieza)` (los que usan la nota, el panel de cobertura y las ayudas; en el tutorial, siempre con `dificultad_tutorial`, Fácil). El menú empieza en `dificultad_por_defecto` (Fácil). |
 | `tipos/parametros_ahorro.gd` | `ParametrosAhorro`: lo que costaría la práctica en la cabina real (`data/ahorro/`), para el resumen de ahorro. |
 | `tipos/paleta_colores.gd` | `PaletaColores`: colores del menú de mano (`data/colores/`). `GestorSesion.establecer_color()` solo deja cambiarlo entre piezas y `producto_de_sesion()` pinta con él (una copia del producto). |
 
@@ -54,7 +56,9 @@ los demás.
 | `mapa_espesor_listo(id_sesion, mapa)` | paint (al completarse la práctica) | evaluation |
 | `evaluacion_lista(resultado)` | evaluation | core, ui, pieces |
 | `boton_pulsado(texto, ventana_profesor)` | ui (también en tutorial/ y replay/, con los botones de ui/) | audio |
-| `presion_aire_cambiada(presion_bar)` | gun (pomo de presión) | paint |
+| `presion_aire_cambiada(presion_bar)` | gun (pomo de presión) | paint, core (velocidad correcta) |
+| `boquilla_cambiada(diametro_mm)` | gun | paint, evaluation, core (velocidad correcta) |
+| `reguladores_cambiados(regulacion_caudal, regulacion_abanico)` | gun (pomos de caudal y abanico) | core (velocidad correcta) |
 | `lectura_mapa_pedida(lado_maximo)` / `lectura_mapa_lista(mapa)` | ui (menú de mano) / paint | paint / ui |
 | `portada_*`, `menu_elemento_*`, `menu_pantalla_cambiada`, `ajustes_jugador_cambiados` | portada | (sonido de la portada) |
 | `menu_principal_pedido` | ui (botón Menú, menú de pausa) | portada (arranque) |

@@ -68,7 +68,9 @@ Cada módulo expone una interfaz clara y se comunica por señales. Ningún módu
 
 - Pistola HVLP de gravedad, boquilla 1,3 mm.
 - Distancia óptima 15–20 cm; aceptable 12–25 cm.
-- Velocidad de pasada óptima 0,3–0,6 m/s.
+- Velocidad de pasada: **no es un valor fijo**. Es la que deposita el espesor objetivo del producto por mano con el
+  equipo de la práctica (`core/velocidad_correcta.gd`; con la pistola de serie sale 0,3–0,6 m/s según el producto) y
+  la ventana óptima es esa velocidad ± un % según el nivel de dificultad (`data/dificultad/`).
 - Solape entre pasadas 50 %.
 - Ángulo respecto a la normal: perpendicular ±10°.
 - Imprimación epoxi: espesor seco objetivo 20 µm (tolerancia 15–23 µm, hoja técnica).

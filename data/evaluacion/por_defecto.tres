@@ -16,9 +16,11 @@ distancia_optima_max_m = 0.2
 ; PENDIENTE VALIDAR (Fede): distancia aceptable 12–25 cm.
 distancia_aceptable_min_m = 0.12
 distancia_aceptable_max_m = 0.25
-; PENDIENTE VALIDAR (Fede): velocidad de pasada óptima 0,3–0,6 m/s.
-velocidad_optima_min_m_s = 0.3
-velocidad_optima_max_m_s = 0.6
+; PENDIENTE VALIDAR (Fede): ventana de velocidad óptima = velocidad correcta ± 30 %. La velocidad
+; correcta (la que deposita el espesor objetivo del producto por mano) no es fija: se calcula con el
+; producto, la boquilla, el caudal, la presión y el abanico (core/velocidad_correcta.gd). En una
+; práctica manda la anchura del nivel de dificultad (data/dificultad/); esta es la de «sin nivel».
+velocidad_tolerancia_pct = 30.0
 ; PENDIENTE VALIDAR (Fede): solape entre pasadas 50 %.
 solape_objetivo_pct = 50.0
 ; PENDIENTE VALIDAR (Fede): valor provisional, no viene de CLAUDE.md. Margen por debajo

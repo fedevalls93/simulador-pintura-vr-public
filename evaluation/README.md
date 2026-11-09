@@ -17,7 +17,7 @@ Explicación para Fede (qué mide, cómo se calcula la nota, dónde están los i
 
 | Fichero | Qué es |
 |---|---|
-| `evaluador.gd` | `Evaluador.evaluar(sesion, mapa)`: función pura que lo calcula todo. |
+| `evaluador.gd` | `Evaluador.evaluar(sesion, mapa)`: función pura que lo calcula todo. Antes pone en los criterios la **velocidad correcta** con el equipo con que se pintó (`con_velocidad_correcta`, de `core/velocidad_correcta.gd`): la ventana de velocidad de la nota es esa velocidad ± el % del nivel. |
 | `zonas_mapa.gd` | `ZonasMapa`: la zona de cada texel, sacada de las zonas de la ficha de la pieza (`ZonaEvaluacion.rasterizar`). |
 | `datos_sesion_evaluacion.gd` | `DatosSesionEvaluacion`: fichas (con los criterios), alumno, intento, telemetría y pintura emitida. |
 | `resultado_evaluacion_completo.gd` | `ResultadoEvaluacionCompleto extends ResultadoEvaluacion`: añade alumno, nivel, zonas, pasadas e imagen del informe. |
@@ -30,6 +30,17 @@ Explicación para Fede (qué mide, cómo se calcula la nota, dónde están los i
 | `exportador_informe.gd` | JSON + CSV + PNG en `user://informes/<alumno>/` y `historial.csv`. |
 | `registro_sesion.gd` | Nodo `RegistroSesion`: escucha `EventBus`, acumula la sesión y la evalúa al llegar el mapa. |
 | `formato_es.gd` | Números con coma decimal para los textos. |
+
+## La velocidad correcta
+
+No hay velocidades fijas en m/s. `CriteriosEvaluacion.velocidad_correcta_m_s` (el centro) y
+`velocidad_tolerancia_pct` (la anchura, del nivel de dificultad) dan la ventana de velocidad
+óptima (`velocidad_optima_min_m_s` / `_max_m_s`, que se calculan). `Evaluador` calcula el centro
+con el equipo de la práctica: boquilla (`sesion.boquilla_mm`), presión media (la del mapa de
+espesor) y la media de los pomos de caudal y de abanico de la telemetría. Si los criterios ya
+traen una velocidad correcta (un test la fija a mano), se respeta. El resultado la guarda
+(`velocidad_correcta_m_s`, `velocidad_tolerancia_pct`), sale en el informe y en las
+recomendaciones («la velocidad buena con este equipo es 0,32 m/s»).
 
 ## Interfaz pública
 
