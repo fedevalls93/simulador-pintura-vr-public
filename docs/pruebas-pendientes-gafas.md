@@ -442,9 +442,16 @@ evalúa sola). Con gafas falta todo lo que depende de la vista y de la mano:
   delante), el color cambia en el momento justo al acercarse y alejarse, y el texto (cm,
   ALÉJATE / ACÉRCATE / ENDEREZA) se lee sin forzar la vista. Si es pequeño o tapa la pintura,
   decir cuánto (ahora: anillo de 3 cm de radio, letra de unos 2,5 cm).
-- [ ] **Bola de ritmo:** con la mano real, seguirla es natural y da pasadas de 0,3–0,6 m/s
-  (comprobar con el panel o la ventana del profesor). Fede: ¿0,45 m/s es buen ritmo para
-  enseñar? Se cambia con `velocidad_ritmo_m_s` en `data/tutorial/por_defecto.tres`.
+- [ ] **Bola de ritmo:** va a la **velocidad correcta calculada** con el equipo (con la pistola de serie:
+  0,59 m/s con la imprimación epoxi del panel plano, 0,36 m/s con el esmalte; ya no es 0,45 m/s fijo).
+  Con la mano real, seguirla es natural, la capa sale con el espesor pedido (comprobar el espesor
+  medio en resultados) y el panel dice «buena 0,59 m/s». Fede: ¿es un ritmo cómodo para enseñar?
+- [ ] **Cambiar el equipo con las gafas puestas:** en el menú de mano, subir la boquilla (1,3 → 1,5 mm),
+  bajar el pomo de caudal o cerrar el abanico: la bola cambia de velocidad al momento (más caudal o
+  abanico más estrecho → más rápida; más presión → más lenta) y el panel («buena …») también.
+- [ ] **Niveles:** hacer el tutorial entero (siempre Fácil) y una práctica en Medio siguiendo la bola:
+  deben dar 7 o más. Una práctica «a ojo» de alguien que empieza, un 5–6 en Fácil. Si no, apuntar
+  la nota y los parciales para ajustar `data/dificultad/`.
 - [ ] **Línea de la siguiente pasada:** se ve sobre la chapa sin parpadear, en el carenado sigue
   la curva, y la separación entre líneas da de verdad el 50 % de solape a ojo de Fede.
   Fede: ¿la primera pasada debe apuntar al borde de arriba (ahora) o con el abanico entero
@@ -456,8 +463,10 @@ evalúa sola). Con gafas falta todo lo que depende de la vista y de la mano:
   recta, inclinación) para ajustar los umbrales.
 - [ ] **Paso 3:** bajar a la línea con el gatillo suelto y volver resulta natural; el solape
   que dice el panel coincide con lo que se ve pintado.
-- [ ] **Paso 4:** los mínimos (nota 5, 60 % en tolerancia, 5 % sin cubrir) separan bien a quien
-  ya sabe pintar una pieza de quien no.
+- [ ] **Paso 4:** los mínimos (nota 5 y como mucho un 10 % sin cubrir) separan bien a quien ya
+  sabe pintar una pieza de quien no. Si no se supera, la pantalla dice qué ha fallado, con su valor
+  y dónde repasar («Sin cubrir: 12 % (máximo 10 %). Repasa el borde de abajo»): comprobar que el
+  «borde de arriba / de abajo» coincide con lo que ve el alumno en la pieza.
 - [ ] **Panel mientras se pinta:** el aviso ("Demasiado lenta…") y la barra de avance se leen
   con el panel apartado y pequeño. Si no, decir si es mejor acercarlo o agrandar el texto.
 - [ ] **Rendimiento:** con las guías encendidas siguen los 90 FPS en el PC y 72 en el APK.

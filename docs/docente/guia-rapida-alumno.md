@@ -5,7 +5,9 @@
 - Pistola en el **mando derecho**: cógelo como una empuñadura, **índice en el gatillo**.
 - **Perpendicular** a la pieza y a **15–20 cm** (algo menos de un palmo).
 - **Mueve todo el brazo en paralelo a la pieza**, no solo la muñeca. En las curvas, acompaña.
-- **Velocidad constante**: 0,3–0,6 m/s, es decir, un metro en 2–3 segundos.
+- **Velocidad constante y la correcta**: la que marca la **bola azul** (y el panel, «buena 0,36 m/s»).
+  Depende de la pintura y del equipo: con la pistola de serie es de 0,3 a 0,6 m/s, es decir, un
+  metro en 2–3 segundos. Si cambias la boquilla, el caudal, el abanico o la presión, cambia.
 - **Solape del 50 %**: apunta el centro de cada pasada al borde de la anterior.
 - **Cada pasada: FUERA → GATILLO → CRUZA → FUERA → SUELTA.** Nunca aprietes ni sueltes
   encima de la pieza, y no te pares sobre ella.

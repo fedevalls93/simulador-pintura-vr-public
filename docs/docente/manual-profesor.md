@@ -94,17 +94,38 @@ defectos y las chorreras. Sale en la pantalla de resultados, en el historial y e
 | | Fácil | Medio | Difícil |
 |---|---|---|---|
 | Distancia óptima / aceptable | 13–22 / 10–28 cm | 15–20 / 12–25 cm | 15–20 / 13–23 cm |
-| Velocidad óptima | 0,25–0,70 m/s | 0,30–0,60 m/s | 0,35–0,55 m/s |
+| Velocidad óptima | velocidad correcta ± 45 % | velocidad correcta ± 30 % | velocidad correcta ± 20 % |
 | Ángulo máximo | 15° | 10° | 7° |
 | Solape: margen por debajo / por encima del 50 % | 25 / 30 puntos | 15 / 20 puntos | 10 / 12 puntos |
-| Tolerancia de espesor | 1,5 × la de la ficha | la de la ficha | 0,8 × la de la ficha |
+| Tolerancia de espesor | 2 × la de la ficha | 1,5 × la de la ficha | la de la ficha (taller real) |
+| Lo que resta la falta de uniformidad | × 0,4 | × 0,7 | × 1 |
 | Lo que restan defectos y chorreras | × 0,6 | × 1 | × 1,4 |
 | Mancha mínima que cuenta como defecto | 4 cm² | 2 cm² | 1 cm² |
 | Chorrera más corta que cuenta | 10 mm | 5 mm | 3 mm |
 
 Todos son provisionales (**PENDIENTE VALIDAR**) y están en `data/dificultad/facil.tres`,
 `medio.tres` y `dificil.tres`. Propuesta: fácil para el primer día, medio para el curso y
-difícil para el examen final. El tutorial siempre usa el nivel medio.
+difícil para el examen final. **El menú empieza en Fácil** y **el tutorial se evalúa siempre con
+Fácil**, elijan lo que elijan (`dificultad_por_defecto` y `dificultad_tutorial` en
+`data/sesion/por_defecto.tres`).
+
+**La velocidad óptima no es un número fijo.** Es la **velocidad correcta** de esa práctica ± un
+porcentaje del nivel. La velocidad correcta es la que, con el equipo que lleva el alumno
+(producto, boquilla, caudal, abanico y presión), deposita el espesor objetivo del producto en una
+mano. Con la pistola de serie sale entre 0,30 y 0,59 m/s según el producto (el esmalte de dos
+manos, 0,36 m/s; la imprimación epoxi, 0,59 m/s). Si el alumno cambia la boquilla, el caudal, el
+abanico o la presión (menú de mano o paso *Equipo*), se recalcula al momento: la bola guía del
+tutorial y de las ayudas, la ventana de la nota, los textos de ayuda y el informe usan la misma.
+En el panel del alumno se ve como «buena 0,36 m/s» y en el informe, en la técnica
+(«velocidad correcta con este equipo»). Detalle: [evaluación](../evaluacion.md).
+
+**Cómo puntúa cada nivel a quien sigue la guía y a un principiante** (prácticas simuladas con el
+motor de pintura, `tests/calibracion/test_practicas_guiadas.gd`): quien sigue la bola guía y las
+líneas saca **8,7–9,4 en Fácil, 7,8–9,2 en Medio y 6,7–8,4 en Difícil**; un principiante decente
+que no las sigue saca de media **5,9 en Fácil con la imprimación y 6,7 con el esmalte** (y unos 4,6 en
+Medio y 3 en Difícil). Son
+simulaciones con imperfecciones inventadas por Claude: sirven para comparar niveles, no sustituyen
+tu criterio con alumnos reales.
 
 ### 2.3 Cuánto dura
 
@@ -530,8 +551,8 @@ de cambiarlos hay que **volver a generar** la versión de Windows (y la de las g
 | Producto recomendado y productos permitidos de una pieza | `data/piezas/<pieza>.tres` | `producto_id`, `productos_permitidos` |
 | Caudal, abanico y eficiencia de la pistola | `data/pistolas/hvlp_gravedad_1_3.tres` | `caudal_maximo_ml_min`, `anchura_abanico_m`… |
 | Gatillo y reguladores (A/B y menú de mano) | `data/ajustes_pistola/por_defecto.tres` | `umbral_apertura_pintura`, `paso_regulacion_caudal`… |
-| Distancia, velocidad, ángulo, solape, tolerancia de espesor y defectos de cada **nivel de dificultad** | `data/dificultad/facil.tres`, `medio.tres`, `dificil.tres` | `distancia_optima_min_m`, `solape_tolerancia_inferior_pct`, `factor_tolerancia_espesor`… |
-| Nivel con el que empieza el menú | `data/sesion/por_defecto.tres` | `dificultad_por_defecto` |
+| Distancia, velocidad (anchura de la ventana en %), ángulo, solape, tolerancia de espesor, uniformidad y defectos de cada **nivel de dificultad** | `data/dificultad/facil.tres`, `medio.tres`, `dificil.tres` | `distancia_optima_min_m`, `velocidad_tolerancia_pct`, `solape_tolerancia_inferior_pct`, `factor_tolerancia_espesor`, `factor_penalizacion_uniformidad`… |
+| Nivel con el que empieza el menú y nivel del tutorial | `data/sesion/por_defecto.tres` | `dificultad_por_defecto`, `dificultad_tutorial` |
 | Lo que restan las chorreras | `data/evaluacion/por_defecto.tres` | `puntos_chorrera`, `puntos_chorrera_por_cm`, `puntos_chorreras_maximo` |
 | Boquillas adecuadas, rango de presión, precio y COV de un producto | `data/productos/<producto>.tres` | `boquillas_adecuadas_mm`, `presion_minima_bar`, `presion_maxima_bar`, `precio_eur_litro`, `cov_g_l` |
 | Boquillas que se pueden montar y cuánto caudal dan | `data/pistolas/hvlp_gravedad_1_3.tres` | `boquillas_disponibles_mm`, `exponente_caudal_boquilla` |

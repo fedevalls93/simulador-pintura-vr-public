@@ -62,6 +62,7 @@ func problemas_de(pasada: Dictionary) -> PackedStringArray:
 	if desviacion > _p().desviacion_lateral_maxima_m:
 		problemas.append("La pasada se ondula (se separa %s de la recta): mueve el brazo recto, sin girar la muñeca." % _cm(desviacion))
 	var v: float = pasada["velocidad_media_m_s"]
+	# La velocidad buena depende del equipo: la bola azul va a ella.
 	var rango_v := _rango_velocidad(criterios.velocidad_optima_min_m_s, criterios.velocidad_optima_max_m_s)
 	if v < criterios.velocidad_optima_min_m_s:
 		problemas.append("Demasiado lenta (%s): ve más rápido, a %s. Sigue la bola azul." % [FormatoUI.velocidad(v), rango_v])

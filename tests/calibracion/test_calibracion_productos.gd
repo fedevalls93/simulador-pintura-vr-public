@@ -36,9 +36,12 @@ var _cache := {}
 
 # --- Ayudas --------------------------------------------------------------------
 
-## Mano de prueba (a VELOCIDAD_PRUEBA_M_S) de un producto con una pistola, y lo que se deduce de ella:
-## la velocidad que da exactamente el espesor por mano de la ficha (el espesor es inversamente
-## proporcional a la velocidad: el doble de rápido, la mitad de espesor).
+## Mano de prueba (a VELOCIDAD_PRUEBA_M_S) de un producto con una pistola, y la velocidad que da
+## exactamente el espesor por mano de la ficha: la que calcula core/velocidad_correcta.gd (la misma
+## que usan la bola guía y la nota). De la mano de prueba sale además la velocidad "empírica" (el espesor
+## es inversamente proporcional a la velocidad: el doble de rápido, la mitad de espesor), para comprobar
+## que la fórmula y el motor coinciden (tests/calibracion/test_velocidad_correcta.gd lo hace pintando a
+## la velocidad calculada).
 func _base(id_producto: String, id_pistola: String) -> Dictionary:
 	var clave := "%s/%s" % [id_producto, id_pistola]
 	if _cache.has(clave):
@@ -51,7 +54,8 @@ func _base(id_producto: String, id_pistola: String) -> Dictionary:
 	var base := {
 		"producto": producto, "pistola": pistola, "manos": manos, "objetivo_mano_um": objetivo_mano,
 		"prueba": r,
-		"velocidad_correcta_m_s": VELOCIDAD_PRUEBA_M_S * float(r["seco_medio_um"]) / objetivo_mano,
+		"velocidad_correcta_m_s": Banco.velocidad_correcta(producto, pistola, {"velocidad_m_s": VELOCIDAD_PRUEBA_M_S}),
+		"velocidad_empirica_m_s": VELOCIDAD_PRUEBA_M_S * float(r["seco_medio_um"]) / objetivo_mano,
 	}
 	_cache[clave] = base
 	return base
@@ -142,6 +146,9 @@ func test_una_mano_correcta_da_el_espesor_por_mano_de_la_ficha_a_velocidad_de_ta
 		for id in PRODUCTOS:
 			var b := _base(id, id_pistola)
 			var v: float = b["velocidad_correcta_m_s"]
+			assert_almost_eq(v, float(b["velocidad_empirica_m_s"]), 0.03 * v,
+					"%s con %s: la fórmula de la velocidad correcta (%s m/s) y la mano de prueba del motor (%s m/s) no coinciden" % [
+						id, id_pistola, _texto(v), _texto(float(b["velocidad_empirica_m_s"]))])
 			assert_between(v, VELOCIDAD_MINIMA_M_S, VELOCIDAD_MAXIMA_M_S,
 					"%s con %s: el espesor por mano de la ficha (%s µm secas) sale a %s m/s, fuera de 0,30–0,60 m/s. Con la boquilla %s mm y a 0,45 m/s da %s µm: sube o baja el caudal, el abanico, los sólidos o el espesor de la ficha" % [
 						id, id_pistola, _texto(b["objetivo_mano_um"]), _texto(v), _texto(b["prueba"]["boquilla_mm"]), _texto(b["prueba"]["seco_medio_um"])])

@@ -34,7 +34,8 @@ extends ResultadoEvaluacion
 @export_group("Equipo")
 ## Con qué se pintó: boquilla_mm, boquilla_adecuada, boquillas_producto (texto),
 ## presion_media_bar, presion_maxima_bar, presion_minima_producto_bar,
-## presion_maxima_producto_bar, presion_en_rango, pulverizado_seco_pct (de la pieza).
+## presion_maxima_producto_bar, presion_en_rango, pulverizado_seco_pct (de la pieza),
+## regulacion_caudal y regulacion_abanico (medias de los pomos mientras salía pintura).
 @export var equipo: Dictionary = {}
 
 @export_group("Ahorro")
@@ -59,6 +60,12 @@ extends ResultadoEvaluacion
 ## sin_cubrir_pct, bajo_pct, sobrecargado_pct.
 @export var zonas: Array[Dictionary] = []
 
+@export_group("Velocidad correcta")
+## Velocidad de pasada que deposita el espesor objetivo con el equipo con que se pintó
+## (m/s; core/velocidad_correcta.gd) y la anchura de la ventana óptima del nivel (± %).
+@export var velocidad_correcta_m_s: float = 0.0
+@export var velocidad_tolerancia_pct: float = 0.0
+
 @export_group("Técnica: extra")
 ## Detalle: tiempo_pulverizando_s, distancia_pct_optimo, distancia_pct_aceptable,
 ## velocidad_pct_optimo, angulo_desviacion_grados, angulo_pct_correcto,
@@ -80,6 +87,15 @@ var mapa: MapaEspesor = null
 var imagen_informe: Image = null
 
 
+## Límites de la ventana de velocidad óptima (m/s).
+func velocidad_optima_min_m_s() -> float:
+	return velocidad_correcta_m_s * (1.0 - velocidad_tolerancia_pct / 100.0)
+
+
+func velocidad_optima_max_m_s() -> float:
+	return velocidad_correcta_m_s * (1.0 + velocidad_tolerancia_pct / 100.0)
+
+
 func a_diccionario() -> Dictionary:
 	var datos: Dictionary = super()
 	datos["alumno"] = alumno
@@ -91,6 +107,8 @@ func a_diccionario() -> Dictionary:
 	datos["nivel"] = nivel
 	datos["dificultad_id"] = dificultad_id
 	datos["dificultad"] = dificultad_nombre
+	datos["velocidad_correcta_m_s"] = velocidad_correcta_m_s
+	datos["velocidad_tolerancia_pct"] = velocidad_tolerancia_pct
 	datos["chorreras"] = chorreras.duplicate(true)
 	datos["equipo"] = equipo.duplicate(true)
 	datos["ahorro"] = ahorro.duplicate(true)

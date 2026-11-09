@@ -113,7 +113,7 @@ func estado_distancia() -> StringName:
 
 ## La velocidad solo cuenta mientras sale pintura.
 func estado_velocidad() -> StringName:
-	if not _hay_lectura or not gatillo_pulsado or criterios == null:
+	if not _hay_lectura or not gatillo_pulsado or criterios == null or criterios.velocidad_correcta_m_s <= 0.0:
 		return SIN_DATO
 	return clasificar(velocidad_m_s, criterios.velocidad_optima_min_m_s, criterios.velocidad_optima_max_m_s,
 		criterios.velocidad_optima_min_m_s, criterios.velocidad_optima_max_m_s)

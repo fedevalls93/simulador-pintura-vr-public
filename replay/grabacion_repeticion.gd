@@ -56,6 +56,10 @@ var pistola_id: String = ""
 ## Nota de la práctica (−1 = sin nota).
 var nota: float = -1.0
 var nota_maxima: float = 0.0
+## Velocidad de pasada correcta con el equipo con que se pintó (m/s) y anchura de la ventana
+## óptima (± %), tal como los calculó la evaluación. 0 = grabación sin ellos (antigua).
+var velocidad_correcta_m_s: float = 0.0
+var velocidad_tolerancia_pct: float = 0.0
 ## Dónde estaba la malla pintable de la pieza (coordenadas globales) al pintar.
 ## La telemetría está en coordenadas globales: la pieza de la repetición se pone aquí.
 var transformacion_pieza: Transform3D = Transform3D.IDENTITY
@@ -176,6 +180,10 @@ func anadir_resultado(resultado: ResultadoEvaluacion) -> void:
 		return
 	nota = resultado.nota
 	nota_maxima = resultado.nota_maxima
+	var con_velocidad := resultado as ResultadoEvaluacionCompleto
+	if con_velocidad != null:
+		velocidad_correcta_m_s = con_velocidad.velocidad_correcta_m_s
+		velocidad_tolerancia_pct = con_velocidad.velocidad_tolerancia_pct
 	if not resultado.fecha_iso.is_empty():
 		fecha_iso = resultado.fecha_iso
 	var mapa: MapaEspesor = null
@@ -261,6 +269,8 @@ func _diccionario_con(columnas: Variant) -> Dictionary:
 		"pistola_id": pistola_id,
 		"nota": nota,
 		"nota_maxima": nota_maxima,
+		"velocidad_correcta_m_s": velocidad_correcta_m_s,
+		"velocidad_tolerancia_pct": velocidad_tolerancia_pct,
 		"transformacion_pieza": transformacion_pieza,
 		"tiene_transformacion_pieza": tiene_transformacion_pieza,
 		"telemetria": columnas,
@@ -306,6 +316,8 @@ static func desde_diccionario(datos: Variant) -> GrabacionRepeticion:
 	g.pistola_id = str(datos.get("pistola_id", ""))
 	g.nota = float(datos.get("nota", -1.0))
 	g.nota_maxima = float(datos.get("nota_maxima", 0.0))
+	g.velocidad_correcta_m_s = float(datos.get("velocidad_correcta_m_s", 0.0))
+	g.velocidad_tolerancia_pct = float(datos.get("velocidad_tolerancia_pct", 0.0))
 	var transformacion: Variant = datos.get("transformacion_pieza")
 	g.tiene_transformacion_pieza = bool(datos.get("tiene_transformacion_pieza", false)) and transformacion is Transform3D
 	if g.tiene_transformacion_pieza:

@@ -34,8 +34,11 @@ entre manos, distancia, manos de la hoja y la boquilla con la que se calibra) va
 
 **Calibración.** `tests/calibracion/` comprueba, con las fichas reales de esta carpeta, que una
 mano bien dada (distancia óptima, 50 % de solape, boquilla y presión de la ficha) da el espesor por
-mano de la hoja técnica a una velocidad de 0,30–0,60 m/s, que una boquilla o una presión fuera de
-rango produce el defecto esperado y que una práctica bien hecha en nivel Medio saca buena nota.
+mano de la hoja técnica a la **velocidad correcta** que calcula `core/velocidad_correcta.gd` (0,30–0,60
+m/s con el equipo de serie), que esa fórmula coincide con lo que deposita el motor de pintura
+(`test_velocidad_correcta.gd`), que una boquilla o una presión fuera de rango produce el defecto
+esperado, que una práctica bien hecha en nivel Medio saca buena nota y que quien sigue la bola guía
+saca 7 o más en Fácil y en Medio (`test_practicas_guiadas.gd`).
 Si cambias un valor y ese test falla, el mensaje dice cuál ya no cuadra. Cuánto da cada producto:
 `docs/docente/valores-pendientes-validar.md`.
 
@@ -79,7 +82,9 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 | hvlp_gravedad_1_3 | sigma de la gaussiana (fracción del semieje) | 0,4 | provisional |
 | hvlp_gravedad_1_3 | eficiencia de transferencia base | 65 % | provisional |
 | evaluacion/por_defecto | distancia óptima / aceptable | 15–20 cm / 12–25 cm | CLAUDE.md |
-| evaluacion/por_defecto | velocidad de pasada óptima | 0,3–0,6 m/s | CLAUDE.md |
+| evaluacion/por_defecto | anchura de la ventana de velocidad óptima (sin nivel) | ± 30 % de la velocidad correcta (calculada con el equipo; con el de serie, 0,3–0,6 m/s) | provisional |
+| dificultad/* | anchura de la ventana de velocidad / tolerancia de espesor / uniformidad | ± 45, 30, 20 % / × 2, 1,5, 1 / × 0,4, 0,7, 1 (Fácil, Medio, Difícil) | provisional |
+| sesion/por_defecto | nivel con el que empieza el menú / nivel del tutorial | Fácil / Fácil | provisional |
 | evaluacion/por_defecto | solape objetivo / tolerancia | 50 % / ±15 % | CLAUDE.md / provisional |
 | evaluacion/por_defecto | ángulo máximo respecto a la normal | ±10° | CLAUDE.md |
 | evaluacion/por_defecto | descuelgue | húmedo > 2 × húmedo objetivo | CLAUDE.md |
@@ -105,8 +110,8 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 | tutorial/por_defecto | paso 1: tiempo seguido a distancia óptima / temblor que no reinicia | 3 s / 0,3 s | provisional |
 | tutorial/por_defecto | paso 2: pasadas buenas seguidas / recorrido mínimo | 2 / 80 % del ancho | provisional |
 | tutorial/por_defecto | paso 2: variación de velocidad / desviación de la recta / inclinación | 25 % / 3 cm / 10° | provisional |
-| tutorial/por_defecto | paso 3: solapes buenos seguidos (con el 50 % ± 15 % de la evaluación) | 2 | provisional |
-| tutorial/por_defecto | paso 4: nota mínima / % en tolerancia / % sin cubrir | 5 / ≥ 60 % / ≤ 5 % | provisional |
+| tutorial/por_defecto | paso 3: solapes buenos seguidos (con el 50 % del solape y la tolerancia del nivel Fácil) | 2 | provisional |
+| tutorial/por_defecto | paso 4: nota mínima / % en tolerancia (0 = no se mira) / % sin cubrir | 5 / 0 / ≤ 10 % | provisional |
 | tutorial/por_defecto | línea guía fuera de la chapa / primera pasada | 8 cm / apuntando al borde de arriba | provisional |
 
 Además, `ajustes_pistola/por_defecto.tres` (carrera de solo aire del gatillo, reguladores de

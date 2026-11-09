@@ -213,6 +213,11 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 	_fila(filas, "técnica", "distancia desviación", r.distancia_desviacion_m * 100.0, "cm")
 	_fila(filas, "técnica", "tiempo a distancia óptima", t.get("distancia_pct_optimo", 0.0), "%")
 	_fila(filas, "técnica", "tiempo a distancia aceptable", t.get("distancia_pct_aceptable", 0.0), "%")
+	if r.velocidad_correcta_m_s > 0.0:
+		_fila(filas, "técnica", "velocidad correcta con este equipo", r.velocidad_correcta_m_s, "m/s")
+		_fila(filas, "técnica", "ventana de velocidad óptima", "%s–%s m/s (± %s)" % [
+				FormatoEs.num(r.velocidad_optima_min_m_s(), 2), FormatoEs.num(r.velocidad_optima_max_m_s(), 2),
+				FormatoEs.pct(r.velocidad_tolerancia_pct)])
 	_fila(filas, "técnica", "velocidad media", r.velocidad_media_m_s, "m/s")
 	_fila(filas, "técnica", "velocidad desviación", r.velocidad_desviacion_m_s, "m/s")
 	_fila(filas, "técnica", "tiempo a velocidad óptima", t.get("velocidad_pct_optimo", 0.0), "%")

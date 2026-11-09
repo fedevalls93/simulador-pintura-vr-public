@@ -58,8 +58,9 @@ mira el mapa de espesor: ¿dónde ha llegado menos pintura?
 
 > **Pista** (con los valores actuales del simulador, todavía provisionales): una mano a
 > 17,5 cm y 0,42 m/s (boquilla de 1,4 mm) con un 50 % de solape deja unas **30 µm** secas de
-> esmalte: **hacen falta 2 manos** para los 60 µm. A 0,45 m/s salen unas 28 µm por mano. Si te
-> paras un segundo a 15 cm, en ese punto aparece un descuelgue seguro.
+> esmalte: **hacen falta 2 manos** para los 60 µm. Con la boquilla de serie (1,3 mm) la velocidad
+> correcta es de 0,36 m/s (la que marca la bola azul). Si te paras un segundo a 15 cm, en ese
+> punto aparece un descuelgue seguro.
 
 **Intento 4 — Examen.** Lo mismo, sin ayudas en pantalla.
 

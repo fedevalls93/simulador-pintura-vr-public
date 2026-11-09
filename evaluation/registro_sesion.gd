@@ -187,11 +187,21 @@ func _on_sesion_iniciada(id_sesion: String, ficha_pieza: FichaPieza, ficha_produ
 	_datos.producto = ficha_producto
 	_datos.pistola = ficha_pistola
 	_datos.grabacion = GrabacionTelemetria.new()
-	_datos.criterios = _criterios_practica(ficha_pieza)
+	# Una copia, sin velocidad correcta: los criterios de la práctica en curso (GestorSesion) cambian
+	# si el alumno toca el equipo o empieza otra práctica mientras se evalúa en otro hilo, y la velocidad
+	# correcta de la nota se calcula al evaluar (Evaluador.con_velocidad_correcta) con el equipo con que
+	# se pintó.
+	var criterios := _criterios_practica(ficha_pieza)
+	if criterios != null:
+		criterios = criterios.duplicate(true) as CriteriosEvaluacion
+		criterios.velocidad_correcta_m_s = 0.0
+	_datos.criterios = criterios
 	_datos.dificultad_id = _datos.criterios.dificultad_id if _datos.criterios != null else ""
 	_datos.dificultad_nombre = _datos.criterios.dificultad_nombre if _datos.criterios != null else ""
 	_datos.boquilla_mm = _boquilla_mm
 	_datos.parametros_ahorro = ParametrosAhorro.por_defecto()
+	_datos.ajustes_pintura = AjustesPintura.por_defecto()
+	_datos.ajustes_pistola = AjustesPistola.por_defecto()
 	# El modo se fija al empezar: es el de esta práctica aunque luego cambie en el menú.
 	_datos.modo = _modo_practica()
 	_grabando = true

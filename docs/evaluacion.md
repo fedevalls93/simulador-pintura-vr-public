@@ -38,7 +38,7 @@ Mientras sale pintura y la pistola apunta a la pieza:
 | Dato | Cómo se mide |
 |---|---|
 | Distancia | Media, variación y % del tiempo a distancia óptima (15–20 cm) y aceptable (12–25 cm). |
-| Velocidad de pasada | Media, variación y % del tiempo a 0,3–0,6 m/s. |
+| Velocidad de pasada | Media, variación y % del tiempo dentro de la **ventana de velocidad óptima**: la velocidad correcta con el equipo de la práctica ± el % del nivel de dificultad (ver más abajo). |
 | Ángulo | Inclinación media respecto a la perpendicular y % del tiempo dentro de ±10°. |
 | Pasadas | El simulador separa las pasadas solo: cada vez que se suelta el gatillo o se cambia de sentido (zigzag). |
 | Solape | Entre cada pasada y la anterior: 50 % = cada pasada tapa la mitad de la anterior. Se calcula con la anchura de la franja que pinta el abanico **de verdad**: su orientación (si la pistola va girada), el regulador de abanico y la distancia a la que se pintó. |
@@ -99,6 +99,21 @@ cubrir si toca. Cada chorrera resta `puntos_chorrera` (0,3) más `puntos_chorrer
 (0,15) por cm de largo, con un máximo de `puntos_chorreras_maximo` (3) entre todas. Las
 chorreras no cuentan además en el apartado *Defectos* (no se restan dos veces).
 
+**Velocidad correcta (no es un valor fijo).** La ventana de velocidad óptima se calcula para cada
+práctica: su centro es la velocidad a la que **una mano deposita el espesor seco objetivo del
+producto** con el equipo que se ha usado (`core/velocidad_correcta.gd`), y su anchura es la del
+nivel (`velocidad_tolerancia_pct`: Fácil ± 45 %, Medio ± 30 %, Difícil ± 20 %). El centro sale de
+lo mismo que usa la pintura: el caudal (caudal máximo × pomo de caudal × (boquilla / de serie)²,
+con el gatillo a fondo), los sólidos en volumen del producto, la eficiencia de transferencia (que
+baja con la presión y la distancia), la anchura del abanico a la distancia óptima y el solape del
+50 %: `v = caudal × eficiencia / (separación entre pasadas × espesor húmedo por mano)`. El acabado
+se da en 2 manos, así que cada una pone la mitad del espesor. Un test pinta con el motor de pintura
+a esa velocidad y comprueba que sale el espesor (`tests/calibracion/test_velocidad_correcta.gd`).
+Si el alumno cambia la boquilla, el caudal, el abanico o la presión, la velocidad buena se recalcula al
+momento; al evaluar se usa el equipo con el que se pintó (boquilla, presión media y la media de los
+pomos). La velocidad correcta y la ventana salen en el informe y en las recomendaciones («la
+velocidad buena con este equipo es 0,32 m/s»).
+
 **Solape.** Cada pasada se compara con la anterior **paralela** de la misma mano (un repaso
 cruzado en medio no deja sin medir la siguiente). Una pareja puntúa 100 % si su solape está
 dentro del margen del objetivo (50 %): por debajo, `solape_tolerancia_pct`; por encima,
@@ -106,9 +121,12 @@ dentro del margen del objetivo (50 %): por debajo, `solape_tolerancia_pct`; por 
 del margen baja hasta 0 al alejarse otro margen igual.
 
 **Niveles de dificultad** (`data/dificultad/`): fácil, medio y difícil. Cada uno es un perfil
-con distancia, velocidad, ángulo, márgenes de solape, anchura de la tolerancia de espesor
-(`factor_tolerancia_espesor`), cuánto restan los defectos y las chorreras
-(`factor_penalizacion_defectos`), mancha mínima y chorrera mínima. Se elige en el menú y la
+con distancia, anchura de la ventana de velocidad (en % de la velocidad correcta), ángulo,
+márgenes de solape, anchura de la tolerancia de espesor (`factor_tolerancia_espesor`), cuánto
+resta la falta de uniformidad (`factor_penalizacion_uniformidad`), cuánto restan los defectos y
+las chorreras (`factor_penalizacion_defectos`), mancha mínima y chorrera mínima. Fácil es
+permisivo, Medio es razonable para un alumno de FP con práctica y Difícil se parece al taller
+real (tolerancia de espesor = la hoja técnica). Se elige en el menú y la
 evaluación usa una copia de los criterios con esos valores (`PerfilDificultad.aplicar`). El
 nivel sale en el informe (`dificultad`). La física de la pintura no cambia con el nivel.
 
@@ -129,7 +147,7 @@ Al final salen **las 3 mejoras que más nota le han costado** al alumno (en la p
 resultados y en el informe), en frases como:
 
 - "Aléjate un poco: pinta a 15–20 cm de la pieza. De media estuviste a 10 cm."
-- "Mueve la pistola más rápido: tu velocidad media fue 0,15 m/s y lo correcto es 0,3–0,6 m/s."
+- "Mueve la pistola más rápido: tu velocidad media fue 0,15 m/s y la velocidad buena con este equipo es 0,36 m/s (entre 0,25 y 0,47 m/s)."
 - "Aprieta el gatillo antes de entrar en la pieza y suéltalo después de salir: lo hiciste encima de la pieza 8 veces."
 
 Si todo está bien: "¡Buen trabajo! Mantén la misma técnica…".

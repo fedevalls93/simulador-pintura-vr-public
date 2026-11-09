@@ -73,6 +73,9 @@ Emite en `EventBus`:
 - `gatillo_cambiado(pulsado, telemetria)` — al empezar y al dejar de salir pintura (no al
   rozar el gatillo: la primera parte del recorrido es solo aire).
 - `presion_aire_cambiada(presion_bar)` — al mover la presión y al empezar cada práctica.
+- `reguladores_cambiados(regulacion_caudal, regulacion_abanico)` — al mover un pomo y al empezar
+  cada práctica. Con la boquilla (`boquilla_cambiada`) y la presión, core/ recalcula la velocidad
+  de pasada correcta (`GestorSesion.velocidad_correcta_m_s()`).
 - `boquilla_cambiada(diametro_mm)` — al montar otra boquilla y al empezar cada práctica.
 
 La telemetría se emite con `Rendimiento.emitir_midiendo()`: cada receptor se mide por

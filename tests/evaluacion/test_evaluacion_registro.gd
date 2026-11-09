@@ -55,6 +55,17 @@ func test_acumula_la_sesion() -> void:
 	assert_almost_eq(datos.volumen_emitido_ml, 0.01 * pulsadas, 0.0001)
 
 
+func test_la_velocidad_correcta_se_calcula_al_evaluar_con_el_equipo_usado() -> void:
+	_jugar_sesion(&"completada")
+	var datos := _registro.datos_sesion()
+	var criterios_gestor := GestorSesion.criterios_practica(Fabrica.pieza())
+	assert_ne(datos.criterios, criterios_gestor, "una copia: la práctica en curso puede cambiar mientras se evalúa en otro hilo")
+	assert_eq(datos.criterios.velocidad_correcta_m_s, 0.0, "sin velocidad correcta: la calcula la evaluación")
+	var resultado := _registro.evaluar(Fabrica.mapa_uniforme(20.0))
+	assert_gt(resultado.velocidad_correcta_m_s, 0.0)
+	assert_eq(datos.criterios.velocidad_correcta_m_s, 0.0, "la copia de la sesión no se toca")
+
+
 func test_evalua_y_publica_en_el_bus() -> void:
 	_jugar_sesion(&"completada")
 	_registro.alumno = "Alumno de Prueba"

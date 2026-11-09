@@ -10,8 +10,9 @@ func before_each() -> void:
 	_criterios.distancia_optima_min_m = 0.15
 	_criterios.distancia_optima_max_m = 0.20
 	_criterios.distancia_aceptable_max_m = 0.25
-	_criterios.velocidad_optima_min_m_s = 0.3
-	_criterios.velocidad_optima_max_m_s = 0.6
+	# Velocidad correcta 0,45 m/s con ± 33,3 %: la ventana de 0,3 a 0,6 m/s.
+	_criterios.velocidad_correcta_m_s = 0.45
+	_criterios.velocidad_tolerancia_pct = 100.0 / 3.0
 	_criterios.angulo_maximo_grados = 10.0
 	_criterios.solape_objetivo_pct = 50.0
 	_criterios.solape_tolerancia_pct = 15.0

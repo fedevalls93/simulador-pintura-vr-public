@@ -47,6 +47,8 @@ signal vista_pieza_cambiada(vista: StringName)
 signal resultado_recibido(resultado: ResultadoEvaluacion)
 ## Se ha añadido un intento al historial.
 signal historial_actualizado
+## La velocidad de pasada correcta ha cambiado (otra boquilla, pomo, presión o producto).
+signal velocidad_correcta_cambiada(velocidad_m_s: float)
 ## La práctica se para o sigue. motivo: texto para el alumno (vacío al seguir).
 signal pausa_cambiada(en_pausa: bool, motivo: String)
 ## Hay (o ya no hay) un intento interrumpido que se puede recuperar.
@@ -130,6 +132,11 @@ var _preparaciones: Dictionary = {}
 var _espera_preparacion_s: float = 0.0
 ## Criterios ajustados a la dificultad: "criterios_id|nivel" -> CriteriosEvaluacion.
 var _criterios_ajustados: Dictionary = {}
+## Equipo de la pistola tal como lo regula el alumno (lo dicen gun/ por EventBus) y la
+## velocidad de pasada correcta con él (0 = aún no se puede calcular: falta producto o pistola).
+var _equipo := EquipoPulverizacion.new()
+var _velocidad_correcta_m_s: float = 0.0
+var _clave_velocidad: String = ""
 
 
 func _ready() -> void:
@@ -163,6 +170,14 @@ func inicializar(config: ConfiguracionSesion) -> void:
 		EventBus.evaluacion_lista.connect(_al_recibir_evaluacion)
 	if not EventBus.preparacion_pintura.is_connected(_al_cambiar_preparacion):
 		EventBus.preparacion_pintura.connect(_al_cambiar_preparacion)
+	# El equipo de la pistola, para saber la velocidad correcta con él.
+	if not EventBus.boquilla_cambiada.is_connected(_al_cambiar_boquilla):
+		EventBus.boquilla_cambiada.connect(_al_cambiar_boquilla)
+	if not EventBus.presion_aire_cambiada.is_connected(_al_cambiar_presion):
+		EventBus.presion_aire_cambiada.connect(_al_cambiar_presion)
+	if not EventBus.reguladores_cambiados.is_connected(_al_cambiar_reguladores):
+		EventBus.reguladores_cambiados.connect(_al_cambiar_reguladores)
+	_actualizar_velocidad_correcta()
 
 
 func _process(delta: float) -> void:
@@ -195,6 +210,7 @@ func seleccionar_producto(producto_id: String) -> bool:
 		return false
 	producto = ficha
 	_comprobar_color()
+	_actualizar_velocidad_correcta()
 	configuracion_cambiada.emit()
 	return true
 
@@ -270,8 +286,7 @@ func criterios_practica(ficha_pieza: FichaPieza = null) -> CriteriosEvaluacion:
 	var ficha := ficha_pieza if ficha_pieza != null else pieza
 	if ficha == null:
 		return null
-	# En el tutorial manda el nivel medio: sus pasos están pensados con esas tolerancias.
-	var nivel := configuracion.dificultad_por_defecto if modo == MODO_TUTORIAL else dificultad
+	var nivel := nivel_dificultad_efectivo()
 	var base := Fichas.criterios(ficha.criterios_evaluacion_id)
 	if base == null:
 		return null
@@ -285,7 +300,22 @@ func criterios_practica(ficha_pieza: FichaPieza = null) -> CriteriosEvaluacion:
 		# Con la referencia, los criterios base no se descargan mientras se usan.
 		guardados.set_meta(&"base", base)
 		_criterios_ajustados[clave] = guardados
+		guardados.velocidad_correcta_m_s = _velocidad_correcta_m_s
 	return guardados
+
+
+## Nivel de dificultad con el que se juzga la práctica ahora: el elegido en el menú o, en
+## el tutorial, siempre el de configuracion.dificultad_tutorial (Fácil).
+func nivel_dificultad_efectivo() -> String:
+	return configuracion.dificultad_tutorial if modo == MODO_TUTORIAL else dificultad
+
+
+## Velocidad de pasada (m/s) que deposita el espesor objetivo del producto elegido, por mano,
+## con el equipo que hay ahora en la pistola (boquilla, caudal, abanico y presión) a la
+## distancia óptima y con el solape objetivo (core/velocidad_correcta.gd). Se recalcula sola
+## cuando el alumno cambia el equipo o el producto. 0 = no se puede calcular todavía.
+func velocidad_correcta_m_s() -> float:
+	return _velocidad_correcta_m_s
 
 
 ## Altura del centro de la pieza (m), limitada al rango de la configuración.
@@ -547,6 +577,7 @@ func restablecer() -> void:
 	_terminar_tras_recuperar = false
 	_motivos_pausa.clear()
 	altura_soporte_m = configuracion.altura_soporte_defecto_m
+	_actualizar_velocidad_correcta()
 	estado_cambiado.emit(estado)
 	_actualizar_pausa()
 	configuracion_cambiada.emit()
@@ -612,6 +643,7 @@ func recuperar_intento(continuar: bool = true) -> bool:
 	modo = modo_guardado if modo_guardado == MODO_EXAMEN else MODO_APRENDIZAJE
 	establecer_altura_soporte(float(datos.get("altura_soporte_m", altura_soporte_m)))
 	practica_rapida_activa = configuracion.practica_rapida
+	_actualizar_velocidad_correcta()
 	configuracion_cambiada.emit()
 	if not requisitos_pendientes().is_empty():
 		descartar_intento_recuperable()
@@ -760,6 +792,40 @@ func producto_de_sesion() -> FichaProducto:
 	return copia
 
 
+func _al_cambiar_boquilla(diametro_mm: float) -> void:
+	_equipo.boquilla_mm = diametro_mm
+	_actualizar_velocidad_correcta()
+
+
+func _al_cambiar_presion(presion_bar: float) -> void:
+	_equipo.presion_bar = presion_bar
+	_actualizar_velocidad_correcta()
+
+
+func _al_cambiar_reguladores(regulacion_caudal: float, regulacion_abanico: float) -> void:
+	_equipo.regulacion_caudal = regulacion_caudal
+	_equipo.regulacion_abanico = regulacion_abanico
+	_actualizar_velocidad_correcta()
+
+
+## Recalcula la velocidad correcta si ha cambiado algo de lo que depende y la pone en los
+## criterios de la práctica (los mismos objetos que tienen los monitores y los comprobadores
+## del tutorial, así que se enteran al momento).
+func _actualizar_velocidad_correcta() -> void:
+	var clave := "%s|%s|%s|%s" % [producto.id if producto != null else "", pistola.id if pistola != null else "",
+			_equipo.clave(), pieza.criterios_evaluacion_id if pieza != null else ""]
+	if clave == _clave_velocidad:
+		return
+	_clave_velocidad = clave
+	var base := Fichas.criterios(pieza.criterios_evaluacion_id) if pieza != null else null
+	var nueva := VelocidadCorrecta.para_criterios(producto, pistola, _equipo, base) if base != null else 0.0
+	for criterios: CriteriosEvaluacion in _criterios_ajustados.values():
+		criterios.velocidad_correcta_m_s = nueva
+	if not is_equal_approx(nueva, _velocidad_correcta_m_s):
+		_velocidad_correcta_m_s = nueva
+		velocidad_correcta_cambiada.emit(nueva)
+
+
 func _comprobar_color() -> void:
 	if color_indice >= 0 and (paleta == null or not paleta.vale_para(color_indice, producto)):
 		color_indice = -1
@@ -782,6 +848,7 @@ func _al_seleccionar_pieza(ficha: FichaPieza) -> void:
 		_comprobar_color()
 	var altura := pieza.altura_trabajo_m if pieza.altura_trabajo_m > 0.0 else configuracion.altura_soporte_defecto_m
 	establecer_altura_soporte(altura)
+	_actualizar_velocidad_correcta()
 	configuracion_cambiada.emit()
 
 
@@ -813,7 +880,7 @@ func _resumen_intento(resultado: ResultadoEvaluacion, estado_intento: String) ->
 		"producto_id": producto.id if producto != null else "",
 		"producto_nombre": producto.nombre if producto != null else "",
 		"modo": String(modo),
-		"dificultad": dificultad,
+		"dificultad": nivel_dificultad_efectivo(),
 		"color": nombre_color(),
 		"altura_soporte_m": altura_soporte_m,
 		"estado": estado_intento,

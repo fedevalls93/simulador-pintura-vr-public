@@ -7,7 +7,9 @@ script = ExtResource("1_sesion")
 id = "por_defecto"
 pistola_id = "hvlp_gravedad_1_3"
 ; Nivel de dificultad con el que empieza el menú: "facil", "medio" o "dificil" (data/dificultad/).
-dificultad_por_defecto = "medio"
+dificultad_por_defecto = "facil"
+; Nivel con el que se evalúa SIEMPRE el tutorial, elijan lo que elijan en el menú.
+dificultad_tutorial = "facil"
 ; --- Panel de cobertura en directo (VR, mientras se pinta; nunca en examen) ---
 ; Espesor actual frente al objetivo y defectos que van apareciendo, con un mapa pequeño
 ; leído cada 1,5 s (no cada frame: no añade tirones). Ajustes del programa, no de pintura.

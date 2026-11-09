@@ -294,10 +294,12 @@ func test_pieza_entera_se_decide_con_la_evaluacion() -> void:
 	assert_true(c.superado())
 	var lineas := c.lineas_resultado()
 	assert_eq(lineas.size(), 3 + 2, "tres condiciones y dos consejos")
-	assert_string_contains(lineas[0], "Cumple: Nota 6,2 (mínimo 5,0)")
+	assert_string_contains(lineas[0], "Cumple: Nota: 6,2 (mínimo 5,0)")
 
-	for caso: Array in [[4.0, 72.0, 2.0, "No cumple: Nota 4,0"], [6.0, 40.0, 2.0, "No cumple: Superficie con el espesor"],
-			[6.0, 72.0, 9.0, "No cumple: Superficie sin cubrir"]]:
+	# Si falla, dice qué condición, con qué valor y cuál era el límite.
+	for caso: Array in [[4.0, 72.0, 2.0, "No cumple: Nota: 4,0 (mínimo 5,0)"],
+			[6.0, 40.0, 2.0, "No cumple: Superficie con el espesor correcto: 40 % (mínimo 60 %)"],
+			[6.0, 72.0, 9.0, "No cumple: Sin cubrir: 9 % (máximo 5 %)"]]:
 		var otro := F.comprobador(F.paso_pieza()) as ComprobadorTutorialPieza
 		otro.registrar_resultado(_resultado(caso[0], caso[1], caso[2]))
 		assert_false(otro.superado())
@@ -307,6 +309,66 @@ func test_pieza_entera_se_decide_con_la_evaluacion() -> void:
 	var sin_nota := F.comprobador(F.paso_pieza())
 	sin_nota.registrar_resultado(null)
 	assert_false(sin_nota.superado(), "si la evaluación no llega, no se supera")
+
+
+## Resultado con el mapa de espesor de la evaluación: 'sin_cubrir' es el rectángulo de texels sin pintura.
+func _resultado_con_mapa(sin_cubrir: Rect2i) -> ResultadoEvaluacionCompleto:
+	var mapa := Fabrica.mapa_uniforme(20.0)
+	Fabrica.rellenar(mapa, sin_cubrir, 0.0)
+	# Dónde está cada texel (la fila 0 es el borde de arriba, y = 0,5 m).
+	mapa.posicion_m.resize(mapa.num_texels())
+	for iy in mapa.alto:
+		for ix in mapa.ancho:
+			mapa.posicion_m[mapa.indice(ix, iy)] = Vector3((ix + 0.5) / mapa.ancho * Fabrica.ANCHO_PANEL,
+					Fabrica.ALTO_PANEL - (iy + 0.5) / mapa.alto * Fabrica.ALTO_PANEL, 0.0)
+	var r := ResultadoEvaluacionCompleto.new()
+	r.nota = 6.0
+	r.nota_maxima = 10.0
+	r.porcentaje_en_tolerancia = 80.0
+	r.porcentaje_sin_cubrir = 12.0
+	r.mapa = mapa
+	r.espesor_seco_um = MetricasEspesor.espesor_seco(mapa, Fabrica.producto())
+	r.umbral_sin_cubrir_um = 2.0
+	return r
+
+
+func test_pieza_entera_dice_donde_repasar_lo_que_ha_quedado_sin_cubrir() -> void:
+	# Panel de 1 × 0,5 m, 100 × 50 texels: la fila 0 es el borde de arriba.
+	var casos := {
+		"abajo": [Rect2i(0, 40, 100, 10), "Repasa el borde de abajo"],
+		"arriba": [Rect2i(0, 0, 100, 10), "Repasa el borde de arriba"],
+		"lados": [Rect2i(0, 15, 12, 20), "Repasa los bordes de los lados"],
+		"centro": [Rect2i(35, 18, 30, 14), "Repasa el centro"],
+	}
+	for donde: String in casos:
+		var c := F.comprobador(F.paso_pieza()) as ComprobadorTutorialPieza
+		c.registrar_resultado(_resultado_con_mapa(casos[donde][0]))
+		assert_false(c.superado(), donde)
+		var texto := "\n".join(c.lineas_resultado())
+		assert_string_contains(texto, "No cumple: Sin cubrir: 12 % (máximo 5 %). " + str(casos[donde][1]), donde)
+		assert_eq(c._donde_falta_cubrir(_resultado_con_mapa(casos[donde][0])), StringName(donde))
+	# Sin mapa (resultado sin los datos de la evaluación completa), una pista general.
+	var sin_mapa := F.comprobador(F.paso_pieza()) as ComprobadorTutorialPieza
+	sin_mapa.registrar_resultado(_resultado(6.0, 72.0, 12.0))
+	assert_string_contains("\n".join(sin_mapa.lineas_resultado()), "No cumple: Sin cubrir: 12 % (máximo 5 %). Repasa las zonas que han quedado sin pintar.")
+
+
+func test_pieza_entera_la_pista_de_espesor_dice_si_va_fina_o_gruesa() -> void:
+	var paso := F.paso_pieza()
+	var fino := _resultado_con_mapa(Rect2i(0, 0, 1, 1))
+	fino.porcentaje_en_tolerancia = 30.0
+	fino.porcentaje_sin_cubrir = 0.0
+	fino.espesor_medio_um = 10.0
+	fino.espesor_tolerancia_min_um = 15.0
+	fino.espesor_tolerancia_max_um = 25.0
+	var c := F.comprobador(paso) as ComprobadorTutorialPieza
+	c.registrar_resultado(fino)
+	assert_string_contains("\n".join(c.lineas_resultado()), "La capa ha quedado fina")
+	var grueso := fino.duplicate() as ResultadoEvaluacionCompleto
+	grueso.espesor_medio_um = 31.0
+	var d := F.comprobador(paso) as ComprobadorTutorialPieza
+	d.registrar_resultado(grueso)
+	assert_string_contains("\n".join(d.lineas_resultado()), "La capa ha quedado gruesa")
 
 
 func test_pieza_entera_cuenta_las_pasadas_en_directo() -> void:

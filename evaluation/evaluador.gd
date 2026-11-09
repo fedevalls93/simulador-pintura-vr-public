@@ -32,6 +32,8 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 	if not errores.is_empty():
 		push_error("Evaluador: no se puede evaluar: %s" % " ".join(errores))
 		return null
+	# La velocidad correcta se calcula con el equipo con que se pintó (no es un valor fijo).
+	sesion = con_velocidad_correcta(sesion, mapa)
 	var criterios := sesion.criterios
 
 	var r := ResultadoEvaluacionCompleto.new()
@@ -109,6 +111,8 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 		"puntos": calificacion["puntos_chorreras"],
 	}
 	r.equipo = _equipo(sesion, mapa)
+	r.velocidad_correcta_m_s = criterios.velocidad_correcta_m_s
+	r.velocidad_tolerancia_pct = criterios.velocidad_tolerancia_pct
 	r.ahorro = ResumenAhorro.calcular(sesion.producto, r.pintura_emitida_ml, r.duracion_s,
 			sesion.parametros_ahorro if sesion.parametros_ahorro != null else ParametrosAhorro.por_defecto())
 
@@ -119,6 +123,25 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 	r.mapa_calor = MapaCalor.generar_uv(mapa, seco, umbrales)
 	r.imagen_informe = MapaCalor.generar(mapa, seco, umbrales, r.defectos)
 	return r
+
+
+## Los datos de la sesión con la velocidad correcta puesta en sus criterios: la que
+## deposita el espesor objetivo con el equipo con que se pintó (boquilla, pomos de caudal y
+## de abanico, presión media; core/velocidad_correcta.gd). Devuelve una copia (los criterios
+## de la sesión no se tocan, pueden ser los de la práctica en curso). Si los criterios ya
+## traen una velocidad correcta (un test la fija a mano), se respeta.
+static func con_velocidad_correcta(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> DatosSesionEvaluacion:
+	if sesion.criterios.velocidad_correcta_m_s > 0.0:
+		return sesion
+	var boquilla := sesion.boquilla_mm if sesion.boquilla_mm > 0.0 else float(CapasMapa.dato(mapa, "boquilla_mm", 0.0))
+	var presion := sesion.presion_bar if sesion.presion_bar > 0.0 else float(CapasMapa.dato(mapa, "presion_aire_bar", 0.0))
+	var equipo := EquipoPulverizacion.de_telemetria(sesion.muestras, sesion.pistola, boquilla, maxf(presion, 0.0))
+	var criterios := sesion.criterios.duplicate(true) as CriteriosEvaluacion
+	criterios.velocidad_correcta_m_s = VelocidadCorrecta.para_criterios(sesion.producto, sesion.pistola, equipo, criterios,
+			sesion.ajustes_pintura, sesion.ajustes_pistola)
+	var copia := sesion.copiar()
+	copia.criterios = criterios
+	return copia
 
 
 ## Con qué equipo se pintó y si era el adecuado para el producto.
@@ -138,6 +161,9 @@ static func _equipo(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Diction
 		"presion_maxima_producto_bar": producto.presion_maxima_bar,
 		"presion_en_rango": presion <= 0.0 or producto.presion_en_rango(presion),
 	}
+	var usado := EquipoPulverizacion.de_telemetria(sesion.muestras, sesion.pistola)
+	equipo["regulacion_caudal"] = usado.regulacion_caudal
+	equipo["regulacion_abanico"] = usado.regulacion_abanico
 	var seco := CapasMapa.capa(mapa, "pulverizado_seco_um")
 	if not seco.is_empty():
 		var area_total := 0.0

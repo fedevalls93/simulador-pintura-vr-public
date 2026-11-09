@@ -29,9 +29,22 @@ const TIPO_CHORRERA := "chorrera"
 @export var distancia_aceptable_min_m: float = 0.0
 @export var distancia_aceptable_max_m: float = 0.0
 
-@export_group("Velocidad de pasada (m/s)")
-@export var velocidad_optima_min_m_s: float = 0.0
-@export var velocidad_optima_max_m_s: float = 0.0
+@export_group("Velocidad de pasada")
+## Anchura de la ventana de velocidad óptima: ± este % de la velocidad correcta (la que
+## deposita el espesor objetivo con el equipo de la práctica; ver VelocidadCorrecta). En una
+## práctica la pone el nivel de dificultad; no hay velocidades fijas en m/s.
+@export var velocidad_tolerancia_pct: float = 0.0
+## Velocidad de pasada correcta (m/s) con el equipo de la práctica. NO se escribe en
+## data/: la calcula quien conoce el equipo (GestorSesion en directo, Evaluador al evaluar)
+## y se recalcula si el alumno cambia boquilla, caudal, abanico o presión. 0 = aún sin calcular.
+@export var velocidad_correcta_m_s: float = 0.0
+
+## Límites de la velocidad óptima (m/s): la velocidad correcta ± velocidad_tolerancia_pct.
+## Sin velocidad correcta calculada valen 0 y nada cuenta como óptimo.
+var velocidad_optima_min_m_s: float:
+	get: return velocidad_correcta_m_s * (1.0 - velocidad_tolerancia_pct / 100.0)
+var velocidad_optima_max_m_s: float:
+	get: return velocidad_correcta_m_s * (1.0 + velocidad_tolerancia_pct / 100.0)
 
 @export_group("Solape entre pasadas (%)")
 @export var solape_objetivo_pct: float = 0.0
@@ -80,6 +93,8 @@ const TIPO_CHORRERA := "chorrera"
 @export var factor_tolerancia_espesor: float = 1.0
 ## Multiplica lo que restan los defectos y las chorreras (1 = lo de este fichero).
 @export var factor_penalizacion_defectos: float = 1.0
+## Multiplica lo que resta la falta de uniformidad (1 = lo de coeficiente_variacion_maximo).
+@export var factor_penalizacion_uniformidad: float = 1.0
 ## Nivel con el que se han ajustado estos criterios (vacío = sin ajustar).
 @export var dificultad_id: String = ""
 @export var dificultad_nombre: String = ""
@@ -204,8 +219,10 @@ func validar() -> PackedStringArray:
 			and distancia_optima_min_m <= distancia_optima_max_m
 			and distancia_optima_max_m <= distancia_aceptable_max_m):
 		errores.append("Distancias: debe cumplirse 0 < aceptable_min ≤ óptima_min ≤ óptima_max ≤ aceptable_max.")
-	if not (0.0 < velocidad_optima_min_m_s and velocidad_optima_min_m_s <= velocidad_optima_max_m_s):
-		errores.append("Velocidad: debe cumplirse 0 < óptima_min ≤ óptima_max.")
+	if velocidad_tolerancia_pct <= 0.0 or velocidad_tolerancia_pct >= 100.0:
+		errores.append("La tolerancia de velocidad debe estar entre 0 y 100 %.")
+	if velocidad_correcta_m_s < 0.0:
+		errores.append("La velocidad correcta no puede ser negativa.")
 	if solape_objetivo_pct <= 0.0 or solape_objetivo_pct >= 100.0:
 		errores.append("El solape objetivo debe estar entre 0 y 100 %.")
 	if solape_tolerancia_pct < 0.0 or solape_tolerancia_superior_pct < 0.0:
@@ -213,8 +230,8 @@ func validar() -> PackedStringArray:
 	if longitud_minima_chorrera_m < 0.0 or puntos_chorrera < 0.0 or puntos_chorrera_por_cm < 0.0 \
 			or puntos_chorreras_maximo < 0.0:
 		errores.append("Los valores de las chorreras no pueden ser negativos.")
-	if factor_tolerancia_espesor <= 0.0 or factor_penalizacion_defectos < 0.0:
-		errores.append("Factores de dificultad incorrectos (tolerancia de espesor > 0, penalización ≥ 0).")
+	if factor_tolerancia_espesor <= 0.0 or factor_penalizacion_defectos < 0.0 or factor_penalizacion_uniformidad < 0.0:
+		errores.append("Factores de dificultad incorrectos (tolerancia de espesor > 0, penalizaciones ≥ 0).")
 	if angulo_maximo_grados <= 0.0 or angulo_maximo_grados >= 90.0:
 		errores.append("El ángulo máximo debe estar entre 0 y 90 grados.")
 	if factor_descuelgue <= 1.0:

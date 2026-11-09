@@ -15,6 +15,10 @@ Explicación para Fede (qué hace cada paso, cómo se cambian los umbrales):
   historial con modo `"tutorial"`. `ayudas_visuales_activas()` es true en aprendizaje y tutorial.
 - **EventBus:** escucha `sesion_iniciada` y `telemetria_pistola_actualizada`; elige la pieza del
   paso emitiendo `pieza_seleccionada` (como el menú de ui/).
+- **Nivel y velocidad:** los criterios salen de `GestorSesion.criterios_practica(pieza)`: en el
+  tutorial, siempre con el nivel Fácil (`dificultad_tutorial` en `data/sesion/`), y con la
+  velocidad de pasada correcta del equipo de ahora (`core/velocidad_correcta.gd`), que
+  `GestorSesion` actualiza en el mismo objeto. No hay velocidad fija en la ficha del tutorial.
 - **evaluation/:** usa `MetricasTecnica.calcular()` para detectar pasadas y medir el solape en
   directo: el tutorial mide exactamente lo mismo que la nota. El paso 4 se decide con el
   `ResultadoEvaluacion` normal (`GestorSesion.ultimo_resultado`).
@@ -34,6 +38,10 @@ Explicación para Fede (qué hace cada paso, cómo se cambian los umbrales):
 | `ui/menu/pantalla_producto_modo.gd` | No falla si el modo no es aprendizaje ni examen. |
 
 ## Interfaz pública
+
+El paso 4 (`ComprobadorTutorialPieza`) dice, si falla, qué condición ha fallado y con qué valor
+(«Sin cubrir: 12 % (máximo 10 %). Repasa el borde de abajo»); la zona la saca del mapa de
+espesor de la evaluación (`ResultadoEvaluacionCompleto.mapa`).
 
 `ControladorTutorial` (nodo de la escena principal, grupo `"tutorial"`):
 
@@ -63,7 +71,7 @@ Explicación para Fede (qué hace cada paso, cómo se cambian los umbrales):
 | `logica/progreso_tutorial.gd` | `ProgresoTutorial`: pasos superados por alumno en JSON. |
 | `guias/guias_tutorial.gd` | `GuiasTutorial`: las tres guías juntas. |
 | `guias/guia_tutorial_distancia.gd` | Anillo de colores y texto donde apunta la pistola. |
-| `guias/guia_tutorial_ritmo.gd` | Bola que recorre la línea a la velocidad correcta. |
+| `guias/guia_tutorial_ritmo.gd` | Bola que recorre la línea a la velocidad correcta con el equipo de ahora (`GestorSesion.velocidad_correcta_m_s()`, se recalcula al cambiar boquilla, pomos, presión o producto; `ControladorTutorial` se la pasa en cuanto cambia). |
 | `guias/guia_tutorial_linea.gd` | Línea pegada a la cara de la pieza. |
 | `ui/pantallas_tutorial.gd` | Qué pantalla del tutorial va en cada fase; textos del objetivo de cada paso. |
 | `ui/pantalla_tutorial_pasos.gd` | Lista de pasos, instrucciones, altura de la pieza, empezar y salir. |

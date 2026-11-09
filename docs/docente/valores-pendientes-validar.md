@@ -1,7 +1,7 @@
 # Valores pendientes de validar (Fede)
 
 Todos los valores de `data/` marcados `PENDIENTE VALIDAR (Fede)`, en una sola lista, para
-revisarlos de una vez. Son **88 filas** (algunas filas agrupan campos que van juntos, como un mínimo y un
+revisarlos de una vez. Son **92 filas** (algunas filas agrupan campos que van juntos, como un mínimo y un
 máximo; las de producto agrupan todos los valores de una ficha).
 
 ## Cómo usar esta tabla
@@ -149,7 +149,7 @@ Con la pistola económica la velocidad correcta es 0,33–0,41 m/s. **Antes** (c
 |---|---|---|---|---|---|---|
 | EV-01 | `distancia_optima_min_m` / `distancia_optima_max_m` | `0.15` / `0.2` (15–20 cm) | Distancia óptima: puntúa entera y sale en verde. | CLAUDE.md | A | |
 | EV-02 | `distancia_aceptable_min_m` / `distancia_aceptable_max_m` | `0.12` / `0.25` (12–25 cm) | Distancia aceptable: sale en ámbar y puntúa la mitad (EV-16). Fuera de aquí, rojo y 0. | CLAUDE.md | A | |
-| EV-03 | `velocidad_optima_min_m_s` / `velocidad_optima_max_m_s` | `0.3` / `0.6` (0,3–0,6 m/s) | Velocidad de pasada correcta. | CLAUDE.md | A | |
+| EV-03 | `velocidad_tolerancia_pct` (la velocidad correcta se calcula, no se escribe) | `30.0` (± 30 %) | Anchura de la ventana de velocidad óptima «sin nivel» (tests y herramientas): la velocidad correcta ± 30 %. La velocidad correcta es la que deposita el espesor objetivo por mano con el equipo de la práctica (con el de serie: wash 0,30 · epoxi 0,59 · aparejo 0,36 · base 0,36 · barniz 0,43 · monocapa 0,36 m/s). Antes eran 0,3–0,6 m/s fijos. | Provisional | A | |
 | EV-04 | `solape_objetivo_pct` | `50.0` (50 %) | Solape ideal entre una pasada y la anterior. | CLAUDE.md | A | |
 | EV-05 | `solape_tolerancia_pct` | `15.0` (±15 %) | Un solape entre 35 % y 65 % cuenta como correcto. La puntuación baja hasta 0 al llegar a 20 % o a 80 %. | Provisional | A | |
 | EV-06 | `angulo_maximo_grados` | `10.0` (±10°) | Inclinación máxima respecto a la perpendicular de la pieza. | CLAUDE.md | A | |
@@ -221,10 +221,14 @@ Todos llevan la marca `PENDIENTE VALIDAR (Fede)` en su fichero.
 
 | Id | Fichero | Campo | Valor actual | Qué significa | Prioridad |
 |---|---|---|---|---|---|
-| DI-01 | `dificultad/facil.tres`, `medio.tres`, `dificil.tres` | distancias, velocidades, ángulo | ver la tabla del manual (2.2 bis) | Lo que es correcto en cada nivel. *Medio* = los de CLAUDE.md. | A |
+| DI-01 | `dificultad/facil.tres`, `medio.tres`, `dificil.tres` | distancias, ángulo | ver la tabla del manual (2.2 bis) | Lo que es correcto en cada nivel. *Medio* = los de CLAUDE.md. | A |
 | DI-02 | los mismos | `solape_tolerancia_inferior_pct` / `_superior_pct` | 25/30 · 15/20 · 10/12 | Margen del solape (objetivo 50 %) por debajo y por encima sin perder nota. | A |
-| DI-03 | los mismos | `factor_tolerancia_espesor` | 1,5 · 1 · 0,8 | Anchura de la tolerancia de espesor respecto a la ficha. | B |
+| DI-03 | los mismos | `factor_tolerancia_espesor` | 2 · 1,5 · 1 | Anchura de la tolerancia de espesor respecto a la ficha: Fácil permisivo, Medio razonable, Difícil = la hoja técnica. Antes 1,5 · 1 · 0,8. | B |
 | DI-04 | los mismos | `factor_penalizacion_defectos`, `area_minima_defecto_cm2`, `longitud_minima_chorrera_m` | 0,6/4 cm²/10 mm · 1/2/5 · 1,4/1/3 | Lo que restan defectos y chorreras y lo que cuenta como tal. | B |
+| DI-05 | los mismos | `velocidad_tolerancia_pct` | 45 · 30 · 20 | Anchura de la ventana de velocidad óptima: ± este % de la velocidad correcta (en proporción, no en m/s fijos). Sustituye a `velocidad_optima_min_m_s` / `_max_m_s` (0,25–0,70 · 0,30–0,60 · 0,35–0,55). | A |
+| DI-06 | los mismos | `factor_penalizacion_uniformidad` | 0,4 · 0,7 · 1 | Cuánto resta la falta de uniformidad (1 = lo de `coeficiente_variacion_maximo`, EV de la nota): en Fácil y Medio resta menos. | A |
+| SE-01 | `sesion/por_defecto.tres` | `dificultad_por_defecto` / `dificultad_tutorial` | `facil` / `facil` | Nivel con el que empieza el menú (antes Medio) y nivel con el que se evalúa **siempre** el tutorial. | A |
+| TU-01 | `tutorial/por_defecto.tres` | paso 4: `nota_minima` / `porcentaje_en_tolerancia_minimo` / `porcentaje_sin_cubrir_maximo` | 5 / 0 (no se mira) / 10 % | La pieza entera se supera con nota 5 o más y como mucho un 10 % sin cubrir. Antes: nota 5, 60 % en tolerancia y 5 % sin cubrir. | A |
 | CH-01 | `evaluacion/por_defecto.tres` | `puntos_chorrera` / `puntos_chorrera_por_cm` / `puntos_chorreras_maximo` | 0,3 / 0,15 / 3 | Cada chorrera resta 0,3 puntos más 0,15 por cm; como mucho 3 entre todas. | A |
 | CH-02 | `evaluacion/por_defecto.tres` | `solape_tolerancia_superior_pct` | 20 | Margen por encima del 50 % sin nivel (tests, herramientas). | C |
 | EQ-01 | `productos/*.tres` | `boquillas_adecuadas_mm` | ver sección 1 (p. ej. epoxi 1,2–1,4; monocapa 1,2–1,4; aparejo 1,4) | Boquillas de la hoja técnica. Con otra, chorrea antes. | A |
@@ -268,6 +272,8 @@ Con los valores actuales, el simulador da estas cifras (medidas con el código r
 | Pistola parada 1 s a 15 cm | Unas 1200 µm húmedas en el centro: descuelgue seguro | PI-03, PI-05, PI-06, PI-07 |
 | Una pasada a 15 cm y 0,45 m/s | Unas 58 µm húmedas en la línea central (a 17,5 cm: 48 µm) | PI-03, PI-05, PI-08 |
 | Una mano completa con 50 % de solape a 17,5 cm y 0,45 m/s | 44 µm húmedos de media con la boquilla de serie (rayas de ± 7 % entre pasadas) | PI-07, AP-01 |
+| Velocidad correcta (la que da el espesor por mano) a 17,5 cm, 50 % de solape, boquilla de serie 1,3 mm y 2 bar | Wash 0,30 · epoxi 0,59 · aparejo 0,36 · base 0,36 · barniz 0,43 · monocapa 0,36 m/s (con boquilla de 1,5 mm, la epoxi: 0,78 m/s) | PI-03, PI-05, PI-07, sección 1 |
+| Nota de una práctica simulada siguiendo la bola guía / de un principiante decente que no la sigue | Guía: Fácil 8,7–9,4 · Medio 7,8–9,2 · Difícil 6,7–8,4. Principiante: Fácil 5,9 (epoxi) a 6,7 (esmalte) de media · Medio 4,6 · Difícil 3 | DI-01…DI-06 |
 | Espesor seco de una mano a 0,45 m/s, boquilla de la ficha | Wash 7,1 µm · epoxi 22,2 µm · aparejo 26,2 µm · base 8,2 µm · barniz 26,5 µm · monocapa 28,2 µm | sección 1, PI-03, PI-05 |
 | Manos para llegar al objetivo a 0,45 m/s | Las de cada hoja (wash 1, epoxi 1, aparejo 2, base 2, barniz 2, monocapa 2): quedan dentro de tolerancia | sección 1 |
 | Mancha del abanico a 15 cm | 18 × 4,5 cm | PI-05, PI-06 |

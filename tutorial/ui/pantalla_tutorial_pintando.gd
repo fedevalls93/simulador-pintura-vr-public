@@ -58,7 +58,8 @@ func _init(tutorial: ControladorTutorial) -> void:
 	aviso.custom_minimum_size.y = 84.0
 	add_child(aviso)
 
-	var criterios: CriteriosEvaluacion = Fichas.criterios(GestorSesion.pieza.criterios_evaluacion_id) if GestorSesion.pieza != null else null
+	# Los criterios de la práctica (nivel del tutorial y velocidad correcta con el equipo de ahora).
+	var criterios: CriteriosEvaluacion = GestorSesion.criterios_practica(GestorSesion.pieza) if GestorSesion.pieza != null else null
 	monitor = MonitorEnVivo.new(criterios)
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 14)
@@ -150,4 +151,6 @@ func _refrescar_indicadores() -> void:
 	else:
 		_distancia.mostrar("—", MonitorEnVivo.SIN_DATO, "no apuntas a la pieza")
 		_angulo.mostrar("—", MonitorEnVivo.SIN_DATO)
-	_velocidad.mostrar(FormatoUI.velocidad(monitor.velocidad_m_s), monitor.estado_velocidad())
+	var c := monitor.criterios
+	_velocidad.mostrar(FormatoUI.velocidad(monitor.velocidad_m_s), monitor.estado_velocidad(),
+		"buena %s" % FormatoUI.velocidad(c.velocidad_correcta_m_s) if c != null and c.velocidad_correcta_m_s > 0.0 else "")

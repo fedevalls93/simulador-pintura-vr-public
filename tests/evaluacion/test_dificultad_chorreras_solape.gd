@@ -33,27 +33,65 @@ func test_cada_nivel_cambia_todas_las_tolerancias() -> void:
 	assert_lte(medio.distancia_aceptable_max_m - medio.distancia_aceptable_min_m + 1e-6,
 			medio.distancia_aceptable_max_m - medio.distancia_aceptable_min_m + 1e-6)
 	assert_gt(dificil.distancia_aceptable_min_m, medio.distancia_aceptable_min_m)
-	assert_lt(facil.velocidad_optima_min_m_s, dificil.velocidad_optima_min_m_s)
+	assert_gt(facil.velocidad_tolerancia_pct, medio.velocidad_tolerancia_pct)
+	assert_gt(medio.velocidad_tolerancia_pct, dificil.velocidad_tolerancia_pct)
 	assert_gt(facil.angulo_maximo_grados, medio.angulo_maximo_grados)
 	assert_gt(medio.angulo_maximo_grados, dificil.angulo_maximo_grados)
 	assert_gt(facil.solape_tolerancia_pct, dificil.solape_tolerancia_pct)
 	assert_gt(facil.tolerancia_solape_superior(), dificil.tolerancia_solape_superior())
 	assert_gt(facil.factor_tolerancia_espesor, dificil.factor_tolerancia_espesor)
 	assert_lt(facil.factor_penalizacion_defectos, dificil.factor_penalizacion_defectos)
+	assert_lt(facil.factor_penalizacion_uniformidad, medio.factor_penalizacion_uniformidad)
+	assert_lt(medio.factor_penalizacion_uniformidad, dificil.factor_penalizacion_uniformidad)
+	assert_gt(medio.factor_tolerancia_espesor, dificil.factor_tolerancia_espesor)
 	assert_gt(facil.longitud_minima_chorrera_m, dificil.longitud_minima_chorrera_m)
 
 
-func test_la_tolerancia_de_espesor_se_ensancha_o_estrecha() -> void:
+func test_la_ventana_de_velocidad_es_proporcional_a_la_velocidad_correcta() -> void:
+	# Sin velocidades fijas: el centro es la velocidad correcta y la anchura la del nivel (en %).
 	var base := Fabrica.criterios()
-	var u_medio := MetricasEspesor.umbrales(Fabrica.pieza(), Fabrica.producto(), Fichas.dificultad("medio").aplicar(base))
-	var u_facil := MetricasEspesor.umbrales(Fabrica.pieza(), Fabrica.producto(), Fichas.dificultad("facil").aplicar(base))
-	var u_dificil := MetricasEspesor.umbrales(Fabrica.pieza(), Fabrica.producto(), Fichas.dificultad("dificil").aplicar(base))
-	assert_almost_eq(float(u_medio["minimo"]), 15.0, 0.001, "medio: la de la ficha")
-	assert_almost_eq(float(u_medio["maximo"]), 25.0, 0.001)
-	assert_almost_eq(float(u_facil["minimo"]), 12.5, 0.001, "fácil: un 50 % más ancha")
-	assert_almost_eq(float(u_facil["maximo"]), 27.5, 0.001)
-	assert_almost_eq(float(u_dificil["minimo"]), 16.0, 0.001, "difícil: un 20 % más estrecha")
-	assert_almost_eq(float(u_facil["objetivo"]), 20.0, 0.001, "el objetivo no cambia")
+	for id in ["facil", "medio", "dificil"]:
+		var perfil := Fichas.dificultad(id)
+		var c := perfil.aplicar(base)
+		c.velocidad_correcta_m_s = 0.32
+		assert_almost_eq(c.velocidad_optima_min_m_s, 0.32 * (1.0 - perfil.velocidad_tolerancia_pct / 100.0), 1e-6, id)
+		assert_almost_eq(c.velocidad_optima_max_m_s, 0.32 * (1.0 + perfil.velocidad_tolerancia_pct / 100.0), 1e-6, id)
+		c.velocidad_correcta_m_s = 0.64
+		assert_almost_eq(c.velocidad_optima_max_m_s - c.velocidad_optima_min_m_s,
+				2.0 * 0.64 * perfil.velocidad_tolerancia_pct / 100.0, 1e-6, "al doble de velocidad correcta, ventana el doble de ancha")
+	var sin_calcular := Fichas.dificultad("facil").aplicar(base)
+	sin_calcular.velocidad_correcta_m_s = 0.0
+	assert_eq(sin_calcular.velocidad_optima_min_m_s, 0.0, "sin velocidad correcta no hay ventana")
+
+
+func test_la_tolerancia_de_espesor_se_ensancha_o_estrecha() -> void:
+	# Producto de prueba: objetivo 20 µm, de 15 a 25. Cada nivel multiplica esa anchura por su factor
+	# (el del fichero de data/dificultad/): Fácil permisivo, Medio razonable y Difícil como el taller real.
+	var base := Fabrica.criterios()
+	for id in ["facil", "medio", "dificil"]:
+		var perfil := Fichas.dificultad(id)
+		var u := MetricasEspesor.umbrales(Fabrica.pieza(), Fabrica.producto(), perfil.aplicar(base))
+		assert_almost_eq(float(u["minimo"]), 20.0 - 5.0 * perfil.factor_tolerancia_espesor, 0.001, "%s: por debajo" % id)
+		assert_almost_eq(float(u["maximo"]), 20.0 + 5.0 * perfil.factor_tolerancia_espesor, 0.001, "%s: por encima" % id)
+		assert_almost_eq(float(u["objetivo"]), 20.0, 0.001, "el objetivo no cambia")
+	assert_almost_eq(Fichas.dificultad("dificil").factor_tolerancia_espesor, 1.0, 0.001, "Difícil: la de la hoja técnica")
+	assert_gt(Fichas.dificultad("medio").factor_tolerancia_espesor, 1.0, "Medio: algo más ancha que la hoja técnica")
+	assert_gt(Fichas.dificultad("facil").factor_tolerancia_espesor, Fichas.dificultad("medio").factor_tolerancia_espesor)
+
+
+func test_la_falta_de_uniformidad_resta_menos_en_facil_y_medio() -> void:
+	# Mismo resultado irregular (desviación del 25 % de la media): la uniformidad puntúa más cuanto
+	# menos exige el nivel.
+	var espesor := {"ponderado": {"en_tolerancia_pct": 100.0, "medio_um": 20.0, "desviacion_um": 5.0}, "zonas": []}
+	var uniformidad := {}
+	for id in ["facil", "medio", "dificil"]:
+		var sesion := Fabrica.sesion([] as Array[TelemetriaPistola])
+		sesion.criterios = Fichas.dificultad(id).aplicar(Fabrica.criterios())
+		var c := Calificador.calificar(espesor, {}, 0.65, [] as Array[Dictionary], sesion)
+		uniformidad[id] = float(c["parciales"]["uniformidad"])
+	assert_gt(float(uniformidad["facil"]), float(uniformidad["medio"]))
+	assert_gt(float(uniformidad["medio"]), float(uniformidad["dificil"]))
+	assert_almost_eq(float(uniformidad["dificil"]), 0.5, 0.001, "Difícil: lo de data/evaluacion/ (25 % de un máximo del 50 %)")
 
 
 func test_la_misma_practica_saca_mas_nota_en_facil_que_en_dificil() -> void:

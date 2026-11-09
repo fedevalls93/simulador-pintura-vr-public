@@ -32,15 +32,70 @@ static func opciones_buenas() -> Dictionary:
 		"boquilla_mm": 0.0,
 		"presion_bar": 0.0,
 		"regulacion_caudal": 1.0,
+		"regulacion_abanico": 1.0,
+		# true: la separación entre pasadas sale de la franja que mide la evaluación (sin el efecto de la
+		# presión sobre el abanico), que es lo que ve el alumno; false: la franja real del motor.
+		"separacion_segun_evaluacion": false,
 		"manos": 1,
 		"pausa_entre_manos_s": 0.0,
 		"completa": false,    # false: solo la zona de medida (rápido); true: toda la chapa
+		# Pasadas colocadas como la línea guía del tutorial (PlanificadorPasadasTutorial) en vez de una
+		# rejilla que sobra por arriba y por abajo. Solo con "completa".
+		"lineas_guia": false,
+		# Imperfecciones de un alumno (vacío = pasadas perfectas). Ver perturbaciones_*().
+		"ruido": {},
+	}
+
+
+## Un alumno que sigue la bola guía y la línea amarilla: velocidad constante con un 6 % de error por
+## pasada y un 8 % de vaivén dentro de ella, a 17,5 ± 1,5 cm, a ± 1 cm de la línea y un poco inclinado.
+static func perturbaciones_siguiendo_la_guia(semilla: int = 1) -> Dictionary:
+	return {
+		"semilla": semilla,
+		"velocidad_pasada_pct": 6.0, "velocidad_dentro_pct": 8.0,
+		"distancia_pasada_m": 0.015, "distancia_dentro_m": 0.01,
+		"posicion_y_m": 0.01, "angulo_medio_grados": 4.0, "angulo_variacion_grados": 2.0,
+	}
+
+
+## Un principiante decente que no sigue la guía: la velocidad cambia un 22 % de una pasada a otra y se
+## mueve ±25 % dentro de cada una, la distancia va de 13 a 22 cm (± 4 cm), las pasadas se ponen a ojo
+## (± 2,5 cm de donde tocaba) y la pistola va inclinada unos 9°. Es una suposición de cómo pinta quien
+## empieza: entre alumnos con este perfil, la nota de una práctica varía de 4 a 8,5 en Fácil.
+static func perturbaciones_principiante(semilla: int = 1) -> Dictionary:
+	return {
+		"semilla": semilla,
+		"velocidad_pasada_pct": 22.0, "velocidad_dentro_pct": 25.0,
+		"distancia_pasada_m": 0.04, "distancia_dentro_m": 0.025,
+		"posicion_y_m": 0.025, "angulo_medio_grados": 9.0, "angulo_variacion_grados": 4.0,
 	}
 
 
 ## La boquilla (mm) con la que se calibra el producto: la de su ficha (metadata/boquilla_calibracion_mm).
 static func boquilla_de(producto: FichaProducto, pistola: FichaPistola) -> float:
 	return float(producto.get_meta("boquilla_calibracion_mm", pistola.diametro_boquilla_mm))
+
+
+## El equipo con el que pinta pintar() con estas opciones (boquilla de calibración del producto y presión
+## recomendada del producto si no se piden otras, y los pomos pedidos).
+static func equipo_de(producto: FichaProducto, pistola: FichaPistola, opciones: Dictionary = {}) -> EquipoPulverizacion:
+	var o := opciones_buenas()
+	o.merge(opciones, true)
+	var equipo := EquipoPulverizacion.new()
+	equipo.boquilla_mm = float(o["boquilla_mm"]) if float(o["boquilla_mm"]) > 0.0 else boquilla_de(producto, pistola)
+	equipo.presion_bar = float(o["presion_bar"]) if float(o["presion_bar"]) > 0.0 else producto.presion_recomendada_bar
+	equipo.regulacion_caudal = float(o["regulacion_caudal"])
+	equipo.regulacion_abanico = float(o["regulacion_abanico"])
+	return equipo
+
+
+## La velocidad correcta (core/velocidad_correcta.gd) para lo que pinta pintar() con estas opciones: a su
+## distancia y con su solape.
+static func velocidad_correcta(producto: FichaProducto, pistola: FichaPistola, opciones: Dictionary = {}) -> float:
+	var o := opciones_buenas()
+	o.merge(opciones, true)
+	return VelocidadCorrecta.calcular(producto, pistola, equipo_de(producto, pistola, opciones),
+			float(o["distancia_m"]), float(o["solape_pct"]))
 
 
 ## Pinta "manos" manos en zigzag y devuelve las medidas:
@@ -76,14 +131,19 @@ static func pintar(escena: Node, producto: FichaProducto, pistola: FichaPistola,
 	var boquilla: float = float(o["boquilla_mm"]) if float(o["boquilla_mm"]) > 0.0 else boquilla_de(producto, pistola)
 	superficie.establecer_boquilla(boquilla)
 	var caudal: float = CalculosPistola.caudal_ml_min(pistola, ajustes_pistola, 1.0, float(o["regulacion_caudal"]), boquilla)
-	var franja: float = pistola.anchura_abanico_a(float(o["distancia_m"])) * superficie.condiciones_pulverizado().factor_abanico
+	var franja: float = CalculosPistola.anchura_abanico_m(pistola, float(o["regulacion_abanico"])) \
+			* float(o["distancia_m"]) / pistola.distancia_referencia_m
+	if not bool(o["separacion_segun_evaluacion"]):
+		franja *= superficie.condiciones_pulverizado().factor_abanico
 	var separacion: float = franja * (1.0 - float(o["solape_pct"]) / 100.0)
+	var ruido := Ruido.new(o["ruido"] as Dictionary)
 	var muestras: Array[TelemetriaPistola] = []
 	var t := 0.0
 	var completa: bool = bool(o["completa"])
 	for k in int(o["manos"]):
 		t = _mano_en_zigzag(superficie, muestras, t, pistola, caudal, float(o["velocidad_m_s"]), float(o["distancia_m"]),
-				separacion, franja, completa)
+				separacion, franja, completa, float(o["regulacion_caudal"]), float(o["regulacion_abanico"]),
+				bool(o["lineas_guia"]), ruido)
 		t += float(o["pausa_entre_manos_s"])
 	var mapa := superficie.obtener_mapa(0)
 	malla.queue_free()
@@ -136,33 +196,98 @@ static func _calidad() -> CalidadPintura:
 	return c
 
 
+## Imperfecciones de un alumno, reproducibles (misma semilla = mismas manos). Cada pasada
+## tiene su error de velocidad, distancia y posición, y dentro de ella la velocidad y la distancia
+## vaivén suavemente.
+class Ruido:
+	var activo := false
+	var rng := RandomNumberGenerator.new()
+	var velocidad_pasada := 0.0
+	var velocidad_dentro := 0.0
+	var distancia_pasada := 0.0
+	var distancia_dentro := 0.0
+	var posicion_y := 0.0
+	var angulo_medio := 0.0
+	var angulo_variacion := 0.0
+
+	func _init(datos: Dictionary) -> void:
+		activo = not datos.is_empty()
+		if not activo:
+			return
+		rng.seed = int(datos.get("semilla", 1))
+		velocidad_pasada = float(datos.get("velocidad_pasada_pct", 0.0)) / 100.0
+		velocidad_dentro = float(datos.get("velocidad_dentro_pct", 0.0)) / 100.0
+		distancia_pasada = float(datos.get("distancia_pasada_m", 0.0))
+		distancia_dentro = float(datos.get("distancia_dentro_m", 0.0))
+		posicion_y = float(datos.get("posicion_y_m", 0.0))
+		angulo_medio = float(datos.get("angulo_medio_grados", 0.0))
+		angulo_variacion = float(datos.get("angulo_variacion_grados", 0.0))
+
+	## Número con la forma de una campana de media 0 y desviación 1 (suma de tres uniformes), acotado a ±2,5.
+	func campana() -> float:
+		return clampf((rng.randf() + rng.randf() + rng.randf() - 1.5) * 2.0, -2.5, 2.5)
+
+
 ## Pasadas horizontales de lado a lado (empiezan y terminan fuera de lo que se mide, con el gatillo
 ## a fondo todo el rato). Rápida: solo las filas que hacen falta para la zona de medida. Completa: de
-## arriba abajo de toda la chapa. Devuelve el tiempo final.
+## arriba abajo de toda la chapa (con "lineas_guia", en las alturas del planificador del tutorial).
+## Con ruido, cada pasada lleva su velocidad, su distancia y su altura imperfectas. Devuelve el tiempo final.
 static func _mano_en_zigzag(superficie: SuperficiePintable, muestras: Array[TelemetriaPistola], t0: float,
 		pistola: FichaPistola, caudal: float, velocidad: float, distancia: float, separacion: float,
-		franja: float, completa: bool) -> float:
+		franja: float, completa: bool, reg_caudal: float, reg_abanico: float, lineas_guia: bool,
+		ruido: Ruido) -> float:
 	var t := t0
 	var ida := true
-	var semi_x := (ANCHO_PIEZA_M * 0.5 + 0.12) if completa else (MEDIDA_X_M + 0.1)
-	# Filas: las que alcanzan la zona de medida (±media franja) más una de margen a cada lado.
-	var semi_y := (ALTO_PIEZA_M * 0.5 + 0.1) if completa else (separacion * 0.5 + franja * 0.5 + separacion)
-	var y := semi_y
-	while y > -semi_y - 1e-6:
+	# Salen y entran 12 cm fuera (la línea guía del tutorial sigue 8 cm fuera de cada lado).
+	var semi_x := (ANCHO_PIEZA_M * 0.5 + (0.08 if lineas_guia else 0.12)) if completa else (MEDIDA_X_M + 0.1)
+	var alturas := PackedFloat32Array()
+	if completa and lineas_guia:
+		alturas = PlanificadorPasadasTutorial.alturas_previstas(ALTO_PIEZA_M, franja, 100.0 * (1.0 - separacion / franja), 0.0)
+	else:
+		# Filas: las que alcanzan la zona de medida (±media franja) más una de margen a cada lado.
+		var semi_y := (ALTO_PIEZA_M * 0.5 + 0.1) if completa else (separacion * 0.5 + franja * 0.5 + separacion)
+		var y_fila := semi_y
+		while y_fila > -semi_y - 1e-6:
+			alturas.append(y_fila)
+			y_fila -= separacion
+	for k in alturas.size():
+		var y: float = alturas[k]
+		var v_pasada := velocidad
+		var d_pasada := distancia
+		var fase_v := 0.0
+		var fase_d := 0.0
+		if ruido.activo:
+			y += ruido.posicion_y * ruido.campana()
+			v_pasada = velocidad * maxf(1.0 + ruido.velocidad_pasada * ruido.campana(), 0.3)
+			d_pasada = clampf(distancia + ruido.distancia_pasada * ruido.campana(), 0.08, 0.35)
+			fase_v = ruido.rng.randf() * TAU
+			fase_d = ruido.rng.randf() * TAU
 		var x0 := -semi_x if ida else semi_x
 		var x1 := semi_x if ida else -semi_x
-		var n := roundi(absf(x1 - x0) / velocidad * FRECUENCIA_HZ)
-		for i in n + 1:
-			var f := float(i) / n
-			var m := _muestra(t, Vector3(lerpf(x0, x1, f), y, distancia), caudal, pistola, distancia)
-			m.velocidad_m_s = Vector3(signf(x1 - x0) * velocidad, 0, 0)
+		var sentido := signf(x1 - x0)
+		var x := x0
+		var final_pasada := false
+		while not final_pasada:
+			var avance := absf(x - x0) / absf(x1 - x0)
+			var v := v_pasada
+			var d := d_pasada
+			var angulo := 0.0
+			if ruido.activo:
+				v = v_pasada * (1.0 + ruido.velocidad_dentro * sin(TAU * 1.5 * avance + fase_v))
+				d = clampf(d_pasada + ruido.distancia_dentro * sin(TAU * 1.0 * avance + fase_d), 0.06, 0.4)
+				angulo = absf(ruido.angulo_medio + ruido.angulo_variacion * ruido.campana())
+			var m := _muestra(t, Vector3(x, y, d), caudal, pistola, d, reg_caudal, reg_abanico)
+			m.velocidad_m_s = Vector3(sentido * v, 0, 0)
+			m.angulo_normal_grados = angulo
 			superficie.depositar(m)
 			muestras.append(m)
 			t += 1.0 / FRECUENCIA_HZ
-		y -= separacion
+			x += sentido * v / FRECUENCIA_HZ
+			final_pasada = (x - x1) * sentido >= 0.0
 		ida = not ida
 		# Cambio de fila con el gatillo suelto: avanza el reloj sin pintar.
-		var suelta := _muestra(t, Vector3(x1, y, distancia), 0.0, pistola, distancia)
+		var y_siguiente: float = alturas[k + 1] if k + 1 < alturas.size() else y - separacion
+		var suelta := _muestra(t, Vector3(x1, y_siguiente, distancia), 0.0, pistola, distancia, reg_caudal, reg_abanico)
 		suelta.gatillo_pulsado = false
 		suelta.apertura_gatillo = 0.0
 		suelta.apunta_a_pieza = false
@@ -173,16 +298,17 @@ static func _mano_en_zigzag(superficie: SuperficiePintable, muestras: Array[Tele
 	return t
 
 
-static func _muestra(t: float, boquilla: Vector3, caudal: float, pistola: FichaPistola, distancia: float) -> TelemetriaPistola:
+static func _muestra(t: float, boquilla: Vector3, caudal: float, pistola: FichaPistola, distancia: float,
+		reg_caudal: float = 1.0, reg_abanico: float = 1.0) -> TelemetriaPistola:
 	var m := TelemetriaPistola.new()
 	m.tiempo_s = t
 	m.posicion_boquilla_m = boquilla
 	m.direccion = Vector3.FORWARD
 	m.eje_abanico = Vector3.UP
-	m.anchura_abanico_m = pistola.anchura_abanico_m
-	m.alto_abanico_m = pistola.anchura_abanico_m * pistola.relacion_aspecto_abanico
-	m.regulacion_abanico = 1.0
-	m.regulacion_caudal = 1.0
+	m.anchura_abanico_m = CalculosPistola.anchura_abanico_m(pistola, reg_abanico)
+	m.alto_abanico_m = CalculosPistola.alto_abanico_m(pistola, reg_abanico)
+	m.regulacion_abanico = reg_abanico
+	m.regulacion_caudal = reg_caudal
 	m.gatillo_pulsado = true
 	m.apertura_gatillo = 1.0
 	m.caudal_ml_min = caudal

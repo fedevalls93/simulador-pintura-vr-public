@@ -10,7 +10,9 @@ extends Resource
 ## Pistola que se usa en las prácticas (id de data/pistolas/).
 @export var pistola_id: String = ""
 ## Nivel de dificultad con el que empieza el menú (id de data/dificultad/).
-@export var dificultad_por_defecto: String = "medio"
+@export var dificultad_por_defecto: String = "facil"
+## Nivel de dificultad con el que se evalúa siempre el tutorial (id de data/dificultad/).
+@export var dificultad_tutorial: String = "facil"
 
 @export_group("Panel de cobertura en directo (VR, mientras se pinta)")
 ## Se enseña en aprendizaje (nunca en examen ni en el tutorial).
@@ -103,6 +105,8 @@ func validar() -> PackedStringArray:
 		errores.append("segundos_gracia_mando no puede ser negativo.")
 	if dificultad_por_defecto.is_empty():
 		errores.append("Falta dificultad_por_defecto.")
+	if dificultad_tutorial.is_empty():
+		errores.append("Falta dificultad_tutorial.")
 	if intervalo_panel_cobertura_s <= 0.0 or lado_mapa_panel_cobertura < 8:
 		errores.append("Panel de cobertura: intervalo > 0 y lado del mapa ≥ 8.")
 	return errores

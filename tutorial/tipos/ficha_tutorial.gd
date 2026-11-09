@@ -5,7 +5,8 @@ extends Resource
 ##
 ## Valores reales en res://data/tutorial/por_defecto.tres (los marcados
 ## "PENDIENTE VALIDAR (Fede)"). Los rangos de buena técnica salen de los criterios
-## de evaluación de cada pieza (data/evaluacion/), no de aquí.
+## de evaluación de cada pieza (data/evaluacion/) con las tolerancias del nivel Fácil
+## (data/dificultad/; ConfiguracionSesion.dificultad_tutorial), no de aquí.
 
 ## Identificador; debe coincidir con el nombre del fichero .tres.
 @export var id: String = ""
@@ -21,9 +22,8 @@ extends Resource
 @export var ruta_progreso: String = ""
 
 @export_group("Guías visuales")
-## Velocidad de la bola de ritmo (m/s). 0 = el centro del rango de velocidad óptima
-## de los criterios de evaluación.
-@export var velocidad_ritmo_m_s: float = 0.0
+## (La bola de ritmo va a la velocidad correcta con el equipo de la práctica, la misma que
+## puntúa la nota: se calcula, no se escribe aquí. Ver core/velocidad_correcta.gd.)
 ## Cuánto sigue la línea guía fuera de la pieza por cada lado (m): marca dónde
 ## apretar y soltar el gatillo, fuera de la chapa.
 @export var prolongacion_linea_m: float = 0.0
@@ -66,8 +66,6 @@ func validar() -> PackedStringArray:
 		errores.append_array(paso.validar())
 	if ruta_progreso.is_empty():
 		errores.append("Falta ruta_progreso.")
-	if velocidad_ritmo_m_s < 0.0:
-		errores.append("velocidad_ritmo_m_s no puede ser negativa.")
 	if prolongacion_linea_m < 0.0:
 		errores.append("prolongacion_linea_m no puede ser negativa.")
 	if fraccion_abanico_primera_pasada < 0.0 or fraccion_abanico_primera_pasada > 1.0:

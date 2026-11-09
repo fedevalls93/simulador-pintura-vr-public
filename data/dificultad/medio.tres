@@ -19,9 +19,10 @@ distancia_optima_min_m = 0.15
 distancia_optima_max_m = 0.2
 distancia_aceptable_min_m = 0.12
 distancia_aceptable_max_m = 0.25
-; PENDIENTE VALIDAR (Fede): velocidad de pasada óptima (m/s).
-velocidad_optima_min_m_s = 0.3
-velocidad_optima_max_m_s = 0.6
+; PENDIENTE VALIDAR (Fede): anchura de la ventana de velocidad óptima: ± este % de la velocidad correcta
+; con el equipo de la práctica (no hay velocidades fijas: se calcula con el producto, la boquilla, el caudal,
+; la presión y el abanico; ver docs/evaluacion.md).
+velocidad_tolerancia_pct = 30.0
 ; PENDIENTE VALIDAR (Fede): desviación máxima respecto a la perpendicular (grados).
 angulo_maximo_grados = 10.0
 ; PENDIENTE VALIDAR (Fede): margen del solape (objetivo 50 %) sin perder nota, por debajo
@@ -30,7 +31,10 @@ solape_tolerancia_inferior_pct = 15.0
 solape_tolerancia_superior_pct = 20.0
 ; PENDIENTE VALIDAR (Fede): anchura de la tolerancia de espesor respecto a la de la ficha
 ; (1 = la de la ficha; 1,5 = un 50 % más ancha).
-factor_tolerancia_espesor = 1.0
+factor_tolerancia_espesor = 1.5
+; PENDIENTE VALIDAR (Fede): cuánto resta la falta de uniformidad (1 = lo de data/evaluacion/;
+; 0,5 = resta la mitad).
+factor_penalizacion_uniformidad = 0.7
 ; PENDIENTE VALIDAR (Fede): cuánto restan los defectos y las chorreras (1 = lo de data/evaluacion/).
 factor_penalizacion_defectos = 1.0
 ; PENDIENTE VALIDAR (Fede): mancha mínima que cuenta como defecto (cm²).
