@@ -497,3 +497,22 @@ Capturas de cómo debe verse: `capturas/reflejos-barniz-antes.png` (antes),
   `docs/rendimiento.md`): el barniz solo refleja el brillo de la luz direccional, no las
   luminarias. Si al probar `sonda_reflejos_activada = true` siguen los 72 FPS, comprobar que
   los reflejos se ven, aunque más suaves que en el PC (no hay clearcoat).
+
+## Productos y pistolas de hojas técnicas (9 nov 2026)
+
+Valores nuevos de `data/productos/` y `data/pistolas/` (ver `docs/docente/valores-pendientes-validar.md`).
+Los tests (`tests/calibracion/`) dan por buenos el caudal de 200 ml/min y el abanico de 18 cm a 15 cm;
+solo se pueden validar con una pistola real y las gafas puestas.
+
+- [ ] **Paso «Producto» con 3 opciones** (panel plano, carenado, remachado y alerón): los botones
+  caben en el panel 3D, sin cortarse ni solaparse con el pie.
+- [ ] **Espesor por mano:** con cada producto, la boquilla de su ficha (la de la tabla de
+  calibración del documento docente) y pasadas de 0,40–0,50 m/s a 17,5 cm con 50 % de solape, el
+  espesor medio de la pantalla de resultados es el de la ficha (± 10 %).
+- [ ] **¿0,40–0,50 m/s se siente natural?** Si el alumno prefiere ir más despacio o más deprisa,
+  ajustar `caudal_maximo_ml_min` o `anchura_abanico_m` (PI-03, PI-05). Con una pistola real:
+  una pasada a 17,5 cm y 0,45 m/s sobre chapa debería dar unos 48 µm húmedos en la línea central.
+- [ ] **Aparejo** se dibuja brillante aunque la hoja dice satinado/mate (el simulador pinta por tipo
+  `acabado`): ¿molesta? Si sí, hace falta un campo de aspecto por producto (código).
+- [ ] **Boquilla recomendada de cada producto** en la pantalla de equipo (wash 1,5; epoxi 1,2; aparejo
+  1,4; base 1,4; barniz 1,3; monocapa 1,4): los botones de las adecuadas salen como tales.

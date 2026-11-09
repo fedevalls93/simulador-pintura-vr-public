@@ -2,29 +2,47 @@
 
 [ext_resource type="Script" path="res://core/tipos/ficha_pistola.gd" id="1_pistola"]
 
+; Pistola HVLP de gravedad de taller, boquilla de serie 1,3 mm: la de referencia del simulador.
+; Valores tomados de fichas técnicas de pistolas HVLP de gravedad reales (recogidas el 9 nov 2026):
+;   JAT-500 HVLP 1,3 mm: 170 cc/min, abanico máx. 280 mm, 2 bar, 10 CFM:
+;     https://www.manualslib.com/manual/2445710/Jet-Jat-500.html?page=6
+;   Iwata LPH-400 LVX/LVB/LVC (1,2–1,8 mm): caudal 90–190 ml/min, 1,0–1,1 bar en la entrada, abanico 320–335 mm:
+;     https://www.manualsdir.com/manuals/317587/anest-iwata-lph400-lvx.html
+;   Iwata Wider1 1,3 mm: 160 ml/min, abanico 175 mm, 2,4 bar:
+;     https://www.jbtools.com/anest-iwata-10030-wider-1-gravity-spray-gun/
+;   SATAjet 5000 B HVLP 1,3: 2,0 bar máx. homologados, distancia 10–21 cm (recomendada 10–15 cm):
+;     https://totalfinishingsupplies.com/collections/sata-applying/products/satajet%C2%AE-5000-b
+; El alumno solo ve «nombre»: sin marcas comerciales.
+
 [resource]
 script = ExtResource("1_pistola")
 id = "hvlp_gravedad_1_3"
 nombre = "Pistola HVLP de gravedad 1,3 mm"
 ; PENDIENTE VALIDAR (Fede): pistola HVLP de gravedad.
 tipo = "HVLP de gravedad"
-; PENDIENTE VALIDAR (Fede): boquilla 1,3 mm.
+; PENDIENTE VALIDAR (Fede): boquilla de serie 1,3 mm (JAT-500, SATAjet 5000 B HVLP, Wider1: 1,3 mm).
 diametro_boquilla_mm = 1.3
-; PENDIENTE VALIDAR (Fede): valor provisional, no viene de CLAUDE.md.
+; PENDIENTE VALIDAR (Fede): caudal con el gatillo y la aguja a fondo y la boquilla de serie: 200 ml/min.
+; Las pistolas reales dan 120–190 ml/min (JAT-500: 170; Iwata LPH-400: 90–190; Wider1: 160), pero con
+; menos de unos 190 el simulador no llega al espesor de las hojas técnicas a velocidades de taller
+; (30–60 cm/s): ver docs/docente/valores-pendientes-validar.md.
 caudal_maximo_ml_min = 200.0
-; PENDIENTE VALIDAR (Fede): valor provisional, no viene de CLAUDE.md.
+; PENDIENTE VALIDAR (Fede): distancia a la que se mide la anchura del abanico (15 cm).
 distancia_referencia_m = 0.15
-; PENDIENTE VALIDAR (Fede): valor provisional, no viene de CLAUDE.md.
-anchura_abanico_m = 0.22
+; PENDIENTE VALIDAR (Fede): anchura del abanico 18 cm a 15 cm (24 cm a 20 cm). Las pistolas reales dan
+; 175–335 mm como abanico máximo (JAT-500: 280; Wider1: 175; Iwata LPH-400: 320–335; sin distancia en la ficha):
+; 18 cm a 15 cm es un abanico de trabajo algo cerrado.
+anchura_abanico_m = 0.18
 ; PENDIENTE VALIDAR (Fede): valor provisional, no viene de CLAUDE.md.
 relacion_aspecto_abanico = 0.25
 ; PENDIENTE VALIDAR (Fede): valor provisional, no viene de CLAUDE.md.
 sigma_relativa_abanico = 0.4
 ; PENDIENTE VALIDAR (Fede): provisional; 65 % es el mínimo habitual para HVLP.
 eficiencia_transferencia_base = 0.65
-; PENDIENTE VALIDAR (Fede): boquillas que se pueden montar en esta pistola (mm). La de
-; serie es diametro_boquilla_mm. Se eligen al preparar el equipo antes de pintar.
-boquillas_disponibles_mm = PackedFloat32Array(1, 1.3, 1.4, 1.7, 2)
+; PENDIENTE VALIDAR (Fede): boquillas que se pueden montar (mm). La de serie es diametro_boquilla_mm.
+; Se eligen al preparar el equipo antes de pintar. 1,2–1,5 son las de las hojas técnicas de los productos
+; (Iwata LPH-400: 1,2–1,8); 1,7 queda grande para todos los productos (descuelga antes).
+boquillas_disponibles_mm = PackedFloat32Array(1.2, 1.3, 1.4, 1.5, 1.7, 2)
 ; PENDIENTE VALIDAR (Fede): el caudal crece con la sección de la boquilla (exponente 2):
 ; con 1,7 mm sale un 71 % más que con 1,3 mm.
 exponente_caudal_boquilla = 2.0

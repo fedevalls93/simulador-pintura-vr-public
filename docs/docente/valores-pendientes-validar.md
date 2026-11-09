@@ -1,8 +1,8 @@
 # Valores pendientes de validar (Fede)
 
 Todos los valores de `data/` marcados `PENDIENTE VALIDAR (Fede)`, en una sola lista, para
-revisarlos de una vez. Son **73 filas** en 6 ficheros (algunas filas agrupan campos que
-van juntos, como un mínimo y un máximo).
+revisarlos de una vez. Son **88 filas** (algunas filas agrupan campos que van juntos, como un mínimo y un
+máximo; las de producto agrupan todos los valores de una ficha).
 
 ## Cómo usar esta tabla
 
@@ -29,29 +29,105 @@ las cifras que salen de estos valores (útiles para comparar con la realidad).
 
 ---
 
-## 1. Productos — `data/productos/`
+## 1. Productos — `data/productos/` (hojas técnicas, 9 nov 2026)
 
-| ID | Fichero · campo | Valor actual | Qué significa | Origen | P | Tu valor |
-|---|---|---|---|---|---|---|
-| PR-01 | `imprimacion_epoxi.tres` · `espesor_seco_objetivo_um` | `20.0` (20 µm) | Espesor de película seca que se pide. | CLAUDE.md | A | |
-| PR-02 | `imprimacion_epoxi.tres` · `espesor_seco_min_um` / `espesor_seco_max_um` | `15.0` / `25.0` | Tolerancia: lo que cuenta como "en tolerancia" para la nota. | CLAUDE.md | A | |
-| PR-03 | `imprimacion_epoxi.tres` · `solidos_volumen_pct` | `35.0` (35 %) | Parte del volumen húmedo que queda al secar: seco = húmedo × 0,35. Para 20 µm secas hay que aplicar unas 57 µm húmedas. | Provisional | A | |
-| PR-04 | `acabado_poliuretano.tres` · `espesor_seco_objetivo_um` | `60.0` (60 µm) | Espesor de película seca que se pide. | CLAUDE.md | A | |
-| PR-05 | `acabado_poliuretano.tres` · `espesor_seco_min_um` / `espesor_seco_max_um` | `50.0` / `75.0` | Tolerancia. | CLAUDE.md | A | |
-| PR-06 | `acabado_poliuretano.tres` · `solidos_volumen_pct` | `45.0` (45 %) | Seco = húmedo × 0,45. Para 60 µm secas, unas 133 µm húmedas. | Provisional | A | |
+Seis productos, cada uno con una hoja técnica real publicada (el enlace de cada valor está en
+los comentarios de su fichero). El alumno **solo ve el nombre genérico**: las marcas están
+únicamente en los comentarios. Los sólidos en volumen, cuando la hoja no los da, se **deducen**
+del rendimiento teórico (m²/l a un espesor seco): sólidos = espesor × rendimiento ÷ 1000.
 
-## 2. Pistola — `data/pistolas/hvlp_gravedad_1_3.tres`
+| ID | Producto (lo que ve el alumno) · fichero | Espesor seco objetivo (mín–máx) · manos | Sólidos | Boquillas · presión de entrada | €/l · COV | Hoja técnica de la que sale | Tu valor |
+|---|---|---|---|---|---|---|---|
+| PR-01 | *Anclaje wash primer 2K* · `anclaje_wash_primer.tres` | 8 µm (6–10) · 1 mano fina | 12 % (dato de la hoja) | 1,2–1,6 mm · 2–3 bar (rec. 2,0) | 35 € (estimado) · 780 g/l | [Celerol Wash-Primer 913-21](https://epawebapp.epa.ie/licences/lic_eDMS/090151b280727973.pdf) (AMS 3095 / MIL-C-8514); contraste: [PPG 2K Wash Primer](https://www.nonpaints.com/en/ppg-2k-wash-primer), [Glasurit 283-150](https://techinfo.glasurit.com/en_UK/PKW/Chapter_G/GG/283-150.pdf) | |
+| PR-02 | *Imprimación epoxi 2K* · `imprimacion_epoxi.tres` | 20 µm (15–23) · 1 mano cerrada | 59 % (deducido: 23,6 m²/l a 25 µm) | 1,2–1,4 mm · 2–2,5 bar (rec. 2,0) | 45 € · 340 g/l | [10P20-13, AkzoNobel Aerospace](https://asc.brand.akzonobel.com/m/3b0b4b3ccb3b1afb/original/10P20-13_tds_en-pdf.pdf); precio: [kit de 224,58 $ en Skygeek](https://skygeek.com/akzonobel-10p20-13-primer-coating-gallon.html) | |
+| PR-03 | *Aparejo 2K de alto espesor* · `aparejo_2k.tres` | 57 µm (38–76) · 2 manos | 51 % (deducido: 20,44 m²/l a 25 µm) | 1,4 mm · 2–2,5 bar (rec. 2,0) | 30 € (estimado) · 420 g/l | [20P20-3, AkzoNobel Aerospace](https://asc.brand.akzonobel.com/m/35aa5f82cdfd73a1/original/20P20-3_tds_en-pdf.pdf); contraste: [aparejo 4:1 de U-POL](https://u-pol.com/wp-content/uploads/S2021G-3-TDS-AU.pdf) | |
+| PR-04 | *Base bicapa (color)* · `base_bicapa.tres` | 17,5 µm (15–20) · 2 manos | 16 % (deducido: 210–300 ft²/gal a 1 mil → 13–19 %) | 1,3–1,5 mm · 1,7–2,2 bar (rec. 2,0) | 70 € (estimado) · 865 g/l (los 420 g/l de la UE para repintado) | [35 Basecoat, BASF/Baslac](https://techinfo.baslac.com/NA/TDS/en/35%20Basecoat%20Metallic_Solid.pdf); boquillas y presión: [Basecoat SB MM 120](https://msp.images.akzonobel.com/prd/dh/aidlsn/documents/l5.1.04_basecoat_sb_mm_120_apac_0.pdf) | |
+| PR-05 | *Barniz 2K* · `barniz_2k.tres` | 55 µm (50–60) · 2 manos (una fina y una completa) | 60 % (deducido: 10–12 m²/l para 50–60 µm) | 1,2–1,3 mm · 2–2,2 bar (rec. 2,0) | 29 € · 420 g/l | [2K-HS-Klarlack CC 6, Mipa](https://www.mipa-paints.com/fileadmin/product/gb/pi/lm/Mipa_2K-HS-Klarlack_CC_6_EN.pdf); contraste: [4CR 7265](https://ressources.carross.eu/62f89bda32978c08ab6a5546b3e1538c/7265_eng(1).pdf), [288 HS](https://msp.images.akzonobel.com/prd/dh/aidlsn/documents/l1.05.28_2k_pu_clearcoat_288hs_apac.pdf); precio: [nonpaints.com](https://www.nonpaints.com/es/crop-2k-barniz-de-alto-brillo-ultra-alto-solido-lata-5-litros) | |
+| PR-06 | *Esmalte monocapa 2K* · `acabado_poliuretano.tres` | 60 µm (51–76) · 2 manos (la hoja dice 2–3) | 55 % (deducido: 22 m²/l a 25 µm) | 1,2–1,4 mm · 2–2,5 bar (rec. 2,0) | 70 € (estimado) · 420 g/l | [Eclipse Gloss, AkzoNobel Aerospace](https://asc.brand.akzonobel.com/m/4f02d6eddf1db38f/original/Eclipse-Gloss_tds_en-pdf.pdf); contraste: [Aerodur 5500 Gloss](https://asc.brand.akzonobel.com/m/692d284bac9da170/original/Aerodur-5500-Gloss_tds_en-pdf.pdf) | |
+
+**Qué cambia respecto a CLAUDE.md:** la epoxi pasa de 15–25 a **15–23 µm** (objetivo 20 µm, igual) y
+sus sólidos de 35 a 59 %; el monocapa pasa de 50–75 a **51–76 µm** (objetivo 60 µm, igual) y sus
+sólidos de 45 a 55 %. Los sólidos altos (los productos aeronáuticos son «high solids» y de bajo
+COV) hacen que hagan falta menos micras húmedas: epoxi 34 µm húmedas (antes 57), monocapa 109 (antes 133).
+
+**Datos de la hoja técnica que no tienen campo propio** (van como `metadata/…` en cada ficha; los
+lee el test de calibración y se muestran en el manual): viscosidad de pulverización, relación de
+mezcla, oreo entre manos, distancia de la pistola y la boquilla con la que se calibra.
+
+| Producto | Viscosidad | Mezcla (en volumen) | Oreo entre manos | Boquilla de calibración |
+|---|---|---|---|---|
+| Anclaje wash primer | ISO 4 mm: 20–35 s | 4 : 1 + 50 % de diluyente (PPG: 1 : 1) | 5–10 min (PPG); repintable a los 30–60 min | 1,5 mm |
+| Imprimación epoxi | Ford 4: 12–16 s (ISO 4: 21–30 s) | 3 : 1 (diluyente opcional); inducción 30 min | una sola mano; repintable con acabado a las 5 h | 1,2 mm |
+| Aparejo 2K | Ford 4: 18 ± 4 s | 3 : 1 | 15 min (de inicio de mano a inicio de la siguiente) | 1,4 mm |
+| Base bicapa | Ford 4: 18–22 s | 2 : 1 con diluyente | 2–10 min, hasta que quede mate | 1,4 mm |
+| Barniz 2K | DIN 4: 19–22 s | 2 : 1 (0–5 % de diluyente) | 1–10 min | 1,3 mm |
+| Esmalte monocapa 2K | Ford 4: 15–23 s | 2 : 1 : 1 | 15–120 min según el diluyente | 1,4 mm |
+
+La **distancia de la pistola** no la da ninguna hoja de producto: se usa la del taller (15–20 cm,
+CLAUDE.md). Las hojas de las pistolas HVLP dan 10–21 cm (SATAjet 5000 B, recomendada 10–15 cm).
+
+**Precios:** solo tienen fuente pública la epoxi (kit de 1,25 gal por 224,58 $) y el barniz (barniz
+UHS de 5 l + endurecedor de 2,5 l, 217 € sin IVA por 7,5 l). El resto son **estimaciones** de lo que
+cuesta ese tipo de producto mezclado; dímelos tú si tienes los de tu proveedor.
+
+## 2. Pistolas — `data/pistolas/`
+
+Datos de pistolas HVLP de gravedad reales (enlaces en los comentarios de cada ficha):
+
+| Pistola real | Boquillas | Presión | Caudal | Abanico |
+|---|---|---|---|---|
+| [JAT-500 HVLP](https://www.manualslib.com/manual/2445710/Jet-Jat-500.html?page=6) | 1,3 mm | 2 bar (28 psi) | 170 cc/min | 280 mm (máx.) |
+| [Iwata LPH-400 LVX/LVB/LVC](https://www.manualsdir.com/manuals/317587/anest-iwata-lph400-lvx.html) | 1,2–1,8 mm | 1,0–1,1 bar (0,7 bar en la boquilla de aire) | 90–190 ml/min (1,3 mm: 95–120) | 320–335 mm |
+| [Iwata Wider1 1,3](https://www.jbtools.com/anest-iwata-10030-wider-1-gravity-spray-gun/) | 1,3 mm | 2,4 bar | 160 ml/min | 175 mm |
+| [SATAjet 5000 B HVLP](https://totalfinishingsupplies.com/collections/sata-applying/products/satajet%C2%AE-5000-b) | 1,3 mm | 2,0 bar (máx. homologado) | no publicado | no publicado; distancia 10–21 cm |
+
+Las hojas dan el abanico **máximo** y casi nunca la distancia a la que se mide.
 
 | ID | Campo | Valor actual | Qué significa | Origen | P | Tu valor |
 |---|---|---|---|---|---|---|
 | PI-01 | `tipo` | `"HVLP de gravedad"` | Solo el nombre que se muestra; no cambia ningún cálculo. | CLAUDE.md | A | |
-| PI-02 | `diametro_boquilla_mm` | `1.3` (1,3 mm) | Pegado a la pieza, el abanico nunca es más estrecho que la boquilla. Influye poco en el resultado. | CLAUDE.md | B | |
-| PI-03 | `caudal_maximo_ml_min` | `200.0` (200 ml/min) | Pintura que sale con el gatillo a fondo y la aguja abierta del todo. Es lo que más cambia el espesor: el doble de caudal, el doble de espesor. | Provisional | A | |
+| PI-02 | `diametro_boquilla_mm` | `1.3` (1,3 mm) | Boquilla de serie. Pegado a la pieza, el abanico nunca es más estrecho que la boquilla. | CLAUDE.md | B | |
+| PI-03 | `caudal_maximo_ml_min` | `200.0` (200 ml/min) | Pintura que sale con el gatillo a fondo, la aguja abierta y la boquilla de serie. Es lo que más cambia el espesor: el doble de caudal, el doble de espesor. **Las pistolas reales dan 120–190 ml/min**; con menos de unos 190 no se llega al espesor de las hojas técnicas a velocidades de taller (ver «Calibración» abajo). | Provisional (calibrado) | A | |
 | PI-04 | `distancia_referencia_m` | `0.15` (15 cm) | Distancia a la que se miden la anchura del abanico (PI-05) y la eficiencia base (PI-08). | Provisional | B | |
-| PI-05 | `anchura_abanico_m` | `0.22` (22 cm) | Anchura de la mancha del abanico a 15 cm. Más ancho = franja más ancha y menos espesor por pasada. | Provisional | A | |
-| PI-06 | `relacion_aspecto_abanico` | `0.25` | Alto / ancho de la mancha del abanico: a 15 cm, 22 × 5,5 cm. | Provisional | B | |
+| PI-05 | `anchura_abanico_m` | `0.18` (18 cm; antes 22 cm) | Anchura del abanico a 15 cm (24 cm a 20 cm; el real máximo es de 175–335 mm). Más ancho = franja más ancha y menos espesor por pasada. **Se ha estrechado** de 22 a 18 cm para que el espesor por mano cuadre con las hojas técnicas. | Provisional (calibrado) | A | |
+| PI-06 | `relacion_aspecto_abanico` | `0.25` | Alto / ancho de la mancha del abanico: a 15 cm, 18 × 4,5 cm. | Provisional | B | |
 | PI-07 | `sigma_relativa_abanico` | `0.4` | Cómo se reparte la pintura dentro del abanico: más bajo = más cargada en el centro; más alto = más repartida hasta los bordes. | Provisional | B | |
-| PI-08 | `eficiencia_transferencia_base` | `0.65` (65 %) | Fracción de la pintura que llega a la pieza a 15 cm y perpendicular. También es la eficiencia "perfecta" del apartado *eficiencia* de la nota. Ojo: en la práctica de ejemplo de las capturas, con pasadas de fuera a fuera, el intento sacó un 39 % (el resto sale por fuera de la pieza), así que ese apartado se queda en torno al 60 %. | Provisional | A | |
+| PI-08 | `eficiencia_transferencia_base` | `0.65` (65 %) | Fracción de la pintura que llega a la pieza a 15 cm y perpendicular. También es la eficiencia «perfecta» del apartado *eficiencia* de la nota. | Provisional | A | |
+| PI-09 | `hvlp_gravedad_economica_1_3.tres` (otra pistola) | 170 ml/min · abanico 17 cm a 15 cm · eficiencia 60 % | Pistola económica (JAT-500). Para usarla: `pistola_id` en `data/sesion/por_defecto.tres`. Con ella la velocidad correcta baja a 0,33–0,41 m/s. | Provisional (JAT-500) | B | |
+| PI-10 | `boquillas_disponibles_mm` (las dos pistolas) | 1,2 · 1,3 · 1,4 · 1,5 · 1,7 · 2,0 | Las que se pueden montar. 1,2–1,5 son las de las hojas técnicas; 1,7 y 2,0 quedan grandes para todos los productos (descuelgan antes). Antes: 1,0 · 1,3 · 1,4 · 1,7 · 2,0. | Provisional | B | |
+
+### Calibración: cómo cuadra el espesor con la velocidad
+
+Una mano con 50 % de solape a distancia óptima (17,5 cm) deja `caudal × eficiencia ÷ (velocidad ×
+separación entre pasadas)` de espesor húmedo. Con la pistola de serie, boquilla de cada producto,
+esa velocidad sale entre **0,40 y 0,50 m/s** (la «correcta» está dentro de los 0,3–0,6 m/s de
+CLAUDE.md):
+
+| Producto | Espesor húmedo por mano | Boquilla | Velocidad que da el espesor de la ficha |
+|---|---|---|---|
+| Anclaje wash primer | 67 µm | 1,5 mm | 0,40 m/s |
+| Imprimación epoxi | 34 µm | 1,2 mm | 0,50 m/s |
+| Aparejo 2K | 56 µm | 1,4 mm | 0,41 m/s |
+| Base bicapa | 55 µm | 1,4 mm | 0,42 m/s |
+| Barniz 2K | 46 µm | 1,3 mm | 0,43 m/s |
+| Esmalte monocapa 2K | 55 µm | 1,4 mm | 0,42 m/s |
+
+Con la pistola económica la velocidad correcta es 0,33–0,41 m/s. **Antes** (caudal 200, abanico 22 cm, sólidos
+35 y 45 %) una mano a 0,45 m/s daba 12,7 µm secas de epoxi (objetivo 20) y 16,4 µm de acabado por mano.
+
+**Lo que no se ha podido calibrar solo con datos** (hace falta código, no se ha tocado):
+
+1. **Manos, oreo entre manos y aspecto son por tipo de producto** (`imprimacion` / `acabado`), no
+   por producto. Todos los acabados comparten 2 manos y 7 min de espera, aunque las hojas dan 1–10
+   min (barniz, base) o 15–120 min (monocapa, según el diluyente). El aparejo es de tipo `acabado`
+   para tener 2 manos, y por eso se **dibuja brillante** (la hoja dice satinado/mate).
+2. **La presión de entrada es de cada producto, pero también de cada pistola**: las Iwata LPH-400
+   trabajan con 1,0–1,1 bar y las hojas de producto piden 2–2,5 bar para una HVLP convencional. El
+   simulador no tiene presión por pistola, así que no hay ficha de pistola de bajo volumen: con
+   120 ml/min, además, habría que pasar a 0,2 m/s.
+3. **El menú de producto solo admite 3 productos por pieza** (con 6 mide 975 px y el panel tiene
+   800). Cada pieza ofrece los suyos + uno más: panel plano + wash primer, carenado + barniz,
+   remachado + aparejo, alerón + base bicapa.
 
 ## 3. Gatillo y reguladores — `data/ajustes_pistola/por_defecto.tres`
 
@@ -151,11 +227,11 @@ Todos llevan la marca `PENDIENTE VALIDAR (Fede)` en su fichero.
 | DI-04 | los mismos | `factor_penalizacion_defectos`, `area_minima_defecto_cm2`, `longitud_minima_chorrera_m` | 0,6/4 cm²/10 mm · 1/2/5 · 1,4/1/3 | Lo que restan defectos y chorreras y lo que cuenta como tal. | B |
 | CH-01 | `evaluacion/por_defecto.tres` | `puntos_chorrera` / `puntos_chorrera_por_cm` / `puntos_chorreras_maximo` | 0,3 / 0,15 / 3 | Cada chorrera resta 0,3 puntos más 0,15 por cm; como mucho 3 entre todas. | A |
 | CH-02 | `evaluacion/por_defecto.tres` | `solape_tolerancia_superior_pct` | 20 | Margen por encima del 50 % sin nivel (tests, herramientas). | C |
-| EQ-01 | `productos/*.tres` | `boquillas_adecuadas_mm` | epoxi 1,3–1,5; poliuretano 1,3–1,4 | Boquillas de la hoja técnica. Con otra, chorrea antes. | A |
-| EQ-02 | `productos/*.tres` | `presion_minima_bar` / `_maxima_bar` / `_recomendada_bar` | epoxi 1,5–2,5 (2,0); poliuretano 1,8–2,5 (2,0) | Rango de presión del producto (manómetro en verde). | A |
-| EQ-03 | `pistolas/hvlp_gravedad_1_3.tres` | `boquillas_disponibles_mm` / `exponente_caudal_boquilla` | 1,0 · 1,3 · 1,4 · 1,7 · 2,0 / 2 | Boquillas que se pueden montar; el caudal crece con la sección. | B |
+| EQ-01 | `productos/*.tres` | `boquillas_adecuadas_mm` | ver sección 1 (p. ej. epoxi 1,2–1,4; monocapa 1,2–1,4; aparejo 1,4) | Boquillas de la hoja técnica. Con otra, chorrea antes. | A |
+| EQ-02 | `productos/*.tres` | `presion_minima_bar` / `_maxima_bar` / `_recomendada_bar` | ver sección 1 (casi todos 2,0–2,5 con 2,0 recomendada; base 1,7–2,2; wash 2–3) | Rango de presión del producto (manómetro en verde). | A |
+| EQ-03 | `pistolas/*.tres` | `boquillas_disponibles_mm` / `exponente_caudal_boquilla` | 1,2 · 1,3 · 1,4 · 1,5 · 1,7 · 2,0 / 2 | Boquillas que se pueden montar; el caudal crece con la sección. | B |
 | EQ-04 | `ajustes_pintura/por_defecto.tres` | `factor_descuelgue_boquilla_inadecuada` | 0,6 | Con una boquilla que no es del producto, descuelga con el 60 % del espesor fluido. | B |
-| AH-01 | `productos/*.tres` | `precio_eur_litro` / `cov_g_l` | epoxi 45 €/l, 340 g/l; poliuretano 60 €/l, 420 g/l | Precio y COV de la mezcla lista para aplicar. | B |
+| AH-01 | `productos/*.tres` | `precio_eur_litro` / `cov_g_l` | ver sección 1 (epoxi 45 €/l, 340 g/l; monocapa 70 €/l, 420 g/l…) | Precio y COV de la mezcla lista para aplicar. | B |
 | AH-02 | `ahorro/por_defecto.tres` | `minutos_preparacion` / `minutos_limpieza` | 15 / 10 | Tiempo de una práctica real además de pintar. | C |
 | AH-03 | `ahorro/por_defecto.tres` | `volumen_minimo_mezcla_ml`, `disolvente_limpieza_ml`, `precio_disolvente_eur_litro`, `cov_disolvente_g_l`, `consumibles_eur` | 150 ml, 200 ml, 6 €/l, 850 g/l, 4 € | Mezcla mínima, limpieza y consumibles de una práctica real. | C |
 
@@ -184,20 +260,25 @@ que les eches un vistazo.
 
 ## Apéndice B. Cifras que salen de estos valores
 
-Con los valores actuales, el simulador da estas cifras. Si alguna no se parece a lo que ves
-en el taller, es la pista de qué valor cambiar.
+Con los valores actuales, el simulador da estas cifras (medidas con el código real; ver
+`tests/calibracion/`). Si alguna no se parece a lo que ves en el taller, es la pista de qué valor cambiar.
 
 | Situación | Resultado del simulador | Valores que más influyen |
 |---|---|---|
-| Pistola parada 1 s a 15 cm | Unas 800 µm húmedas en el centro: descuelgue seguro | PI-03, PI-05, PI-06, PI-07 |
-| Una pasada a 15 cm y 0,45 m/s | Unas 47 µm húmedas en la línea central (≈ 16 µm secas de imprimación, ≈ 21 µm de acabado) | PI-03, PI-05, PI-08 |
-| Una mano completa con 50 % de solape a 0,45 m/s | Espesor medio parecido al de la línea central de una pasada | PI-07, AP-01 |
-| Manos para llegar al objetivo a 0,45 m/s | Imprimación: 1 (algo corta, ≈ 16 µm); acabado: unas 3 | PR-03, PR-06, PI-03 |
-| Mancha del abanico a 15 cm | 22 × 5,5 cm | PI-05, PI-06 |
+| Pistola parada 1 s a 15 cm | Unas 1200 µm húmedas en el centro: descuelgue seguro | PI-03, PI-05, PI-06, PI-07 |
+| Una pasada a 15 cm y 0,45 m/s | Unas 58 µm húmedas en la línea central (a 17,5 cm: 48 µm) | PI-03, PI-05, PI-08 |
+| Una mano completa con 50 % de solape a 17,5 cm y 0,45 m/s | 44 µm húmedos de media con la boquilla de serie (rayas de ± 7 % entre pasadas) | PI-07, AP-01 |
+| Espesor seco de una mano a 0,45 m/s, boquilla de la ficha | Wash 7,1 µm · epoxi 22,2 µm · aparejo 26,2 µm · base 8,2 µm · barniz 26,5 µm · monocapa 28,2 µm | sección 1, PI-03, PI-05 |
+| Manos para llegar al objetivo a 0,45 m/s | Las de cada hoja (wash 1, epoxi 1, aparejo 2, base 2, barniz 2, monocapa 2): quedan dentro de tolerancia | sección 1 |
+| Mancha del abanico a 15 cm | 18 × 4,5 cm | PI-05, PI-06 |
 | Eficiencia de transferencia (pistola perpendicular, toda la mancha dentro de la pieza) | 70 % a 10 cm, 65 % a 15 cm, 60 % a 20 cm, 56 % a 25 cm | PI-08, AP-02 |
-| Umbral de descuelgue | Imprimación: > 40 µm secas (114 húmedas); acabado: > 120 µm secas (267 húmedas) | EV-07, PR-03, PR-06 |
-| Umbral de "sin cubrir" | Imprimación: < 2 µm secas; acabado: < 6 µm secas | EV-08 |
+| Umbral de descuelgue (película húmeda por mano que ya descuelga) | Wash 133 µm · epoxi 68 · aparejo 112 · base 109 · barniz 92 · monocapa 109 | EV-07, sección 1 |
+| Umbral de «sin cubrir» (10 % del objetivo) | Wash < 0,8 µm secas · epoxi < 2,0 · aparejo < 5,7 · base < 1,8 · barniz < 5,5 · monocapa < 6,0 | EV-08 |
+| Boquilla de 1,7 mm (fuera de la hoja de todos) a la velocidad correcta | El espesor de la mano sube un 70–100 % y descuelga (3–4 cm) | EQ-04, PI-10 |
+| Presión de 1,0 bar (por debajo del rango) | Espesor un 45 % mayor y descuelgue (película más húmeda) | AP-02… (exponentes de presión) |
+| Presión de 3,5 bar (por encima del rango) | Espesor un 26 % menor (más rebote), sin descuelgue | exponentes de presión |
+| Práctica bien hecha (nivel Medio) con cada producto | Nota 9,2; espesor medio en el objetivo; 100 % en tolerancia | todo lo anterior |
 
 Una prueba sencilla con una pistola real para validar PI-03, PI-05 y PI-07: una pasada
-sobre papel o chapa a 15 cm y 0,45 m/s (1 m en algo más de 2 s), y medir el ancho de la
-banda y el espesor húmedo en el centro con una galga de peine.
+sobre papel o chapa a 17,5 cm y 0,45 m/s (1 m en algo más de 2 s), y medir el ancho de la
+banda y el espesor húmedo en el centro con una galga de peine (debería dar unos 48 µm).

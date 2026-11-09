@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="FichaProducto" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_producto.gd" id="1_producto"]
+
+; Barniz 2K acrílico de altos sólidos (HS) para sistema bicapa.
+; Fuente principal: hoja técnica «2K-HS-Klarlack CC 6», Mipa:
+;   https://www.mipa-paints.com/fileadmin/product/gb/pi/lm/Mipa_2K-HS-Klarlack_CC_6_EN.pdf
+; Contraste: barniz 2K-UHS 7265 de 4CR (misma relación, 1,2–1,3 mm, 1,9–2 bar, 5–10 min de oreo):
+;   https://ressources.carross.eu/62f89bda32978c08ab6a5546b3e1538c/7265_eng(1).pdf
+; y barniz 2K 288 HS de AkzoNobel Car Refinishes (2:1+10 %, DIN 4 13–16 s, 1,2–1,4 mm, 1,7–2,2 bar, COV 538 g/l):
+;   https://msp.images.akzonobel.com/prd/dh/aidlsn/documents/l1.05.28_2k_pu_clearcoat_288hs_apac.pdf
+; El alumno solo ve «nombre»: sin marcas comerciales. Las marcas están solo en estos comentarios.
+;
+; El barniz es incoloro: el simulador lo dibuja con un tinte casi blanco porque una pieza lleva un solo producto.
+
+[resource]
+script = ExtResource("1_producto")
+id = "barniz_2k"
+nombre = "Barniz 2K"
+tipo = "acabado"
+color = Color(0.93, 0.95, 0.97, 1)
+; PENDIENTE VALIDAR (Fede): sólidos en volumen 60 %. Deducido de la hoja técnica: rinde 10–12 m²/l
+; (≈ 91 µm húmedas con 11 m²/l) para 50–60 µm secas (55 ÷ 91 = 60 %); la hoja no da el dato directo.
+; Contraste: el 288 HS rinde 7 m²/l (≈ 38 %): un barniz HS corriente anda entre el 38 y el 60 %.
+solidos_volumen_pct = 60.0
+; PENDIENTE VALIDAR (Fede): espesor seco 50–60 µm, objetivo 55 µm, en 2 manos (una fina y una completa).
+; Fuente: CC 6, «Dry coat thickness 50–60 µm», «1,5 spray passes».
+espesor_seco_objetivo_um = 55.0
+espesor_seco_min_um = 50.0
+espesor_seco_max_um = 60.0
+; --- Equipo (hoja técnica del producto) ---
+; PENDIENTE VALIDAR (Fede): boquillas 1,2–1,3 mm. Fuente: CC 6, «HVLP (low pressure): nozzle 1,2–1,3 mm».
+boquillas_adecuadas_mm = PackedFloat32Array(1.2, 1.3)
+; PENDIENTE VALIDAR (Fede): presión de entrada 2–2,2 bar. Fuente: CC 6, «HVLP (low pressure): 2–2,2 bar»
+; (0,7 bar en la boquilla de aire). La recomendada (2,0 bar) es la del simulador.
+presion_minima_bar = 2.0
+presion_maxima_bar = 2.2
+presion_recomendada_bar = 2.0
+; --- Coste y medio ambiente (resumen de ahorro) ---
+; PENDIENTE VALIDAR (Fede): precio orientativo de la mezcla lista (€/l, sin IVA). Barniz 2K UHS 5 l a
+; 131,40 € + endurecedor 2,5 l a 85,95 € (sin IVA) = 217 € por 7,5 l ≈ 29 €/l, en nonpaints.com:
+;   https://www.nonpaints.com/es/crop-2k-barniz-de-alto-brillo-ultra-alto-solido-lata-5-litros
+precio_eur_litro = 29.0
+; PENDIENTE VALIDAR (Fede): COV de la mezcla lista. Fuente: CC 6, «max. 420 g/l» (límite de la UE, categoría B/d).
+cov_g_l = 420.0
+; --- Datos de la hoja técnica sin campo propio (los lee el test de calibración, tests/calibracion/) ---
+; PENDIENTE VALIDAR (Fede): boquilla con la que se calibra la mano (la de la hoja que da velocidad correcta).
+metadata/boquilla_calibracion_mm = 1.3
+; PENDIENTE VALIDAR (Fede): manos de la hoja técnica: 1,5 pasadas (una fina + una completa) = 2.
+metadata/manos_tds = 2
+; PENDIENTE VALIDAR (Fede): oreo entre manos en minutos (mín., máx.). Fuente: CC 6, «1–3 min between the coats»
+; (4CR 7265 y 288 HS: 5–10 min).
+metadata/oreo_entre_manos_min = Vector2(1, 10)
+; PENDIENTE VALIDAR (Fede): viscosidad de pulverización. Fuente: CC 6 (copa DIN 4, pistola de gravedad).
+metadata/viscosidad = "Copa DIN 4: 19–22 s"
+; PENDIENTE VALIDAR (Fede): relación de mezcla. Fuente: CC 6 (dilución 0–5 %).
+metadata/relacion_mezcla = "2 : 1 en volumen (barniz : endurecedor), 0–5 % de diluyente"
+; PENDIENTE VALIDAR (Fede): distancia de pulverizado. No figura en la hoja técnica: se usa la del taller (CLAUDE.md), en cm (mín., máx.).
+metadata/distancia_pistola_cm = Vector2(15, 20)

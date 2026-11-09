@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="FichaProducto" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_producto.gd" id="1_producto"]
+
+; Anclaje (wash primer) 2K: película finísima que agarra la imprimación al aluminio.
+; Fuente principal: hoja técnica de un wash primer de PVB 4:1:50 % para aeronáutica
+; (AMS 3095 / MIL-C-8514), «CELEROL Wash-Primer 913-21», Mankiewicz, rev. 2011-02:
+;   https://epawebapp.epa.ie/licences/lic_eDMS/090151b280727973.pdf
+; Contraste con otros wash primer 2K de repintado:
+;   PPG 2K Wash Primer (1:1, boquilla 1,4–1,6 mm, 2–3 manos de 15–25 µm, oreo 5–10 min):
+;     https://www.nonpaints.com/en/ppg-2k-wash-primer
+;   Glasurit 283-150 (2:1+10 %, DIN 4 16–17 s, 2 bar, boquilla 1,3–1,8 mm, COV 760 g/l):
+;     https://techinfo.glasurit.com/en_UK/PKW/Chapter_G/GG/283-150.pdf
+; El alumno solo ve «nombre»: sin marcas comerciales. Las marcas están solo en estos comentarios.
+
+[resource]
+script = ExtResource("1_producto")
+id = "anclaje_wash_primer"
+nombre = "Anclaje wash primer 2K"
+tipo = "imprimacion"
+; Verde amarillento muy claro (la película es muy fina y casi transparente).
+color = Color(0.72, 0.8, 0.45, 1)
+; PENDIENTE VALIDAR (Fede): sólidos en volumen 12 %. Fuente: Celerol 913-21, «volume of solid content
+; approx. 12 %» de la mezcla lista para usar (otras: 8 ± 2 % industrial, 12 ± 2 % PVB).
+solidos_volumen_pct = 12.0
+; PENDIENTE VALIDAR (Fede): espesor seco 6–10 µm, objetivo 8 µm (una mano fina).
+; Fuente: Celerol 913-21, «dry film thickness 6 to 10 µm (0.2 to 0.4 mil)». MPI APL: 7,5–10 µm.
+espesor_seco_objetivo_um = 8.0
+espesor_seco_min_um = 6.0
+espesor_seco_max_um = 10.0
+; --- Equipo (hoja técnica del producto) ---
+; PENDIENTE VALIDAR (Fede): boquillas 1,2–1,6 mm. Fuente: Celerol 913-21, «nozzle size 1.2 to 1.6 mm»
+; (cup gun); PPG 1,4–1,6 mm; Glasurit 1,3–1,8 mm.
+boquillas_adecuadas_mm = PackedFloat32Array(1.2, 1.3, 1.4, 1.5, 1.6)
+; PENDIENTE VALIDAR (Fede): presión en la entrada de la pistola 2–3 bar. Fuente: Celerol 913-21,
+; «pressure 2 to 3 bar (30 to 45 psi)»; Glasurit 283-150: 2 bar (gravedad) / 2–3 bar (HVLP).
+; La recomendada (2,0 bar) es la que usa el simulador por defecto.
+presion_minima_bar = 2.0
+presion_maxima_bar = 3.0
+presion_recomendada_bar = 2.0
+; --- Coste y medio ambiente (resumen de ahorro) ---
+; PENDIENTE VALIDAR (Fede): precio orientativo de la mezcla lista (€/l, sin IVA). Estimación: el
+; wash primer 2K de repintado cuesta unos 35 €/l de base sin IVA (PPG 2K Wash Primer, 1 l desde
+; 42,46 € con IVA en nonpaints.com). No hay precio público del producto aeronáutico.
+precio_eur_litro = 35.0
+; PENDIENTE VALIDAR (Fede): COV de la mezcla lista. Fuente: Celerol 913-21, «VOC value ≤ 780 g/l».
+cov_g_l = 780.0
+; --- Datos de la hoja técnica sin campo propio (los lee el test de calibración, tests/calibracion/) ---
+; PENDIENTE VALIDAR (Fede): boquilla con la que se calibra la mano: la central del rango que da una
+; velocidad de pasada correcta con la pistola de serie (ver docs/docente/valores-pendientes-validar.md).
+metadata/boquilla_calibracion_mm = 1.5
+; PENDIENTE VALIDAR (Fede): manos de la hoja técnica (Celerol: «a very thin film should be applied»).
+metadata/manos_tds = 1
+; PENDIENTE VALIDAR (Fede): oreo entre manos en minutos (mín., máx.). PPG: 5–10 min; Celerol: repintable a los 30–60 min.
+metadata/oreo_entre_manos_min = Vector2(5, 10)
+; PENDIENTE VALIDAR (Fede): viscosidad de pulverización. Celerol: ISO 4 mm 20–35 s (Zahn 2: 15–25 s). Glasurit: DIN 4 16–17 s.
+metadata/viscosidad = "Copa DIN 4 / ISO 4 mm: 20–35 s (a 23 °C)"
+; PENDIENTE VALIDAR (Fede): relación de mezcla. Celerol: 4 partes base : 1 endurecedor + 50 % de diluyente (PPG: 1:1).
+metadata/relacion_mezcla = "4 : 1 en volumen + 50 % de diluyente"
+; PENDIENTE VALIDAR (Fede): distancia de pulverizado. No figura en la hoja técnica: se usa la del taller (CLAUDE.md), en cm (mín., máx.).
+metadata/distancia_pistola_cm = Vector2(15, 20)

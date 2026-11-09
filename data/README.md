@@ -6,8 +6,8 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 
 | Carpeta | Tipo de ficha | Fichas por defecto |
 |---|---|---|
-| `productos/` | `FichaProducto` | `imprimacion_epoxi`, `acabado_poliuretano` |
-| `pistolas/` | `FichaPistola` | `hvlp_gravedad_1_3` |
+| `productos/` | `FichaProducto` | `anclaje_wash_primer`, `imprimacion_epoxi`, `aparejo_2k`, `base_bicapa`, `barniz_2k`, `acabado_poliuretano` (esmalte monocapa): hojas técnicas reales con su fuente en cada valor |
+| `pistolas/` | `FichaPistola` | `hvlp_gravedad_1_3` (la de serie, calibrada), `hvlp_gravedad_economica_1_3` |
 | `piezas/` | `FichaPieza` | `panel_plano`, `panel_carenado`, `panel_remachado` |
 | `evaluacion/` | `CriteriosEvaluacion` | `por_defecto`: **todos** los criterios de la nota en un solo fichero |
 | `sesion/` | `ConfiguracionSesion` | `por_defecto` (cuenta atrás, caballete, historial) |
@@ -24,6 +24,20 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | `portada/` | `ConfiguracionPortada` (portada/) | `por_defecto`: nombre, destinos, tiempos, práctica rápida y calidad de la portada |
 
 Cómo añadir una pieza nueva solo con una ficha: ver `pieces/README.md`.
+
+**Fuente de cada valor de producto y pistola.** Junto a cada valor, en el comentario `;` de la
+línea anterior, va la fuente (producto y enlace a la hoja técnica) y la marca `PENDIENTE VALIDAR
+(Fede)`. Las marcas comerciales solo aparecen ahí: `nombre` (lo que ve el alumno) es genérico.
+Los datos de la hoja técnica que no tienen campo propio (viscosidad, relación de mezcla, oreo
+entre manos, distancia, manos de la hoja y la boquilla con la que se calibra) van como
+`metadata/…` al final de la ficha del producto.
+
+**Calibración.** `tests/calibracion/` comprueba, con las fichas reales de esta carpeta, que una
+mano bien dada (distancia óptima, 50 % de solape, boquilla y presión de la ficha) da el espesor por
+mano de la hoja técnica a una velocidad de 0,30–0,60 m/s, que una boquilla o una presión fuera de
+rango produce el defecto esperado y que una práctica bien hecha en nivel Medio saca buena nota.
+Si cambias un valor y ese test falla, el mensaje dice cuál ya no cuadra. Cuánto da cada producto:
+`docs/docente/valores-pendientes-validar.md`.
 
 Los criterios de evaluación (`evaluacion/por_defecto.tres`) llevan los rangos de técnica, los
 umbrales de defectos, los 5 pesos principales de la nota, el reparto de la técnica, lo que resta
@@ -54,13 +68,13 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 
 | Ficha | Campo | Valor | Origen |
 |---|---|---|---|
-| imprimacion_epoxi | espesor seco objetivo / mín / máx | 20 / 15 / 25 µm | CLAUDE.md |
-| imprimacion_epoxi | sólidos en volumen | 35 % | provisional |
-| acabado_poliuretano | espesor seco objetivo / mín / máx | 60 / 50 / 75 µm | CLAUDE.md |
-| acabado_poliuretano | sólidos en volumen | 45 % | provisional |
+| los 6 productos | espesor seco objetivo (mín–máx) · manos · sólidos · boquillas · presión · €/l · COV | ver `docs/docente/valores-pendientes-validar.md` (sección 1) | hoja técnica (9 nov 2026) |
+| imprimacion_epoxi | espesor seco objetivo / mín / máx | 20 / 15 / 23 µm | CLAUDE.md + hoja técnica |
+| acabado_poliuretano | espesor seco objetivo / mín / máx | 60 / 51 / 76 µm | CLAUDE.md + hoja técnica |
 | hvlp_gravedad_1_3 | tipo / boquilla | HVLP de gravedad / 1,3 mm | CLAUDE.md |
-| hvlp_gravedad_1_3 | caudal máximo | 200 ml/min | provisional |
-| hvlp_gravedad_1_3 | anchura de abanico | 22 cm a 15 cm | provisional |
+| hvlp_gravedad_1_3 | caudal máximo | 200 ml/min | provisional (calibrado) |
+| hvlp_gravedad_1_3 | anchura de abanico | 18 cm a 15 cm | provisional (calibrado) |
+| hvlp_gravedad_economica_1_3 | caudal / abanico / eficiencia | 170 ml/min / 17 cm a 15 cm / 60 % | JAT-500 + provisional |
 | hvlp_gravedad_1_3 | alto/ancho de la elipse | 0,25 | provisional |
 | hvlp_gravedad_1_3 | sigma de la gaussiana (fracción del semieje) | 0,4 | provisional |
 | hvlp_gravedad_1_3 | eficiencia de transferencia base | 65 % | provisional |

@@ -53,5 +53,6 @@ parametros_generador = {
 }
 ; Provisional: altura cómoda del centro de la pieza (m); el alumno la ajusta en el menú.
 altura_trabajo_m = 1.2
-productos_permitidos = PackedStringArray("imprimacion_epoxi", "acabado_poliuretano")
+; Máximo 3 productos por pieza: más no caben en el paso «Producto» del menú (800 px de alto).
+productos_permitidos = PackedStringArray("imprimacion_epoxi", "acabado_poliuretano", "anclaje_wash_primer")
 zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes")])

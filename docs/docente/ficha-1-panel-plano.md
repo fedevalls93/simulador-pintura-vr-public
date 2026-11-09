@@ -4,7 +4,7 @@
 |---|---|
 | **Nivel** | 1 de 3 (iniciación) |
 | **Pieza** | *Panel plano de calibración*: chapa plana de 60 × 40 cm |
-| **Producto** | *Imprimación epoxi*: 20 µm secas (tolerancia 15–25 µm) |
+| **Producto** | *Imprimación epoxi 2K*: 20 µm secas (tolerancia 15–23 µm) |
 | **Zonas críticas** | Bordes (franja de 3 cm alrededor de la chapa) |
 | **Modo** | 2–3 intentos en *aprendizaje* y 1 en *examen* |
 | **Tiempo de PC por alumno** | 15–20 minutos |
@@ -59,7 +59,7 @@ Propuesta: ajusta los números a tu criterio.
 | # | Criterio | Para superar | Dónde se mira |
 |---|---|---|---|
 | 1 | Nota | **≥ 5 (apto)** y sin aviso *NOTA LIMITADA* | Pantalla de resultados |
-| 2 | Espesor en tolerancia (15–25 µm) | ≥ 70 % de la pieza | Resultados: *En tolerancia* |
+| 2 | Espesor en tolerancia (15–23 µm) | ≥ 70 % de la pieza | Resultados: *En tolerancia* |
 | 3 | Bordes sin cubrir | ≤ 5 % | Informe `.csv`: *zona Bordes (crítica)* → *sin cubrir* |
 | 4 | Descuelgues | Ninguno | Resultados (consejos) o `.csv`: *defecto* |
 | 5 | Distancia media | 15–20 cm (en verde) | Resultados: *Distancia media* |
@@ -84,14 +84,14 @@ Propuesta: ajusta los números a tu criterio.
    hiciste encima alguna vez, ¿qué se ve en el mapa de espesor en ese punto?
 2. Si te alejas de 15 a 25 cm, ¿qué pasa con el espesor y con la eficiencia? ¿Adónde va la
    pintura que no llega a la pieza? ¿Cómo sería esa capa en la realidad?
-3. La imprimación tiene un 35 % de sólidos en volumen. ¿Cuántas micras **húmedas** hay que
+3. La imprimación tiene un 59 % de sólidos en volumen (hoja técnica). ¿Cuántas micras **húmedas** hay que
    aplicar para tener 20 µm **secas**? ¿Por qué la especificación se da en seco?
 4. ¿Qué diferencia hay entre *en tolerancia* y *uniformidad*? ¿Puede una pieza tener mucha
    superficie en tolerancia y poca uniformidad?
 5. ¿Qué apartado de la nota te ha costado más puntos? ¿Qué cambiaste del intento 2 al 3 y
    qué efecto tuvo?
 6. En un avión, ¿qué problemas puede dar una imprimación por debajo de 15 µm? ¿Y por
-   encima de 25 µm? Búscalo en la ficha técnica de una imprimación epoxi aeronáutica.
+   encima de 23 µm? Búscalo en la ficha técnica de una imprimación epoxi aeronáutica.
 
 ## Notas para el profesor: errores típicos y cómo se ven
 
