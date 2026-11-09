@@ -70,7 +70,8 @@ fraccion_fluida_tras_espera = 0.05
 separacion_manos_s = 20.0
 ; --- Descuelgues ---
 ; Descuelga la película FLUIDA que pasa de factor_descuelgue (criterios) × húmedo
-; objetivo / manos recomendadas (imprimación: 114 µm; acabado: 133 µm húmedos).
+; objetivo / manos recomendadas (p. ej. imprimación epoxi: 68 µm; esmalte monocapa: 109 µm húmedos;
+; cada producto tiene el suyo, ver tests/calibracion/).
 ; PENDIENTE VALIDAR (Fede): con 50 µm de exceso la pintura cae a 2 mm/s (más rápido
 ; cuanto más exceso; se para cuando la película orea).
 velocidad_descuelgue_m_s = 0.002

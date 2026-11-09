@@ -71,8 +71,9 @@ Cada módulo expone una interfaz clara y se comunica por señales. Ningún módu
 - Velocidad de pasada óptima 0,3–0,6 m/s.
 - Solape entre pasadas 50 %.
 - Ángulo respecto a la normal: perpendicular ±10°.
-- Imprimación epoxi: espesor seco objetivo 20 µm (tolerancia 15–25 µm).
-- Acabado poliuretano: espesor seco objetivo 60 µm (tolerancia 50–75 µm).
+- Imprimación epoxi: espesor seco objetivo 20 µm (tolerancia 15–23 µm, hoja técnica).
+- Acabado poliuretano (esmalte monocapa): espesor seco objetivo 60 µm (tolerancia 51–76 µm, hoja técnica).
+- Los demás productos (wash primer, aparejo, base bicapa, barniz) y sus fuentes: `docs/docente/valores-pendientes-validar.md`.
 - Descuelgue: espesor húmedo por encima de ~2× el objetivo en una zona.
 
 ## Evaluación (lo que mide el simulador)

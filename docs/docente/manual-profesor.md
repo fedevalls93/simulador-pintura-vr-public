@@ -51,9 +51,9 @@ Hay tres fichas de práctica, de menos a más difícil:
 
 | Ficha | Pieza | Producto | Qué se trabaja |
 |---|---|---|---|
-| [1](ficha-1-panel-plano.md) | Panel plano de calibración (60 × 40 cm) | Imprimación epoxi, 20 µm | Distancia, velocidad, ángulo, solape y gatillo fuera de la pieza. |
-| [2](ficha-2-panel-carenado.md) | Panel curvo de carenado (70 × 50 cm) | Acabado poliuretano, 60 µm | Seguir una superficie curva y dar varias manos sin descolgar. |
-| [3](ficha-3-panel-remachado.md) | Panel con pestañas, nervio y remaches (45 × 50 cm) | Imprimación epoxi, 20 µm | Orden de pintado y zonas críticas: bordes, pestañas, nervio y remaches. |
+| [1](ficha-1-panel-plano.md) | Panel plano de calibración (60 × 40 cm) | Imprimación epoxi 2K, 20 µm | Distancia, velocidad, ángulo, solape y gatillo fuera de la pieza. |
+| [2](ficha-2-panel-carenado.md) | Panel curvo de carenado (70 × 50 cm) | Esmalte monocapa 2K, 60 µm | Seguir una superficie curva y dar varias manos sin descolgar. |
+| [3](ficha-3-panel-remachado.md) | Panel con pestañas, nervio y remaches (45 × 50 cm) | Imprimación epoxi 2K, 20 µm | Orden de pintado y zonas críticas: bordes, pestañas, nervio y remaches. |
 
 Cada ficha trae objetivos, criterios de superación y preguntas de reflexión. La
 [guía rápida del alumno](guia-rapida-alumno.md) cabe en una página: conviene imprimirla y

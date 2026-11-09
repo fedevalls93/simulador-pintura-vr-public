@@ -2,29 +2,54 @@
 
 [ext_resource type="Script" path="res://core/tipos/ficha_producto.gd" id="1_producto"]
 
+; Esmalte monocapa 2K de poliuretano (acabado de color y brillo en una sola capa).
+; Fuente principal: hoja técnica «Eclipse Gloss», AkzoNobel Aerospace Coatings:
+;   https://asc.brand.akzonobel.com/m/4f02d6eddf1db38f/original/Eclipse-Gloss_tds_en-pdf.pdf
+; Contraste: «Aerodur 5500 Gloss» (MIL-PRF-85285, 43–58 µm, 2 manos, mismos 22 m²/l y 420 g/l):
+;   https://asc.brand.akzonobel.com/m/692d284bac9da170/original/Aerodur-5500-Gloss_tds_en-pdf.pdf
+; El alumno solo ve «nombre»: sin marcas comerciales. Las marcas están solo en estos comentarios.
+; (El id se mantiene como «acabado_poliuretano» porque lo usan las fichas de las piezas.)
+
 [resource]
 script = ExtResource("1_producto")
 id = "acabado_poliuretano"
-nombre = "Acabado poliuretano"
+nombre = "Esmalte monocapa 2K"
 tipo = "acabado"
 color = Color(0.92, 0.92, 0.9, 1)
-; PENDIENTE VALIDAR (Fede): valor provisional, no viene de CLAUDE.md.
-solidos_volumen_pct = 45.0
-; PENDIENTE VALIDAR (Fede): espesor seco objetivo 60 µm.
+; PENDIENTE VALIDAR (Fede): sólidos en volumen 55 %. Deducido de la hoja técnica: cubre 22 m²/l
+; a 25 µm secas → 25 × 22 ÷ 1000 = 55 % (la hoja no da el dato directo).
+solidos_volumen_pct = 55.0
+; PENDIENTE VALIDAR (Fede): espesor seco objetivo 60 µm (el de CLAUDE.md), en 2 manos.
+; Fuente: Eclipse Gloss, «DFT 51–76 µm (2–3 mils)», «two to three full wet coat applications».
+; El rango sube de 50–75 (CLAUDE.md) a 51–76 µm.
 espesor_seco_objetivo_um = 60.0
-; PENDIENTE VALIDAR (Fede): tolerancia 50–75 µm.
-espesor_seco_min_um = 50.0
-espesor_seco_max_um = 75.0
+espesor_seco_min_um = 51.0
+espesor_seco_max_um = 76.0
 ; --- Equipo (hoja técnica del producto) ---
-; PENDIENTE VALIDAR (Fede): boquillas adecuadas (mm). Con otra, el producto descuelga antes.
-boquillas_adecuadas_mm = PackedFloat32Array(1.3, 1.4)
-; PENDIENTE VALIDAR (Fede): presión de entrada a la pistola (bar). Por debajo, piel de
-; naranja y más húmedo; por encima, pulverizado seco.
-presion_minima_bar = 1.8
+; PENDIENTE VALIDAR (Fede): boquillas 1,2–1,4 mm. Fuente: Eclipse Gloss, «HVLP / Next Generation: 1.2–1.4 mm».
+boquillas_adecuadas_mm = PackedFloat32Array(1.2, 1.3, 1.4)
+; PENDIENTE VALIDAR (Fede): presión de entrada 2–2,5 bar. Fuente: Eclipse Gloss, «HVLP: 2–2.5 bar / 29–36 psi».
+presion_minima_bar = 2.0
 presion_maxima_bar = 2.5
 presion_recomendada_bar = 2.0
 ; --- Coste y medio ambiente (resumen de ahorro) ---
-; PENDIENTE VALIDAR (Fede): precio de la mezcla lista para aplicar (€/l).
-precio_eur_litro = 60.0
-; PENDIENTE VALIDAR (Fede): COV de la mezcla lista para aplicar (g/l).
+; PENDIENTE VALIDAR (Fede): precio orientativo de la mezcla lista (€/l, sin IVA). Estimación: un acabado
+; aeronáutico de la familia cuesta 110 $/l de base (lata de 5 l de Aerodur HS a 548,64 $ en skygeek.com);
+; mezclado 2:1:1 con endurecedor y diluyente sale a ≈ 70 €/l. No hay precio público del producto exacto.
+precio_eur_litro = 70.0
+; PENDIENTE VALIDAR (Fede): COV de la mezcla lista. Fuente: Eclipse Gloss, «Maximum 420 g/l».
 cov_g_l = 420.0
+; --- Datos de la hoja técnica sin campo propio (los lee el test de calibración, tests/calibracion/) ---
+; PENDIENTE VALIDAR (Fede): boquilla con la que se calibra la mano (central del rango adecuado).
+metadata/boquilla_calibracion_mm = 1.4
+; PENDIENTE VALIDAR (Fede): manos de la hoja técnica: 2 a 3; el simulador usa 2.
+metadata/manos_tds = 2
+; PENDIENTE VALIDAR (Fede): oreo entre manos en minutos (mín., máx.). Fuente: Eclipse Gloss, según el diluyente:
+; TR-113 (rápido) 15–30 min; TR-112 20–40; TR-111 30–60; TR-109 45–120 (de inicio de una mano a inicio de la siguiente).
+metadata/oreo_entre_manos_min = Vector2(15, 120)
+; PENDIENTE VALIDAR (Fede): viscosidad inicial de pulverización. Fuente: Eclipse Gloss (25 °C).
+metadata/viscosidad = "Copa Ford 4: 15–23 s (ISO 4: 30–50 s)"
+; PENDIENTE VALIDAR (Fede): relación de mezcla. Fuente: Eclipse Gloss.
+metadata/relacion_mezcla = "2 : 1 : 1 en volumen (base : endurecedor : diluyente)"
+; PENDIENTE VALIDAR (Fede): distancia de pulverizado. No figura en la hoja técnica: se usa la del taller (CLAUDE.md), en cm (mín., máx.).
+metadata/distancia_pistola_cm = Vector2(15, 20)

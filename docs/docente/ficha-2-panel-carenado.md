@@ -4,7 +4,7 @@
 |---|---|
 | **Nivel** | 2 de 3 (intermedio) |
 | **Pieza** | *Panel curvo de carenado*: chapa de 70 × 50 cm con doble curvatura suave, abombada hacia el alumno |
-| **Producto** | *Acabado poliuretano*: 60 µm secas (tolerancia 50–75 µm) |
+| **Producto** | *Esmalte monocapa 2K*: 60 µm secas (tolerancia 51–76 µm) |
 | **Zonas críticas** | Bordes (franja de 3 cm alrededor de la chapa) |
 | **Modo** | 2–3 intentos en *aprendizaje* y 1 en *examen* |
 | **Tiempo de PC por alumno** | 20–25 minutos |
@@ -54,12 +54,12 @@ mira el mapa de espesor: ¿dónde ha llegado menos pintura?
 2. Segunda mano, igual. Si hace falta, una tercera.
 3. Opcional: una mano **cruzada** (pasadas verticales). Para ello gira la pistola 90° sobre
    su eje para que el abanico quede tumbado, atravesado a la pasada.
-4. **Terminar**. Compara el espesor medio con el pedido (50–75 µm).
+4. **Terminar**. Compara el espesor medio con el pedido (51–76 µm).
 
 > **Pista** (con los valores actuales del simulador, todavía provisionales): una mano a
-> 15 cm y 0,45 m/s con un 50 % de solape deja unas **21 µm** secas de acabado. Hacen falta
-> **unas 3 manos** (o 2 algo más lentas, a unos 0,3 m/s). Si te paras un segundo a 15 cm,
-> en ese punto aparece un descuelgue seguro.
+> 17,5 cm y 0,42 m/s (boquilla de 1,4 mm) con un 50 % de solape deja unas **30 µm** secas de
+> esmalte: **hacen falta 2 manos** para los 60 µm. A 0,45 m/s salen unas 28 µm por mano. Si te
+> paras un segundo a 15 cm, en ese punto aparece un descuelgue seguro.
 
 **Intento 4 — Examen.** Lo mismo, sin ayudas en pantalla.
 
@@ -70,7 +70,7 @@ Propuesta: ajusta los números a tu criterio.
 | # | Criterio | Para superar | Dónde se mira |
 |---|---|---|---|
 | 1 | Nota | **≥ 5 (apto)** y sin aviso *NOTA LIMITADA* | Pantalla de resultados |
-| 2 | Espesor en tolerancia (50–75 µm) | ≥ 60 % de la pieza | Resultados: *En tolerancia* |
+| 2 | Espesor en tolerancia (51–76 µm) | ≥ 60 % de la pieza | Resultados: *En tolerancia* |
 | 3 | Descuelgues | Ninguno | Resultados (consejos) o `.csv`: *defecto* |
 | 4 | Ángulo | Medio ≤ 10° y ≥ 80 % del tiempo con ángulo correcto | Resultados: *Ángulo medio*; `.csv`: *técnica* → *tiempo con ángulo correcto* |
 | 5 | Distancia constante | Variación ≤ ± 2,5 cm | Resultados: el ± de *Distancia media* |
@@ -100,7 +100,7 @@ el `.csv`, las líneas *pasada 1, 2, 3…* dicen el solape de cada una.
 2. Al pasar de 15 a 20 cm, el abanico se abre y la misma pintura se reparte en más
    superficie. Calcula cuánto baja el espesor (pista: el área del abanico crece con el
    cuadrado de la distancia). ¿Qué influye más en el espesor, 5 cm de distancia o 17° de ángulo?
-3. El acabado tiene un 45 % de sólidos. ¿Cuántas micras **húmedas** hay que aplicar para
+3. El esmalte tiene un 55 % de sólidos. ¿Cuántas micras **húmedas** hay que aplicar para
    tener 60 µm **secas**? ¿Por qué se aplica en varias manos y no en una sola muy cargada?
 4. ¿Qué es el **tiempo de oreo** entre manos? ¿Qué pasa en la realidad si no se respeta?
    ¿Cómo trabajarías en el taller lo que aquí has hecho de seguido?

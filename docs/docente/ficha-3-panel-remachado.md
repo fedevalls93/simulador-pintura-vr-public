@@ -4,7 +4,7 @@
 |---|---|
 | **Nivel** | 3 de 3 (avanzado) |
 | **Pieza** | *Panel con pestañas, nervio y remaches*: chapa aeronáutica de 45 × 50 cm |
-| **Producto** | *Imprimación epoxi*: 20 µm secas (tolerancia 15–25 µm) |
+| **Producto** | *Imprimación epoxi 2K*: 20 µm secas (tolerancia 15–23 µm) |
 | **Zonas críticas** | Bordes, pestañas y radios de plegado · Nervio de rigidez · Hilera de remaches |
 | **Modo** | 2–3 intentos en *aprendizaje* y 1 en *examen* |
 | **Tiempo de PC por alumno** | 20–25 minutos |

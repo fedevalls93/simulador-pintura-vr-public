@@ -2,30 +2,55 @@
 
 [ext_resource type="Script" path="res://core/tipos/ficha_producto.gd" id="1_producto"]
 
+; Imprimación epoxi 2K aeronáutica (MIL-PRF-23377 tipo I clase C2).
+; Fuente principal: hoja técnica «10P20-13», AkzoNobel Aerospace Coatings (jul 2026):
+;   https://asc.brand.akzonobel.com/m/3b0b4b3ccb3b1afb/original/10P20-13_tds_en-pdf.pdf
+; El alumno solo ve «nombre»: sin marcas comerciales. Las marcas están solo en estos comentarios.
+
 [resource]
 script = ExtResource("1_producto")
 id = "imprimacion_epoxi"
-nombre = "Imprimación epoxi"
+nombre = "Imprimación epoxi 2K"
 tipo = "imprimacion"
 ; Color aproximado de imprimación epoxi aeronáutica (amarillo verdoso).
 color = Color(0.78, 0.8, 0.35, 1)
-; PENDIENTE VALIDAR (Fede): valor provisional, no viene de CLAUDE.md.
-solidos_volumen_pct = 35.0
-; PENDIENTE VALIDAR (Fede): espesor seco objetivo 20 µm.
+; PENDIENTE VALIDAR (Fede): sólidos en volumen 59 %. Deducido de la hoja técnica: cubre
+; 23,6 m²/l a 25 µm secas sin diluir → 25 µm × 23,6 m²/l ÷ 1000 = 59 % (la hoja no da el dato directo).
+solidos_volumen_pct = 59.0
+; PENDIENTE VALIDAR (Fede): espesor seco objetivo 20 µm (el de CLAUDE.md, dentro del rango de la hoja).
+; Hoja 10P20-13: «Dry Film Thickness 15–23 µm (0.6–0.9 mil)», una mano cerrada húmeda
+; («Spray an even closed wet coat»). El máximo baja de 25 a 23 µm respecto a CLAUDE.md.
 espesor_seco_objetivo_um = 20.0
-; PENDIENTE VALIDAR (Fede): tolerancia 15–25 µm.
 espesor_seco_min_um = 15.0
-espesor_seco_max_um = 25.0
+espesor_seco_max_um = 23.0
 ; --- Equipo (hoja técnica del producto) ---
-; PENDIENTE VALIDAR (Fede): boquillas adecuadas (mm). Con otra, el producto descuelga antes.
-boquillas_adecuadas_mm = PackedFloat32Array(1.3, 1.4, 1.5)
-; PENDIENTE VALIDAR (Fede): presión de entrada a la pistola (bar). Por debajo, piel de
-; naranja y más húmedo; por encima, pulverizado seco.
-presion_minima_bar = 1.5
+; PENDIENTE VALIDAR (Fede): boquillas 1,2–1,4 mm. Fuente: 10P20-13, «HVLP / Next Generation:
+; nozzle orifice 1.2–1.4 mm».
+boquillas_adecuadas_mm = PackedFloat32Array(1.2, 1.3, 1.4)
+; PENDIENTE VALIDAR (Fede): presión de entrada 2–2,5 bar. Fuente: 10P20-13, «HVLP: dynamic air
+; pressure at gun-inlet 2–2.5 bar / 29–36 psi». La recomendada (2,0 bar) es la del simulador.
+presion_minima_bar = 2.0
 presion_maxima_bar = 2.5
 presion_recomendada_bar = 2.0
 ; --- Coste y medio ambiente (resumen de ahorro) ---
-; PENDIENTE VALIDAR (Fede): precio de la mezcla lista para aplicar (€/l).
+; PENDIENTE VALIDAR (Fede): precio orientativo de la mezcla lista (€/l, sin IVA). Un kit de
+; 1 galón + hardener (1,25 gal = 4,7 l mezclados) cuesta 224,58 $ en skygeek.com → ≈ 47 $/l ≈ 45 €/l:
+;   https://skygeek.com/akzonobel-10p20-13-primer-coating-gallon.html
 precio_eur_litro = 45.0
-; PENDIENTE VALIDAR (Fede): COV de la mezcla lista para aplicar (g/l).
+; PENDIENTE VALIDAR (Fede): COV de la mezcla lista. Fuente: 10P20-13, «340 g/l, mix ratio 3:1 with EC-213».
 cov_g_l = 340.0
+; --- Datos de la hoja técnica sin campo propio (los lee el test de calibración, tests/calibracion/) ---
+; PENDIENTE VALIDAR (Fede): boquilla con la que se calibra la mano (central del rango adecuado que da
+; una velocidad de pasada correcta con la pistola de serie).
+metadata/boquilla_calibracion_mm = 1.2
+; PENDIENTE VALIDAR (Fede): manos de la hoja técnica: una mano cerrada.
+metadata/manos_tds = 1
+; PENDIENTE VALIDAR (Fede): oreo entre manos en minutos (mín., máx.). La hoja no pide segunda mano; para
+; repintar con acabado: «Dry to topcoat 5 h; recoatable min. 5 h, max. 48 h».
+metadata/oreo_entre_manos_min = Vector2(300, 2880)
+; PENDIENTE VALIDAR (Fede): viscosidad inicial de pulverización. Fuente: 10P20-13 (25 °C).
+metadata/viscosidad = "Copa Ford 4: 12–16 s (ISO 4: 21–30 s)"
+; PENDIENTE VALIDAR (Fede): relación de mezcla. Fuente: 10P20-13 (tiempo de inducción 30 min; vida de la mezcla 4 h).
+metadata/relacion_mezcla = "3 : 1 en volumen (base : endurecedor), diluyente opcional"
+; PENDIENTE VALIDAR (Fede): distancia de pulverizado. No figura en la hoja técnica: se usa la del taller (CLAUDE.md), en cm (mín., máx.).
+metadata/distancia_pistola_cm = Vector2(15, 20)

@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="FichaProducto" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_producto.gd" id="1_producto"]
+
+; Base bicapa: la capa de color que va debajo del barniz (sistema base + barniz).
+; Fuente principal: hoja técnica «35 Basecoat» (base disolvente 2:1), BASF/Baslac, rev. 10/2023:
+;   https://techinfo.baslac.com/NA/TDS/en/35%20Basecoat%20Metallic_Solid.pdf
+; Presión y boquilla contrastadas con «Basecoat SB MM 120», AkzoNobel Car Refinishes (L5.01.04, 2019):
+;   https://msp.images.akzonobel.com/prd/dh/aidlsn/documents/l5.1.04_basecoat_sb_mm_120_apac_0.pdf
+; El alumno solo ve «nombre»: sin marcas comerciales. Las marcas están solo en estos comentarios.
+
+[resource]
+script = ExtResource("1_producto")
+id = "base_bicapa"
+nombre = "Base bicapa (color)"
+tipo = "acabado"
+; Azul de ejemplo: el color real se elige en el menú de mano.
+color = Color(0.12, 0.3, 0.62, 1)
+; PENDIENTE VALIDAR (Fede): sólidos en volumen 16 %. Deducido de la hoja de Baslac: rinde 210–300 ft²/gal a
+; 1 mil → 210/1604 = 13 % y 300/1604 = 19 % (1604 ft²/gal a 1 mil = 100 % de sólidos); se toma el centro.
+solidos_volumen_pct = 16.0
+; PENDIENTE VALIDAR (Fede): espesor seco 15–20 µm, objetivo 17,5 µm, en 2 manos.
+; Fuente: Baslac 35, «film thickness 0.59–0.79 mil», «2 coats (spray to cover)».
+espesor_seco_objetivo_um = 17.5
+espesor_seco_min_um = 15.0
+espesor_seco_max_um = 20.0
+; --- Equipo (hoja técnica del producto) ---
+; PENDIENTE VALIDAR (Fede): boquillas 1,3–1,5 mm. Fuente: Baslac 35, «spray gun HVLP 1.3 mm»;
+; Basecoat SB MM 120, «1.3–1.5 mm» (gravedad).
+boquillas_adecuadas_mm = PackedFloat32Array(1.3, 1.4, 1.5)
+; PENDIENTE VALIDAR (Fede): presión de entrada 1,7–2,2 bar. Fuente: Basecoat SB MM 120, «1.7–2.2 bar at the
+; air inlet; HVLP max 0.6–0.7 bar at the air cap» (Baslac solo da 10 psi en la boquilla de aire).
+presion_minima_bar = 1.7
+presion_maxima_bar = 2.2
+presion_recomendada_bar = 2.0
+; --- Coste y medio ambiente (resumen de ahorro) ---
+; PENDIENTE VALIDAR (Fede): precio orientativo de la mezcla lista (€/l, sin IVA). Estimación: las bases se
+; venden mezcladas a medida y no hay precio público; una base de repintado ronda 60–100 €/l.
+precio_eur_litro = 70.0
+; PENDIENTE VALIDAR (Fede): COV de la mezcla lista. Fuente: Baslac 35, «VOC as applied ≤ 865 g/l»
+; (en la UE una base de repintado debe cumplir 420 g/l).
+cov_g_l = 865.0
+; --- Datos de la hoja técnica sin campo propio (los lee el test de calibración, tests/calibracion/) ---
+; PENDIENTE VALIDAR (Fede): boquilla con la que se calibra la mano (central del rango adecuado).
+metadata/boquilla_calibracion_mm = 1.4
+; PENDIENTE VALIDAR (Fede): manos de la hoja técnica: 2 (sólidos 2–3; metálicos 2).
+metadata/manos_tds = 2
+; PENDIENTE VALIDAR (Fede): oreo entre manos en minutos (mín., máx.). Baslac: ≈ 10 min hasta que quede mate;
+; Basecoat SB MM 120: 2–5 min. Antes del barniz: 15–20 min.
+metadata/oreo_entre_manos_min = Vector2(2, 10)
+; PENDIENTE VALIDAR (Fede): viscosidad de pulverización. Fuente: Baslac 35 (20 °C); SB MM 120: DIN 4 14–16 s.
+metadata/viscosidad = "Copa Ford 4: 18–22 s (a 20 °C)"
+; PENDIENTE VALIDAR (Fede): relación de mezcla. Fuente: Baslac 35 (SB MM 120: 2 : 1 con diluyente).
+metadata/relacion_mezcla = "2 : 1 en volumen (base : diluyente)"
+; PENDIENTE VALIDAR (Fede): distancia de pulverizado. No figura en la hoja técnica: se usa la del taller (CLAUDE.md), en cm (mín., máx.).
+metadata/distancia_pistola_cm = Vector2(15, 20)

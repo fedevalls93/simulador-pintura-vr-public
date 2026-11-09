@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="FichaProducto" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_producto.gd" id="1_producto"]
+
+; Aparejo 2K de poliuretano de alto espesor: capa intermedia que rellena y se lija.
+; Fuente principal: hoja técnica «20P20-3», AkzoNobel Aerospace Coatings:
+;   https://asc.brand.akzonobel.com/m/35aa5f82cdfd73a1/original/20P20-3_tds_en-pdf.pdf
+; Contraste (aparejo 2K de repintado, 4:1, 2–3 manos, 100–120 µm, 10 min de oreo, COV 521 g/l):
+;   https://u-pol.com/wp-content/uploads/S2021G-3-TDS-AU.pdf
+; El alumno solo ve «nombre»: sin marcas comerciales. Las marcas están solo en estos comentarios.
+;
+; LIMITACIÓN: en el simulador el tipo «acabado» es el que lleva 2 manos (data/ajustes_pintura/); por eso el
+; aparejo es de tipo «acabado» aunque en el taller sea una capa intermedia. Efecto: el simulador lo
+; dibuja brillante (la hoja dice brillo máx. 35 GU, es decir, satinado/mate). Solo es aspecto.
+
+[resource]
+script = ExtResource("1_producto")
+id = "aparejo_2k"
+nombre = "Aparejo 2K de alto espesor"
+tipo = "acabado"
+; Crema / blanco roto, como el aparejo de la hoja técnica.
+color = Color(0.88, 0.86, 0.76, 1)
+; PENDIENTE VALIDAR (Fede): sólidos en volumen 51 %. Deducido de la hoja técnica: cubre 20,44 m²/l a
+; 25 µm secas → 25 µm × 20,44 m²/l ÷ 1000 = 51 % (la hoja no da el dato directo).
+solidos_volumen_pct = 51.0
+; PENDIENTE VALIDAR (Fede): espesor seco 38–76 µm, objetivo 57 µm (el centro) en 2 manos.
+; Fuente: 20P20-3, «DFT 38–76 µm (1.5–3 mils)», «one to two full wet coat applications».
+espesor_seco_objetivo_um = 57.0
+espesor_seco_min_um = 38.0
+espesor_seco_max_um = 76.0
+; --- Equipo (hoja técnica del producto) ---
+; PENDIENTE VALIDAR (Fede): boquilla 1,4 mm. Fuente: 20P20-3, «HVLP / Next Generation: 1.4 mm».
+boquillas_adecuadas_mm = PackedFloat32Array(1.4)
+; PENDIENTE VALIDAR (Fede): presión de entrada 2–2,5 bar. Fuente: 20P20-3, «HVLP: 2–2.5 bar / 29–36 psi».
+presion_minima_bar = 2.0
+presion_maxima_bar = 2.5
+presion_recomendada_bar = 2.0
+; --- Coste y medio ambiente (resumen de ahorro) ---
+; PENDIENTE VALIDAR (Fede): precio orientativo de la mezcla lista (€/l, sin IVA). Estimación: no hay
+; precio público del aparejo aeronáutico; un aparejo 2K de repintado ronda 25–35 €/l mezclado.
+precio_eur_litro = 30.0
+; PENDIENTE VALIDAR (Fede): COV de la mezcla lista. Fuente: 20P20-3, «Max 420 g/l» (con diluyente TR-114).
+cov_g_l = 420.0
+; --- Datos de la hoja técnica sin campo propio (los lee el test de calibración, tests/calibracion/) ---
+; PENDIENTE VALIDAR (Fede): boquilla con la que se calibra la mano (la única de la hoja).
+metadata/boquilla_calibracion_mm = 1.4
+; PENDIENTE VALIDAR (Fede): manos de la hoja técnica: 1 a 2; el simulador usa 2.
+metadata/manos_tds = 2
+; PENDIENTE VALIDAR (Fede): oreo entre manos en minutos (mín., máx.). Fuente: 20P20-3, «15 minutes flash off»
+; (medidos de inicio de una mano a inicio de la siguiente); repintable a las 2 h (máx. 24 h).
+metadata/oreo_entre_manos_min = Vector2(15, 15)
+; PENDIENTE VALIDAR (Fede): viscosidad inicial de pulverización. Fuente: 20P20-3 (25 °C), sin diluyente.
+metadata/viscosidad = "Copa Ford 4: 18 ± 4 s (máx. 35 s a las 4 h)"
+; PENDIENTE VALIDAR (Fede): relación de mezcla. Fuente: 20P20-3.
+metadata/relacion_mezcla = "3 : 1 en volumen (base : endurecedor), hasta 1 parte de diluyente opcional"
+; PENDIENTE VALIDAR (Fede): distancia de pulverizado. No figura en la hoja técnica: se usa la del taller (CLAUDE.md), en cm (mín., máx.).
+metadata/distancia_pistola_cm = Vector2(15, 20)
