@@ -13,13 +13,17 @@ del derecho es el botón Pico, que es del sistema).
 | Mando | Botón | Qué hace | En el ordenador |
 |---|---|---|---|
 | Pistola | Gatillo | Pintar. El primer tramo (35 %) solo echa aire, sin pintura | Clic izquierdo (Ctrl + clic: solo aire; Mayús + clic: medio gatillo) |
-| Pistola | A / B | Cerrar / abrir el caudal (pomo de la aguja) | 1 / 2 |
-| Pistola | Joystick | Girar la pieza en el soporte giratorio (sección de fuselaje) | Z / X |
-| Izquierdo | Botón de menú (☰) | Abrir y cerrar el **menú de pausa** | Esc |
+| Pistola | A / B | Pintando: cerrar / abrir el caudal (pomo de la aguja). **Con un menú abierto: Aceptar / Atrás** | 1 / 2 (en un menú: Intro / Esc) |
+| Pistola | Joystick | Pintando: girar la pieza en el soporte giratorio (sección de fuselaje). **Con un menú abierto: recorrer listas**, como el del mando libre | Z / X |
+| Izquierdo | Botón de menú (☰) | Abrir y cerrar el **menú de pausa** | Esc (pintando; en un menú, Esc es Atrás) |
 | Libre | X | Abrir y cerrar el **menú de mano** | Tab |
 | Libre | Y | Encender y apagar las ayudas visuales (cono e indicador de distancia). Solo en aprendizaje | C |
-| Libre | Grip (lateral) | **Coger un panel** y dejarlo donde se quiera (mantener apretado) | Rueda del ratón pulsada |
+| Libre | Grip (lateral) | **Coger un panel** y dejarlo donde se quiera (mantener apretado), apuntándolo con cualquiera de los dos rayos | Rueda del ratón pulsada |
 | Libre | Joystick | Bajar y subir por las listas; con el menú de mano abierto, elegir fila (arriba/abajo) y cambiar su valor (izquierda/derecha) | Flechas |
+
+Todos los menús tienen **Atrás** abajo a la izquierda y, si hay algo que decidir, **Aceptar**
+abajo a la derecha; si no caben, se desplazan. Qué es "un menú abierto", la auditoría de cada
+menú y cómo se cambian estos botones: [`menus.md`](menus.md).
 
 Además, en los dos modos el **rayo** de cualquiera de los mandos (el láser amarillo) pulsa los
 botones de los paneles con el gatillo. Mientras el rayo de la mano de la pistola apunta a un
@@ -58,8 +62,10 @@ calma).
 ![Menú de mano](capturas/mano-1-aprendizaje.png)
 
 Panel pequeño sobre la muñeca del mando libre (en el ordenador, abajo a la derecha de la
-vista). Se abre y se cierra con X (Tab). Se maneja con el rayo del mando de la pistola o con el
-joystick del mando libre (arriba/abajo elige fila, izquierda/derecha cambia el valor).
+vista). Se abre y se cierra con X (Tab); también se cierra con **‹ Cerrar** (arriba) o con B.
+Se maneja con el rayo del mando de la pistola o con cualquiera de los dos joysticks
+(arriba/abajo elige fila, izquierda/derecha cambia el valor). Mientras está abierto, A/B no
+tocan el caudal (el caudal está en el propio menú).
 
 - **Presión** (manómetro, en bar): la presión de aire de la pistola. La zona verde es la
   recomendada. Cambia de verdad la pintura: con más presión, más rebote (menos eficiencia) y
@@ -79,8 +85,8 @@ La **boquilla** no está aquí: es parte de la pistola elegida antes de pintar (
 
 ## Mover los paneles
 
-Cualquier panel (el del menú de la práctica, el de pausa…) se coge apuntándole con el mando
-libre y **apretando el grip**: el panel va pegado a la mano hasta soltarlo. En el ordenador,
+Cualquier panel (el del menú de la práctica, el de pausa, el de la portada…) se coge
+apuntándole con cualquiera de los dos rayos y **apretando el grip del mando libre**: el panel va pegado a la mano hasta soltarlo. En el ordenador,
 con la rueda del ratón pulsada. El panel de la práctica recuerda dónde lo deja el alumno en el
 menú y, por separado, mientras pinta. El menú de mano no se coge (va en la muñeca).
 
