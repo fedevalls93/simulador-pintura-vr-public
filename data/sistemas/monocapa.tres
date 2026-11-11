@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="SistemaPintado" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/sistema_pintado.gd" id="1_sistema"]
+[ext_resource type="Script" path="res://core/tipos/capa_sistema.gd" id="2_capa"]
+
+; Sistema monocapa: imprimación epoxi + esmalte monocapa 2K (el acabado habitual de CLAUDE.md).
+; Capas en orden, de abajo (la primera que se aplica) arriba. Cada capa: producto (data/productos/),
+; manos, espesor seco objetivo y tolerancia (µm), oreo entre manos (s) y espera antes de la capa
+; siguiente (s). Los valores de partida son los de la ficha de cada producto (hoja técnica); la fuente
+; va en el comentario de cada capa. Explicación para Fede: docs/docente/manual-profesor.md
+; («Sistemas de pintado»). Se edita con un editor de texto o con el editor de fichas del simulador
+; (los cambios del editor se guardan aparte, en user://, sin tocar este fichero).
+
+[sub_resource type="Resource" id="capa_1"]
+script = ExtResource("2_capa")
+nombre = ""
+producto_id = "imprimacion_epoxi"
+; PENDIENTE VALIDAR (Fede): 1 mano y espesor seco 20 µm (15–23). Fuente: CLAUDE.md y hoja técnica de la epoxi (20 µm, 15–23).
+manos = 1
+espesor_seco_objetivo_um = 20.0
+espesor_seco_min_um = 15.0
+espesor_seco_max_um = 23.0
+; PENDIENTE VALIDAR (Fede): oreo entre manos 10 min. Fuente: ficha del producto (10 min; la hoja pide una sola mano).
+tiempo_oreo_entre_manos_s = 600.0
+; PENDIENTE VALIDAR (Fede): espera antes de la capa siguiente 5 h. Fuente: hoja técnica de la epoxi: «dry to topcoat 5 h; recoatable min. 5 h, max. 48 h» (metadata/oreo_entre_manos_min de su ficha).
+tiempo_espera_siguiente_s = 18000.0
+; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
+peso = 1.0
+; Textos del informe: por qué va antes que las de encima y qué riesgo tiene no esperar.
+motivo_orden = "la imprimación da la adherencia al aluminio y la protección contra la corrosión: el esmalte sin imprimación debajo se despega y no protege"
+riesgo_espera_insuficiente = "riesgo de levantado y arrugado (el disolvente del esmalte ablanda la imprimación sin curar) y de mala adherencia"
+riesgo_oreo_insuficiente = "riesgo de descuelgue y de disolvente atrapado (hervido)"
+
+[sub_resource type="Resource" id="capa_2"]
+script = ExtResource("2_capa")
+nombre = ""
+producto_id = "acabado_poliuretano"
+; PENDIENTE VALIDAR (Fede): 2 manos y espesor seco 60 µm (51–76). Fuente: CLAUDE.md y hoja técnica del esmalte (60 µm, 51–76, en 2 manos).
+manos = 2
+espesor_seco_objetivo_um = 60.0
+espesor_seco_min_um = 51.0
+espesor_seco_max_um = 76.0
+; PENDIENTE VALIDAR (Fede): oreo entre manos 15 min. Fuente: ficha del producto (15 min; hoja: 15–120 min según el diluyente).
+tiempo_oreo_entre_manos_s = 900.0
+; PENDIENTE VALIDAR (Fede): espera antes de la capa siguiente 0 (última capa). Fuente: es la última capa: no hay espera antes de otra.
+tiempo_espera_siguiente_s = 0.0
+; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
+peso = 1.0
+; Textos del informe: por qué va antes que las de encima y qué riesgo tiene no esperar.
+motivo_orden = "el esmalte es la capa de acabado (color, brillo y protección contra la intemperie): va siempre encima de la imprimación"
+riesgo_espera_insuficiente = ""
+riesgo_oreo_insuficiente = "riesgo de descuelgue y de hervido (burbujas de disolvente atrapado)"
+
+[resource]
+script = ExtResource("1_sistema")
+id = "monocapa"
+nombre = "Monocapa (esmalte sobre imprimación)"
+descripcion = "Imprimación epoxi y, encima, esmalte monocapa de poliuretano (color y brillo en una sola capa)."
+orden = 1
+capas = Array[ExtResource("2_capa")]([SubResource("capa_1"), SubResource("capa_2")])
+; PENDIENTE VALIDAR (Fede): espesor seco total del sistema (todas las capas juntas): la suma de las capas
+; (80 µm, 66–99). 0 = la suma de las capas (se recalcula sola si cambia una capa).
+espesor_total_objetivo_um = 0.0
+espesor_total_min_um = 0.0
+espesor_total_max_um = 0.0

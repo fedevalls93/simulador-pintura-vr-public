@@ -57,6 +57,12 @@ extends Resource
 ## Una chorrera más corta que esto no se cuenta (m).
 @export var longitud_minima_chorrera_m: float = 0.0
 
+@export_group("Sistemas de pintado: orden y tiempos")
+## Multiplica lo que restan los errores de orden de capas y de tiempos de oreo / espera
+## (data/evaluacion_sistemas/). 0 = solo se avisa (salen en el informe pero no restan);
+## 1 = restan lo de data/evaluacion_sistemas/.
+@export var factor_penalizacion_orden_tiempos: float = 1.0
+
 
 ## Copia de "base" con las tolerancias de este perfil. "base" no se toca.
 func aplicar(base: CriteriosEvaluacion) -> CriteriosEvaluacion:
@@ -105,4 +111,6 @@ func validar() -> PackedStringArray:
 		errores.append("El área mínima de defecto debe ser mayor que 0.")
 	if longitud_minima_chorrera_m < 0.0:
 		errores.append("La longitud mínima de chorrera no puede ser negativa.")
+	if factor_penalizacion_orden_tiempos < 0.0:
+		errores.append("El factor de los errores de orden y tiempos no puede ser negativo.")
 	return errores

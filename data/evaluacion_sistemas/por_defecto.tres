@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="CriteriosSistema" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/criterios_sistema.gd" id="1_criterios"]
+
+; Cómo se evalúa un sistema de pintado completo (data/sistemas/) y cómo va el reloj de espera.
+; Cada capa se evalúa además con los criterios normales (data/evaluacion/por_defecto.tres) contra
+; el espesor de su capa: la nota de cada capa es la de siempre. Aquí van los pesos que juntan esas
+; notas con la del conjunto (espesor total) y lo que restan los errores de orden y de tiempos.
+; Lo que restan de verdad depende del nivel (factor_penalizacion_orden_tiempos en data/dificultad/):
+; Fácil 0 (solo avisa), Medio 0,5, Difícil 1.
+; Explicación para Fede: docs/evaluacion.md («Sistemas de pintado»).
+
+[resource]
+script = ExtResource("1_criterios")
+id = "por_defecto"
+nota_maxima = 10.0
+; PENDIENTE VALIDAR (Fede): peso de la media de las capas (cada una contra su espesor) y del conjunto
+; (espesor total frente al del sistema) en la nota del sistema: 70 / 30 %.
+peso_capas = 70.0
+peso_conjunto = 30.0
+; PENDIENTE VALIDAR (Fede): dentro del conjunto: superficie con el espesor total en tolerancia (70 %) y
+; uniformidad del espesor total (30 %).
+conjunto_peso_tolerancia = 70.0
+conjunto_peso_uniformidad = 30.0
+; PENDIENTE VALIDAR (Fede): la uniformidad del conjunto vale 0 cuando desviación / media llega a 0,5
+; (el mismo valor que data/evaluacion/).
+coeficiente_variacion_maximo = 0.5
+; PENDIENTE VALIDAR (Fede): «sin cubrir» en el conjunto: espesor total por debajo del 10 % del objetivo
+; total (el mismo criterio que data/evaluacion/).
+fraccion_sin_cubrir = 0.1
+; PENDIENTE VALIDAR (Fede): puntos (sobre 10) que resta cada error en Difícil (× 0,5 en Medio, 0 en Fácil):
+; aplicar una capa antes que otra que va debajo…
+puntos_error_orden = 1.5
+; …aplicar una capa encima de otra antes de que acabe su espera (secado para repintar)…
+puntos_error_espera = 1.0
+; …dar otra mano antes de que acabe el oreo entre manos…
+puntos_error_oreo_manos = 0.5
+; …terminar el sistema sin aplicar una capa (además, esa capa tiene un 0)…
+puntos_capa_sin_aplicar = 2.0
+; …y terminar una capa con menos manos de las que pide (0: el espesor ya lo cuenta en la nota de la capa).
+puntos_manos_incompletas = 0.0
+; PENDIENTE VALIDAR (Fede): margen: una espera de al menos el 95 % de la exigida se da por buena.
+margen_espera = 0.05
+; PENDIENTE VALIDAR (Fede): velocidades del reloj de espera que se pueden elegir en aprendizaje
+; (× tiempo real). En examen va siempre a tiempo real. ×600: 5 h de espera pasan en 30 s.
+factores_aceleracion = PackedFloat32Array(1, 10, 60, 600)
+carpeta_informes = "user://informes"

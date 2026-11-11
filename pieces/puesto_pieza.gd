@@ -18,6 +18,7 @@ extends Node3D
 ##   EventBus.pieza_seleccionada  -> monta la pieza nueva y la pone a su altura de trabajo
 ##   EventBus.sesion_iniciada     -> asegura la pieza correcta y quita el mapa de calor
 ##   EventBus.evaluacion_lista    -> guarda el mapa de calor del resultado
+##   EventBus.mapa_calor_elegido  -> cambia el mapa de calor (sistemas: el de una capa o el conjunto)
 ##   GestorSesion.altura_soporte_cambiada, vista_pieza_cambiada, estado_cambiado
 ##
 ## Interfaz pública (también en pieces/README.md):
@@ -87,6 +88,7 @@ func _ready() -> void:
 	EventBus.pieza_seleccionada.connect(_al_seleccionar_pieza)
 	EventBus.sesion_iniciada.connect(_al_iniciar_sesion)
 	EventBus.evaluacion_lista.connect(_al_recibir_evaluacion)
+	EventBus.mapa_calor_elegido.connect(mostrar_mapa_calor)
 	var gestor := get_node_or_null(^"/root/GestorSesion")
 	if gestor != null:
 		gestor.altura_soporte_cambiada.connect(establecer_altura)

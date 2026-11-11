@@ -7,6 +7,18 @@ extends Node
 ##                                                         └─volver_al_menu()──> MENÚ
 ##   MENÚ ──recuperar_intento()──> RECUPERANDO ──(se repite lo guardado)──> PINTANDO
 ##
+## Sistemas de pintado (varias capas, data/sistemas/): con un sistema elegido
+## (seleccionar_sistema()), iniciar_sesion() pasa a ENTRE CAPAS, donde el alumno elige la
+## capa (empezar_capa()); cada capa es una práctica normal (cuenta atrás, pintando, evaluando)
+## con el producto y el espesor de la capa, y al evaluarse vuelve a ENTRE CAPAS. Al terminar la
+## última (o terminar_sistema()), EventBus.sistema_terminado: evaluation/ evalúa el conjunto y
+## contesta con evaluacion_sistema_lista -> RESULTADOS. PracticaSistema lleva el orden, las
+## manos, el reloj de secado (acelerable en aprendizaje) y los errores de orden y de tiempos.
+##
+##   MENÚ ──iniciar_sesion()──> ENTRE CAPAS ──empezar_capa(k)──> CUENTA ATRÁS ──> PINTANDO
+##     ──terminar_sesion()──> EVALUANDO ──> ENTRE CAPAS … ──(última capa / terminar_sistema())──>
+##     EVALUANDO (sistema) ──(EventBus.evaluacion_sistema_lista)──> RESULTADOS
+##
 ## Antes de iniciar: establecer_alumno(), pieza (la elige ui/ emitiendo
 ## EventBus.pieza_seleccionada), seleccionar_producto() y establecer_modo().
 ## Con práctica rápida (configuración), «Siguiente alumno» conserva pieza,
@@ -61,6 +73,10 @@ signal recuperacion_progreso(hechas: int, total: int)
 signal recuperacion_descartada
 ## Ha cambiado el color de la pintura (índice de la paleta; -1 = el del producto).
 signal color_cambiado(indice: int)
+## Sistema de pintado: ha cambiado la capa, la mano, la velocidad del reloj o hay un error nuevo.
+signal sistema_cambiado
+## Ha llegado el resultado de un sistema completo (null si evaluation/ no respondió a tiempo).
+signal resultado_sistema_recibido(resultado: ResultadoSistema)
 
 const ESTADO_MENU := &"menu"
 const ESTADO_CUENTA_ATRAS := &"cuenta_atras"
@@ -68,6 +84,8 @@ const ESTADO_PINTANDO := &"pintando"
 const ESTADO_EVALUANDO := &"evaluando"
 const ESTADO_RESULTADOS := &"resultados"
 const ESTADO_RECUPERANDO := &"recuperando"
+## Sistema de pintado: entre una capa y la siguiente (reloj de espera y elección de capa).
+const ESTADO_ENTRE_CAPAS := &"entre_capas"
 
 ## Aprendizaje: con ayudas visuales. Examen: sin ayudas.
 const MODO_APRENDIZAJE := &"aprendizaje"
@@ -82,6 +100,8 @@ const MOTIVO_COMPLETADA := &"completada"
 const MOTIVO_CANCELADA := &"cancelada"
 
 const RUTA_CONFIGURACION := "res://data/sesion/por_defecto.tres"
+## Criterios de los sistemas de pintado (data/evaluacion_sistemas/).
+const CRITERIOS_SISTEMA_ID := "por_defecto"
 const LONGITUD_MAXIMA_NOMBRE := 40
 ## Carril de TareaSegundoPlano de las escrituras del historial (una tras otra).
 const CARRIL_HISTORIAL := "historial_intentos"
@@ -117,6 +137,16 @@ var intento_recuperable: Dictionary = {}
 ## Colores que se pueden elegir (data/colores/) y el elegido (-1 = el del producto).
 var paleta: PaletaColores = null
 var color_indice: int = -1
+## Sistema de pintado elegido (null = un producto suelto). Se elige antes de pintar.
+var sistema: SistemaPintado = null
+## Práctica del sistema en marcha (null = no hay o es de un producto suelto).
+var practica_sistema: PracticaSistema = null
+## Criterios de los sistemas (pesos de la nota, errores, velocidades del reloj).
+var criterios_sistema: CriteriosSistema = null
+## Último resultado de un sistema completo (null si la última práctica no era de un sistema).
+var ultimo_resultado_sistema: ResultadoSistema = null
+## Velocidad del reloj de espera elegida (índice en criterios_sistema.factores_aceleracion).
+var indice_aceleracion: int = 0
 
 var _restante_s: float = 0.0
 var _ultimo_segundo_anunciado: int = -1
@@ -140,6 +170,13 @@ var _criterios_ajustados: Dictionary = {}
 var _equipo := EquipoPulverizacion.new()
 var _velocidad_correcta_m_s: float = 0.0
 var _clave_velocidad: String = ""
+## Sistema: id común de la práctica (cada capa es id_sistema + "_capaN").
+var _id_sistema: String = ""
+## Se está evaluando el sistema completo (no una capa).
+var _evaluando_sistema: bool = false
+var _gatillo_pulsado: bool = false
+## Color con que se pintó cada capa (índice -> Color): el fondo que deja ver la de encima.
+var _colores_capas: Dictionary = {}
 
 
 func _ready() -> void:
@@ -165,6 +202,12 @@ func inicializar(config: ConfiguracionSesion) -> void:
 		push_error("GestorSesion: data/colores incorrecto: %s" % error)
 	altura_soporte_m = configuracion.altura_soporte_defecto_m
 	dificultad = configuracion.dificultad_por_defecto
+	criterios_sistema = Fichas.criterios_sistema(CRITERIOS_SISTEMA_ID) \
+			if ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_EVALUACION_SISTEMAS, CRITERIOS_SISTEMA_ID)) else null
+	if criterios_sistema == null:
+		criterios_sistema = CriteriosSistema.new()
+	for error in criterios_sistema.validar():
+		push_error("GestorSesion: data/evaluacion_sistemas incorrecto: %s" % error)
 	_cargar_historial()
 	_recordar_ultima_practica()
 	if not EventBus.pieza_seleccionada.is_connected(_al_seleccionar_pieza):
@@ -180,6 +223,13 @@ func inicializar(config: ConfiguracionSesion) -> void:
 		EventBus.presion_aire_cambiada.connect(_al_cambiar_presion)
 	if not EventBus.reguladores_cambiados.is_connected(_al_cambiar_reguladores):
 		EventBus.reguladores_cambiados.connect(_al_cambiar_reguladores)
+	# Sistemas de pintado: cuándo sale pintura (manos y esperas) y la evaluación del conjunto.
+	if not EventBus.telemetria_pistola_actualizada.is_connected(_al_recibir_telemetria):
+		EventBus.telemetria_pistola_actualizada.connect(_al_recibir_telemetria)
+	if not EventBus.gatillo_cambiado.is_connected(_al_cambiar_gatillo):
+		EventBus.gatillo_cambiado.connect(_al_cambiar_gatillo)
+	if not EventBus.evaluacion_sistema_lista.is_connected(_al_recibir_evaluacion_sistema):
+		EventBus.evaluacion_sistema_lista.connect(_al_recibir_evaluacion_sistema)
 	_actualizar_velocidad_correcta()
 
 
@@ -211,6 +261,9 @@ func seleccionar_producto(producto_id: String) -> bool:
 	var ficha := Fichas.producto(producto_id)
 	if ficha == null:
 		return false
+	if practica_sistema != null:
+		return false
+	sistema = null
 	producto = ficha
 	if not producto.admite_capa_fina():
 		tipo_mano = CriteriosEvaluacion.MANO_NORMAL
@@ -235,10 +288,10 @@ func establecer_tipo_mano(tipo: String) -> bool:
 	return true
 
 
-## Tipo de mano con el que se juzga la práctica ahora: el elegido o, en el tutorial (o si el
-## producto no admite capa fina), mano normal.
+## Tipo de mano con el que se juzga la práctica ahora: el elegido o, en el tutorial, en un
+## sistema de pintado (o si el producto no admite capa fina), mano normal.
 func tipo_mano_efectivo() -> String:
-	if modo == MODO_TUTORIAL or producto == null or not producto.admite_capa_fina():
+	if modo == MODO_TUTORIAL or sistema_efectivo() != null or producto == null or not producto.admite_capa_fina():
 		return CriteriosEvaluacion.MANO_NORMAL
 	return tipo_mano
 
@@ -246,7 +299,8 @@ func tipo_mano_efectivo() -> String:
 ## true si ahora se puede cambiar el color: entre piezas (menú, resultados o la cuenta
 ## atrás, antes de echar pintura), nunca a mitad de capa.
 func puede_cambiar_color() -> bool:
-	return estado == ESTADO_MENU or estado == ESTADO_RESULTADOS or estado == ESTADO_CUENTA_ATRAS
+	return estado == ESTADO_MENU or estado == ESTADO_RESULTADOS or estado == ESTADO_CUENTA_ATRAS \
+			or estado == ESTADO_ENTRE_CAPAS
 
 
 ## Elige el color de la paleta (índice; -1 = el del producto). Devuelve false si no se
@@ -254,7 +308,7 @@ func puede_cambiar_color() -> bool:
 func establecer_color(indice: int) -> bool:
 	if not puede_cambiar_color():
 		return false
-	if indice >= 0 and (paleta == null or not paleta.vale_para(indice, producto)):
+	if indice >= 0 and (paleta == null or not _color_vale(indice)):
 		return false
 	if indice == color_indice:
 		return true
@@ -371,7 +425,12 @@ func requisitos_pendientes() -> PackedStringArray:
 		pendientes.append("Falta el nombre del alumno.")
 	if pieza == null:
 		pendientes.append("Falta elegir la pieza.")
-	if producto == null:
+	if sistema_efectivo() != null:
+		# Un sistema trae sus productos: no dependen de los permitidos de la pieza.
+		for error in sistema.validar():
+			pendientes.append("El sistema «%s» es incorrecto: %s" % [sistema.nombre, error])
+			break
+	elif producto == null:
 		pendientes.append("Falta elegir el producto.")
 	elif pieza != null and not pieza.admite_producto(producto.id):
 		pendientes.append("El producto no es válido para esta pieza.")
@@ -435,7 +494,17 @@ func iniciar_sesion(pieza_id: String = "") -> bool:
 		return false
 	if not intento_recuperable.is_empty():
 		descartar_intento_recuperable()
+	ultimo_resultado_sistema = null
+	if sistema_efectivo() != null:
+		return _iniciar_sistema()
+	practica_sistema = null
 	id_sesion = _nuevo_id_sesion()
+	_arrancar_intento()
+	return true
+
+
+## Cuenta atrás (o a pintar ya) con el id_sesion, la pieza y el producto puestos.
+func _arrancar_intento() -> void:
 	ultimo_resultado = null
 	tiempo_pintando_s = 0.0
 	_espera_preparacion_s = 0.0
@@ -447,7 +516,6 @@ func iniciar_sesion(pieza_id: String = "") -> bool:
 		_ultimo_segundo_anunciado = -1
 		_cambiar_estado(ESTADO_CUENTA_ATRAS)
 		_anunciar_cuenta_atras()
-	return true
 
 
 ## Termina el intento. Durante la cuenta atrás, la anula y vuelve al menú.
@@ -455,16 +523,24 @@ func iniciar_sesion(pieza_id: String = "") -> bool:
 ## al menú (queda en el historial).
 func terminar_sesion(motivo: StringName = MOTIVO_COMPLETADA) -> bool:
 	if estado == ESTADO_CUENTA_ATRAS:
+		# En un sistema, anular la cuenta atrás de una capa abandona todo el sistema.
+		_cancelar_sistema()
 		_cambiar_estado(ESTADO_MENU)
 		return true
 	if estado != ESTADO_PINTANDO:
 		return false
 	EventBus.sesion_terminada.emit(id_sesion, motivo)
 	if motivo == MOTIVO_CANCELADA:
+		# En un sistema, cancelar una capa cancela todo el sistema.
 		_anadir_al_historial(_resumen_intento(null, "cancelado"))
+		practica_sistema = null
 		_cambiar_estado(ESTADO_MENU)
 	else:
+		if practica_sistema != null:
+			practica_sistema.terminar_capa()
+			sistema_cambiado.emit()
 		_espera_evaluacion_s = 0.0
+		_evaluando_sistema = false
 		_cambiar_estado(ESTADO_EVALUANDO)
 	return true
 
@@ -503,6 +579,8 @@ func repetir() -> bool:
 func volver_al_menu() -> bool:
 	if estado == ESTADO_PINTANDO or estado == ESTADO_EVALUANDO or estado == ESTADO_RECUPERANDO:
 		return false
+	if estado == ESTADO_ENTRE_CAPAS:
+		_cancelar_sistema()
 	practica_rapida_activa = false
 	establecer_vista_pieza(VISTA_ACABADO)
 	_cambiar_estado(ESTADO_MENU)
@@ -523,6 +601,12 @@ func forzar_menu() -> void:
 		ESTADO_EVALUANDO:
 			push_warning("GestorSesion: se vuelve al menú sin esperar a la evaluación.")
 			_anadir_al_historial(_resumen_intento(null, "sin_evaluacion"))
+			practica_sistema = null
+			_evaluando_sistema = false
+			_cambiar_estado(ESTADO_MENU)
+		ESTADO_ENTRE_CAPAS:
+			_cancelar_sistema()
+			establecer_vista_pieza(VISTA_ACABADO)
 			_cambiar_estado(ESTADO_MENU)
 		_:
 			establecer_vista_pieza(VISTA_ACABADO)
@@ -547,6 +631,7 @@ func esperando_preparacion() -> bool:
 ## Avanza el reloj de la sesión. Lo llama _process(); los tests lo llaman a mano.
 ## En pausa no avanzan ni la cuenta atrás ni el tiempo pintando.
 func avanzar(delta: float) -> void:
+	_avanzar_reloj_sistema(delta)
 	match estado:
 		ESTADO_CUENTA_ATRAS:
 			if en_pausa():
@@ -577,7 +662,10 @@ func avanzar(delta: float) -> void:
 			_espera_evaluacion_s += delta
 			if _espera_evaluacion_s >= configuracion.segundos_max_espera_evaluacion:
 				push_warning("GestorSesion: evaluation/ no ha respondido; se muestran resultados sin nota.")
-				_registrar_resultado(null)
+				if _evaluando_sistema:
+					_registrar_resultado_sistema(null)
+				else:
+					_registrar_resultado(null)
 		ESTADO_RESULTADOS:
 			if alternar_vista_automatico and configuracion.segundos_alternar_vista > 0.0 \
 					and ultimo_resultado != null and ultimo_resultado.mapa_calor != null:
@@ -606,6 +694,13 @@ func restablecer() -> void:
 	practica_rapida_activa = false
 	intento_recuperable = {}
 	color_indice = -1
+	sistema = null
+	practica_sistema = null
+	ultimo_resultado_sistema = null
+	indice_aceleracion = 0
+	_evaluando_sistema = false
+	_gatillo_pulsado = false
+	_colores_capas.clear()
 	_terminar_tras_recuperar = false
 	_motivos_pausa.clear()
 	altura_soporte_m = configuracion.altura_soporte_defecto_m
@@ -613,6 +708,271 @@ func restablecer() -> void:
 	estado_cambiado.emit(estado)
 	_actualizar_pausa()
 	configuracion_cambiada.emit()
+
+
+# --- Sistemas de pintado (varias capas) ------------------------------------------------------
+
+## Elige un sistema de pintado (id de data/sistemas/) en lugar de un producto suelto. Como el
+## modo: solo en el menú o en resultados. Devuelve false si no se puede o no existe.
+func seleccionar_sistema(id: String) -> bool:
+	if estado != ESTADO_MENU and estado != ESTADO_RESULTADOS:
+		return false
+	if not ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_SISTEMAS, id)):
+		return false
+	var ficha := Fichas.sistema(id)
+	if ficha == null or not ficha.validar().is_empty():
+		return false
+	sistema = ficha
+	# Mientras no se pinte, el producto es el de la primera capa (equipo y velocidad correcta).
+	producto = ficha.capa(0).producto_efectivo()
+	tipo_mano = CriteriosEvaluacion.MANO_NORMAL
+	_actualizar_velocidad_correcta()
+	configuracion_cambiada.emit()
+	return true
+
+
+## Vuelve a un producto suelto (el recomendado de la pieza).
+func quitar_sistema() -> void:
+	if sistema == null or practica_sistema != null:
+		return
+	sistema = null
+	if pieza != null:
+		producto = Fichas.producto(pieza.producto_id)
+	_comprobar_color()
+	_actualizar_velocidad_correcta()
+	configuracion_cambiada.emit()
+
+
+## El sistema con el que se pinta ahora (null = producto suelto; el tutorial nunca usa sistema).
+func sistema_efectivo() -> SistemaPintado:
+	return null if modo == MODO_TUTORIAL else sistema
+
+
+## true si hay un sistema en marcha (entre capas o pintando una capa).
+func sistema_en_marcha() -> bool:
+	return practica_sistema != null
+
+
+## Capa que se está pintando o la última pintada (-1 = ninguna).
+func indice_capa_actual() -> int:
+	return practica_sistema.indice_actual if practica_sistema != null else -1
+
+
+## «Capa 2 de 3 · Base bicapa (color) · mano 1 de 2» (vacío si no hay sistema en marcha).
+func texto_capa_y_mano() -> String:
+	if practica_sistema == null or sistema == null:
+		return ""
+	var k := practica_sistema.indice_actual
+	var capa := sistema.capa(k)
+	if capa == null:
+		return "%s · elige la primera capa" % sistema.nombre
+	var texto := "Capa %d de %d · %s" % [k + 1, sistema.numero_capas(), capa.nombre_mostrado()]
+	if practica_sistema.estado_capa(k) == PracticaSistema.CAPA_EN_CURSO:
+		texto += " · mano %d de %d" % [practica_sistema.mano_actual(), capa.manos]
+	return texto
+
+
+## Desde ENTRE CAPAS: empieza a pintar la capa "indice" (cuenta atrás y a pintar). Si quedan
+## capas de debajo sin aplicar, queda anotado como error de orden. Devuelve false si no se puede.
+func empezar_capa(indice: int) -> bool:
+	if estado != ESTADO_ENTRE_CAPAS or practica_sistema == null:
+		return false
+	if not practica_sistema.empezar_capa(indice):
+		return false
+	producto = sistema.capa(indice).producto_efectivo()
+	tipo_mano = CriteriosEvaluacion.MANO_NORMAL
+	_actualizar_velocidad_correcta()
+	id_sesion = "%s_capa%d" % [_id_sistema, indice + 1]
+	configuracion_cambiada.emit()
+	sistema_cambiado.emit()
+	_arrancar_intento()
+	return true
+
+
+## Pintando una capa: el alumno da por terminada la mano (empieza el reloj de oreo). La
+## siguiente pintura que llegue a la pieza es la mano siguiente.
+func terminar_mano() -> bool:
+	if estado != ESTADO_PINTANDO or practica_sistema == null:
+		return false
+	if not practica_sistema.terminar_mano():
+		return false
+	sistema_cambiado.emit()
+	return true
+
+
+## Desde ENTRE CAPAS: termina el sistema sin aplicar las capas que falten (cuentan como no
+## aplicadas) y lo manda evaluar.
+func terminar_sistema() -> bool:
+	if estado != ESTADO_ENTRE_CAPAS or practica_sistema == null:
+		return false
+	_cerrar_sistema()
+	return true
+
+
+## Velocidad del reloj de espera (× tiempo real). En examen, siempre 1.
+func factor_reloj() -> float:
+	if modo == MODO_EXAMEN or criterios_sistema == null or criterios_sistema.factores_aceleracion.is_empty():
+		return 1.0
+	return criterios_sistema.factores_aceleracion[clampi(indice_aceleracion, 0, criterios_sistema.factores_aceleracion.size() - 1)]
+
+
+## true si se puede acelerar el reloj (aprendizaje, con más de una velocidad en data/).
+func puede_acelerar_reloj() -> bool:
+	return modo != MODO_EXAMEN and criterios_sistema != null and criterios_sistema.factores_aceleracion.size() > 1
+
+
+## Pasa a la velocidad siguiente del reloj (vuelve a tiempo real tras la última). Devuelve el factor.
+func cambiar_aceleracion() -> float:
+	if not puede_acelerar_reloj():
+		indice_aceleracion = 0
+		return 1.0
+	indice_aceleracion = (indice_aceleracion + 1) % criterios_sistema.factores_aceleracion.size()
+	sistema_cambiado.emit()
+	return factor_reloj()
+
+
+## Lo que pide el reloj ahora: {"tipo": "oreo" / "capa" / "", "capa", "exigido_s",
+## "transcurrido_s", "restante_s"} (ver PracticaSistema.espera_actual()).
+func espera_sistema() -> Dictionary:
+	if practica_sistema == null:
+		return {"tipo": "", "capa": -1, "exigido_s": 0.0, "transcurrido_s": 0.0, "restante_s": 0.0}
+	var info := practica_sistema.espera_actual()
+	info["restante_s"] = practica_sistema.espera_restante_s()
+	return info
+
+
+func _iniciar_sistema() -> bool:
+	practica_sistema = PracticaSistema.new(sistema, criterios_sistema)
+	_id_sistema = _nuevo_id_sesion()
+	id_sesion = _id_sistema
+	ultimo_resultado = null
+	tiempo_pintando_s = 0.0
+	_colores_capas.clear()
+	_evaluando_sistema = false
+	if not puede_acelerar_reloj():
+		indice_aceleracion = 0
+	establecer_vista_pieza(VISTA_ACABADO)
+	_cambiar_estado(ESTADO_ENTRE_CAPAS)
+	sistema_cambiado.emit()
+	return true
+
+
+## Ha llegado la evaluación de una capa: se guarda y se vuelve a ENTRE CAPAS (o, si era la
+## última, se evalúa el sistema).
+func _registrar_resultado_capa(resultado: ResultadoEvaluacion) -> void:
+	practica_sistema.guardar_resultado(practica_sistema.indice_actual, resultado)
+	ultimo_resultado = resultado
+	if practica_sistema.capas_pendientes().is_empty():
+		_cerrar_sistema()
+		return
+	establecer_vista_pieza(VISTA_ACABADO)
+	_cambiar_estado(ESTADO_ENTRE_CAPAS)
+	sistema_cambiado.emit()
+
+
+## Cierra el sistema (capas sin aplicar = error) y pide su evaluación a evaluation/.
+func _cerrar_sistema() -> void:
+	practica_sistema.cerrar()
+	_evaluando_sistema = true
+	_espera_evaluacion_s = 0.0
+	id_sesion = _id_sistema
+	_cambiar_estado(ESTADO_EVALUANDO)
+	sistema_cambiado.emit()
+	EventBus.sistema_terminado.emit(_id_sistema, practica_sistema, _contexto_sistema())
+
+
+## Lo que evaluation/ necesita para evaluar el sistema además de la práctica.
+func _contexto_sistema() -> Dictionary:
+	var perfil := perfil_dificultad()
+	return {
+		"id_sesion": _id_sistema,
+		"alumno": alumno,
+		"modo": String(modo),
+		"pieza": pieza,
+		"sistema": sistema,
+		"criterios": criterios_practica(pieza),
+		"criterios_sistema": criterios_sistema,
+		"perfil_dificultad": perfil,
+		"fecha_iso": Time.get_datetime_string_from_system(),
+	}
+
+
+func _al_recibir_evaluacion_sistema(resultado: ResultadoSistema) -> void:
+	if estado != ESTADO_EVALUANDO or not _evaluando_sistema or resultado == null:
+		return
+	if resultado.id_sesion != _id_sistema:
+		return
+	_registrar_resultado_sistema(resultado)
+
+
+func _registrar_resultado_sistema(resultado: ResultadoSistema) -> void:
+	_evaluando_sistema = false
+	ultimo_resultado_sistema = resultado
+	ultimo_resultado = resultado.resultado_conjunto if resultado != null else null
+	alternar_vista_automatico = true
+	_anadir_al_historial(_resumen_intento(ultimo_resultado, "evaluado" if resultado != null else "sin_evaluacion"))
+	practica_sistema = null
+	_tiempo_vista_s = 0.0
+	_cambiar_estado(ESTADO_RESULTADOS)
+	if resultado != null:
+		EventBus.mapa_calor_elegido.emit(resultado.mapa_calor)
+	resultado_sistema_recibido.emit(resultado)
+	resultado_recibido.emit(ultimo_resultado)
+
+
+## En resultados de un sistema: qué mapa de calor se ve sobre la pieza (índice de capa; -1 =
+## el conjunto). Pasa a la vista de espesor. Devuelve false si no hay ese mapa.
+func elegir_mapa_calor_sistema(indice: int) -> bool:
+	if ultimo_resultado_sistema == null:
+		return false
+	var imagen := ultimo_resultado_sistema.mapa_calor_de(indice)
+	if imagen == null:
+		return false
+	EventBus.mapa_calor_elegido.emit(imagen)
+	establecer_vista_pieza(VISTA_ESPESOR, true)
+	return true
+
+
+## Se abandona el sistema en marcha (queda en el historial como cancelado).
+func _cancelar_sistema() -> void:
+	if practica_sistema == null:
+		return
+	id_sesion = _id_sistema
+	_anadir_al_historial(_resumen_intento(null, "cancelado"))
+	practica_sistema = null
+	_evaluando_sistema = false
+
+
+## El reloj de secado del sistema corre siempre (también en pausa: la pintura sigue secando).
+## Acelerado, paint/ adelanta su reloj lo mismo (solo con el gatillo suelto).
+func _avanzar_reloj_sistema(delta: float) -> void:
+	if practica_sistema == null or _evaluando_sistema:
+		return
+	var factor := factor_reloj()
+	if factor > 1.0 and _gatillo_pulsado:
+		factor = 1.0
+	practica_sistema.avanzar(delta, factor)
+	if factor > 1.0:
+		EventBus.secado_adelantado.emit(delta * (factor - 1.0))
+
+
+## Cada muestra de la pistola: si sale pintura hacia la pieza mientras se pinta una capa,
+## PracticaSistema cuenta la mano y comprueba el oreo y la espera.
+func _al_recibir_telemetria(telemetria: TelemetriaPistola) -> void:
+	if practica_sistema == null or estado != ESTADO_PINTANDO or telemetria == null:
+		return
+	if not telemetria.gatillo_pulsado or not telemetria.apunta_a_pieza or telemetria.caudal_ml_min <= 0.0 or en_pausa():
+		return
+	var mano := practica_sistema.mano_actual()
+	var errores := practica_sistema.errores.size()
+	var oreando := practica_sistema.oreando()
+	practica_sistema.registrar_pulverizado()
+	if practica_sistema.mano_actual() != mano or practica_sistema.errores.size() != errores or oreando:
+		sistema_cambiado.emit()
+
+
+func _al_cambiar_gatillo(pulsado: bool, _telemetria: TelemetriaPistola) -> void:
+	_gatillo_pulsado = pulsado
 
 
 # --- Pausa (menú de pausa, gafas quitadas, mando sin señal) ------------------------------
@@ -819,11 +1179,46 @@ func _comenzar_pintura() -> void:
 ## El producto tal como se pinta: el elegido, con el color del menú de mano si se ha
 ## cambiado (una copia: la ficha de data/ no se toca).
 func producto_de_sesion() -> FichaProducto:
-	if producto == null or color_indice < 0:
+	if producto == null:
+		return producto
+	if practica_sistema != null:
+		return _producto_de_capa()
+	if color_indice < 0:
 		return producto
 	var copia := producto.duplicate() as FichaProducto
 	copia.color = color_pintura()
 	return copia
+
+
+## En un sistema: el producto de la capa en curso con el color elegido (si vale para él) y,
+## de fondo, la capa que queda debajo (la última aplicada, con su color) o el aluminio.
+func _producto_de_capa() -> FichaProducto:
+	var copia := producto.duplicate() as FichaProducto
+	if color_indice >= 0 and paleta != null and paleta.vale_para(color_indice, producto):
+		copia.color = color_pintura()
+	var debajo := practica_sistema.capa_debajo(practica_sistema.indice_actual)
+	var capa_debajo := sistema.capa(debajo) if sistema != null else null
+	if capa_debajo == null:
+		copia.capa_anterior_id = ""
+	else:
+		copia.capa_anterior_id = capa_debajo.producto_id
+		copia.set_meta(AjustesPintura.META_COLOR_FONDO, _colores_capas.get(debajo, capa_debajo.producto_base().color))
+	_colores_capas[practica_sistema.indice_actual] = copia.color
+	return copia
+
+
+## true si el color de la paleta vale para el producto actual o, con un sistema, para alguna de
+## sus capas (cada capa lo usa solo si vale para su producto: p. ej. el esmalte, no la epoxi).
+func _color_vale(indice: int) -> bool:
+	if paleta == null:
+		return false
+	var actual := sistema_efectivo()
+	if actual == null:
+		return paleta.vale_para(indice, producto)
+	for capa: CapaSistema in actual.capas:
+		if capa != null and paleta.vale_para(indice, capa.producto_base()):
+			return true
+	return false
 
 
 func _al_cambiar_boquilla(diametro_mm: float) -> void:
@@ -847,7 +1242,7 @@ func _al_cambiar_reguladores(regulacion_caudal: float, regulacion_abanico: float
 ## del tutorial, así que se enteran al momento).
 func _actualizar_velocidad_correcta() -> void:
 	var tipo := tipo_mano_efectivo()
-	var clave := "%s|%s|%s|%s|%s" % [producto.id if producto != null else "", pistola.id if pistola != null else "",
+	var clave := "%s|%s|%s|%s|%s" % [_clave_producto(), pistola.id if pistola != null else "",
 			_equipo.clave(), pieza.criterios_evaluacion_id if pieza != null else "", tipo]
 	if clave == _clave_velocidad:
 		return
@@ -864,6 +1259,14 @@ func _actualizar_velocidad_correcta() -> void:
 	if not is_equal_approx(nueva, _velocidad_correcta_m_s):
 		_velocidad_correcta_m_s = nueva
 		velocidad_correcta_cambiada.emit(nueva)
+
+
+## El producto con lo que decide su velocidad correcta (en un sistema, la capa cambia el espesor
+## y las manos aunque el producto sea el mismo).
+func _clave_producto() -> String:
+	if producto == null:
+		return ""
+	return "%s:%s:%d" % [producto.id, producto.espesor_seco_objetivo_um, producto.manos_recomendadas]
 
 
 func _comprobar_color() -> void:
@@ -883,7 +1286,7 @@ func _al_seleccionar_pieza(ficha: FichaPieza) -> void:
 	if ficha == null or (estado != ESTADO_MENU and estado != ESTADO_RESULTADOS):
 		return
 	pieza = ficha
-	if producto == null or not pieza.admite_producto(producto.id):
+	if sistema == null and (producto == null or not pieza.admite_producto(producto.id)):
 		producto = Fichas.producto(pieza.producto_id)
 		_comprobar_color()
 	var altura := pieza.altura_trabajo_m if pieza.altura_trabajo_m > 0.0 else configuracion.altura_soporte_defecto_m
@@ -893,7 +1296,7 @@ func _al_seleccionar_pieza(ficha: FichaPieza) -> void:
 
 
 func _al_recibir_evaluacion(resultado: ResultadoEvaluacion) -> void:
-	if estado != ESTADO_EVALUANDO or resultado == null:
+	if estado != ESTADO_EVALUANDO or resultado == null or _evaluando_sistema:
 		return
 	if not resultado.id_sesion.is_empty() and resultado.id_sesion != id_sesion:
 		return
@@ -901,6 +1304,9 @@ func _al_recibir_evaluacion(resultado: ResultadoEvaluacion) -> void:
 
 
 func _registrar_resultado(resultado: ResultadoEvaluacion) -> void:
+	if practica_sistema != null:
+		_registrar_resultado_capa(resultado)
+		return
 	ultimo_resultado = resultado
 	alternar_vista_automatico = true
 	_anadir_al_historial(_resumen_intento(resultado, "evaluado" if resultado != null else "sin_evaluacion"))
@@ -927,6 +1333,14 @@ func _resumen_intento(resultado: ResultadoEvaluacion, estado_intento: String) ->
 		"estado": estado_intento,
 		"duracion_s": snappedf(tiempo_pintando_s, 0.1),
 	}
+	if practica_sistema != null or ultimo_resultado_sistema != null:
+		resumen["sistema_id"] = sistema.id if sistema != null else ""
+		resumen["sistema_nombre"] = sistema.nombre if sistema != null else ""
+		resumen["producto_id"] = ""
+		resumen["producto_nombre"] = sistema.nombre if sistema != null else ""
+		resumen["id_sesion"] = _id_sistema
+		if practica_sistema != null:
+			resumen["errores_orden_tiempos"] = practica_sistema.errores.size()
 	if resultado != null:
 		resumen["nota"] = resultado.nota
 		resumen["nota_maxima"] = resultado.nota_maxima

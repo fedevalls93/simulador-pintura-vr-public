@@ -4,6 +4,9 @@ extends RefCounted
 ##
 ## Uso: var producto := Fichas.producto("imprimacion_epoxi")
 ## Devuelve null (y avisa por consola) si la ficha no existe o es de otro tipo.
+##
+## Productos, pistolas y sistemas llevan puestos los cambios del profesor hechos con el
+## editor de fichas (Sobrescrituras, guardados en user://): una copia, data/ no se toca.
 
 const RUTA_DATOS := "res://data"
 const CARPETA_PRODUCTOS := "productos"
@@ -11,6 +14,8 @@ const CARPETA_PISTOLAS := "pistolas"
 const CARPETA_PIEZAS := "piezas"
 const CARPETA_EVALUACION := "evaluacion"
 const CARPETA_DIFICULTAD := "dificultad"
+const CARPETA_SISTEMAS := "sistemas"
+const CARPETA_EVALUACION_SISTEMAS := "evaluacion_sistemas"
 
 
 static func producto(id: String) -> FichaProducto:
@@ -27,6 +32,27 @@ static func pieza(id: String) -> FichaPieza:
 
 static func criterios(id: String) -> CriteriosEvaluacion:
 	return _cargar(CARPETA_EVALUACION, id) as CriteriosEvaluacion
+
+
+## Sistema de pintado (capas en orden) de data/sistemas/.
+static func sistema(id: String) -> SistemaPintado:
+	return _cargar(CARPETA_SISTEMAS, id) as SistemaPintado
+
+
+## Los sistemas de data/sistemas/, en el orden del menú (campo «orden»).
+static func sistemas() -> Array[SistemaPintado]:
+	var lista: Array[SistemaPintado] = []
+	for id in listar(CARPETA_SISTEMAS):
+		var ficha := sistema(id)
+		if ficha != null:
+			lista.append(ficha)
+	lista.sort_custom(func(a: SistemaPintado, b: SistemaPintado) -> bool: return a.orden < b.orden)
+	return lista
+
+
+## Cómo se evalúa un sistema completo (data/evaluacion_sistemas/).
+static func criterios_sistema(id: String = "por_defecto") -> CriteriosSistema:
+	return _cargar(CARPETA_EVALUACION_SISTEMAS, id) as CriteriosSistema
 
 
 static func dificultad(id: String) -> PerfilDificultad:
@@ -81,4 +107,4 @@ static func _cargar(carpeta: String, id: String) -> Resource:
 	if not ResourceLoader.exists(ruta_ficha):
 		push_error("Fichas: no existe la ficha '%s'." % ruta_ficha)
 		return null
-	return load(ruta_ficha)
+	return Sobrescrituras.aplicar(carpeta, id, load(ruta_ficha))

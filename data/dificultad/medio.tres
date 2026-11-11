@@ -41,3 +41,6 @@ factor_penalizacion_defectos = 1.0
 area_minima_defecto_cm2 = 2.0
 ; PENDIENTE VALIDAR (Fede): chorrera más corta que se cuenta (m).
 longitud_minima_chorrera_m = 0.005
+; PENDIENTE VALIDAR (Fede): sistemas de pintado: cuánto restan los errores de orden de capas y de
+; oreo / espera (en Medio restan la mitad).
+factor_penalizacion_orden_tiempos = 0.5
