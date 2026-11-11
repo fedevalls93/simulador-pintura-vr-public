@@ -12,11 +12,19 @@ extends Node3D
 ## logcat). En Android no se pasa nunca a escritorio (no lo hay): al quitarse las gafas
 ## se espera a que la sesión vuelva. En el PC, con la sesión parada se pasa al ratón y,
 ## al volver, otra vez a VR.
+##
+## Mandos del menú (los mismos de data/controles/ que en la práctica, con el menú abierto):
+## A/B de la mano de la pistola = Aceptar/Atrás, los dos joysticks recorren el menú y el
+## grip del mando libre coge el panel. Salen por accion_pedida / accion_soltada y
+## obtener_eje(); quien monta la portada decide qué hacen.
 
 ## Se ha pulsado un botón del mando, una tecla o el ratón (para saltar la entrada).
 signal boton_pulsado
 ## Se ha pasado de gafas a escritorio (las gafas se han desconectado).
 signal modo_cambiado(es_vr: bool)
+## Botón de un mando con acción en data/controles/ (contexto de menú): pulsado o soltado.
+signal accion_pedida(accion: StringName)
+signal accion_soltada(accion: StringName)
 
 ## Vibración al pasar por un botón (0–1) y su duración (s).
 const VIBRACION_FOCO := 0.22
@@ -32,6 +40,9 @@ var puntero_raton: PunteroRaton = null
 
 var ciclo_sesion: CicloSesionXR = null
 var es_android: bool = OS.has_feature("android")
+## Qué hace cada botón (data/controles/) y en qué mano va la pistola (espejo para zurdos).
+var mapa_controles: MapaControles = null
+var mano_pistola: StringName = MapaControles.MANO_DERECHA
 
 var _interfaz_xr: Object = null
 var _interfaz_real: bool = false
@@ -40,6 +51,8 @@ var _interfaz_real: bool = false
 func _ready() -> void:
 	# En las Pico los mandos llegan también como gamepad: se ignoran (docs/controles.md, «Error del botón 734»).
 	FiltroMandosAndroid.aplicar()
+	if mapa_controles == null:
+		mapa_controles = MapaControles.new()
 	origen_xr = XROrigin3D.new()
 	origen_xr.name = "OrigenXR"
 	add_child(origen_xr)
@@ -56,6 +69,8 @@ func _ready() -> void:
 		origen_xr.add_child(mando)
 		mando.add_child(_marcador_mando())
 		mando.button_pressed.connect(func(_accion: String) -> void: boton_pulsado.emit())
+		mando.button_pressed.connect(_al_cambiar_boton.bind(mando, true))
+		mando.button_released.connect(_al_cambiar_boton.bind(mando, false))
 		var puntero := PunteroMando.new()
 		puntero.name = "PunteroMenu"
 		mando.add_child(puntero)
@@ -105,6 +120,58 @@ func usar_interfaz_xr(interfaz: Object, real: bool = false) -> void:
 		interfaz.connect(&"user_presence_changed", ciclo_sesion.presencia_usuario)
 	ciclo_sesion.estado_cambiado.connect(_al_cambiar_estado_sesion)
 	_aplicar_modo(bool(interfaz.call(&"is_initialized")) if interfaz.has_method(&"is_initialized") else false)
+
+
+## Mando de una mano (&"derecha" / &"izquierda"), o null.
+func obtener_mando(mano: StringName) -> XRController3D:
+	return origen_xr.get_node_or_null(^"ManoDerecha" if mano == MapaControles.MANO_DERECHA else ^"ManoIzquierda") as XRController3D
+
+
+## El mando que no lleva la pistola (el del grip para coger el panel).
+func mando_libre() -> XRController3D:
+	return obtener_mando(MapaControles.mano_fisica(MapaControles.MANO_LIBRE, mano_pistola))
+
+
+func mando_pistola() -> XRController3D:
+	return obtener_mando(MapaControles.mano_fisica(MapaControles.MANO_PISTOLA, mano_pistola))
+
+
+## Joystick de una acción (ACCION_DESPLAZAR o ACCION_DESPLAZAR_PISTOLA), con la zona
+## muerta quitada; sin gafas, de las teclas de data/controles/ (flechas).
+func obtener_eje(accion: StringName) -> Vector2:
+	if not modo_vr:
+		var teclas := mapa_controles.teclas_eje(accion)
+		var eje := Vector2.ZERO
+		for k in 4:
+			if teclas[k] != KEY_NONE and Input.is_physical_key_pressed(teclas[k]):
+				eje += [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN, Vector2.UP][k]
+		return eje
+	var entrada := mapa_controles.entrada_de(accion, mano_pistola)
+	if entrada.is_empty():
+		return Vector2.ZERO
+	var mando := obtener_mando(entrada["mano"])
+	if mando == null or not mando.get_is_active():
+		return Vector2.ZERO
+	return mapa_controles.aplicar_zona_muerta(mando.get_vector2(entrada["entrada"]))
+
+
+## El puntero (rayo) de un mando, o null.
+func puntero_de(mando: XRController3D) -> PunteroMando:
+	return mando.get_node_or_null(^"PunteroMenu") as PunteroMando if mando != null else null
+
+
+func _al_cambiar_boton(nombre: String, mando: XRController3D, pulsado: bool) -> void:
+	if not modo_vr:
+		return
+	var mano := MapaControles.MANO_DERECHA if mando.name == "ManoDerecha" else MapaControles.MANO_IZQUIERDA
+	# En la portada siempre hay un menú abierto.
+	var accion := mapa_controles.accion_de_boton(mano, StringName(nombre), mano_pistola, true)
+	if accion == &"":
+		return
+	if pulsado:
+		accion_pedida.emit(accion)
+	else:
+		accion_soltada.emit(accion)
 
 
 ## Cámara con la que se ve ahora la portada.

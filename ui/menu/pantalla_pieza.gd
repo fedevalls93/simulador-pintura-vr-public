@@ -1,10 +1,12 @@
 class_name PantallaPieza
-extends VBoxContainer
+extends MarcoMenu
 ## Paso 2: elegir la pieza (se monta en el caballete al momento) y su altura.
-## Al elegir emite EventBus.pieza_seleccionada.
+## Al elegir emite EventBus.pieza_seleccionada. Atrás: al alumno. Aceptar: Siguiente.
 
 var boton_siguiente: Button = null
 var botones_pieza: Dictionary = {}
+## Lista de piezas (se desplaza con los dos joysticks y la rueda).
+var lista_piezas: ScrollContainer = null
 var _menu: MenuSesion = null
 var _detalle: VBoxContainer = null
 var _altura: Label = null
@@ -12,25 +14,25 @@ var _grupo := ButtonGroup.new()
 
 
 func _init(menu: MenuSesion) -> void:
+	super("Elige la pieza")
 	_menu = menu
-	add_theme_constant_override("separation", 14)
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(ComponentesUI.etiqueta("Elige la pieza", "Titulo"))
 
 	var cuerpo := HBoxContainer.new()
 	cuerpo.add_theme_constant_override("separation", 28)
 	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(cuerpo)
+	contenido.add_child(cuerpo)
 
-	var desplazable := ScrollContainer.new()
-	desplazable.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	desplazable.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	desplazable.size_flags_stretch_ratio = 1.15
+	lista_piezas = ScrollContainer.new()
+	lista_piezas.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	lista_piezas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_piezas.size_flags_stretch_ratio = 1.15
+	# Nunca se encoge del todo: al menos dos piezas a la vista.
+	lista_piezas.custom_minimum_size.y = 250.0
 	var lista := VBoxContainer.new()
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lista.add_theme_constant_override("separation", 12)
-	desplazable.add_child(lista)
-	cuerpo.add_child(desplazable)
+	lista_piezas.add_child(lista)
+	cuerpo.add_child(lista_piezas)
 	for id in Fichas.listar(Fichas.CARPETA_PIEZAS):
 		var ficha := Fichas.pieza(id)
 		if ficha == null:
@@ -52,19 +54,10 @@ func _init(menu: MenuSesion) -> void:
 	tarjeta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cuerpo.add_child(tarjeta)
 
-	var pie := HBoxContainer.new()
-	var atras := ComponentesUI.boton("Atrás")
-	atras.custom_minimum_size.x = 200.0
-	atras.pressed.connect(_menu.ir_a_paso.bind(MenuSesion.PASO_ALUMNO))
-	pie.add_child(atras)
-	pie.add_child(ComponentesUI.expansor())
-	pie.add_child(_controles_altura())
-	pie.add_child(ComponentesUI.expansor())
-	boton_siguiente = ComponentesUI.boton("Siguiente", "BotonPrimario")
-	boton_siguiente.custom_minimum_size.x = 260.0
-	boton_siguiente.pressed.connect(_menu.ir_a_paso.bind(MenuSesion.PASO_PRODUCTO))
-	pie.add_child(boton_siguiente)
-	add_child(pie)
+	pie_centro.add_child(_controles_altura())
+	poner_atras(_menu.ir_a_paso.bind(MenuSesion.PASO_ALUMNO))
+	poner_aceptar(_menu.ir_a_paso.bind(MenuSesion.PASO_PRODUCTO), "Siguiente")
+	boton_siguiente = boton_aceptar
 
 	GestorSesion.altura_soporte_cambiada.connect(_al_cambiar_altura)
 	if GestorSesion.pieza != null and botones_pieza.has(GestorSesion.pieza.id):

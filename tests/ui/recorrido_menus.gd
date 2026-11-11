@@ -1,0 +1,257 @@
+extends Node
+## Pone, uno a uno, todos los menús del simulador en su panel de verdad, con el tamaño de
+## panel del preset de las Pico (data/calidad/pico_standalone.tres: los paneles flotantes
+## se dibujan con menos píxeles; la maqueta es la misma en el PC y en las Pico).
+## Lo usan tests/ui/test_navegacion_menus.gd, tools/comprobar_menus.sh (¿se corta algo?)
+## y tools/capturas.sh navegacion (capturas de docs/capturas/menus/).
+##
+## Uso:  var r := Recorrido.new(); contenedor.add_child(r); await r.montar()
+##       for id in Recorrido.IDS: var m: Dictionary = await r.mostrar(id) ...
+##       r.desmontar()
+## mostrar() devuelve {"panel": PanelMenu3D, "raiz": Control (contenido del panel),
+## "marco": MarcoMenu o null, "nombre": String}.
+
+const ESCENA := preload("res://core/principal.tscn")
+const PRESET_PICO := "res://data/calidad/pico_standalone.tres"
+const RUTA_HISTORIAL := "user://recorrido_menus/historial.json"
+const CARPETA_INFORMES := "user://recorrido_menus/informes"
+const CARPETA_RECUPERACION := "user://recorrido_menus/recuperacion"
+
+## Todos los menús, en el orden en que los recorre un alumno (id -> nombre para Fede).
+const MENUS := {
+	&"portada_inicio": "Portada: menú principal",
+	&"portada_ajustes": "Portada: ajustes",
+	&"portada_salir": "Portada: salir",
+	&"alumno": "Alumno (nombre)",
+	&"pieza": "Selección de pieza",
+	&"producto_modo": "Producto, modo y dificultad",
+	&"equipo": "Equipo: boquilla, presión, abanico y colores",
+	&"practica_rapida": "Práctica rápida (siguiente alumno)",
+	&"recuperar": "Recuperar un intento interrumpido",
+	&"repeticiones": "Repetir sesiones (lista)",
+	&"tutorial_pasos": "Tutorial: pasos",
+	&"tutorial_resultado": "Tutorial: resultado del paso",
+	&"resultados": "Resultados e informe",
+	&"pausa_inicio": "Pausa",
+	&"pausa_ajustes": "Pausa: ajustes",
+	&"pausa_confirmar": "Pausa: confirmar",
+	&"mano_aprendizaje": "Menú de mano (aprendizaje)",
+	&"mano_examen": "Menú de mano (examen)",
+}
+## La raíz: el único sin Atrás.
+const RAIZ := &"portada_inicio"
+
+var principal: Node3D = null
+var interfaz: InterfazSesion = null
+var vista: SubViewport = null
+var panel_portada: PanelMenu3D = null
+var menu_portada: MenuPrincipal = null
+var preset: PresetCalidad = null
+
+var _config_original: ConfiguracionSesion = null
+var _historial_original: Array[Dictionary] = []
+
+
+static func ids() -> Array[StringName]:
+	var salida: Array[StringName] = []
+	for id: StringName in MENUS:
+		salida.append(id)
+	return salida
+
+
+## Monta la escena principal (modo escritorio) y el panel de la portada.
+func montar() -> void:
+	_config_original = GestorSesion.configuracion
+	var config := (load(GestorSesion.RUTA_CONFIGURACION) as ConfiguracionSesion).duplicate() as ConfiguracionSesion
+	config.ruta_historial = RUTA_HISTORIAL
+	config.segundos_cuenta_atras = 0.0
+	config.carpeta_recuperacion = CARPETA_RECUPERACION
+	DirAccess.remove_absolute(RUTA_HISTORIAL)
+	GestorSesion.inicializar(config)
+	GestorSesion.restablecer()
+	AjustesJugador.establecer_compartidos(AjustesJugador.new(ConfiguracionJugador.por_defecto(), ""))
+	preset = load(PRESET_PICO) as PresetCalidad
+
+	vista = SubViewport.new()
+	vista.size = Vector2i(1280, 720)
+	vista.own_world_3d = true
+	add_child(vista)
+	principal = ESCENA.instantiate()
+	vista.add_child(principal)
+	interfaz = principal.get("interfaz") as InterfazSesion
+	# Tamaño de panel de las Pico: los flotantes con menos píxeles (misma maqueta).
+	for flotante: PanelMenu3D in [interfaz.panel_pausa, interfaz.panel_mano]:
+		var maqueta := flotante.tamano_maqueta()
+		flotante.establecer_resolucion(Vector2i(roundi(maqueta.x * preset.escala_paneles_flotantes),
+				roundi(maqueta.y * preset.escala_paneles_flotantes)))
+	for panel_3d: PanelMenu3D in [interfaz.panel, interfaz.panel_pausa, interfaz.panel_mano]:
+		panel_3d.establecer_frecuencia_redibujado(preset.frecuencia_panel_menu_hz)
+
+	panel_portada = PanelMenu3D.new()
+	panel_portada.name = "PanelPortada"
+	panel_portada.tamano_m = Portada.PANEL_TAMANO_M
+	panel_portada.resolucion_px = Portada.PANEL_RESOLUCION
+	panel_portada.position = Vector3(0.0, 1.5, -40.0)
+	var config_portada := ConfiguracionPortada.por_defecto().duplicate() as ConfiguracionPortada
+	config_portada.duracion_transicion_menu_s = 0.0
+	menu_portada = MenuPrincipal.new(config_portada, AjustesJugador.compartidos(), true, true)
+	panel_portada.establecer_contenido(menu_portada)
+	principal.add_child(panel_portada)
+	await _frames(3)
+
+
+func desmontar() -> void:
+	if GestorSesion.practica_en_marcha():
+		GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA)
+	GestorSesion.intento_recuperable = {}
+	TareaSegundoPlano.esperar_todas()
+	if vista != null:
+		vista.queue_free()
+		vista = null
+	AjustesJugador.establecer_compartidos(null)
+	DirAccess.remove_absolute(RUTA_HISTORIAL)
+	GestorSesion.inicializar(_config_original if _config_original != null else load(GestorSesion.RUTA_CONFIGURACION))
+	GestorSesion.restablecer()
+
+
+## Pone un menú a la vista y devuelve dónde está (ver arriba).
+func mostrar(id: StringName) -> Dictionary:
+	interfaz.cerrar_pausa()
+	interfaz.cerrar_menu_mano()
+	match id:
+		&"portada_inicio", &"portada_ajustes", &"portada_salir":
+			menu_portada.ir_a({&"portada_inicio": MenuPrincipal.PANTALLA_INICIO,
+					&"portada_ajustes": MenuPrincipal.PANTALLA_AJUSTES,
+					&"portada_salir": MenuPrincipal.PANTALLA_SALIR}[id], false, false)
+			await _frames(3)
+			return _en(panel_portada, menu_portada, menu_portada.marco_activo(), id)
+		&"alumno":
+			await _al_menu()
+			GestorSesion.alumno = ""
+			interfaz.menu.ir_a_paso(MenuSesion.PASO_ALUMNO)
+		&"pieza":
+			await _al_menu()
+			GestorSesion.establecer_alumno("Alumno de ejemplo")
+			EventBus.pieza_seleccionada.emit(Fichas.pieza("panel_plano"))
+			interfaz.menu.ir_a_paso(MenuSesion.PASO_PIEZA)
+		&"producto_modo":
+			await _con_pieza()
+			interfaz.menu.ir_a_paso(MenuSesion.PASO_PRODUCTO)
+		&"equipo":
+			await _con_pieza()
+			interfaz.menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
+		&"practica_rapida":
+			await _con_pieza()
+			GestorSesion.practica_rapida_activa = true
+			interfaz.menu.ir_a_paso(MenuSesion.PASO_ALUMNO)
+		&"recuperar":
+			await _al_menu()
+			GestorSesion.intento_recuperable = {"alumno": "Lucía Pérez", "pieza_id": "panel_plano",
+					"producto_id": "imprimacion_epoxi", "modo": "aprendizaje", "fase": "pintando",
+					"tiempo_pintando_s": 74.0, "actualizado_iso": "2026-11-10T10:31:00"}
+			interfaz.menu._mostrar_menu()
+		&"repeticiones":
+			await _al_menu()
+			_historial_de_ejemplo()
+			interfaz.menu.mostrar_repeticiones()
+		&"tutorial_pasos":
+			await _al_menu()
+			interfaz.menu.abrir_tutorial("Alumno de ejemplo")
+		&"tutorial_resultado":
+			await _al_menu()
+			interfaz.menu.abrir_tutorial("Alumno de ejemplo")
+			var tutorial := ControladorTutorial.buscar(get_tree())
+			interfaz.menu._poner(PantallaTutorialResultado.new(interfaz.menu, tutorial))
+		&"resultados":
+			await _resultados()
+		&"pausa_inicio", &"pausa_ajustes", &"pausa_confirmar":
+			await _pintando(GestorSesion.MODO_APRENDIZAJE)
+			interfaz.abrir_pausa()
+			if id == &"pausa_ajustes":
+				interfaz.menu_pausa.elegir(MenuPausa.OPCION_AJUSTES)
+			elif id == &"pausa_confirmar":
+				interfaz.menu_pausa.elegir(MenuPausa.OPCION_TERMINAR)
+			await _frames(3)
+			return _en(interfaz.panel_pausa, interfaz.menu_pausa, interfaz.menu_pausa.marco_activo(), id)
+		&"mano_aprendizaje", &"mano_examen":
+			await _pintando(GestorSesion.MODO_EXAMEN if id == &"mano_examen" else GestorSesion.MODO_APRENDIZAJE)
+			interfaz.abrir_menu_mano()
+			await _frames(3)
+			return _en(interfaz.panel_mano, interfaz.menu_mano, interfaz.menu_mano.marco, id)
+		_:
+			push_error("Recorrido: menú desconocido '%s'." % id)
+			return {}
+	await _frames(3)
+	return _en(interfaz.panel, interfaz.menu, interfaz.menu.marco_activo(), id)
+
+
+func _en(panel_3d: PanelMenu3D, raiz: Control, marco: MarcoMenu, id: StringName) -> Dictionary:
+	return {"panel": panel_3d, "raiz": raiz, "marco": marco, "nombre": MENUS.get(id, String(id)), "id": id}
+
+
+func _frames(n: int) -> void:
+	for k in n:
+		await get_tree().process_frame
+
+
+## Vuelve al menú (sin intento en marcha, ni tutorial, ni repeticiones, ni recuperación).
+func _al_menu() -> void:
+	if GestorSesion.practica_en_marcha():
+		GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA)
+	var tutorial := ControladorTutorial.buscar(get_tree())
+	if tutorial != null and GestorSesion.modo == GestorSesion.MODO_TUTORIAL:
+		tutorial.salir()
+	GestorSesion.intento_recuperable = {}
+	GestorSesion.practica_rapida_activa = false
+	interfaz.menu.en_repeticiones = false
+	interfaz.menu.destino_tutorial = false
+	GestorSesion.forzar_menu()
+	await _frames(1)
+
+
+func _con_pieza() -> void:
+	await _al_menu()
+	GestorSesion.establecer_alumno("Alumno de ejemplo")
+	EventBus.pieza_seleccionada.emit(Fichas.pieza("panel_plano"))
+	GestorSesion.seleccionar_producto("imprimacion_epoxi")
+	GestorSesion.establecer_modo(GestorSesion.MODO_APRENDIZAJE)
+	await _frames(1)
+
+
+func _pintando(modo: StringName) -> void:
+	await _con_pieza()
+	GestorSesion.establecer_modo(modo)
+	GestorSesion.iniciar_sesion()
+	GestorSesion.avanzar(1.0)
+	await _frames(2)
+
+
+func _resultados() -> void:
+	await _pintando(GestorSesion.MODO_APRENDIZAJE)
+	GestorSesion.terminar_sesion(GestorSesion.MOTIVO_COMPLETADA)
+	for k in 240:
+		if GestorSesion.estado == GestorSesion.ESTADO_RESULTADOS:
+			break
+		GestorSesion.avanzar(0.05)
+		await get_tree().process_frame
+	var pantalla := interfaz.menu.pantalla_actual as PantallaResultados
+	if pantalla != null:
+		pantalla.completar_construccion()
+
+
+## Intentos de ejemplo con grabación (vacía: solo para que la lista tenga muchas filas).
+func _historial_de_ejemplo() -> void:
+	DirAccess.make_dir_recursive_absolute(CARPETA_INFORMES)
+	var historial := GestorSesion.historial
+	if historial.size() >= 12:
+		return
+	_historial_original = historial.duplicate()
+	var nombres := ["Lucía Pérez", "Marc Soler", "Aitana Gil", "Joan Ribes", "Sara Monfort", "Pau Esteller"]
+	for k in 12:
+		var informe := CARPETA_INFORMES.path_join("intento_%03d.json" % (k + 1))
+		var f := FileAccess.open(GrabacionRepeticion.ruta_junto_a_informe(informe), FileAccess.WRITE)
+		f.store_string("ejemplo")
+		f.close()
+		historial.append({"alumno": nombres[k % nombres.size()], "pieza_nombre": "Panel plano de calibración",
+				"fecha_iso": "2026-11-%02dT10:%02d:00" % [1 + k % 9, 10 + k], "nota": 5.0 + (k % 5) * 0.9,
+				"informe": informe})

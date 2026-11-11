@@ -1,5 +1,5 @@
 class_name PantallaResultados
-extends VBoxContainer
+extends MarcoMenu
 ## Resultados en VR: nota, métricas clave con semáforo, recomendaciones, defectos
 ## y el mapa de espesor sobre la propia pieza (alternando con el acabado).
 ## Interfaz pública prevista en ui/README.md: mostrar(resultado).
@@ -7,6 +7,10 @@ extends VBoxContainer
 ## Repetición (replay/): si la escena tiene un nodo Repeticion, el botón
 ## "Repetición" y cada defecto la abren (el defecto, en el momento en que se
 ## produjo) y mientras está abierta esta pantalla enseña sus controles.
+##
+## Navegación (MarcoMenu): Atrás cierra la repetición si hay una abierta; si no, vuelve
+## a la preparación (pieza, producto y equipo siguen elegidos). Aceptar: Siguiente alumno.
+## Arriba a la derecha, qué se ve en la pieza (Acabado / Espesor) y la Repetición.
 
 const MAX_RECOMENDACIONES := 3
 ## Colores de la leyenda: los del mapa de calor que pinta evaluation/ sobre la
@@ -37,6 +41,7 @@ var etiqueta_ahorro: Label = null
 
 var _menu: MenuSesion = null
 var _cuerpo: Control = null
+var _rotulo_vista: Label = null
 ## Lo que falta por construir de la pantalla (un trozo por frame; ver mostrar()).
 var _construccion: TrabajoRepartido = null
 var _pendientes: Array[Callable] = []
@@ -45,20 +50,19 @@ var _resultado: ResultadoEvaluacion = null
 
 
 func _init(menu: MenuSesion = null) -> void:
+	super("Resultados")
 	_menu = menu
-	add_theme_constant_override("separation", 14)
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_repeticion = Repeticion.buscar(Engine.get_main_loop() as SceneTree)
 	_cuerpo = VBoxContainer.new()
 	_cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(_cuerpo)
+	contenido.add_child(_cuerpo)
 	if _repeticion != null:
 		panel_repeticion = PanelRepeticion.new(_repeticion, "Volver a resultados")
 		panel_repeticion.visible = false
-		add_child(panel_repeticion)
+		contenido.add_child(panel_repeticion)
 		_repeticion.abierta.connect(_al_abrir_repeticion)
 		_repeticion.cerrada.connect(_al_cerrar_repeticion)
-	add_child(_crear_pie())
+	_crear_pie()
 	GestorSesion.vista_pieza_cambiada.connect(_al_cambiar_vista)
 	mostrar(GestorSesion.ultimo_resultado)
 	if _repeticion != null and _repeticion.esta_abierta():
@@ -336,40 +340,53 @@ func _indicadores(r: ResultadoEvaluacion, c: CriteriosEvaluacion, pieza: FichaPi
 	return lista
 
 
-func _crear_pie() -> Control:
-	var pie := HBoxContainer.new()
-	pie.add_theme_constant_override("separation", 10)
+func _crear_pie() -> void:
 	var grupo := ButtonGroup.new()
-	boton_acabado = ComponentesUI.boton("Acabado", "Opcion")
+	var alto_vista := 60.0
+	var rotulo_vista := ComponentesUI.etiqueta("EN LA PIEZA", "Rotulo")
+	rotulo_vista.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	barra_titulo.add_child(rotulo_vista)
+	boton_acabado = ComponentesUI.boton("Acabado", "Opcion", alto_vista)
 	boton_acabado.toggle_mode = true
 	boton_acabado.button_group = grupo
-	# Anchos justos: en el pie caben siete botones en los 1200 px útiles del panel.
-	boton_acabado.custom_minimum_size.x = 140.0
+	boton_acabado.custom_minimum_size.x = 150.0
 	boton_acabado.pressed.connect(func() -> void: GestorSesion.establecer_vista_pieza(GestorSesion.VISTA_ACABADO, true))
-	boton_espesor = ComponentesUI.boton("Espesor", "Opcion")
+	boton_espesor = ComponentesUI.boton("Espesor", "Opcion", alto_vista)
 	boton_espesor.toggle_mode = true
 	boton_espesor.button_group = grupo
-	boton_espesor.custom_minimum_size.x = 140.0
+	boton_espesor.custom_minimum_size.x = 150.0
 	boton_espesor.pressed.connect(func() -> void: GestorSesion.establecer_vista_pieza(GestorSesion.VISTA_ESPESOR, true))
-	pie.add_child(boton_acabado)
-	pie.add_child(boton_espesor)
-	boton_repeticion = ComponentesUI.boton("Repetición", "Opcion")
+	barra_titulo.add_child(boton_acabado)
+	barra_titulo.add_child(boton_espesor)
+	boton_repeticion = ComponentesUI.boton("Repetición", "Opcion", alto_vista)
+	boton_repeticion.custom_minimum_size.x = 190.0
 	boton_repeticion.visible = _repeticion != null
 	boton_repeticion.pressed.connect(func() -> void: _repeticion.abrir_resultado(_resultado))
-	pie.add_child(boton_repeticion)
-	pie.add_child(ComponentesUI.expansor())
-	var cambiar := ComponentesUI.boton("Cambiar pieza")
+	barra_titulo.add_child(boton_repeticion)
+	_rotulo_vista = rotulo_vista
+
+	var cambiar := ComponentesUI.boton("Cambiar pieza", "", MarcoMenu.ALTO_PIE)
+	cambiar.custom_minimum_size.x = 230.0
 	cambiar.pressed.connect(_cambiar_pieza)
-	boton_repetir = ComponentesUI.boton("Repetir")
-	boton_repetir.custom_minimum_size.x = 140.0
+	boton_repetir = ComponentesUI.boton("Repetir", "", MarcoMenu.ALTO_PIE)
+	boton_repetir.custom_minimum_size.x = 160.0
 	boton_repetir.pressed.connect(func() -> void: GestorSesion.repetir())
-	boton_siguiente_alumno = ComponentesUI.boton("Siguiente alumno", "BotonPrimario")
-	boton_siguiente_alumno.custom_minimum_size.x = 260.0
-	boton_siguiente_alumno.pressed.connect(func() -> void: GestorSesion.siguiente_alumno())
-	pie.add_child(cambiar)
-	pie.add_child(boton_repetir)
-	pie.add_child(boton_siguiente_alumno)
-	return pie
+	pie_centro.add_child(cambiar)
+	pie_centro.add_child(boton_repetir)
+	poner_atras(_atras)
+	poner_aceptar(func() -> void: GestorSesion.siguiente_alumno(), "Siguiente alumno")
+	boton_siguiente_alumno = boton_aceptar
+	boton_siguiente_alumno.custom_minimum_size.x = 280.0
+
+
+## Atrás: cierra la repetición o vuelve a la preparación (sin perder lo elegido).
+func _atras() -> void:
+	if _repeticion != null and _repeticion.esta_abierta():
+		_repeticion.cerrar()
+		return
+	if _menu != null:
+		_menu.paso = MenuSesion.PASO_EQUIPO
+	GestorSesion.volver_al_menu()
 
 
 func _cambiar_pieza() -> void:
@@ -387,15 +404,16 @@ func _ir_a_defecto(k: int) -> void:
 func _al_abrir_repeticion(_grabacion: GrabacionRepeticion) -> void:
 	_cuerpo.visible = false
 	panel_repeticion.visible = true
-	for boton in [boton_acabado, boton_espesor, boton_repeticion]:
-		boton.visible = false
+	for control: Control in [boton_acabado, boton_espesor, boton_repeticion, _rotulo_vista]:
+		control.visible = false
 
 
 func _al_cerrar_repeticion() -> void:
 	_cuerpo.visible = true
 	panel_repeticion.visible = false
-	for boton in [boton_acabado, boton_espesor, boton_repeticion]:
-		boton.visible = true
+	for control: Control in [boton_acabado, boton_espesor, _rotulo_vista]:
+		control.visible = true
+	boton_repeticion.visible = _repeticion != null
 
 
 func _al_cambiar_vista(vista: StringName) -> void:

@@ -1,11 +1,12 @@
 class_name PantallaPracticaRapida
-extends VBoxContainer
+extends MarcoMenu
 ## Práctica rápida: el siguiente alumno solo escribe su nombre y empieza. La pieza,
 ## el producto y el modo son los del intento anterior (se pueden cambiar con
 ## «Cambiar pieza»); la altura se ajusta aquí mismo, porque cada
 ## alumno tiene la suya.
 ##
 ## Si el profesor ya ha escrito el nombre en su ventana, aparece puesto.
+## Atrás: a la portada (avisa si hay un nombre escrito sin aceptar). Aceptar: Empezar.
 
 var campo: LineEdit = null
 var boton_empezar: Button = null
@@ -20,15 +21,13 @@ var _altura: Label = null
 
 
 func _init(menu: MenuSesion) -> void:
+	super("Siguiente alumno: ¿cómo te llamas?")
 	_menu = menu
-	add_theme_constant_override("separation", 14)
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(ComponentesUI.etiqueta("Siguiente alumno: ¿cómo te llamas?", "Titulo"))
 
 	var cuerpo := HBoxContainer.new()
 	cuerpo.add_theme_constant_override("separation", 28)
 	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(cuerpo)
+	contenido.add_child(cuerpo)
 
 	var izquierda := VBoxContainer.new()
 	izquierda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -55,7 +54,7 @@ func _init(menu: MenuSesion) -> void:
 	tarjeta.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	derecha.add_child(tarjeta)
 	derecha.add_child(_controles_altura())
-	# «Cambiar» y «Tutorial» en la misma fila, para que «Empezar» quepa en el panel.
+	# «Cambiar», «Equipo» y «Tutorial» en la misma fila; «Empezar» es el Aceptar del pie.
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 10)
 	boton_cambiar = ComponentesUI.boton("Cambiar pieza", "", 62.0)
@@ -71,10 +70,13 @@ func _init(menu: MenuSesion) -> void:
 	boton_tutorial.pressed.connect(_abrir_tutorial)
 	fila.add_child(boton_tutorial)
 	derecha.add_child(fila)
-	boton_empezar = ComponentesUI.boton("Empezar", "BotonPrimario", 86.0)
-	boton_empezar.pressed.connect(_empezar)
-	derecha.add_child(boton_empezar)
 	cuerpo.add_child(derecha)
+	poner_atras(func() -> void: _menu.salir_a_portada(), "Portada", MenuSesion.hay_portada())
+	poner_aceptar(_empezar, "Empezar")
+	boton_empezar = boton_aceptar
+	vigilar_cambios(func() -> bool:
+		var escrito := campo.text.strip_edges()
+		return not escrito.is_empty() and escrito != GestorSesion.alumno)
 
 	GestorSesion.configuracion_cambiada.connect(_al_cambiar_configuracion)
 	GestorSesion.altura_soporte_cambiada.connect(_al_cambiar_altura)
@@ -84,6 +86,7 @@ func _init(menu: MenuSesion) -> void:
 
 
 func _ready() -> void:
+	super()
 	boton_tutorial.visible = _menu.tutorial_disponible()
 	campo.grab_focus()
 

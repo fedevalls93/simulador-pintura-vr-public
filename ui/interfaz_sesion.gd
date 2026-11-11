@@ -22,8 +22,12 @@ extends Node3D
 ## - Cualquier panel agarrable se coge con coger_panel() (grip del mando libre o rueda
 ##   pulsada) y se suelta con soltar_panel(); el panel principal recuerda dónde lo dejó
 ##   el alumno en el menú y pintando.
-## - desplazar(): el joystick del mando libre recorre listas (rueda) y ajusta el valor
-##   del control que hay bajo el rayo; con el menú de mano abierto, maneja ese menú.
+## - Navegación común (ui/comun/marco_menu.gd): hay_menu_abierto(), atras(), aceptar() y
+##   desplazar() llevan los botones A/B, Esc/Intro y los dos joysticks al menú que manda
+##   (pausa > menú de mano > panel principal).
+## - desplazar(): cualquiera de los dos joysticks recorre la lista que hay bajo su rayo (o
+##   bajo el rayo del otro mando, o la del menú que manda si ninguno apunta a un panel) y
+##   ajusta el valor elegido; con el menú de mano abierto, maneja ese menú.
 ## Los paneles flotantes usan la escala de resolución del preset de calidad
 ## (escala_paneles_flotantes: menos píxeles en las Pico) y no gastan nada cerrados.
 
@@ -259,11 +263,15 @@ func menu_mano_abierto() -> bool:
 # --- Coger y mover paneles -----------------------------------------------------------
 
 ## Coge el panel al que apunta el rayo de ese mando (o, con mando null, el que está bajo
-## el ratón). Devuelve true si ha cogido alguno.
-func coger_panel(mando: Node3D = null) -> bool:
+## el ratón); si no apunta a ninguno, el que apunte el rayo de mando_alternativo (el
+## alumno suele apuntar con la mano de la pistola). El panel sigue a `mando`.
+## Devuelve true si ha cogido alguno.
+func coger_panel(mando: Node3D = null, mando_alternativo: Node3D = null) -> bool:
 	if agarre.llevando():
 		return true
 	var objetivo := _panel_bajo(mando)
+	if objetivo == null and mando_alternativo != null and is_instance_valid(mando_alternativo):
+		objetivo = _panel_bajo(mando_alternativo)
 	if objetivo == null:
 		return false
 	_mando_agarre = mando
@@ -280,26 +288,96 @@ func soltar_panel() -> void:
 		_posiciones_propias[_clave_posicion(GestorSesion.estado)] = panel.transform
 
 
-## Joystick del mando libre (o flechas): con el menú de mano abierto lo maneja; si no,
-## arriba/abajo desplaza la lista bajo el rayo (o el ratón) y izquierda/derecha ajusta
-## el control deslizante que haya debajo.
-func desplazar(paso_x: int, paso_y: int, mando: Node3D = null) -> void:
+# --- Navegación común de los menús (MarcoMenu) -------------------------------------------
+
+## true si hay un menú abierto: pausa, menú de mano o una pantalla de menú en el panel
+## principal (no la cuenta atrás, ni pintando, ni evaluando). Con un menú abierto los
+## botones A/B y el joystick de la pistola son del menú (data/controles/, contexto "menu").
+func hay_menu_abierto() -> bool:
+	if pausa_abierta() or menu_mano_abierto():
+		return true
+	return menu != null and panel != null and panel.visible and menu.marco_activo() != null
+
+
+## El marco del menú que manda ahora (pausa > menú de mano > panel principal), o null.
+func marco_activo() -> MarcoMenu:
+	if pausa_abierta():
+		return menu_pausa.marco_activo()
 	if menu_mano_abierto():
+		return menu_mano.marco
+	if menu != null and panel != null and panel.visible:
+		return menu.marco_activo()
+	return null
+
+
+## Atrás (B del mando de la pistola, Esc). Devuelve true si algún menú lo ha usado.
+func atras() -> bool:
+	var marco := marco_activo()
+	return marco != null and marco.atras()
+
+
+## Aceptar (A del mando de la pistola, Intro). Devuelve true si algún menú lo ha usado.
+func aceptar() -> bool:
+	var marco := marco_activo()
+	return marco != null and marco.aceptar()
+
+
+## Joystick de cualquiera de los dos mandos (o flechas): paso_y > 0 = arriba.
+## mando: el del joystick (null = ratón); mando_alternativo: el otro mando.
+## - Con el menú de mano abierto: arriba/abajo elige fila e izquierda/derecha cambia su valor.
+## - Si el rayo de ese mando (o, si no, el del otro) apunta a un panel: desplaza la lista
+##   que hay bajo el rayo y ajusta el control deslizante que haya debajo.
+## - Si ningún rayo apunta a un panel: desplaza la lista del menú que manda.
+## Devuelve true si ha movido algo.
+func desplazar(paso_x: int, paso_y: int, mando: Node3D = null, mando_alternativo: Node3D = null) -> bool:
+	if menu_mano_abierto():
+		var marco_mano := menu_mano.marco
+		var usado := false
 		if paso_y != 0:
-			menu_mano.mover_seleccion(-paso_y)
+			usado = marco_mano.desplazar(-paso_y) or usado
 		if paso_x != 0:
-			menu_mano.ajustar_seleccion(paso_x)
-		return
-	var puntero := _puntero_de(mando)
-	if puntero == null or puntero.panel == null or puntero.impacto.is_empty():
-		return
+			usado = marco_mano.ajustar(paso_x) or usado
+		return usado
+	var puntero := _puntero_con_panel([mando, mando_alternativo])
+	if puntero == null:
+		var activo := marco_activo()
+		if activo == null:
+			return false
+		var movido := false
+		if paso_y != 0:
+			movido = activo.desplazar(-paso_y) or movido
+		if paso_x != 0:
+			movido = activo.ajustar(paso_x) or movido
+		return movido
+	var hecho := false
+	var marco_bajo := MarcoMenu.activo_en(puntero.panel.viewport)
 	if paso_y != 0:
-		puntero.rueda(paso_y > 0)
+		if marco_bajo != null:
+			hecho = marco_bajo.desplazar_en(puntero.panel.pixel_a_maqueta(puntero.impacto["pixel"]), -paso_y)
+		else:
+			hecho = puntero.rueda(paso_y > 0)
 	if paso_x != 0:
 		var rango := puntero.panel.viewport.gui_get_hovered_control() as Range
 		if rango != null and rango.editable:
 			var paso := rango.step if rango.step > 0.0 else (rango.max_value - rango.min_value) / 20.0
 			rango.value += paso * paso_x
+			hecho = true
+		elif marco_bajo != null:
+			hecho = marco_bajo.ajustar(paso_x) or hecho
+	return hecho
+
+
+## El primer puntero (de esos mandos, en orden; null = ratón) que apunta a un panel.
+func _puntero_con_panel(mandos: Array) -> PunteroMenu:
+	for mando: Variant in mandos:
+		if mando != null and not is_instance_valid(mando):
+			continue
+		var puntero := _puntero_de(mando as Node3D)
+		if puntero != null and puntero.panel != null and is_instance_valid(puntero.panel) and not puntero.impacto.is_empty():
+			return puntero
+		if mando == null:
+			break
+	return null
 
 
 func _al_cambiar_estado(estado: StringName) -> void:
@@ -346,6 +424,7 @@ func _crear_menu_mano() -> void:
 	menu_mano.name = "MenuMano"
 	panel_mano.establecer_contenido(menu_mano)
 	menu_mano.pausa_pedida.connect(func() -> void: abrir_pausa())
+	menu_mano.cerrar_pedido.connect(cerrar_menu_mano)
 	menu_mano.ayudas_pedidas.connect(func() -> void: ayudas_pedidas.emit())
 
 

@@ -1,6 +1,9 @@
 class_name PantallaAlumno
-extends VBoxContainer
+extends MarcoMenu
 ## Paso 1: nombre del alumno (teclado en pantalla o teclado físico) o uno reciente.
+## Atrás: a la portada (si se ha entrado desde ella). Aceptar: Siguiente (o, desde la
+## opción Tutorial de la portada, Empezar tutorial). Si se ha escrito un nombre y no se
+## ha aceptado, Atrás lo avisa antes de salir.
 
 const MAX_RECIENTES := 6
 
@@ -12,15 +15,13 @@ var _menu: MenuSesion = null
 
 
 func _init(menu: MenuSesion) -> void:
+	super("¿Quién va a pintar?")
 	_menu = menu
-	add_theme_constant_override("separation", 14)
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(ComponentesUI.etiqueta("¿Quién va a pintar?", "Titulo"))
 
 	var cuerpo := HBoxContainer.new()
 	cuerpo.add_theme_constant_override("separation", 28)
 	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(cuerpo)
+	contenido.add_child(cuerpo)
 
 	var izquierda := VBoxContainer.new()
 	izquierda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -59,22 +60,21 @@ func _init(menu: MenuSesion) -> void:
 	var tarjeta := ComponentesUI.tarjeta(recientes)
 	tarjeta.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	derecha.add_child(tarjeta)
-	var botones := HBoxContainer.new()
-	botones.add_theme_constant_override("separation", 12)
-	boton_tutorial = ComponentesUI.boton("Tutorial", "", 86.0)
-	boton_tutorial.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boton_tutorial.pressed.connect(func() -> void: _menu.abrir_tutorial(campo.text))
-	botones.add_child(boton_tutorial)
-	boton_siguiente = ComponentesUI.boton("Siguiente", "BotonPrimario", 86.0)
-	boton_siguiente.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boton_siguiente.pressed.connect(_siguiente)
-	botones.add_child(boton_siguiente)
-	derecha.add_child(botones)
 	cuerpo.add_child(derecha)
+
+	boton_tutorial = ComponentesUI.boton("Tutorial", "", MarcoMenu.ALTO_PIE)
+	boton_tutorial.custom_minimum_size.x = 220.0
+	boton_tutorial.pressed.connect(func() -> void: _menu.abrir_tutorial(campo.text))
+	pie_centro.add_child(boton_tutorial)
+	poner_atras(_atras, "Portada", MenuSesion.hay_portada())
+	poner_aceptar(_siguiente, "Siguiente")
+	boton_siguiente = boton_aceptar
+	vigilar_cambios(_nombre_sin_aceptar)
 	_al_cambiar_texto(campo.text)
 
 
 func _ready() -> void:
+	super()
 	boton_tutorial.visible = _menu.tutorial_disponible() and not _menu.destino_tutorial
 	if _menu.destino_tutorial:
 		# Se ha venido desde la opción Tutorial de la portada: el botón principal entra en él.
@@ -90,6 +90,16 @@ func _al_cambiar_texto(texto: String) -> void:
 func _elegir_reciente(nombre: String) -> void:
 	campo.text = nombre
 	_siguiente()
+
+
+## Se ha escrito un nombre distinto del aceptado.
+func _nombre_sin_aceptar() -> bool:
+	var escrito := campo.text.strip_edges()
+	return not escrito.is_empty() and escrito != GestorSesion.alumno
+
+
+func _atras() -> void:
+	_menu.salir_a_portada()
 
 
 func _siguiente() -> void:

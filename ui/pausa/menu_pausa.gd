@@ -13,6 +13,9 @@ extends Control
 ## Las opciones que borran o terminan el intento piden confirmación.
 ## Mientras está abierto la práctica está en pausa (GestorSesion): el reloj no corre,
 ## tampoco en examen.
+## Cada pantalla (inicio, ajustes, confirmar) es un MarcoMenu (ui/comun/marco_menu.gd):
+## en inicio Atrás = Continuar; en ajustes Atrás vuelve a inicio; al confirmar, Atrás =
+## "No, volver" y Aceptar = "Sí". marco_activo() da el de la pantalla que se ve.
 
 ## Pide cerrar el menú (Continuar).
 signal continuar_pedido
@@ -62,9 +65,9 @@ var opcion_pendiente: StringName = &""
 var con_gafas: bool = false
 
 var _contenido: MarginContainer = null
-var _inicio: Control = null
-var _ajustes: Control = null
-var _confirmar: Control = null
+var _inicio: MarcoMenu = null
+var _ajustes: MarcoMenu = null
+var _confirmar: MarcoMenu = null
 
 
 func _init(vr: bool = false) -> void:
@@ -101,6 +104,16 @@ func preparar(motivo: String) -> void:
 	etiqueta_motivo.text = motivo
 	etiqueta_motivo.visible = not motivo.is_empty()
 	mostrar_pantalla(PANTALLA_INICIO)
+
+
+## El marco de la pantalla que se ve (para Atrás, Aceptar y los joysticks).
+func marco_activo() -> MarcoMenu:
+	match pantalla:
+		PANTALLA_AJUSTES:
+			return _ajustes
+		PANTALLA_CONFIRMAR:
+			return _confirmar
+	return _inicio
 
 
 func mostrar_pantalla(nueva: StringName) -> void:
@@ -178,19 +191,15 @@ func cancelar_confirmacion() -> void:
 	mostrar_pantalla(PANTALLA_INICIO)
 
 
-func _crear_inicio() -> Control:
-	var caja := VBoxContainer.new()
-	caja.add_theme_constant_override("separation", 14)
-	var cabecera := HBoxContainer.new()
-	cabecera.add_child(ComponentesUI.etiqueta("PAUSA", "Titulo"))
-	cabecera.add_child(ComponentesUI.expansor())
-	caja.add_child(cabecera)
+func _crear_inicio() -> MarcoMenu:
+	var marco := MarcoMenu.new("Pausa")
+	marco.name = "Inicio"
 	etiqueta_motivo = ComponentesUI.etiqueta("", "Subtitulo", true)
 	etiqueta_motivo.add_theme_color_override("font_color", TemaIndustrial.AVISO)
 	etiqueta_motivo.visible = false
-	caja.add_child(etiqueta_motivo)
+	marco.contenido.add_child(etiqueta_motivo)
 	etiqueta_reloj = ComponentesUI.etiqueta("", "Secundario", true)
-	caja.add_child(etiqueta_reloj)
+	marco.contenido.add_child(etiqueta_reloj)
 	var rejilla := GridContainer.new()
 	rejilla.columns = 2
 	rejilla.add_theme_constant_override("h_separation", 16)
@@ -204,43 +213,36 @@ func _crear_inicio() -> Control:
 		boton.pressed.connect(elegir.bind(opcion))
 		botones[opcion] = boton
 		rejilla.add_child(boton)
-	caja.add_child(rejilla)
-	caja.add_child(ComponentesUI.expansor())
-	caja.add_child(ComponentesUI.etiqueta(
-			"Botón de menú del mando izquierdo (Esc en el PC): continuar. Al volver, la pistola no pinta hasta que sueltes el gatillo.",
+	marco.contenido.add_child(rejilla)
+	marco.contenido.add_child(ComponentesUI.etiqueta(
+			"Botón de menú del mando izquierdo o B (Esc en el PC): continuar. Al volver, la pistola no pinta hasta que sueltes el gatillo.",
 			"Secundario", true))
-	return caja
+	marco.poner_atras(elegir.bind(OPCION_CONTINUAR), "Continuar")
+	return marco
 
 
-func _crear_ajustes() -> Control:
-	var caja := VBoxContainer.new()
-	caja.add_theme_constant_override("separation", 14)
-	caja.add_child(ComponentesUI.etiqueta("AJUSTES", "Titulo"))
+func _crear_ajustes() -> MarcoMenu:
+	var marco := MarcoMenu.new("Ajustes")
+	marco.name = "Ajustes"
 	panel_ajustes = PanelAjustesJugador.new(null, con_gafas)
 	panel_ajustes.medir_estatura_pedido.connect(func() -> void: medir_estatura_pedido.emit())
-	caja.add_child(panel_ajustes)
-	var volver := ComponentesUI.boton("Volver", "", 76.0)
-	volver.pressed.connect(mostrar_pantalla.bind(PANTALLA_INICIO))
-	caja.add_child(volver)
-	return caja
+	marco.contenido.add_child(panel_ajustes)
+	# Se guardan solos: no hay nada que aceptar.
+	marco.pie_centro.add_child(ComponentesUI.etiqueta("SE GUARDAN SOLOS", "Rotulo"))
+	marco.poner_atras(mostrar_pantalla.bind(PANTALLA_INICIO))
+	return marco
 
 
-func _crear_confirmar() -> Control:
-	var caja := VBoxContainer.new()
-	caja.add_theme_constant_override("separation", 20)
-	caja.add_child(ComponentesUI.etiqueta("¿SEGURO?", "Titulo"))
+func _crear_confirmar() -> MarcoMenu:
+	var marco := MarcoMenu.new("¿Seguro?", 92.0)
+	marco.name = "Confirmar"
 	etiqueta_confirmacion = ComponentesUI.etiqueta("", "Subtitulo", true)
 	etiqueta_confirmacion.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	caja.add_child(etiqueta_confirmacion)
-	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 16)
-	boton_cancelar = ComponentesUI.boton("No, volver", "", 92.0)
-	boton_cancelar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boton_cancelar.pressed.connect(cancelar_confirmacion)
-	fila.add_child(boton_cancelar)
-	boton_confirmar = ComponentesUI.boton("Sí", "BotonPeligro", 92.0)
-	boton_confirmar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boton_confirmar.pressed.connect(confirmar)
-	fila.add_child(boton_confirmar)
-	caja.add_child(fila)
-	return caja
+	marco.contenido.add_child(etiqueta_confirmacion)
+	marco.poner_atras(cancelar_confirmacion, "No, volver")
+	boton_cancelar = marco.boton_atras
+	boton_cancelar.custom_minimum_size.x = 300.0
+	marco.poner_aceptar(confirmar, "Sí", "BotonPeligro")
+	boton_confirmar = marco.boton_aceptar
+	boton_confirmar.custom_minimum_size.x = 380.0
+	return marco
