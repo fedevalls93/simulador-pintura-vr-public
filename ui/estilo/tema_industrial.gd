@@ -34,6 +34,8 @@ const TAM_SUBTITULO := 32
 const TAM_BOTON := 30
 const TAM_DATO := 40
 const TAM_ENORME := 150
+## Ancho de las barras de desplazamiento (px de la maqueta del panel).
+const ANCHO_BARRA_DESPLAZAMIENTO := 24.0
 
 const RUTA_FUENTES := "res://ui/estilo/fuentes/"
 
@@ -215,11 +217,12 @@ static func _crear() -> Theme:
 	t.set_font_size("font_size", "Tree", TAM_PEQUENO + 3)
 	t.set_font_size("title_button_font_size", "Tree", TAM_PEQUENO)
 
-	# Barras de desplazamiento finas.
-	t.set_stylebox("scroll", "VScrollBar", caja(Color("0b0d0f"), Color.TRANSPARENT, 0, 4, 6, 0))
-	t.set_stylebox("grabber", "VScrollBar", caja(LINEA, Color.TRANSPARENT, 0, 4, 6, 0))
-	t.set_stylebox("grabber_highlight", "VScrollBar", caja(TEXTO_APAGADO, Color.TRANSPARENT, 0, 4, 6, 0))
-	t.set_stylebox("grabber_pressed", "VScrollBar", caja(ACENTO, Color.TRANSPARENT, 0, 4, 6, 0))
+	# Barras de desplazamiento: 24 px, para cogerlas con el rayo del mando (con las gafas
+	# una de 12 px se escapaba). También se mueven con los joysticks (ui/comun/marco_menu.gd).
+	t.set_stylebox("scroll", "VScrollBar", caja(Color("0b0d0f"), Color.TRANSPARENT, 0, 6, ANCHO_BARRA_DESPLAZAMIENTO * 0.5, 0))
+	t.set_stylebox("grabber", "VScrollBar", caja(LINEA, Color.TRANSPARENT, 0, 6, ANCHO_BARRA_DESPLAZAMIENTO * 0.5, 0))
+	t.set_stylebox("grabber_highlight", "VScrollBar", caja(TEXTO_APAGADO, Color.TRANSPARENT, 0, 6, ANCHO_BARRA_DESPLAZAMIENTO * 0.5, 0))
+	t.set_stylebox("grabber_pressed", "VScrollBar", caja(ACENTO, Color.TRANSPARENT, 0, 6, ANCHO_BARRA_DESPLAZAMIENTO * 0.5, 0))
 	return t
 
 

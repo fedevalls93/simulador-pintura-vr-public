@@ -8,6 +8,7 @@
 #
 # Uso:  tools/capturas.sh          capturas de la práctica (escena principal)
 #       tools/capturas.sh menus    portada, menú de pausa, menú de mano y "Repetir sesiones"
+#       tools/capturas.sh navegacion   un panel por menú (docs/capturas/menus/), con Atrás y Aceptar
 
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/comun.sh"
@@ -19,6 +20,8 @@ GODOT_BIN="$(localizar_godot)" || {
 GUION=res://tests/capturas/arranque_capturas.gd
 if [[ "${1:-}" == "menus" ]]; then
 	GUION=res://tests/capturas/arranque_capturas_menus.gd
+elif [[ "${1:-}" == "navegacion" ]]; then
+	GUION=res://tests/capturas/arranque_capturas_navegacion.gd
 fi
 ARGUMENTOS=(--path "$RAIZ" --xr-mode off --resolution 1600x900 -s "$GUION")
 

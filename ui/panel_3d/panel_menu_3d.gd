@@ -203,6 +203,19 @@ func local_a_pixel(local: Vector2) -> Vector2:
 		(0.5 - local.y / tamano_m.y) * resolucion_px.y)
 
 
+## Píxel dibujado (resolucion_px) a coordenadas de la maqueta (resolucion_logica_px), las
+## de los controles de la interfaz.
+func pixel_a_maqueta(pixel: Vector2) -> Vector2:
+	if resolucion_logica_px == Vector2i.ZERO or resolucion_px.x <= 0 or resolucion_px.y <= 0:
+		return pixel
+	return pixel * Vector2(resolucion_logica_px) / Vector2(resolucion_px)
+
+
+## Tamaño de la maqueta (px): el que tienen los controles de la interfaz.
+func tamano_maqueta() -> Vector2i:
+	return resolucion_logica_px if resolucion_logica_px != Vector2i.ZERO else resolucion_px
+
+
 func enviar_movimiento(pixel: Vector2, boton_pulsado: bool) -> void:
 	var evento := InputEventMouseMotion.new()
 	evento.position = pixel

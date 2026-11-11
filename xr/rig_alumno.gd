@@ -14,6 +14,8 @@ extends Node3D
 ##   Mano libre:         X = menú de mano;  Y = ayudas visuales;  grip = coger un panel;
 ##                       joystick = recorrer listas y ajustar el valor elegido.
 ##   Mando izquierdo:    botón de menú = pausa.
+##   Con un menú abierto (consulta_menu_abierto, la pone core/principal): A/B de la pistola =
+##   Aceptar / Atrás (no el caudal) y su joystick recorre listas (no gira la pieza).
 ##
 ## Sesión de las gafas: CicloSesionXR sigue el estado de OpenXR (señales y sondeo en
 ## cada frame) y la pausa y reanudación de Android, en cualquier orden. Escribe una
@@ -78,6 +80,9 @@ const MANO_IZQUIERDA := &"izquierda"
 
 ## Qué hace cada botón (data/controles/). Público para la ayuda y los menús.
 var mapa_controles: MapaControles = null
+## Dice si hay un menú abierto (-> bool): los botones y teclas de contexto "menu" mandan
+## sobre los de "juego" (ver MapaControles). La pone core/principal; sin ella, nunca.
+var consulta_menu_abierto: Callable = Callable()
 ## Estado de la sesión de las gafas (null sin OpenXR).
 var ciclo_sesion: CicloSesionXR = null
 ## true en las Pico (APK): al pararse la sesión no hay escritorio al que pasar. Los
@@ -109,6 +114,7 @@ func _ready() -> void:
 	for error in mapa_controles.validar():
 		push_error("RigAlumno: data/controles incorrecto: %s" % error)
 	_escritorio.mapa_controles = mapa_controles
+	_escritorio.consulta_menu_abierto = menu_abierto
 	_mando_derecho.button_pressed.connect(_al_cambiar_boton.bind(_mando_derecho, true))
 	_mando_derecho.button_released.connect(_al_cambiar_boton.bind(_mando_derecho, false))
 	_mando_izquierdo.button_pressed.connect(_al_cambiar_boton.bind(_mando_izquierdo, true))
@@ -231,6 +237,11 @@ func obtener_eje(accion: StringName) -> Vector2:
 	if not mando.get_is_active():
 		return Vector2.ZERO
 	return mapa_controles.aplicar_zona_muerta(mando.get_vector2(entrada["entrada"]))
+
+
+## true si hay un menú abierto (ver consulta_menu_abierto).
+func menu_abierto() -> bool:
+	return consulta_menu_abierto.is_valid() and bool(consulta_menu_abierto.call())
 
 
 ## Sin gafas: apertura del gatillo con Ctrl + clic ("solo aire", por debajo del umbral
@@ -383,7 +394,7 @@ func _al_cambiar_boton(nombre: String, mando: XRController3D, pulsado: bool) -> 
 	if not _es_vr:
 		return
 	var mano := MANO_IZQUIERDA if mando == _mando_izquierdo else MANO_DERECHA
-	var accion := mapa_controles.accion_de_boton(mano, StringName(nombre), mano_pistola)
+	var accion := mapa_controles.accion_de_boton(mano, StringName(nombre), mano_pistola, menu_abierto())
 	if accion == &"":
 		return
 	if pulsado:

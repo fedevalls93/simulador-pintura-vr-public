@@ -13,6 +13,7 @@ instalar, probar en el Mac y llevar el simulador a las Pico. Lo que queda pendie
 | `revision.md` | Revisión final: qué se ha comprobado, lo que no se ha podido arreglar y el trabajo pendiente de cada parte. |
 | [`docente/`](docente/README.md) | **Material para clase:** manual del profesor, guía rápida del alumno, fichas de práctica y tabla de valores a validar. |
 | `controles.md` | Qué hace cada botón de los mandos y cada tecla, el menú de pausa, el menú de mano, mover paneles y cómo se cambia todo en `data/controles/`. |
+| `menus.md` | Auditoría de todos los menús y la navegación común: Atrás, Aceptar, desplazar con los dos joysticks, mover el panel; `tools/comprobar_menus.sh`. |
 | `como-ejecutar.md` | Abrir y ejecutar el proyecto en el Mac, y pasar los tests. |
 | `instalacion-mac.md` | Preparar el Mac, generar el APK e instalarlo en las Pico (y qué hacer si no las detecta). |
 | `instalacion-pc.md` | Ejecutar la versión Windows en el PC del centro con las Pico por cable. |
@@ -23,6 +24,6 @@ instalar, probar en el Mac y llevar el simulador a las Pico. Lo que queda pendie
 | `tutorial.md` | El tutorial para principiantes: los cuatro pasos, cuándo se supera cada uno, las guías visuales y dónde se cambian los umbrales. |
 | `rendimiento.md` | Presupuesto de FPS, qué se ha medido, qué va en segundo plano, robustez (pausa, recuperación) y lo que falta. |
 | `pruebas-pendientes-gafas.md` | Lo que solo se puede comprobar con las gafas puestas, empezando por el orden recomendado para la primera sesión. |
-| `capturas/` | Cómo se ve el simulador en modo escritorio: cabina, pieza a medio pintar, resultados con el mapa de espesor sobre la pieza, ventana del profesor y cada pantalla del menú (se rehacen con `tools/capturas.sh`); portada, menú de pausa, menú de mano y "Repetir sesiones" (`tools/capturas.sh menus`). |
+| `capturas/` | Cómo se ve el simulador en modo escritorio: cabina, pieza a medio pintar, resultados con el mapa de espesor sobre la pieza, ventana del profesor y cada pantalla del menú (se rehacen con `tools/capturas.sh`); portada, menú de pausa, menú de mano y "Repetir sesiones" (`tools/capturas.sh menus`); un panel por menú en `capturas/menus/` (`tools/capturas.sh navegacion`). |
 
 Los valores técnicos pendientes de validar están en `data/README.md`.

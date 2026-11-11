@@ -71,8 +71,9 @@ var _punteros_mando: Dictionary = {}
 var _hubo_gafas: bool = false
 ## Indicador de distancia (anillo sobre la pieza) de las ayudas visuales.
 var _indicador_distancia: GuiaTutorialDistancia = null
-var _pasos_x: PasosEje = null
-var _pasos_y: PasosEje = null
+## Pasos del joystick de cada mano para recorrer menús: [x, y] del mando libre y de la pistola.
+var _pasos_libre: Array[PasosEje] = []
+var _pasos_pistola: Array[PasosEje] = []
 
 
 func _ready() -> void:
@@ -97,8 +98,11 @@ func _ready() -> void:
 	rig.accion_soltada.connect(_al_soltar_accion)
 	rig.anclaje_herramienta_cambiado.connect(func(_a: Node3D) -> void: _anclar_menu_mano())
 	var controles := rig.mapa_controles.configuracion
-	_pasos_x = PasosEje.new(controles.umbral_paso_joystick, controles.espera_repeticion_s, controles.intervalo_repeticion_s)
-	_pasos_y = PasosEje.new(controles.umbral_paso_joystick, controles.espera_repeticion_s, controles.intervalo_repeticion_s)
+	for lista: Array[PasosEje] in [_pasos_libre, _pasos_pistola]:
+		for k in 2:
+			lista.append(PasosEje.new(controles.umbral_paso_joystick, controles.espera_repeticion_s, controles.intervalo_repeticion_s))
+	# Con un menú abierto, A/B y el joystick de la pistola son del menú (data/controles/).
+	rig.consulta_menu_abierto = interfaz.hay_menu_abierto
 	GestorSesion.estado_cambiado.connect(_al_cambiar_estado)
 	GestorSesion.pausa_cambiada.connect(_al_cambiar_pausa)
 	GestorSesion.configuracion_cambiada.connect(_al_cambiar_configuracion)
@@ -125,16 +129,31 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	# Joystick del mando libre (o flechas): listas, valores y menú de mano.
-	var eje := rig.obtener_eje(MapaControles.ACCION_DESPLAZAR)
-	var paso_x := _pasos_x.actualizar(eje.x, delta)
-	var paso_y := _pasos_y.actualizar(eje.y, delta)
+	var mapa := rig.mapa_controles
+	var menu_abierto := interfaz.hay_menu_abierto()
+	# Joystick del mando libre (o flechas): listas, valores y menú de mano, siempre.
+	_joystick_de_menu(MapaControles.ACCION_DESPLAZAR, _pasos_libre, _mando_libre(), _mando_pistola(), delta)
+	# Joystick de la mano de la pistola: con un menú abierto, lo mismo que el del mando
+	# libre; sin menú (pintando), gira la pieza en el soporte giratorio (o Z/X).
+	if mapa.accion_activa(MapaControles.ACCION_DESPLAZAR_PISTOLA, menu_abierto):
+		_joystick_de_menu(MapaControles.ACCION_DESPLAZAR_PISTOLA, _pasos_pistola, _mando_pistola(), _mando_libre(), delta)
+	else:
+		for pasos in _pasos_pistola:
+			pasos.reiniciar()
+	if mapa.accion_activa(MapaControles.ACCION_GIRAR_PIEZA, menu_abierto):
+		var giro := rig.obtener_eje(MapaControles.ACCION_GIRAR_PIEZA).x
+		if not is_zero_approx(giro) and not GestorSesion.en_pausa():
+			puesto.girar_pieza(giro * mapa.configuracion.velocidad_giro_pieza_grados_s * delta)
+
+
+## Un joystick que recorre menús: pasos sueltos (con repetición) a InterfazSesion.desplazar,
+## con el rayo de ese mando primero y, si no apunta a un panel, el del otro.
+func _joystick_de_menu(accion: StringName, pasos: Array[PasosEje], mando: Node3D, otro: Node3D, delta: float) -> void:
+	var eje := rig.obtener_eje(accion)
+	var paso_x := pasos[0].actualizar(eje.x, delta)
+	var paso_y := pasos[1].actualizar(eje.y, delta)
 	if paso_x != 0 or paso_y != 0:
-		interfaz.desplazar(paso_x, paso_y, _mando_libre())
-	# Joystick de la mano de la pistola (o Z/X): girar la pieza en el soporte giratorio.
-	var giro := rig.obtener_eje(MapaControles.ACCION_GIRAR_PIEZA).x
-	if not is_zero_approx(giro) and not GestorSesion.en_pausa():
-		puesto.girar_pieza(giro * rig.mapa_controles.configuracion.velocidad_giro_pieza_grados_s * delta)
+		interfaz.desplazar(paso_x, paso_y, mando, otro)
 
 
 ## Si la escena se va (vuelta a la portada) con alguna pausa suya puesta, se quita: si
@@ -226,7 +245,11 @@ func _al_pedir_accion(accion: StringName) -> void:
 		MapaControles.ACCION_AYUDAS:
 			alternar_ayudas()
 		MapaControles.ACCION_COGER_PANEL:
-			interfaz.coger_panel(_mando_libre())
+			interfaz.coger_panel(_mando_libre(), _mando_pistola())
+		MapaControles.ACCION_ACEPTAR:
+			interfaz.aceptar()
+		MapaControles.ACCION_ATRAS:
+			interfaz.atras()
 
 
 func _al_soltar_accion(accion: StringName) -> void:
@@ -238,6 +261,11 @@ func _al_soltar_accion(accion: StringName) -> void:
 ## Sin gafas, null (el ratón).
 func _mando_libre() -> Node3D:
 	return rig.obtener_mando(rig.obtener_mano_libre()) if rig.es_vr() else null
+
+
+## Con gafas, el mando de la pistola (su joystick también recorre los menús). Sin gafas, null.
+func _mando_pistola() -> Node3D:
+	return rig.obtener_mando(rig.obtener_mano_pistola()) if rig.es_vr() else null
 
 
 ## El menú de mano va sobre la muñeca del mando libre (con gafas) o en la vista (sin ellas).

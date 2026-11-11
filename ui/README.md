@@ -33,6 +33,19 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
 Capturas de cada pantalla (renderizadas con la escena principal y una práctica pintada con el
 ratón, `tools/capturas.sh`): `docs/capturas/menu-1-alumno.png` … `menu-5-resultados.png`.
 
+## Navegación común (`comun/marco_menu.gd`, `MarcoMenu`)
+
+Todas las pantallas que son menús (pasos del menú, práctica rápida, recuperar, Repetir
+sesiones, resultados, pantallas del tutorial, las tres de la pausa, el menú de mano y las de la
+portada) heredan de `MarcoMenu` o lo llevan dentro: título, `contenido` en un ScrollContainer
+(nunca se corta; aviso `▼ MÁS ABAJO`), pie con Atrás (`poner_atras`) y Aceptar
+(`poner_aceptar`) y `pie_centro` para lo demás. `vigilar_cambios()` avisa al volver con algo sin
+aceptar. Los mandos llegan por `InterfazSesion.hay_menu_abierto() / atras() / aceptar() /
+desplazar(paso_x, paso_y, mando, mando_alternativo)` (y en la portada, por `Portada`), con los
+botones de `data/controles/` de contexto `"menu"`. Auditoría y botones: `docs/menus.md`.
+Comprobación de que nada se corta: `tools/comprobar_menus.sh`; tests:
+`tests/ui/test_navegacion_menus.gd`.
+
 ## Cómo se maneja el panel 3D
 
 `PanelMenu3D` dibuja una interfaz 2D (Control) en un SubViewport pegado a un rectángulo.
@@ -88,11 +101,12 @@ Explicación para Fede: [`docs/controles.md`](../docs/controles.md). Capturas: `
   umbrales de evaluation/), color (`GestorSesion.establecer_color`, solo entre piezas), ayudas
   (`ayudas_pedidas`, las decide core/principal) y pausa. En examen, solo los pomos. Joystick:
   `mover_seleccion()` / `ajustar_seleccion()`.
-- **Coger paneles** (`puntero/agarre_panel.gd`): `InterfazSesion.coger_panel(mando)` coge el panel
-  bajo el rayo de ese mando (o bajo el ratón con `null`) y lo lleva pegado hasta
+- **Coger paneles** (`puntero/agarre_panel.gd`): `InterfazSesion.coger_panel(mando, alternativo)`
+  coge el panel bajo el rayo de ese mando (o del alternativo) (o bajo el ratón con `null`) y lo lleva pegado hasta
   `soltar_panel()`. El panel principal recuerda el sitio por fase (menú / pintando).
-- **Joystick en listas**: `InterfazSesion.desplazar(paso_x, paso_y, mando)`: con el menú de mano
-  abierto, lo maneja; si no, arriba/abajo es la rueda en el panel bajo el rayo e
+- **Joystick en listas** (los dos mandos): `InterfazSesion.desplazar(paso_x, paso_y, mando,
+  mando_alternativo)`: con el menú de mano abierto, lo maneja; si no, arriba/abajo desplaza la
+  lista bajo el rayo de ese mando (o del otro; si ninguno apunta, la del menú que manda) e
   izquierda/derecha ajusta el control deslizante que haya debajo.
 - **Resolución**: `PanelMenu3D.resolucion_logica_px` maqueta la interfaz a un tamaño y la dibuja
   con `resolucion_px` (menos píxeles en las Pico, `escala_paneles_flotantes` del preset). Un

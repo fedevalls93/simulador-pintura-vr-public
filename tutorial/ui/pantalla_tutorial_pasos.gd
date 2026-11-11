@@ -1,9 +1,10 @@
 class_name PantallaTutorialPasos
-extends VBoxContainer
+extends MarcoMenu
 ## Menú del tutorial: los pasos con su estado (superado, pendiente, bloqueado),
 ## las instrucciones del elegido y qué hay que conseguir para superarlo.
 ## Al elegir un paso se monta su pieza en el caballete. Se puede ajustar la
 ## altura de la pieza, empezar el paso o salir del tutorial.
+## Navegación (MarcoMenu de ui/): Atrás = Salir del tutorial; Aceptar = Empezar paso.
 
 var botones_paso: Array[Button] = []
 var boton_empezar: Button = null
@@ -23,39 +24,33 @@ var _resumen: PanelContainer = null
 
 
 func _init(menu: MenuSesion, tutorial: ControladorTutorial) -> void:
+	super("Aprende paso a paso")
 	_menu = menu
 	_tutorial = tutorial
-	add_theme_constant_override("separation", 14)
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
-
-	var cabecera := HBoxContainer.new()
-	var titulos := VBoxContainer.new()
-	titulos.add_theme_constant_override("separation", 0)
-	titulos.add_child(ComponentesUI.etiqueta("TUTORIAL PARA PRINCIPIANTES · %s" % GestorSesion.alumno.to_upper(), "Rotulo"))
-	titulos.add_child(ComponentesUI.etiqueta("Aprende paso a paso", "Titulo"))
-	cabecera.add_child(titulos)
-	cabecera.add_child(ComponentesUI.expansor())
+	var rotulo := ComponentesUI.etiqueta("TUTORIAL PARA PRINCIPIANTES · %s" % GestorSesion.alumno.to_upper(), "Rotulo")
+	rotulo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	barra_titulo.add_child(rotulo)
 	var superados := 0
 	for k in _tutorial.numero_pasos():
 		superados += 1 if _tutorial.esta_superado(k) else 0
 	_resumen = ComponentesUI.chip("%d de %d superados" % [superados, _tutorial.numero_pasos()],
 		TemaIndustrial.BIEN if _tutorial.todos_superados() else TemaIndustrial.ACENTO)
 	_resumen.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	cabecera.add_child(_resumen)
-	add_child(cabecera)
+	barra_titulo.add_child(_resumen)
 
 	var cuerpo := HBoxContainer.new()
 	cuerpo.add_theme_constant_override("separation", 28)
 	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(cuerpo)
-	var desplazable := ScrollContainer.new()
-	desplazable.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	desplazable.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	contenido.add_child(cuerpo)
+	var lista_pasos := ScrollContainer.new()
+	lista_pasos.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	lista_pasos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lista_pasos.custom_minimum_size.y = 220.0
 	var lista := VBoxContainer.new()
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lista.add_theme_constant_override("separation", 10)
-	desplazable.add_child(lista)
-	cuerpo.add_child(desplazable)
+	lista_pasos.add_child(lista)
+	cuerpo.add_child(lista_pasos)
 	for k in _tutorial.numero_pasos():
 		var paso := _tutorial.paso(k)
 		var b := ComponentesUI.opcion("%d · %s" % [k + 1, paso.titulo], "", _grupo)
@@ -88,25 +83,19 @@ func _init(menu: MenuSesion, tutorial: ControladorTutorial) -> void:
 	tarjeta.size_flags_stretch_ratio = 1.25
 	cuerpo.add_child(tarjeta)
 
-	var pie := HBoxContainer.new()
-	pie.add_theme_constant_override("separation", 12)
-	boton_salir = ComponentesUI.boton("Salir del tutorial")
-	boton_salir.custom_minimum_size.x = 300.0
-	boton_salir.pressed.connect(_salir)
-	pie.add_child(boton_salir)
-	pie.add_child(ComponentesUI.expansor())
-	pie.add_child(_controles_altura())
-	pie.add_child(ComponentesUI.expansor())
+	pie_centro.add_child(_controles_altura())
 	_aviso = ComponentesUI.etiqueta("", "Secundario", true)
 	_aviso.custom_minimum_size.x = 150.0
+	_aviso.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_aviso.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_aviso.add_theme_color_override("font_color", TemaIndustrial.AVISO)
-	pie.add_child(_aviso)
-	boton_empezar = ComponentesUI.boton("Empezar paso", "BotonPrimario", 86.0)
-	boton_empezar.custom_minimum_size.x = 300.0
-	boton_empezar.pressed.connect(_empezar)
-	pie.add_child(boton_empezar)
-	add_child(pie)
+	pie_centro.add_child(_aviso)
+	poner_atras(_salir, "Salir del tutorial")
+	boton_salir = boton_atras
+	boton_salir.custom_minimum_size.x = 300.0
+	poner_aceptar(_empezar, "Empezar paso")
+	boton_empezar = boton_aceptar
+	boton_empezar.custom_minimum_size.x = 280.0
 
 	GestorSesion.altura_soporte_cambiada.connect(_al_cambiar_altura)
 	var elegido := _tutorial.indice_paso if _tutorial.paso(_tutorial.indice_paso) != null else _tutorial.paso_recomendado()

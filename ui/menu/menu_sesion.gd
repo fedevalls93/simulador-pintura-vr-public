@@ -8,6 +8,10 @@ extends Control
 ## solo el nombre; o, si hay un intento interrumpido,
 ## la pantalla para recuperarlo); después cuenta atrás, pintando, evaluando,
 ## resultados y, al recuperar un intento, recuperando.
+##
+## Las pantallas que son menús (todas menos cuenta atrás, pintando, evaluando y
+## recuperando) son un MarcoMenu (ui/comun/marco_menu.gd): Atrás, Aceptar y contenido que
+## se desplaza. marco_activo() da el de la pantalla actual (null si no es un menú).
 
 const PASO_ALUMNO := 0
 const PASO_PIEZA := 1
@@ -168,6 +172,17 @@ func _al_cambiar_estado(estado: StringName) -> void:
 func _al_cambiar_recuperacion(_disponible: bool) -> void:
 	if GestorSesion.estado == GestorSesion.ESTADO_MENU:
 		_mostrar_menu()
+
+
+## El marco de menú de la pantalla actual (null en cuenta atrás, pintando, evaluando…).
+func marco_activo() -> MarcoMenu:
+	return MarcoMenu.activo_en(pantalla_actual) if pantalla_actual != null else null
+
+
+## Vuelve a la portada (Atrás desde la primera pantalla). Sin portada no hace nada.
+func salir_a_portada() -> void:
+	if hay_portada():
+		EventBus.menu_principal_pedido.emit()
 
 
 ## true si alguien atiende EventBus.menu_principal_pedido (la escena de arranque,

@@ -70,6 +70,70 @@ paso falla, copiar las líneas `[rendimiento]` y la nota con sus descuentos (est
    - [ ] **Fede:** pesos (30 / 15 / 35 / 10 / 10), `fraccion_eficiencia_buena` (65 %) y chorreras
      (0,3 + 0,1 por cm, máx. 2) en `data/evaluacion/por_defecto.tres`.
 
+## Menús: Atrás, Aceptar, desplazar y mover (11 nov 2026) — probar en este orden
+
+Lo nuevo de esta tanda: todos los menús tienen **‹ Atrás** abajo a la izquierda (menos la
+portada) y **Aceptar** abajo a la derecha si hay una decisión; si no caben, se desplazan con el
+aviso amarillo **▼ MÁS ABAJO**; con un menú abierto **A = Aceptar y B = Atrás** en la mano de la
+pistola y **los dos joysticks** desplazan las listas. Explicación y auditoría:
+[`menus.md`](menus.md). Capturas de cada menú: `capturas/menus/`. Con el APK en las Pico y
+`adb logcat -s godot`; si algo falla, apuntar el menú, el mando y qué se esperaba.
+
+En **todos** los menús, comprobar además: el panel se coge con el **grip del mando libre**
+apuntándolo con **cualquiera de los dos rayos**, y se lee sin acercarse.
+
+1. **Portada.**
+   - [ ] Menú principal: el joystick de **cada** mano sube y baja la opción resaltada (el mando
+     vibra) y **A** entra en ella; el botón amarillo «ENTRAR: …» dice cuál. **B** pregunta si
+     salir; **B** otra vez cancela. Caben las 7 opciones sin desplazar.
+   - [ ] **Ajustes:** se abre sin errores (antes salía un error de script en logcat), los − / +
+     de la estatura se apagan en los límites, **B** vuelve.
+   - [ ] **Salir:** B = Cancelar, A = Salir.
+   - [ ] **Grip** del mando libre sobre el panel de la portada: se mueve y se queda donde se suelta.
+2. **Alumno.** Escribir un nombre nuevo con el teclado de la pantalla y pulsar **B**: sale el
+   aviso «Tienes cambios sin aceptar…»; **B** otra vez vuelve a la portada. Volver a entrar y
+   pulsar **A**: pasa a la pieza.
+3. **Pieza.** Con el rayo de la **pistola** sobre la lista de piezas, mover el joystick del
+   **mando libre**: la lista baja (antes no hacía nada). Y al revés: rayo del mando libre y
+   joystick de la pistola. **B** vuelve al alumno sin perder el nombre; **A** sigue.
+4. **Producto, modo y dificultad** (antes se cortaba por abajo):
+   - [ ] Se ven **‹ ATRÁS** y **SIGUIENTE: EQUIPO** siempre, abajo.
+   - [ ] La columna de dificultad no cabe entera: sale **▼ MÁS ABAJO** y se baja con
+     cualquiera de los dos joysticks (o cogiendo la barra de la derecha con el rayo, que ahora
+     es el doble de ancha). **Fede:** ¿molesta tener que bajar aquí? Si sí, se puede quitar el
+     título de esta pantalla para que quepa.
+   - [ ] **B** vuelve a la pieza y la pieza sigue elegida.
+5. **Equipo.** La lista de boquillas se baja con los dos joysticks; **A** = Empezar; **B** vuelve
+   a producto y modo con todo elegido. Los cambios de presión y abanico no se pierden al volver.
+6. **Pintando** (sin menú abierto): **A/B siguen cambiando el caudal** y el joystick de la
+   pistola **gira la pieza** (sección de fuselaje), como antes. Con el panel apartado, el
+   joystick del mando libre sigue bajando sus listas.
+7. **Menú de mano** (X), pintando (antes se cortaba por la derecha: el botón Pausa):
+   - [ ] Se ve entero, con **‹ CERRAR** arriba junto a «PISTOLA». **B** lo cierra.
+   - [ ] Mientras está abierto, **A/B no tocan el caudal**. El joystick de **cualquiera de las
+     dos manos** elige fila (arriba/abajo) y cambia el valor (izquierda/derecha).
+   - [ ] **Fede:** ¿resulta natural que, con el menú de mano abierto, B lo cierre en vez de
+     abrir el caudal? (Se cambia en `data/controles/por_defecto.tres`.)
+8. **Pausa** (botón de menú del mando izquierdo):
+   - [ ] **B** = Continuar (abajo a la izquierda, «‹ CONTINUAR»). El botón de menú sigue abriendo
+     y cerrando la pausa.
+   - [ ] **Ajustes** de la pausa: **B** vuelve. **Terminar práctica** → «¿Seguro?»: **B** = No,
+     **A** = Sí.
+   - [ ] El panel de la pausa se coge con el grip y se mueve.
+9. **Resultados.** Arriba a la derecha, **Acabado / Espesor / Repetición**. Los consejos y la
+   columna de la nota se bajan con los joysticks (sale **▼ MÁS ABAJO**). **A** = Siguiente
+   alumno; **B** vuelve a la preparación del equipo con la misma pieza y producto. Abrir la
+   **Repetición**: **B** la cierra y vuelve a los resultados.
+10. **Tutorial.** Pasos: **A** = Empezar paso, **B** = Salir del tutorial. Al terminar un paso:
+    **A** = Siguiente paso (o Repetir si no se ha superado), **B** = Ver los pasos.
+11. **Repetir sesiones** (desde la portada): la lista baja con los dos joysticks; **B** vuelve a
+    la portada; con una práctica abierta, **B** la cierra y vuelve a la lista.
+12. **Mano izquierda** (Ajustes → izquierda): repetir 2, 3 y 7. Ahora **X/Y del mando
+    izquierdo** son Aceptar/Atrás en los menús (y el caudal pintando); A/B del derecho, el menú
+    de mano y las ayudas.
+13. **Lectura y FPS:** textos de los pies y del aviso ▼ legibles a la distancia normal; las
+    líneas `[rendimiento]` siguen en **72 FPS** en los menús (no se ha añadido ningún panel).
+
 ## Rendimiento y funciones de oficio (8 nov 2026) — probar en este orden
 
 Lo nuevo de esta tanda: los tirones de la telemetría, al empezar a pintar, al salir la nota
@@ -189,7 +253,8 @@ falla, parar y copiar para Claude las líneas `[sesion_xr]`, `[xr]` y `[principa
    distancia (en examen no hace nada).
    - [ ] Con el **grip** del mando libre, coger el panel del menú y dejarlo en otro sitio; al
      empezar a pintar se aparta, y al volver al menú vuelve donde se dejó.
-   - [ ] **Joystick del mando libre** sobre la lista de piezas o de repeticiones: baja y sube.
+   - [ ] **Joystick del mando libre** sobre la lista de piezas o de repeticiones: baja y sube
+     (desde el 11 nov también el de la pistola con un menú abierto: ver *Menús* arriba).
    - [ ] **Joystick de la pistola** con la *Sección de fuselaje*: la pieza gira sobre el soporte.
      Pintar, girar y pintar el otro lado: la pintura cae donde apunta el cono (no en el sitio
      de antes de girar).

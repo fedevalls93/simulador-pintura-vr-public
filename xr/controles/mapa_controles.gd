@@ -7,6 +7,10 @@ extends RefCounted
 ## Espejo para zurdos: las asignaciones con mano &"pistola" o &"libre" van al mando
 ## que corresponda según la mano dominante; las de &"izquierda"/&"derecha" no se
 ## mueven (p. ej. el botón de menú, que en la Pico 4 solo existe en el mando izquierdo).
+##
+## Contexto (AsignacionControl.contexto): con un menú abierto valen las asignaciones de
+## contexto &"menu" y las de siempre; sin menú, las de &"juego" y las de siempre. Si un
+## botón o una tecla tiene una de contexto y otra de siempre, gana la de contexto.
 
 const ACCION_PINTAR := &"pintar"
 const ACCION_PAUSA := &"pausa"
@@ -21,13 +25,23 @@ const ACCION_ABANICO_MENOS := &"abanico_menos"
 const ACCION_ABANICO_MAS := &"abanico_mas"
 const ACCION_PRESION_MENOS := &"presion_menos"
 const ACCION_PRESION_MAS := &"presion_mas"
+## Navegación de los menús (ui/comun/marco_menu.gd): solo con un menú abierto.
+const ACCION_ACEPTAR := &"aceptar"
+const ACCION_ATRAS := &"atras"
+## Joystick de la mano de la pistola con un menú abierto: lo mismo que ACCION_DESPLAZAR.
+const ACCION_DESPLAZAR_PISTOLA := &"desplazar_pistola"
+
+const CONTEXTO_SIEMPRE := &""
+const CONTEXTO_MENU := &"menu"
+const CONTEXTO_JUEGO := &"juego"
+const CONTEXTOS: Array[StringName] = [CONTEXTO_SIEMPRE, CONTEXTO_MENU, CONTEXTO_JUEGO]
 
 ## Acciones que son un joystick (se leen con eje(), no con botones).
-const ACCIONES_EJE: Array[StringName] = [ACCION_DESPLAZAR, ACCION_GIRAR_PIEZA]
+const ACCIONES_EJE: Array[StringName] = [ACCION_DESPLAZAR, ACCION_DESPLAZAR_PISTOLA, ACCION_GIRAR_PIEZA]
 ## Acciones que tiene que haber sí o sí.
 const ACCIONES_OBLIGATORIAS: Array[StringName] = [ACCION_PINTAR, ACCION_PAUSA, ACCION_MENU_MANO,
 		ACCION_AYUDAS, ACCION_COGER_PANEL, ACCION_DESPLAZAR, ACCION_GIRAR_PIEZA,
-		ACCION_CAUDAL_MENOS, ACCION_CAUDAL_MAS]
+		ACCION_CAUDAL_MENOS, ACCION_CAUDAL_MAS, ACCION_ACEPTAR, ACCION_ATRAS, ACCION_DESPLAZAR_PISTOLA]
 
 const MANO_PISTOLA := &"pistola"
 const MANO_LIBRE := &"libre"
@@ -74,26 +88,53 @@ func entrada_de(accion: StringName, mano_pistola: StringName) -> Dictionary:
 	return {"mano": mano_fisica(a.mano, mano_pistola), "entrada": a.entrada_xr}
 
 
+## true si la asignación vale con el menú abierto (o cerrado).
+static func vale_en(a: AsignacionControl, menu_abierto: bool) -> bool:
+	match a.contexto:
+		CONTEXTO_MENU:
+			return menu_abierto
+		CONTEXTO_JUEGO:
+			return not menu_abierto
+	return true
+
+
+## true si la acción se usa ahora (según su contexto). Una acción que no está, false.
+func accion_activa(accion: StringName, menu_abierto: bool) -> bool:
+	var a := asignacion(accion)
+	return a != null and vale_en(a, menu_abierto)
+
+
 ## Acción de un botón (no joystick) de un mando físico, o &"" si no tiene ninguna.
-func accion_de_boton(mano: StringName, entrada: StringName, mano_pistola: StringName) -> StringName:
+## menu_abierto: si hay un menú abierto (A/B pasan a ser Aceptar/Atrás).
+func accion_de_boton(mano: StringName, entrada: StringName, mano_pistola: StringName,
+		menu_abierto: bool = false) -> StringName:
+	var de_siempre := &""
 	for a: AsignacionControl in configuracion.asignaciones:
 		if a == null or a.entrada_xr != entrada or ACCIONES_EJE.has(a.accion) or a.accion == ACCION_PINTAR:
 			continue
-		if mano_fisica(a.mano, mano_pistola) == mano:
+		if mano_fisica(a.mano, mano_pistola) != mano or not vale_en(a, menu_abierto):
+			continue
+		if a.contexto != CONTEXTO_SIEMPRE:
 			return a.accion
-	return &""
+		if de_siempre == &"":
+			de_siempre = a.accion
+	return de_siempre
 
 
 ## Acción de una tecla (o del botón central del ratón con RATON_CENTRAL), o &"".
-func accion_de_tecla(tecla: Key) -> StringName:
+func accion_de_tecla(tecla: Key, menu_abierto: bool = false) -> StringName:
+	var de_siempre := &""
 	for a: AsignacionControl in configuracion.asignaciones:
-		if a == null or ACCIONES_EJE.has(a.accion):
+		if a == null or ACCIONES_EJE.has(a.accion) or not vale_en(a, menu_abierto):
 			continue
 		for nombre_tecla in a.teclas:
 			if not nombre_tecla.is_empty() and nombre_tecla != RATON_CENTRAL \
 					and OS.find_keycode_from_string(nombre_tecla) == tecla:
-				return a.accion
-	return &""
+				if a.contexto != CONTEXTO_SIEMPRE:
+					return a.accion
+				if de_siempre == &"":
+					de_siempre = a.accion
+	return de_siempre
 
 
 ## true si la acción usa el botón central del ratón en escritorio.
@@ -127,7 +168,7 @@ func aplicar_zona_muerta(valor: Vector2) -> Vector2:
 
 ## Nombres cortos de las teclas para la ayuda en pantalla.
 const NOMBRES_CORTOS := {"Escape": "Esc", "Left": "←", "Right": "→", "Down": "↓", "Up": "↑",
-		RATON_CENTRAL: "rueda pulsada"}
+		"Enter": "Intro", "Kp Enter": "Intro", RATON_CENTRAL: "rueda pulsada"}
 
 
 ## Texto de ayuda: "Esc: Menú de pausa · Tab: …" (solo las que tienen tecla), en
@@ -139,8 +180,11 @@ func texto_teclas(por_linea: int = 4) -> String:
 			continue
 		var teclas := PackedStringArray()
 		for t in a.teclas:
-			if not t.is_empty():
-				teclas.append(NOMBRES_CORTOS.get(t, t))
+			var corto: String = NOMBRES_CORTOS.get(t, t)
+			if not t.is_empty() and not teclas.has(corto):
+				teclas.append(corto)
+		if teclas.is_empty():
+			continue
 		partes.append("%s: %s" % ["/".join(teclas) if teclas.size() <= 2 else "".join(teclas), a.descripcion])
 	var lineas := PackedStringArray()
 	for k in range(0, partes.size(), maxi(por_linea, 1)):
@@ -175,24 +219,37 @@ func validar() -> PackedStringArray:
 	for accion in ACCIONES_OBLIGATORIAS:
 		if not vistas.has(accion):
 			errores.append("Falta la acción '%s'." % accion)
-	for mano_pistola in [MANO_DERECHA, MANO_IZQUIERDA]:
-		var usados := {}
-		for a: AsignacionControl in configuracion.asignaciones:
-			if a == null or a.entrada_xr == &"":
-				continue
-			var clave := "%s/%s" % [mano_fisica(a.mano, mano_pistola), a.entrada_xr]
-			if usados.has(clave):
-				errores.append("Con la pistola en la mano %s, '%s' y '%s' usan el mismo botón (%s)." % [
-						mano_pistola, usados[clave], a.accion, clave])
-			usados[clave] = a.accion
-	var teclas_usadas := {}
 	for a: AsignacionControl in configuracion.asignaciones:
-		if a == null:
-			continue
-		for nombre_tecla in a.teclas:
-			if nombre_tecla.is_empty():
+		if a != null and not CONTEXTOS.has(a.contexto):
+			errores.append("'%s': contexto '%s' desconocido (vacío, menu o juego)." % [a.accion, a.contexto])
+	# Ningún botón ni tecla hace dos cosas a la vez: con el menú abierto y cerrado, y con la
+	# pistola en cada mano. Una asignación de contexto sí puede tapar a una de siempre.
+	for menu_abierto in [false, true]:
+		for mano_pistola in [MANO_DERECHA, MANO_IZQUIERDA]:
+			var usados := {}
+			for a: AsignacionControl in configuracion.asignaciones:
+				if a == null or a.entrada_xr == &"" or not vale_en(a, menu_abierto):
+					continue
+				var clave := "%s/%s/%s" % [mano_fisica(a.mano, mano_pistola), a.entrada_xr, a.contexto]
+				if usados.has(clave) and usados[clave] != a.accion:
+					errores.append("Con la pistola en la mano %s%s, '%s' y '%s' usan el mismo botón (%s)." % [
+							mano_pistola, " y un menú abierto" if menu_abierto else "", usados[clave], a.accion,
+							clave.get_slice("/", 0) + "/" + clave.get_slice("/", 1)])
+				usados[clave] = a.accion
+	for menu_abierto in [false, true]:
+		var teclas_usadas := {}
+		for a: AsignacionControl in configuracion.asignaciones:
+			if a == null or not vale_en(a, menu_abierto):
 				continue
-			if teclas_usadas.has(nombre_tecla) and teclas_usadas[nombre_tecla] != a.accion:
-				errores.append("La tecla '%s' está en '%s' y en '%s'." % [nombre_tecla, teclas_usadas[nombre_tecla], a.accion])
-			teclas_usadas[nombre_tecla] = a.accion
-	return errores
+			for nombre_tecla in a.teclas:
+				if nombre_tecla.is_empty():
+					continue
+				var clave := "%s/%s" % [nombre_tecla, a.contexto]
+				if teclas_usadas.has(clave) and teclas_usadas[clave] != a.accion:
+					errores.append("La tecla '%s' está en '%s' y en '%s'." % [nombre_tecla, teclas_usadas[clave], a.accion])
+				teclas_usadas[clave] = a.accion
+	var unicos := PackedStringArray()
+	for e in errores:
+		if not unicos.has(e):
+			unicos.append(e)
+	return unicos

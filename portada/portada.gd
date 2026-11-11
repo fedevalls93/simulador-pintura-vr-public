@@ -14,6 +14,10 @@ extends Node3D
 ## Con gafas: la cabeza no se mueve nunca sola; la pieza gira delante del alumno, el
 ## título flota por encima y el panel aparece delante, algo por debajo de los ojos.
 ##
+## Mandos y teclas del menú (data/controles/, como en la práctica con un menú abierto):
+## A/B de la mano de la pistola = Aceptar/Atrás (Intro/Esc en el PC), los dos joysticks
+## recorren el menú (flechas en el PC) y el grip del mando libre coge el panel (con gafas).
+##
 ## No navega: emite opcion_elegida(id) y la escena de arranque (portada/arranque.gd) decide.
 ## Se puede abrir sola (botón "Ejecutar escena actual") para verla; entonces las opciones
 ## solo escriben un aviso en la consola.
@@ -70,6 +74,10 @@ var _pie_vr: Transform3D = Transform3D.IDENTITY
 var _panel_vr: Transform3D = Transform3D.IDENTITY
 var _ojos_vr_m: float = 1.6
 var _sin_anclaje: Node3D = null
+## Pasos de los joysticks del menú: mando libre [x, y] y pistola [x, y].
+var _pasos_libre: Array[PasosEje] = []
+var _pasos_pistola: Array[PasosEje] = []
+var _agarre := AgarrePanel.new()
 
 
 ## Antes de añadirla al árbol: configuración y ajustes del jugador compartidos con el
@@ -101,12 +109,75 @@ func _ready() -> void:
 	add_child(sonido)
 	rig.boton_pulsado.connect(_al_pulsar_boton)
 	rig.modo_cambiado.connect(_al_cambiar_modo)
+	rig.accion_pedida.connect(_al_pedir_accion)
+	rig.accion_soltada.connect(_al_soltar_accion)
+	rig.mano_pistola = ajustes.mano_dominante
+	ajustes.cambiado.connect(func() -> void: rig.mano_pistola = ajustes.mano_dominante)
+	var controles := rig.mapa_controles.configuracion
+	for lista: Array[PasosEje] in [_pasos_libre, _pasos_pistola]:
+		for k in 2:
+			lista.append(PasosEje.new(controles.umbral_paso_joystick, controles.espera_repeticion_s, controles.intervalo_repeticion_s))
 	_cambiar_fase(FASE_INTRO)
 	_colocar_todo()
 
 
 func _process(delta: float) -> void:
 	avanzar(delta)
+	if fase == FASE_MENU:
+		_joystick(MapaControles.ACCION_DESPLAZAR, _pasos_libre, rig.mando_libre(), rig.mando_pistola(), delta)
+		_joystick(MapaControles.ACCION_DESPLAZAR_PISTOLA, _pasos_pistola, rig.mando_pistola(), rig.mando_libre(), delta)
+	if _agarre.llevando():
+		var mano := rig.mando_libre()
+		if mano != null and modo_vr:
+			_agarre.mover(mano.global_transform)
+			_panel_vr = panel.global_transform
+
+
+## Joystick de un mando en el menú: con su rayo (o el del otro) sobre el panel, desplaza
+## la lista que hay debajo; si no, el menú entero (o cambia la opción resaltada).
+func _joystick(accion: StringName, pasos: Array[PasosEje], mando: XRController3D, otro: XRController3D, delta: float) -> void:
+	var eje := rig.obtener_eje(accion)
+	var paso_x := pasos[0].actualizar(eje.x, delta)
+	var paso_y := pasos[1].actualizar(eje.y, delta)
+	if paso_y != 0:
+		var marco := menu.marco_activo()
+		var rayo := _rayo_sobre_panel([mando, otro])
+		if marco != null and rayo != null:
+			marco.desplazar_en(panel.pixel_a_maqueta(rayo.puntero.impacto["pixel"]), -paso_y)
+		else:
+			menu.desplazar(-paso_y)
+	if paso_x != 0:
+		menu.ajustar(paso_x)
+
+
+func _rayo_sobre_panel(mandos: Array) -> PunteroMando:
+	if not modo_vr:
+		return null
+	for mando: Variant in mandos:
+		var rayo := rig.puntero_de(mando as XRController3D)
+		if rayo != null and rayo.puntero.panel == panel and not rayo.puntero.impacto.is_empty():
+			return rayo
+	return null
+
+
+func _al_pedir_accion(accion: StringName) -> void:
+	if fase != FASE_MENU:
+		return
+	match accion:
+		MapaControles.ACCION_ACEPTAR:
+			menu.aceptar()
+		MapaControles.ACCION_ATRAS:
+			menu.atras()
+		MapaControles.ACCION_COGER_PANEL:
+			# El grip del mando libre coge el panel si cualquiera de los dos rayos lo apunta.
+			var libre := rig.mando_libre()
+			if modo_vr and libre != null and _rayo_sobre_panel([libre, rig.mando_pistola()]) != null:
+				_agarre.coger(panel, libre.global_transform)
+
+
+func _al_soltar_accion(accion: StringName) -> void:
+	if accion == MapaControles.ACCION_COGER_PANEL and _agarre.llevando():
+		_agarre.soltar()
 
 
 ## Avanza la portada (lo llama _process; los tests, a mano).
@@ -396,9 +467,17 @@ func _al_pulsar_boton() -> void:
 
 func _unhandled_input(evento: InputEvent) -> void:
 	var tecla := evento as InputEventKey
-	if tecla != null and tecla.pressed and not tecla.echo and tecla.keycode == KEY_ESCAPE and fase == FASE_MENU:
-		menu.atras()
-		get_viewport().set_input_as_handled()
+	if tecla == null or not tecla.pressed or tecla.echo or fase != FASE_MENU:
+		return
+	var codigo := tecla.physical_keycode if tecla.physical_keycode != KEY_NONE else tecla.keycode
+	# Las teclas de data/controles/ con un menú abierto: Esc = Atrás, Intro = Aceptar.
+	match rig.mapa_controles.accion_de_tecla(codigo, true):
+		MapaControles.ACCION_ATRAS:
+			menu.atras()
+			get_viewport().set_input_as_handled()
+		MapaControles.ACCION_ACEPTAR:
+			menu.aceptar()
+			get_viewport().set_input_as_handled()
 
 
 func _al_elegir_opcion(id: StringName) -> void:

@@ -1,5 +1,5 @@
 class_name PantallaEquipo
-extends VBoxContainer
+extends MarcoMenu
 ## Paso 4: preparar el equipo antes de pintar, como en el taller:
 ##   - BOQUILLA: las que se pueden montar en la pistola (data/pistolas/), marcando las que
 ##     pide la hoja técnica del producto (data/productos/). Más grande = más caudal; una
@@ -12,7 +12,9 @@ extends VBoxContainer
 ##     objetivo (FichaProducto); se evalúa contra el de la elegida.
 ## Son los mismos valores que el menú de mano (los de la pistola de gun/, por su interfaz
 ## pública): lo que se ajusta aquí es lo que hay al empezar y lo que se ve en el menú de mano.
-## "Empezar" llama a GestorSesion.iniciar_sesion().
+## Atrás: a producto y modo (o, con práctica rápida, al nombre). Aceptar ("Empezar"):
+## GestorSesion.iniciar_sesion(). Los cambios se aplican en el momento (no hay nada
+## pendiente de aceptar al volver).
 
 var boton_empezar: Button = null
 ## Diámetro (texto "1.3") -> botón de esa boquilla.
@@ -42,33 +44,24 @@ var _fila_colores: HFlowContainer = null
 func _init(menu: MenuSesion) -> void:
 	_menu = menu
 	_pistola = menu.pistola if menu != null else null
-	add_theme_constant_override("separation", 12)
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(ComponentesUI.etiqueta("Prepara el equipo", "Titulo"))
+	super("Prepara el equipo")
 
 	var cuerpo := HBoxContainer.new()
 	cuerpo.add_theme_constant_override("separation", 24)
 	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(cuerpo)
+	contenido.add_child(cuerpo)
 	cuerpo.add_child(_columna_boquilla())
 	cuerpo.add_child(_columna_presion())
 	cuerpo.add_child(_columna_abanico_color())
 
-	var pie := HBoxContainer.new()
-	var atras := ComponentesUI.boton("Atrás")
-	atras.custom_minimum_size.x = 200.0
-	atras.pressed.connect(_atras)
-	pie.add_child(atras)
 	_aviso = ComponentesUI.etiqueta("", "Secundario", true)
 	_aviso.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_aviso.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	pie.add_child(_aviso)
-	boton_empezar = ComponentesUI.boton("Empezar", "BotonPrimario", 86.0)
-	boton_empezar.custom_minimum_size.x = 300.0
-	boton_empezar.pressed.connect(func() -> void: GestorSesion.iniciar_sesion())
-	pie.add_child(boton_empezar)
-	add_child(pie)
+	pie_centro.add_child(_aviso)
+	poner_atras(_atras)
+	poner_aceptar(func() -> void: GestorSesion.iniciar_sesion(), "Empezar")
+	boton_empezar = boton_aceptar
 
 	if _pistola != null:
 		for senal: StringName in [&"reguladores_cambiados", &"presion_cambiada", &"boquilla_cambiada"]:
@@ -122,12 +115,14 @@ func _columna_boquilla() -> Control:
 		lista.add_child(b)
 	if boquillas.is_empty():
 		lista.add_child(ComponentesUI.etiqueta("Sin pistola: se usa la boquilla de su ficha.", "Secundario", true))
-	var desplazable := ScrollContainer.new()
-	desplazable.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	desplazable.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var lista_boquillas := ScrollContainer.new()
+	lista_boquillas.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	lista_boquillas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Nunca se encoge del todo: al menos dos boquillas a la vista.
+	lista_boquillas.custom_minimum_size.y = 170.0
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	desplazable.add_child(lista)
-	columna.add_child(desplazable)
+	lista_boquillas.add_child(lista)
+	columna.add_child(lista_boquillas)
 	etiqueta_caudal = ComponentesUI.etiqueta("", "Secundario", true)
 	columna.add_child(etiqueta_caudal)
 	return columna
