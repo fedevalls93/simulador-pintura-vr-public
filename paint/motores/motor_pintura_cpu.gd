@@ -361,7 +361,7 @@ func _calcular_acabado(tiempo_s: float) -> void:
 				_aplicacion[i] = 0.0
 				continue
 			_acabado[b] = _visual[i]
-			_acabado[b + 1] = exp(-maxf(tiempo_s - _ultimo_deposito[i], 0.0) / configuracion.tiempo_oreo_s)
+			_acabado[b + 1] = exp(-maxf(tiempo_s - _ultimo_deposito[i], 0.0) / configuracion.constante_fluidez_s)
 			_acabado[b + 2] = _gradiente_visual(x, y, 1, 0)
 			_acabado[b + 3] = _gradiente_visual(x, y, 0, 1)
 			_aplicacion[i] = clampf(_seco[i] / _espesor[i], 0.0, 1.0) if _espesor[i] > 0.0 else 0.0

@@ -155,7 +155,7 @@ func _process(delta: float) -> void:
 		return
 	# Mientras quede pintura húmeda hay que seguir actualizando el oreo y los
 	# descuelgues, que siguen cayendo hasta que la película orea.
-	var vida := 5.0 * maxf(_configuracion.tiempo_oreo_s, _configuracion.constante_fluidez_s)
+	var vida := 5.0 * _configuracion.constante_fluidez_s
 	var humeda := _reloj_s - _ultimo_deposito_s < vida
 	if _acabado_pendiente or (humeda and _motor.es_gpu()):
 		actualizar_acabado_ahora()
@@ -563,13 +563,16 @@ func _datos_practica() -> Dictionary:
 	return {
 		"version": CapasPintura.VERSION,
 		"umbral_fluido_descuelgue_um": _configuracion.umbral_descuelgue_um,
-		"espera_entre_manos_s": ajustes.espera_entre_manos_s(producto),
+		"espera_entre_manos_s": producto.tiempo_oreo_s,
 		"separacion_manos_s": _configuracion.separacion_manos_s,
 		"presion_aire_bar": _presion_por_ml / _emitida_ml if _emitida_ml > 0.0 else _presion_bar,
 		"presion_aire_maxima_bar": _presion_maxima_bar if _emitida_ml > 0.0 else _presion_bar,
 		"presion_recomendada_bar": _modelo.presion_recomendada_bar if _modelo != null else ajustes.presion_recomendada_bar,
 		"boquilla_mm": _boquilla_mm if _boquilla_mm > 0.0 else (pistola.diametro_boquilla_mm if pistola != null else 0.0),
 		"oclusion": _configuracion.resolucion_oclusion > 0,
+		"exponente_pendiente_descuelgue": _configuracion.exponente_pendiente_descuelgue,
+		"pendiente_minima_descuelgue": _configuracion.pendiente_minima_descuelgue,
+		"gravedad": _configuracion.gravedad,
 	}
 
 
@@ -580,6 +583,12 @@ static func _componer_mapa(espesor: PackedFloat32Array, capas_texel: Dictionary,
 	var mapa := MapaEspesor.desde_texels(espesor, geometria.posicion_area,
 			geometria.ancho, geometria.alto, lado_maximo, fraccion_solidos)
 	mapa.volumen_emitido_ml = emitida_ml
+	# Pendiente de cada texel (0 = no puede descolgar): con ella la evaluación sabe si la
+	# película húmeda pasó del umbral de descuelgue de ese sitio (más bajo en vertical).
+	if capas_texel.has("exceso_fluido_max_um"):
+		capas_texel = capas_texel.duplicate()
+		capas_texel["pendiente"] = CapasPintura.pendientes(geometria,
+				datos_practica.get("gravedad", Vector3.DOWN), float(datos_practica.get("pendiente_minima_descuelgue", 0.0)))
 	var capas := CapasPintura.agrupar(capas_texel, geometria.posicion_area,
 			geometria.ancho, geometria.alto, lado_maximo)
 	for clave: String in datos_practica:
@@ -644,42 +653,55 @@ func _crear_motor(gpu: bool) -> MotorPintura:
 func _crear_material() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER_ACABADO
-	var parametros := {
+	var parametros := parametros_material(ajustes, producto, ficha_pieza)
+	parametros.merge({
 		"textura_acabado": _motor.textura_acabado(),
-		"usar_uv2": ajustes.canal_uv == 1,
-		"color_pintura": producto.color,
-		"color_metal": ajustes.color_metal,
-		"rugosidad_metal": ajustes.rugosidad_metal,
-		"fraccion_solidos": producto.solidos_volumen_pct / 100.0,
-		"espesor_seco_objetivo_um": ficha_pieza.objetivo_seco_um(producto),
-		"espesor_cubricion_um": ajustes.espesor_cubricion_um(producto),
-		"rugosidad_seca": ajustes.rugosidad_seca(producto),
-		"rugosidad_humeda": ajustes.rugosidad_humeda,
-		"rugosidad_poco_espesor": ajustes.rugosidad_poco_espesor,
-		"ratio_mate": ajustes.ratio_mate,
-		"ratio_brillo": ajustes.ratio_brillo,
-		"porosidad_maxima": ajustes.porosidad_maxima,
-		"oscurecimiento_humedo": ajustes.oscurecimiento_humedo,
-		"exageracion_relieve": ajustes.exageracion_relieve,
-		"piel_naranja_amplitud_um": ajustes.piel_naranja_amplitud_um,
-		"piel_naranja_longitud_onda_m": ajustes.piel_naranja_longitud_onda_m,
-		"piel_naranja_ganancia_gradiente": ajustes.piel_naranja_ganancia_gradiente,
-		"piel_naranja_factor_humedo": ajustes.piel_naranja_factor_humedo,
-		"clearcoat_seco": ajustes.clearcoat_seco(producto),
-		"clearcoat_rugosidad": ajustes.clearcoat_rugosidad,
 		"textura_aplicacion": _motor.textura_aplicacion(),
 		"factor_piel_naranja_presion": _condiciones.factor_piel_naranja,
-		"rugosidad_pulverizado_seco": ajustes.rugosidad_pulverizado_seco,
-		"aclarado_pulverizado_seco": ajustes.aclarado_pulverizado_seco,
-		"arena_amplitud_um": ajustes.arena_amplitud_um,
-		"arena_longitud_onda_m": ajustes.arena_longitud_onda_m,
-	}
+	})
 	for nombre: String in parametros:
 		_material.set_shader_parameter(nombre, parametros[nombre])
 	# Solo en las superficies con UV pintables: el resto (trasera y cantos de las
 	# piezas de pieces/) conserva su material.
 	for superficie: int in _geometria.superficies_pintables:
 		_malla_instancia.set_surface_override_material(superficie, _material)
+
+
+## Parámetros del material de acabado (shaders/acabado_pieza.gdshader) que salen de las
+## fichas: el producto, su poder cubriente, el fondo que deja ver (FichaProducto.capa_anterior_id
+## o el aluminio) y el aspecto de data/ajustes_pintura/. Sin las texturas.
+static func parametros_material(a: AjustesPintura, producto_: FichaProducto, ficha_pieza_: FichaPieza) -> Dictionary:
+	var fondo := a.fondo(producto_)
+	return {
+		"usar_uv2": a.canal_uv == 1,
+		"color_pintura": producto_.color,
+		"color_fondo": fondo["color"],
+		"rugosidad_fondo": fondo["rugosidad"],
+		"metalico_fondo": fondo["metalico"],
+		"fraccion_solidos": producto_.solidos_volumen_pct / 100.0,
+		"espesor_seco_objetivo_um": ficha_pieza_.objetivo_seco_um(producto_),
+		"espesor_cubricion_total_um": producto_.espesor_cubricion_total_um,
+		"opacidad_maxima": producto_.opacidad_maxima,
+		"forma_curva_cubricion": a.forma_curva_cubricion,
+		"rugosidad_seca": a.rugosidad_seca(producto_),
+		"rugosidad_humeda": a.rugosidad_humeda,
+		"rugosidad_poco_espesor": a.rugosidad_poco_espesor,
+		"ratio_mate": a.ratio_mate,
+		"ratio_brillo": a.ratio_brillo,
+		"porosidad_maxima": a.porosidad_maxima,
+		"oscurecimiento_humedo": a.oscurecimiento_humedo,
+		"exageracion_relieve": a.exageracion_relieve,
+		"piel_naranja_amplitud_um": a.piel_naranja_amplitud_um,
+		"piel_naranja_longitud_onda_m": a.piel_naranja_longitud_onda_m,
+		"piel_naranja_ganancia_gradiente": a.piel_naranja_ganancia_gradiente,
+		"piel_naranja_factor_humedo": a.piel_naranja_factor_humedo,
+		"clearcoat_seco": a.clearcoat_seco(producto_),
+		"clearcoat_rugosidad": a.clearcoat_rugosidad,
+		"rugosidad_pulverizado_seco": a.rugosidad_pulverizado_seco,
+		"aclarado_pulverizado_seco": a.aclarado_pulverizado_seco,
+		"arena_amplitud_um": a.arena_amplitud_um,
+		"arena_longitud_onda_m": a.arena_longitud_onda_m,
+	}
 
 
 ## Niebla de overspray detrás de la pieza, si la plataforma la tiene activada. La

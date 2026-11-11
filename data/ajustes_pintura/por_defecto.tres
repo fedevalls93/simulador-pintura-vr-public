@@ -57,14 +57,10 @@ exponente_presion_abanico = 0.15
 ; PENDIENTE VALIDAR (Fede): con 1 bar la piel de naranja es el doble (mala atomización).
 exponente_presion_piel_naranja = 1.0
 ; --- Manos y oreo ---
-; PENDIENTE VALIDAR (Fede): espera mínima entre manos de la imprimación epoxi (10 min).
-espera_entre_manos_imprimacion_s = 600.0
-; PENDIENTE VALIDAR (Fede): espera mínima entre manos del acabado de poliuretano (7 min).
-espera_entre_manos_acabado_s = 420.0
-; PENDIENTE VALIDAR (Fede): la imprimación se da en 1 mano y el acabado en 2.
-manos_recomendadas_imprimacion = 1
-manos_recomendadas_acabado = 2
-; PENDIENTE VALIDAR (Fede): al acabar la espera queda fluido un 5 % de la mano anterior.
+; Las manos y el oreo (espera entre manos) son de cada producto: data/productos/ (manos_recomendadas,
+; tiempo_oreo_s, con la fuente de su hoja técnica). Antes iban aquí por tipo (imprimación 10 min y
+; 1 mano; acabado 7 min y 2 manos).
+; PENDIENTE VALIDAR (Fede): al acabar el oreo queda fluido (sin evaporar) un 5 % de lo aplicado.
 fraccion_fluida_tras_espera = 0.05
 ; PENDIENTE VALIDAR (Fede): volver a pintar un sitio tras más de 20 s sin pintarlo es otra mano.
 separacion_manos_s = 20.0
@@ -86,6 +82,17 @@ abultamiento_labio_descuelgue = 0.5
 ; PENDIENTE VALIDAR (Fede): con una boquilla que no es de las del producto (data/productos/),
 ; la película descuelga con el 60 % del espesor fluido normal (chorrea antes).
 factor_descuelgue_boquilla_inadecuada = 0.6
+; PENDIENTE VALIDAR (Fede): viscosidad de referencia 18 s en copa Ford 4 (la típica de pulverización de las
+; hojas técnicas de data/productos/). El umbral de descuelgue × (viscosidad / 18 s) ^ 0,5: la epoxi (14 s)
+; descuelga con un 12 % menos de película; el esmalte (19 s), con un 3 % más.
+; Fuente del exponente 0,5: en una película newtoniana la velocidad de caída es ρ·g·h²·sen θ / (2·η)
+; (flujo de una película sobre un plano inclinado, p. ej. Bird, Stewart y Lightfoot, «Transport
+; Phenomena», cap. 2): para caer lo mismo durante el oreo, el espesor crítico va con √(η / sen θ).
+viscosidad_referencia_ford4_s = 18.0
+exponente_viscosidad_descuelgue = 0.5
+; PENDIENTE VALIDAR (Fede): en una superficie inclinada hace falta más película para descolgar: el umbral
+; de la vertical ÷ pendiente ^ 0,5 (misma fuente). A 45° hace falta un 19 % más; a 20° (pendiente 0,34), un 71 %.
+exponente_pendiente_descuelgue = 0.5
 ; --- Bordes y cantos ---
 ; PENDIENTE VALIDAR (Fede): en una arista viva queda el 30 % del espesor; con 1 mm de
 ; radio, ~56 %; en el plegado de 6 mm de las pestañas, ~89 %.
@@ -116,22 +123,22 @@ niebla_distancia_plano_m = 0.3
 ; PENDIENTE VALIDAR (Fede): ajuste visual; 10 µm secos de niebla tapan el 63 %.
 niebla_espesor_cubricion_um = 10.0
 niebla_opacidad_maxima = 0.8
-; --- Acabado: imprimación ---
-; PENDIENTE VALIDAR (Fede): provisional, tiempo hasta perder el aspecto húmedo.
-tiempo_oreo_imprimacion_s = 90.0
-; PENDIENTE VALIDAR (Fede): provisional; con 20 µm secos tapa el 99 % del metal.
-espesor_cubricion_imprimacion_um = 4.0
+; --- Acabado: aspecto mate (imprimaciones, aparejo y base sin barnizar; ver aspecto_seco en data/productos/) ---
+; El aspecto húmedo dura lo que el oreo de cada producto (tiempo_oreo_s en data/productos/; antes había un
+; tiempo aparte, solo visual: 90 s la imprimación y 4 min el acabado).
 ; PENDIENTE VALIDAR (Fede): ajuste visual (imprimación casi mate).
 rugosidad_seca_imprimacion = 0.6
 clearcoat_seco_imprimacion = 0.0
-; --- Acabado: esmalte de acabado ---
-; PENDIENTE VALIDAR (Fede): provisional.
-tiempo_oreo_acabado_s = 240.0
-; PENDIENTE VALIDAR (Fede): provisional.
-espesor_cubricion_acabado_um = 8.0
+; --- Acabado: aspecto brillante (esmalte, barniz) ---
 ; PENDIENTE VALIDAR (Fede): ajuste visual (poliuretano brillante).
 rugosidad_seca_acabado = 0.08
 clearcoat_seco_acabado = 0.6
+; --- Acabado: poder cubriente ---
+; El espesor con el que cada producto tapa del todo el fondo está en su ficha (data/productos/,
+; espesor_cubricion_total_um y opacidad_maxima). Antes: 4 µm (imprimación) y 8 µm (acabado) para tapar el 63 %.
+; PENDIENTE VALIDAR (Fede): forma de la curva: opacidad = 1 − (1 − espesor / espesor total)². Con la mitad
+; del espesor de cubrición tapa el 75 %; con la cuarta parte, el 44 %.
+forma_curva_cubricion = 2.0
 ; --- Acabado: común (ajustes visuales, revisar con gafas) ---
 ; PENDIENTE VALIDAR (Fede): ajuste visual.
 rugosidad_humeda = 0.04

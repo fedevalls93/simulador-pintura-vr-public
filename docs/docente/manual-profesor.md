@@ -127,6 +127,38 @@ Medio y 3 en Difícil). Son
 simulaciones con imperfecciones inventadas por Claude: sirven para comparar niveles, no sustituyen
 tu criterio con alumnos reales.
 
+### 2.2 ter Tipo de mano: normal o capa fina
+
+En el paso **Equipo**, debajo del color, se elige la **MANO**:
+
+- **Normal:** la mano de siempre. Se evalúa contra el espesor de la pieza (o del producto) y el
+  producto se da en las manos de su hoja técnica (la epoxi, una; el esmalte, dos).
+- **Capa fina** (mano de niebla o capa abierta): **una mano ligera** con su propio objetivo, más bajo
+  (epoxi 8 µm, de 6 a 10; esmalte 12; barniz 15; base 4; aparejo 12). Se evalúa **contra ese
+  objetivo**, la bola guía va más deprisa (hay que poner menos pintura) y la nota sale con «· CAPA
+  FINA». El wash primer no se da en capa fina (ya es una mano fina) y su botón sale apagado.
+
+Una mano normal no se evalúa como capa fina ni al revés: si el alumno elige una y da la otra, el
+espesor queda fuera de tolerancia (resta en *espesor*) y el informe lo avisa («El espesor medio
+(20 µm) es el de una mano normal, no el de una capa fina (6–10 µm)»). El tipo de mano sale en la
+pantalla de resultados, en el informe (`tipo_mano`) y en el historial. El tutorial es siempre de
+mano normal. El descuelgue **no** cambia con el tipo de mano (es física: una capa fina descuelga
+igual si se carga). Los objetivos son estimados (**PENDIENTE VALIDAR**, `capa_fina_*` en
+`data/productos/`).
+
+### 2.2 quater Húmedo, seco y lo que se ve
+
+- **Húmedo y seco.** La pistola deja película **húmeda**; durante el **oreo** de cada producto
+  (`tiempo_oreo_s`: epoxi 10 min, barniz 3 min, esmalte 15 min…) se evapora el disolvente y queda la
+  **seca** = húmeda × sólidos en volumen. En la pieza se ve: recién pintado brilla y el relieve es
+  más marcado; al orear pierde el brillo húmedo y el relieve baja. **La nota usa el seco**; el
+  **descuelgue**, el húmedo (es la película que todavía puede caer). El informe da los dos.
+- **Transparencia (poder cubriente).** Una capa fina **deja ver el fondo**: el aluminio o la capa
+  anterior del sistema (bajo el barniz se ve la base azul; bajo el aparejo, la epoxi; bajo la base, el
+  aparejo). Cada producto tapa del todo con un espesor seco (`espesor_cubricion_total_um`) y el
+  barniz no tapa nunca (es transparente). El informe dice el **% de la pieza que aún deja ver el
+  fondo**. Es solo mezcla de color: en las Pico no cuesta nada.
+
 ### 2.3 Cuánto dura
 
 Con los valores actuales, pintar el panel plano entero lleva **menos de un minuto**. Con
@@ -385,7 +417,11 @@ Aquí va lo necesario para leerlo y explicárselo al alumno.
   restado** (apartado 6.2).
 - **Equipo** (en ámbar, solo si no era el del producto): boquilla o presión fuera de lo que
   pide la hoja técnica.
+- **Tipo de mano** (en ámbar, solo si no cuadra): «El espesor medio… es el de una capa fina, no el
+  de una mano normal» (o al revés).
 - **PARA MEJORAR:** las 3 cosas que más nota le han costado, en frases para el alumno.
+- **DÓNDE SE HAN PERDIDO LOS PUNTOS:** los 5 descuentos mayores con su motivo
+  («−1,2 técnica (velocidad): solo el 40 % del tiempo a la velocidad buena…»). En el CSV están todos.
 - **AHORRO FRENTE A PINTAR DE VERDAD:** tiempo, pintura, euros y gramos de COV que habría
   costado la misma práctica en la cabina real (apartado 6.6 bis).
 - **Sobre la propia pieza** se alternan cada 4 s el **acabado** y el **mapa de espesor**:
@@ -398,17 +434,25 @@ Cinco apartados, cada uno de 0 a 100 %:
 
 | Apartado | Qué mide | Peso actual |
 |---|---|---|
-| **Espesor** | % de la pieza dentro de la tolerancia. Las zonas importantes (bordes, remaches…) pesan más. | 35 % |
-| **Uniformidad** | Lo parecido que es el espesor de un sitio a otro. 100 % = igual en todas partes. | 20 % |
-| **Técnica** | Distancia (30 %), velocidad (25 %), ángulo (15 %), solape (20 %) y gatillo fuera de la pieza (10 %). | 25 % |
-| **Eficiencia** | Pintura que llega a la pieza, comparada con lo máximo que da la pistola (65 %). | 10 % |
+| **Espesor** | % de la pieza dentro de la tolerancia (de la mano elegida: normal o capa fina). Las zonas importantes (bordes, remaches…) pesan más. | 35 % |
+| **Uniformidad** | Lo parecido que es el espesor de un sitio a otro. 100 % = igual en todas partes. | 15 % (antes 20 %) |
+| **Técnica** | Distancia (30 %), velocidad (25 %), ángulo (15 %), solape (20 %) y gatillo fuera de la pieza (10 %). | 30 % (antes 25 %) |
+| **Eficiencia** | Pintura que llega a la pieza. Puntúa entera con el 65 % de lo máximo de la pistola (≈ 42 %: en una pieza real las pasadas salen por los lados). | 10 % |
 | **Defectos** | 100 % menos lo que resta cada defecto (más si es grande, grave o en zona importante). | 10 % |
 
-**Nota = 10 × (0,35 × espesor + 0,20 × uniformidad + 0,25 × técnica + 0,10 × eficiencia + 0,10 × defectos) − chorreras**
+**Nota = 10 × (0,35 × espesor + 0,15 × uniformidad + 0,30 × técnica + 0,10 × eficiencia + 0,10 × defectos) − chorreras**
+
+**Qué ha cambiado en la nota (Fase 2, noviembre 2026).** La uniformidad pesa menos (ya resta en
+*espesor*) y la técnica más; la eficiencia ya no castiga lo que cae fuera por los lados de la pieza
+(antes una técnica perfecta perdía ahí 0,4 puntos); las chorreras restan algo menos (0,1 por cm y
+2 puntos como mucho); el descuelgue se mira en la película húmeda (más fácil en vertical y con
+productos poco viscosos); hay dos defectos nuevos (**piel de naranja** y **pulverizado seco**); y
+cada descuento sale con su motivo. Con esto una práctica razonable sale entre 5 y 8 y una buena
+técnica pasa del 8.
 
 **Chorreras.** Una chorrera es pintura que **ha descolgado de verdad** (la que se ve caer en
-la pieza). Antes no restaba nota: ahora cada una resta **0,3 puntos más 0,15 por cada cm
-que cae**, con un máximo de **3 puntos** entre todas (× el factor del nivel de dificultad:
+la pieza). Cada una resta **0,3 puntos más 0,1 por cada cm
+que cae**, con un máximo de **2 puntos** entre todas (× el factor del nivel de dificultad:
 0,6 en fácil, 1,4 en difícil). Las de menos de 5 mm no cuentan (10 mm en fácil, 3 mm en
 difícil). Cada chorrera sale en los defectos con su causa (*te paraste 1,5 s a 12 cm*,
 *pasada demasiado lenta*, *boquilla de 2,0 mm, no adecuada para…*, *presión baja*…).
@@ -430,8 +474,10 @@ dificultad alrededor del 50 %: el margen por encima es algo mayor que el de por 
 
 **Ejemplo.** Un alumno saca: espesor 90 %, uniformidad 70 %, técnica 85 %, eficiencia
 85 %, defectos 100 %.
-Nota = 10 × (0,35 × 0,90 + 0,20 × 0,70 + 0,25 × 0,85 + 0,10 × 0,85 + 0,10 × 1)
-= 10 × (0,315 + 0,14 + 0,2125 + 0,085 + 0,1) = **8,5 → bien**.
+Nota = 10 × (0,35 × 0,90 + 0,15 × 0,70 + 0,30 × 0,85 + 0,10 × 0,85 + 0,10 × 1)
+= 10 × (0,315 + 0,105 + 0,255 + 0,085 + 0,1) = **8,6 → bien**. En resultados, «dónde se han perdido
+los puntos» diría: −0,45 uniformidad, −0,45 técnica (repartido entre sus partes), −0,35 espesor y
+−0,15 eficiencia, cada uno con su motivo.
 
 ### 6.3 El tope por zona crítica
 
@@ -446,15 +492,28 @@ habrían correspondido unos 6; la nota se limita a **4,5** y sale el aviso *NOTA
 
 ### 6.4 Defectos y sus causas
 
-El simulador busca manchas de al menos 2 cm² (según el nivel) de cuatro tipos:
-**descuelgue** (zona con el doble del espesor objetivo: riesgo), **exceso de espesor**,
-**falta de espesor** y **zona sin cubrir**; y además las **chorreras** (apartado 6.2). Para cada una mira qué hacía la
-pistola al pasar por encima y da la causa más probable:
+El simulador busca manchas de al menos 2 cm² (según el nivel) de seis tipos; y además las
+**chorreras** (apartado 6.2). Todo se calcula al terminar la mano. Cada tipo tiene su umbral en
+`data/evaluacion/por_defecto.tres` (PENDIENTE VALIDAR):
+
+| Defecto | Cuándo sale | Lo que resta (severidad máxima, zona de peso 1) |
+|---|---|---|
+| **Descuelgue** | La película **húmeda** de una mano pasó de 2 × su húmeda objetivo (en vertical; tumbada hace falta más y con un producto poco viscoso, menos). | 0,5 del apartado *defectos* |
+| **Exceso de espesor** | Seco por encima del máximo. | 0,2 |
+| **Falta de espesor** | Seco por debajo del mínimo. | 0,2 |
+| **Zona sin cubrir** | Seco por debajo del 10 % del objetivo. | 0,4 |
+| **Piel de naranja** | La mitad de la pintura de la zona salió a más de 25 cm, a más de 1,5 × la velocidad correcta o con la presión por debajo del mínimo del producto. | 0,15 |
+| **Pulverizado seco** | La mitad de la película de la zona llegó seca (lejos o con mucha presión). | 0,25 |
+
+Para cada una mira qué hacía la pistola al pasar por encima y da la causa más probable:
 
 - "Descuelgue en toda la chapa: te paraste 1,5 s a 12 cm"
+- "Descuelgue…: pasada a 10 cm y 0,30 m/s (demasiado cerca); producto poco viscoso (14 s en copa Ford 4)"
 - "Exceso de espesor: 3 pasadas sobre la misma zona (demasiado solape)"
 - "Zona sin cubrir en bordes…: alarga las pasadas hasta salir de la pieza"
 - "Falta de espesor: pasada demasiado rápida (0,90 m/s)"
+- "Piel de naranja: pistola lejos (29 cm): la pintura no se extiende" / "presión baja (1,2 bar; el producto pide 2,0–2,5): mala atomización"
+- "Pulverizado seco: pistola demasiado lejos (36 cm): las gotas llegan secas" / "presión alta (3,4 bar…)"
 
 Son la mejor herramienta para la conversación con el alumno después del intento: el
 número del defecto coincide con el círculo numerado del PNG.
@@ -557,6 +616,12 @@ de cambiarlos hay que **volver a generar** la versión de Windows (y la de las g
 | Boquillas adecuadas, rango de presión, precio y COV de un producto | `data/productos/<producto>.tres` | `boquillas_adecuadas_mm`, `presion_minima_bar`, `presion_maxima_bar`, `precio_eur_litro`, `cov_g_l` |
 | Boquillas que se pueden montar y cuánto caudal dan | `data/pistolas/hvlp_gravedad_1_3.tres` | `boquillas_disponibles_mm`, `exponente_caudal_boquilla` |
 | Cuánto antes chorrea con una boquilla inadecuada | `data/ajustes_pintura/por_defecto.tres` | `factor_descuelgue_boquilla_inadecuada` |
+| Manos, oreo entre manos y viscosidad de un producto | `data/productos/<producto>.tres` | `manos_recomendadas`, `tiempo_oreo_s`, `viscosidad_ford4_s` |
+| Cuánto tapa un producto y qué se ve debajo | `data/productos/<producto>.tres` | `espesor_cubricion_total_um`, `opacidad_maxima`, `capa_anterior_id`, `aspecto_seco` |
+| Objetivo y tolerancia de la capa fina | `data/productos/<producto>.tres` | `capa_fina_objetivo_um`, `capa_fina_min_um`, `capa_fina_max_um` (0 = no se da en capa fina) |
+| Cuánto influyen la viscosidad y la inclinación en el descuelgue; forma de la curva de cubrición | `data/ajustes_pintura/por_defecto.tres` | `viscosidad_referencia_ford4_s`, `exponente_viscosidad_descuelgue`, `exponente_pendiente_descuelgue`, `forma_curva_cubricion` |
+| Cuándo hay piel de naranja o pulverizado seco | `data/evaluacion/por_defecto.tres` | `piel_naranja_*`, `pulverizado_seco_*` |
+| Eficiencia que puntúa entera | `data/evaluacion/por_defecto.tres` | `fraccion_eficiencia_buena` |
 | Tiempo, mezcla mínima, disolvente y consumibles de una práctica real (ahorro) | `data/ahorro/por_defecto.tres` | `minutos_preparacion`, `volumen_minimo_mezcla_ml`… |
 | Panel de cobertura en directo (encendido, cada cuánto, tamaño del mapa) | `data/sesion/por_defecto.tres` | `panel_cobertura`, `intervalo_panel_cobertura_s`, `lado_mapa_panel_cobertura` |
 | Vista de espectador (imágenes por segundo, resolución, suavizado) | `data/calidad/pc_alta.tres` | `frecuencia_vista_espectador_hz`, `resolucion_vista_espectador`, `suavizado_vista_espectador_s` |

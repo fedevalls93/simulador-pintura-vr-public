@@ -19,7 +19,7 @@ layout(rgba16f, set = 0, binding = 5) uniform restrict writeonly image2D acabado
 layout(rgba16f, set = 0, binding = 6) uniform restrict writeonly image2D aplicacion_visual;
 
 layout(push_constant, std430) uniform Parametros {
-	vec4 a0; // tiempo_s, tiempo_oreo_s, -, -
+	vec4 a0; // tiempo_s, constante de tiempo del oreo (s), -, -
 } pc;
 
 bool valido(ivec2 t, ivec2 tam) {

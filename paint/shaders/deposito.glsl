@@ -48,7 +48,7 @@ layout(std430, set = 0, binding = 8) restrict readonly buffer Subpasos {
 //   m[4] = (humedad_maxima_cerca, factor_humedad, unidades_por_ml, —)
 //   m[5] = (umbral_descuelgue U, constante_fluidez τ, coeficiente_descuelgue k, metros_por_micra_exceso)
 //   m[6] = (longitud_maxima_descuelgue, pendiente_minima, lado_medio, oclusion_activa)
-//   m[7] = (gravedad.xyz, —)
+//   m[7] = (gravedad.xyz, exponente_pendiente_descuelgue)
 //   m[8..10] = marco de la oclusión: (p, T), (d, N), (u, celda)  (OclusionBoquilla.marco_de)
 //   m[11] = (sesgo_m, sesgo_pendiente, huella, —)
 layout(std430, set = 0, binding = 9) restrict readonly buffer Parametros {
@@ -151,7 +151,8 @@ float longitud_tras(float f, float l, float emax, float dt, float p) {
 		return l;
 	}
 	float tope = min(par.m[6].x, emax * par.m[5].w);
-	float caido = par.m[5].z * p * integral_exceso2(f, par.m[5].x, par.m[5].y, dt);
+	// Umbral de la vertical ÷ pendiente^exponente: tumbada hace falta más película (PeliculaHumeda).
+	float caido = par.m[5].z * p * integral_exceso2(f, par.m[5].x / pow(p, par.m[7].w), par.m[5].y, dt);
 	return max(l, min(l + caido, tope));
 }
 

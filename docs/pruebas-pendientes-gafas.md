@@ -9,6 +9,67 @@ recorrido una práctica completa (ver `docs/como-ejecutar.md`). Con gafas, de mo
 el APK en una Pico 4 Enterprise (5 nov 2026: arranca, 72 FPS en el menú; ver *Cabina,
 calidad y exportación*).
 
+## Física de la pintura y nota (Fase 2, 11 nov 2026) — probar en este orden
+
+Lo nuevo de esta tanda: película **húmeda y seca** con el oreo de cada producto, **poder cubriente**
+(una capa fina deja ver el fondo), **capa fina** (mano de niebla) como tipo de mano, **piel de naranja** y
+**pulverizado seco** como defectos con su causa, descuelgue según la pendiente y la viscosidad, y la
+**nota revisada** con cada descuento explicado. Con el APK en las Pico y `adb logcat -s godot` puesto. Si un
+paso falla, copiar las líneas `[rendimiento]` y la nota con sus descuentos (están en el CSV del informe).
+
+1. **Rendimiento primero (72 FPS).** Panel plano, aprendizaje, Medio, pintar 2 minutos seguidos.
+   - [ ] Las líneas `[rendimiento]` pintando dan lo mismo que antes de esta tanda (72 FPS, GPU por debajo
+     de ~11 ms). Lo único nuevo por frame es una división en el shader de la película y la mezcla con el
+     color del fondo en el material: no debería notarse. Si baja, copiar 3 o 4 líneas.
+   - [ ] **Terminar:** la pantalla «Evaluando…» no tarda más que antes (la piel de naranja y el pulverizado
+     seco se calculan ahí: en el PC, unos 50 ms con una práctica de 2 minutos). Si tarda más de 2 s en las
+     Pico, apuntarlo.
+2. **Húmedo a seco (oreo).** Panel plano con imprimación epoxi (oreo de 10 min) y con barniz en el
+   carenado (3 min).
+   - [ ] Recién pintado brilla (húmedo) y el brillo se apaga a lo largo del oreo del producto: la epoxi
+     tarda claramente más que el barniz. **Fede:** ¿los tiempos de oreo de `data/productos/`
+     (`tiempo_oreo_s`) se parecen a los del taller?
+   - [ ] El relieve de las pasadas se nota menos a medida que orea (la película «encoge» al seco).
+   - [ ] En resultados y en el CSV salen el **espesor húmedo** depositado y el **seco** (el de la nota).
+     Con la galga de peine, el húmedo de una mano bien dada debería parecerse al de la tabla de
+     `docs/docente/valores-pendientes-validar.md` (sección 8).
+3. **Poder cubriente (transparencia).** Una pasada rápida o lejana sobre el panel plano con epoxi.
+   - [ ] Donde hay poca pintura se ve el **aluminio** a través, y el color del producto va tapando a medida
+     que hay más espesor; con el espesor de la ficha ya no se ve el metal. Donde no hay pintura se ve el
+     metal tal cual.
+   - [ ] **Barniz** (carenado): se ve **la base azul** debajo (el barniz es transparente); donde falta barniz
+     la base se ve **mate**, y donde lo hay, brillante. **Aparejo:** se ve la imprimación debajo; la **base**
+     se ve sobre el aparejo.
+   - [ ] **Fede:** ¿el espesor con el que cubre cada producto (`espesor_cubricion_total_um`) y la forma de
+     la curva (`forma_curva_cubricion`, en `data/ajustes_pintura/`) se parecen a lo real?
+   - [ ] En las Pico la mezcla se ve igual que en el PC (es solo color: no hay transparencia real).
+4. **Capa fina.** En «Equipo», **MANO: Capa fina** (con la imprimación epoxi del panel plano).
+   - [ ] El texto de debajo dice el objetivo de capa fina (8 µm, de 6 a 10) y la bola guía va **más
+     deprisa** que con mano normal.
+   - [ ] Dar una capa fina siguiendo la bola: la nota sale con «· CAPA FINA» y el espesor medio en su
+     rango. Dar después una mano normal con «Capa fina» elegida: la nota baja y sale el aviso «El espesor
+     medio… es el de una mano normal».
+   - [ ] Con el **wash primer** el botón de capa fina está apagado.
+   - [ ] **Fede:** los objetivos de capa fina de cada producto (`capa_fina_*` en `data/productos/`)
+     ¿son los del taller?
+5. **Defectos con causa.**
+   - [ ] **Descuelgue:** pararse 1,5 s a 10–12 cm: sale «Descuelgue… te paraste 1,5 s a 11 cm» y, si cae,
+     la chorrera. En la sección de fuselaje (superficies tumbadas por arriba) hace falta más pintura para
+     que cuelgue que en la parte vertical.
+   - [ ] **Piel de naranja:** pintar a 28–30 cm, o muy deprisa, o con la presión por debajo del rango del
+     producto (menú de mano): se ve más textura y sale el defecto con la causa («pistola lejos (29 cm)»,
+     «pasada demasiado rápida…», «presión baja…»).
+   - [ ] **Pulverizado seco:** pintar a 35–40 cm o con 3,5 bar: superficie arenosa y mate, y el defecto
+     «pistola demasiado lejos…» o «presión alta…».
+   - [ ] **Fede:** umbrales de `data/evaluacion/` (`piel_naranja_*`, `pulverizado_seco_*`) y lo que restan
+     (`penalizacion_defectos`).
+6. **Nota revisada.** Hacer 3 prácticas: una buena, una regular y una mala, en Medio.
+   - [ ] La buena pasa del 8, la regular sale entre 5 y 8 y la mala por debajo de 5.
+   - [ ] En resultados, **DÓNDE SE HAN PERDIDO LOS PUNTOS** lista los 5 descuentos mayores con su motivo y
+     el CSV los trae todos (filas «descuento 1…»). Comprobar que los motivos son justos.
+   - [ ] **Fede:** pesos (35 / 15 / 30 / 10 / 10), `fraccion_eficiencia_buena` (65 %) y chorreras
+     (0,3 + 0,1 por cm, máx. 2) en `data/evaluacion/por_defecto.tres`.
+
 ## Rendimiento y funciones de oficio (8 nov 2026) — probar en este orden
 
 Lo nuevo de esta tanda: los tirones de la telemetría, al empezar a pintar, al salir la nota
@@ -373,7 +434,7 @@ pintura hay además un banco de prueba: `paint/demo/demo_pintura.tscn` (ver `pai
   `frecuencia_acabado_hz` en `data/ajustes_pintura/por_defecto.tres`.
 - [ ] **Aspecto con las gafas puestas** (ajustes visuales de `data/ajustes_pintura/por_defecto.tres`):
   - ¿Se distingue bien el metal desnudo, la película fina (mate, con poros) y la correcta?
-  - ¿El brillo húmedo y el tiempo que tarda en apagarse (`tiempo_oreo_*`) se parecen a la realidad?
+  - ¿El brillo húmedo y el tiempo que tarda en apagarse (`tiempo_oreo_s` de cada producto en `data/productos/`) se parecen a la realidad?
   - ¿La piel de naranja y el relieve de las pasadas (`exageracion_relieve`,
     `piel_naranja_*`) se ven a la distancia de trabajo sin parecer exagerados?
   - ¿Los descuelgues tienen un tamaño creíble (`metros_por_micra_exceso`,

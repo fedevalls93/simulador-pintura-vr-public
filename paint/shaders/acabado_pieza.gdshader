@@ -7,7 +7,12 @@
 // Los parámetros los pone SuperficiePintable a partir de las fichas y de
 // data/ajustes_pintura/por_defecto.tres; los valores de aquí son solo de reserva.
 //
-//   - Cobertura: deja ver el metal donde no hay pintura (poder cubriente).
+//   - Poder cubriente: el color del producto se mezcla con el del fondo (el sustrato o la
+//     capa anterior del sistema) según el espesor SECO, con la curva del producto
+//     (FichaProducto.opacidad): una capa fina deja ver el fondo y donde no hay pintura se
+//     ve el fondo tal cual. Solo mezcla de color: no hay transparencia real (nada extra en Pico).
+//   - Húmedo a seco: el relieve de la película es el húmedo recién aplicado y baja al seco
+//     (húmedo × sólidos) a medida que orea; el color y la opacidad dependen del seco.
 //   - Brillo según espesor: poco = mate y poroso; correcto = brillo pleno.
 //   - Piel de naranja: relieve fino que crece con el gradiente de espesor.
 //   - Relieve del propio espesor (pasadas, descuelgues) perturbando la normal.
@@ -27,12 +32,17 @@ uniform sampler2D textura_aplicacion : filter_linear, repeat_disable;
 uniform bool usar_uv2 = false;
 
 uniform vec3 color_pintura : source_color = vec3(0.8);
-uniform vec3 color_metal : source_color = vec3(0.91, 0.92, 0.92);
-uniform float rugosidad_metal = 0.35;
+// Fondo: lo que se ve donde la película no tapa (aluminio o la capa anterior).
+uniform vec3 color_fondo : source_color = vec3(0.91, 0.92, 0.92);
+uniform float rugosidad_fondo = 0.35;
+uniform float metalico_fondo = 1.0;
 // Sólidos en volumen / 100: espesor seco = húmedo × fraccion_solidos.
 uniform float fraccion_solidos = 0.35;
 uniform float espesor_seco_objetivo_um = 20.0;
-uniform float espesor_cubricion_um = 4.0;
+// Curva de opacidad del producto: opacidad_maxima × (1 − (1 − seco / total)^forma).
+uniform float espesor_cubricion_total_um = 20.0;
+uniform float opacidad_maxima = 1.0;
+uniform float forma_curva_cubricion = 2.0;
 uniform float rugosidad_seca = 0.5;
 uniform float rugosidad_humeda = 0.04;
 uniform float rugosidad_poco_espesor = 0.9;
@@ -101,7 +111,10 @@ void fragment() {
 	float seca = clamp(texture(textura_aplicacion, uv_pintura).r, 0.0, 1.0);
 
 	float h_seco = h_humedo * fraccion_solidos;
-	float cobertura = 1.0 - exp(-h_seco / max(espesor_cubricion_um, 1e-3));
+	// Película continua (0–1) según el espesor seco: decide el brillo y el relieve. El color
+	// tapa el fondo con esto por la opacidad máxima (un barniz es continuo pero transparente).
+	float cobertura = 1.0 - pow(1.0 - clamp(h_seco / max(espesor_cubricion_total_um, 1e-3), 0.0, 1.0),
+			max(forma_curva_cubricion, 0.01));
 	float ratio = h_seco / max(espesor_seco_objetivo_um, 1e-3);
 	float brillo = smoothstep(ratio_mate, ratio_brillo, ratio);
 
@@ -111,8 +124,9 @@ void fragment() {
 	vec2 duv1 = dFdx(uv_pintura);
 	vec2 duv2 = dFdy(uv_pintura);
 
-	// Relieve del espesor (m, exagerado): pasadas, solapes, descuelgues.
-	float escala_m = 1e-6 * exageracion_relieve;
+	// Relieve del espesor (m, exagerado): pasadas, solapes, descuelgues. La película mide lo
+	// húmedo recién aplicada y lo seco cuando ha oreado (la humedad baja con el oreo).
+	float escala_m = 1e-6 * exageracion_relieve * mix(fraccion_solidos, 1.0, humedad);
 	vec3 grad_espesor = gradiente_superficie(n, dp1, dp2,
 			dot(gradiente_uv, duv1), dot(gradiente_uv, duv2)); // µm por m
 	// µm/mm = (µm/m) / 1000
@@ -135,20 +149,20 @@ void fragment() {
 
 	NORMAL = normalize(n - escala_m * (grad_espesor + grad_piel + grad_arena));
 
-	// Película fina: porosa, deja ver el metal en puntos.
+	// Película fina: porosa, deja ver el fondo en puntos.
 	float porosidad = porosidad_maxima * (1.0 - brillo) * (1.0 - humedad);
 	float poro = smoothstep(0.45, 0.65, ruido3(p_ruido * 3.7 + 71.0));
 	float opacidad = cobertura * (1.0 - porosidad * poro);
 
 	vec3 color = color_pintura * (1.0 - oscurecimiento_humedo * humedad);
 	color = mix(color, mix(color, vec3(1.0), aclarado_pulverizado_seco), seca);
-	ALBEDO = mix(color_metal, color, opacidad);
-	METALLIC = 1.0 - opacidad;
+	ALBEDO = mix(color_fondo, color, opacidad * opacidad_maxima);
+	METALLIC = metalico_fondo * (1.0 - opacidad);
 	float rugosidad_pintura = mix(rugosidad_poco_espesor, rugosidad_seca, brillo);
 	rugosidad_pintura = mix(rugosidad_pintura, rugosidad_humeda, humedad);
 	// La pintura que llegó seca no brilla ni recién aplicada.
 	rugosidad_pintura = mix(rugosidad_pintura, rugosidad_pulverizado_seco, seca);
-	ROUGHNESS = mix(rugosidad_metal, rugosidad_pintura, opacidad);
+	ROUGHNESS = mix(rugosidad_fondo, rugosidad_pintura, opacidad);
 	// Capa transparente brillante (barniz o película húmeda): 0 = sin ella.
 	float capa_brillante = opacidad * max(clearcoat_seco * brillo, humedad) * (1.0 - seca);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS

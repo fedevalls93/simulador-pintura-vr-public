@@ -22,6 +22,44 @@ extends Resource
 ## Tolerancia: espesor seco máximo aceptable (µm).
 @export var espesor_seco_max_um: float = 0.0
 
+@export_group("Aplicación (hoja técnica)")
+## Manos con las que se llega al espesor objetivo (hoja técnica). El espesor de cada mano
+## normal es el objetivo entre las manos; el umbral de descuelgue es por mano.
+@export var manos_recomendadas: int = 1
+## Oreo (s): lo que hay que esperar entre manos para que se evapore el disolvente de la
+## anterior (hoja técnica, «flash-off»). La película húmeda pasa a seca (húmedo × sólidos)
+## con este tiempo: al acabarlo queda fluida AjustesPintura.fraccion_fluida_tras_espera de
+## lo aplicado. Decide el descuelgue (película fluida) y el aspecto húmedo; la nota usa el
+## seco final.
+@export var tiempo_oreo_s: float = 0.0
+## Viscosidad de pulverización en copa Ford 4 (s). Menos viscoso = descuelga antes
+## (AjustesPintura.viscosidad_referencia_ford4_s y exponente_viscosidad_descuelgue).
+@export var viscosidad_ford4_s: float = 0.0
+
+@export_group("Poder cubriente (lo que se ve)")
+## Espesor seco (µm) con el que la película tapa del todo el fondo (sustrato o capa
+## anterior). Con menos, el color del producto se mezcla con el del fondo según la curva de
+## AjustesPintura.forma_curva_cubricion. Es solo aspecto: la nota sale del espesor.
+@export var espesor_cubricion_total_um: float = 0.0
+## Cuánto tapa el color del producto con la película completa (0–1): 1 = opaco; un barniz
+## transparente casi 0 (deja ver la base aunque esté bien aplicado).
+@export_range(0.0, 1.0, 0.01) var opacidad_maxima: float = 1.0
+## Producto que suele ir debajo en el sistema de pintado (id de data/productos/): es el
+## fondo que se ve donde la película no cubre. Vacío = el sustrato (aluminio desnudo).
+@export var capa_anterior_id: String = ""
+## Aspecto de la película seca: "brillante" o "mate" (los valores de rugosidad y barniz de
+## cada aspecto están en data/ajustes_pintura/). Vacío = el del tipo (imprimación mate,
+## acabado brillante).
+@export var aspecto_seco: String = ""
+
+@export_group("Capa fina (mano de niebla o capa abierta)")
+## Espesor seco objetivo y tolerancia (µm) de UNA mano fina, que se elige antes de pintar
+## (CriteriosEvaluacion.tipo_mano). Más baja que una mano normal. 0 = el producto no se
+## aplica en capa fina.
+@export var capa_fina_objetivo_um: float = 0.0
+@export var capa_fina_min_um: float = 0.0
+@export var capa_fina_max_um: float = 0.0
+
 @export_group("Equipo (lo que pide la hoja técnica del producto)")
 ## Boquillas adecuadas para este producto (mm). Con otra, el producto descuelga antes
 ## (paint/: AjustesPintura.factor_descuelgue_boquilla_inadecuada). Vacío = cualquiera.
@@ -88,6 +126,32 @@ func espesor_humedo_objetivo_um() -> float:
 	return seco_a_humedo_um(espesor_seco_objetivo_um)
 
 
+## Espesor de la película (µm) "segundos" después de aplicar "humedo_um": pasa del húmedo
+## al seco (húmedo × sólidos) a medida que se evapora el disolvente. fraccion_tras_oreo:
+## lo que queda por evaporar al acabar el oreo (AjustesPintura.fraccion_fluida_tras_espera).
+func espesor_tras_um(humedo_um: float, segundos: float, fraccion_tras_oreo: float) -> float:
+	var seco := humedo_a_seco_um(humedo_um)
+	if tiempo_oreo_s <= 0.0 or fraccion_tras_oreo <= 0.0 or fraccion_tras_oreo >= 1.0:
+		return seco
+	var tau := tiempo_oreo_s / log(1.0 / fraccion_tras_oreo)
+	return seco + (humedo_um - seco) * exp(-maxf(segundos, 0.0) / tau)
+
+
+## true si el producto se puede aplicar en capa fina (tiene objetivo de capa fina).
+func admite_capa_fina() -> bool:
+	return capa_fina_objetivo_um > 0.0
+
+
+## Opacidad (0–1) de la película con "seco_um" µm secas: cuánto tapa el fondo. Curva
+## 1 − (1 − e/e_total)^forma hasta el espesor de cubrición total, por la opacidad máxima.
+## Es la misma cuenta que el material de la pieza (paint/shaders/acabado_pieza.gdshader).
+func opacidad(seco_um: float, forma: float) -> float:
+	if espesor_cubricion_total_um <= 0.0:
+		return opacidad_maxima
+	var x := clampf(seco_um / espesor_cubricion_total_um, 0.0, 1.0)
+	return opacidad_maxima * (1.0 - pow(1.0 - x, maxf(forma, 0.01)))
+
+
 ## Lista de problemas de coherencia (vacía si la ficha es correcta).
 func validar() -> PackedStringArray:
 	var errores := PackedStringArray()
@@ -110,4 +174,22 @@ func validar() -> PackedStringArray:
 		errores.append("Presión: debe cumplirse 0 < mínima ≤ recomendada ≤ máxima.")
 	if precio_eur_litro < 0.0 or cov_g_l < 0.0:
 		errores.append("El precio y los COV no pueden ser negativos.")
+	if manos_recomendadas < 1:
+		errores.append("Las manos recomendadas deben ser 1 o más.")
+	if tiempo_oreo_s <= 0.0:
+		errores.append("El tiempo de oreo debe ser mayor que 0.")
+	if viscosidad_ford4_s <= 0.0:
+		errores.append("La viscosidad (copa Ford 4) debe ser mayor que 0.")
+	if espesor_cubricion_total_um <= 0.0:
+		errores.append("El espesor de cubrición total debe ser mayor que 0.")
+	if not aspecto_seco in ["", "brillante", "mate"]:
+		errores.append("El aspecto seco debe ser «brillante», «mate» o vacío.")
+	if capa_anterior_id == id and not id.is_empty():
+		errores.append("La capa anterior no puede ser el mismo producto.")
+	if capa_fina_objetivo_um > 0.0:
+		if not (0.0 < capa_fina_min_um and capa_fina_min_um <= capa_fina_objetivo_um
+				and capa_fina_objetivo_um <= capa_fina_max_um):
+			errores.append("Capa fina: debe cumplirse 0 < mínimo ≤ objetivo ≤ máximo.")
+		if capa_fina_objetivo_um >= espesor_seco_objetivo_um / maxf(manos_recomendadas, 1):
+			errores.append("La capa fina debe ser más fina que una mano normal.")
 	return errores

@@ -216,6 +216,7 @@ func _al_iniciar_sesion(id_sesion: String, ficha_pieza: FichaPieza, ficha_produc
 		"producto_id": ficha_producto.id if ficha_producto != null else "",
 		"producto_nombre": ficha_producto.nombre if ficha_producto != null else "",
 		"modo": String(gestor.modo),
+		"tipo_mano": gestor.tipo_mano_efectivo(),
 		"altura_soporte_m": gestor.altura_soporte_m,
 		"fase": "pintando",
 		"inicio_iso": Time.get_datetime_string_from_system(),

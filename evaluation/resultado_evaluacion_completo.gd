@@ -42,12 +42,41 @@ extends ResultadoEvaluacion
 ## Lo ahorrado frente a pintar de verdad (ResumenAhorro.calcular).
 @export var ahorro: Dictionary = {}
 
+@export_group("Tipo de mano")
+## Lo que se ha evaluado: CriteriosEvaluacion.MANO_NORMAL o MANO_CAPA_FINA (mano de niebla o
+## capa abierta, con su propio objetivo de la ficha del producto).
+@export var tipo_mano: String = CriteriosEvaluacion.MANO_NORMAL
+## Aviso si el espesor medio es el del otro tipo de mano (p. ej. se eligió mano normal y ha
+## salido una capa fina). Vacío si cuadra.
+@export var aviso_tipo_mano: String = ""
+
 @export_group("Especificación (seco, µm)")
+## Objetivo y tolerancia del tipo de mano evaluado (con la dificultad aplicada).
 @export var espesor_objetivo_um: float = 0.0
 @export var espesor_tolerancia_min_um: float = 0.0
 @export var espesor_tolerancia_max_um: float = 0.0
 @export var umbral_sin_cubrir_um: float = 0.0
+## Seco de referencia del descuelgue (escala del mapa de calor): factor × objetivo de la mano normal.
 @export var umbral_descuelgue_um: float = 0.0
+## Película HÚMEDA por mano con la que descuelga una superficie vertical (µm; con la viscosidad
+## del producto). Es la que cuenta para el defecto «descuelgue».
+@export var umbral_descuelgue_humedo_um: float = 0.0
+
+@export_group("Húmedo y seco")
+## Espesor húmedo medio depositado (µm): lo que se mide con la galga de peine recién pintado.
+## El seco (espesor_medio_um) es este por los sólidos en volumen, cuando ha pasado el oreo.
+@export var espesor_humedo_medio_um: float = 0.0
+@export var solidos_volumen_pct: float = 0.0
+## Oreo del producto (s): tiempo para que la película húmeda pase a seca.
+@export var tiempo_oreo_s: float = 0.0
+## % de la pieza pintada donde la película aún deja ver el fondo (no llega al espesor de
+## cubrición total del producto): lo que el alumno ve como transparente.
+@export var porcentaje_transparenta_fondo: float = 0.0
+
+@export_group("Descuentos")
+## Cada punto que se ha perdido, con su motivo (Calificador.descuentos): apartado, parte,
+## puntos y motivo, de mayor a menor.
+@export var descuentos: Array[Dictionary] = []
 
 @export_group("Espesor: extra")
 ## % entre "sin cubrir" y el mínimo de tolerancia.
@@ -117,6 +146,14 @@ func a_diccionario() -> Dictionary:
 	datos["espesor_tolerancia_max_um"] = espesor_tolerancia_max_um
 	datos["umbral_sin_cubrir_um"] = umbral_sin_cubrir_um
 	datos["umbral_descuelgue_um"] = umbral_descuelgue_um
+	datos["umbral_descuelgue_humedo_um"] = umbral_descuelgue_humedo_um
+	datos["tipo_mano"] = tipo_mano
+	datos["aviso_tipo_mano"] = aviso_tipo_mano
+	datos["espesor_humedo_medio_um"] = espesor_humedo_medio_um
+	datos["solidos_volumen_pct"] = solidos_volumen_pct
+	datos["tiempo_oreo_s"] = tiempo_oreo_s
+	datos["porcentaje_transparenta_fondo"] = porcentaje_transparenta_fondo
+	datos["descuentos"] = descuentos.duplicate(true)
 	datos["porcentaje_bajo_espesor"] = porcentaje_bajo_espesor
 	datos["porcentaje_descuelgue"] = porcentaje_descuelgue
 	datos["porcentaje_en_tolerancia_ponderado"] = porcentaje_en_tolerancia_ponderado

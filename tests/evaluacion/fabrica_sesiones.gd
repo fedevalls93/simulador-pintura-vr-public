@@ -97,6 +97,7 @@ static func criterios() -> CriteriosEvaluacion:
 	c.peso_eficiencia = 0.1
 	c.peso_defectos = 0.1
 	c.coeficiente_variacion_maximo = 0.5
+	c.fraccion_eficiencia_buena = 1.0
 	c.peso_tecnica_distancia = 0.3
 	c.peso_tecnica_velocidad = 0.25
 	c.peso_tecnica_angulo = 0.15
@@ -113,7 +114,13 @@ static func criterios() -> CriteriosEvaluacion:
 	c.area_minima_defecto_cm2 = 2.0
 	c.area_severidad_maxima_pct = 5.0
 	c.maximo_defectos_por_tipo = 5
-	c.penalizacion_defectos = {"descuelgue": 0.5, "exceso_espesor": 0.2, "falta_espesor": 0.2, "sin_cubrir": 0.4}
+	c.penalizacion_defectos = {"descuelgue": 0.5, "exceso_espesor": 0.2, "falta_espesor": 0.2, "sin_cubrir": 0.4,
+			"piel_naranja": 0.15, "pulverizado_seco": 0.25}
+	c.piel_naranja_distancia_m = 0.25
+	c.piel_naranja_factor_velocidad = 1.5
+	c.piel_naranja_fraccion_minima = 0.5
+	c.pulverizado_seco_fraccion_minima = 0.5
+	c.pulverizado_seco_margen_presion_bar = 0.0
 	c.longitud_minima_chorrera_m = 0.005
 	c.puntos_chorrera = 0.3
 	c.puntos_chorrera_por_cm = 0.15

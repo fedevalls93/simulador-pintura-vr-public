@@ -29,12 +29,11 @@ func _practica(id_producto: String, quien: String, semilla: int) -> Dictionary:
 		return _cache[clave]
 	var producto := Fichas.producto(id_producto)
 	var pistola := Fichas.pistola(PISTOLA)
-	var ajustes := AjustesPintura.por_defecto()
 	var opciones := {
 		"velocidad_m_s": Banco.velocidad_correcta(producto, pistola, {"separacion_segun_evaluacion": true}),
 		"completa": true, "lineas_guia": true, "separacion_segun_evaluacion": true,
-		"manos": ajustes.manos_recomendadas(producto),
-		"pausa_entre_manos_s": ajustes.espera_entre_manos_s(producto) + 30.0,
+		"manos": producto.manos_recomendadas,
+		"pausa_entre_manos_s": producto.tiempo_oreo_s + 30.0,
 		"ruido": Banco.perturbaciones_siguiendo_la_guia(semilla) if quien == "guia" else Banco.perturbaciones_principiante(semilla),
 	}
 	var r := Banco.pintar(self, producto, pistola, opciones)

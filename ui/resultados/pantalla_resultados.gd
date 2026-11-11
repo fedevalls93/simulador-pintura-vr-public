@@ -9,6 +9,8 @@ extends VBoxContainer
 ## produjo) y mientras está abierta esta pantalla enseña sus controles.
 
 const MAX_RECOMENDACIONES := 3
+## Descuentos de la nota que se enseñan (los mayores; todos van en el informe).
+const MAX_DESCUENTOS := 5
 ## Colores de la leyenda: los del mapa de calor que pinta evaluation/ sobre la
 ## pieza (evaluation/mapa_calor.gd): azul = falta, gris claro = bien, rojo = sobra.
 ## tests/test_monitor_y_recomendaciones.gd comprueba que siguen coincidiendo.
@@ -34,6 +36,8 @@ var panel_repeticion: PanelRepeticion = null
 
 ## Línea del resumen de ahorro frente a pintar de verdad (null si no hay resultado).
 var etiqueta_ahorro: Label = null
+## Los descuentos mayores de la nota con su motivo.
+var etiqueta_descuentos: Label = null
 
 var _menu: MenuSesion = null
 var _cuerpo: Control = null
@@ -141,8 +145,9 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 	columna_nota.custom_minimum_size.x = 250.0
 	columna_nota.add_theme_constant_override("separation", 4)
 	var dificultad := completo.dificultad_nombre if completo != null else ""
-	columna_nota.add_child(ComponentesUI.etiqueta("NOTA · %s%s" % [String(GestorSesion.modo).to_upper(),
-			" · " + dificultad.to_upper() if not dificultad.is_empty() else ""], "Rotulo"))
+	var capa_fina := completo != null and completo.tipo_mano == CriteriosEvaluacion.MANO_CAPA_FINA
+	columna_nota.add_child(ComponentesUI.etiqueta("NOTA · %s%s%s" % [String(GestorSesion.modo).to_upper(),
+			" · " + dificultad.to_upper() if not dificultad.is_empty() else "", " · CAPA FINA" if capa_fina else ""], "Rotulo"))
 	var fila_nota := HBoxContainer.new()
 	fila_nota.add_theme_constant_override("separation", 6)
 	var fraccion := r.nota / r.nota_maxima if r.nota_maxima > 0.0 else 0.0
@@ -216,6 +221,10 @@ func _construir_consejos(derecha: VBoxContainer, r: ResultadoEvaluacion, criteri
 			var aviso := ComponentesUI.etiqueta(equipo, "Secundario", true)
 			aviso.add_theme_color_override("font_color", TemaIndustrial.AVISO)
 			consejos.add_child(aviso)
+		if not completo.aviso_tipo_mano.is_empty():
+			var aviso_mano := ComponentesUI.etiqueta(completo.aviso_tipo_mano, "Secundario", true)
+			aviso_mano.add_theme_color_override("font_color", TemaIndustrial.AVISO)
+			consejos.add_child(aviso_mano)
 	consejos.add_child(ComponentesUI.etiqueta("PARA MEJORAR", "Rotulo"))
 	# Los consejos los decide evaluation/ (los fallos que más nota han costado); si
 	# el resultado no los trae, se sacan de sus métricas.
@@ -235,6 +244,10 @@ func _construir_consejos(derecha: VBoxContainer, r: ResultadoEvaluacion, criteri
 		texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linea.add_child(texto)
 		consejos.add_child(linea)
+	if completo != null and not completo.descuentos.is_empty():
+		consejos.add_child(ComponentesUI.etiqueta("DÓNDE SE HAN PERDIDO LOS PUNTOS", "Rotulo"))
+		etiqueta_descuentos = ComponentesUI.etiqueta(texto_descuentos(completo.descuentos, MAX_DESCUENTOS), "Secundario", true)
+		consejos.add_child(etiqueta_descuentos)
 	_anadir_defectos(consejos, r)
 	if completo != null and not completo.ahorro.is_empty():
 		consejos.add_child(ComponentesUI.etiqueta("AHORRO FRENTE A PINTAR DE VERDAD", "Rotulo"))
@@ -404,6 +417,19 @@ func _al_cambiar_vista(vista: StringName) -> void:
 
 
 ## "2 chorreras (la más larga, 1,8 cm): −0,9 puntos".
+## «−1,2 técnica (velocidad): solo el 40 % del tiempo…», una línea por descuento (los
+## "maximo" mayores; ResultadoEvaluacionCompleto.descuentos ya viene ordenado).
+static func texto_descuentos(descuentos: Array[Dictionary], maximo: int) -> String:
+	var lineas := PackedStringArray()
+	for d: Dictionary in descuentos.slice(0, maximo):
+		var que := str(ExportadorInforme.NOMBRES_APARTADOS.get(str(d["apartado"]), str(d["apartado"])))
+		var parte := str(d.get("parte", ""))
+		if not parte.is_empty():
+			que += " (%s)" % str(ExportadorInforme.NOMBRES_APARTADOS.get(parte, DetectorDefectos.NOMBRES.get(parte, parte))).to_lower()
+		lineas.append("−%s %s: %s" % [FormatoUI.decimal(float(d["puntos"]), 1), que, str(d["motivo"])])
+	return "\n".join(lineas)
+
+
 static func texto_chorreras(chorreras: Dictionary) -> String:
 	var n := int(chorreras.get("numero", 0))
 	if n <= 0:

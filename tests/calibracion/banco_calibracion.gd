@@ -44,6 +44,10 @@ static func opciones_buenas() -> Dictionary:
 		"lineas_guia": false,
 		# Imperfecciones de un alumno (vacío = pasadas perfectas). Ver perturbaciones_*().
 		"ruido": {},
+		# Parada con el gatillo apretado en el centro de la pasada número "parada_pasada" (0 = la
+		# primera) de la primera mano, durante "parada_s" segundos (0 = sin parada).
+		"parada_s": 0.0,
+		"parada_pasada": 0,
 	}
 
 
@@ -141,9 +145,10 @@ static func pintar(escena: Node, producto: FichaProducto, pistola: FichaPistola,
 	var t := 0.0
 	var completa: bool = bool(o["completa"])
 	for k in int(o["manos"]):
+		var parada := {"pasada": int(o["parada_pasada"]), "s": float(o["parada_s"])} if k == 0 else {}
 		t = _mano_en_zigzag(superficie, muestras, t, pistola, caudal, float(o["velocidad_m_s"]), float(o["distancia_m"]),
 				separacion, franja, completa, float(o["regulacion_caudal"]), float(o["regulacion_abanico"]),
-				bool(o["lineas_guia"]), ruido)
+				bool(o["lineas_guia"]), ruido, parada)
 		t += float(o["pausa_entre_manos_s"])
 	var mapa := superficie.obtener_mapa(0)
 	malla.queue_free()
@@ -177,6 +182,8 @@ static func evaluar(resultado: Dictionary, producto: FichaProducto, pistola: Fic
 	sesion.criterios = Fichas.criterios_con_dificultad(pieza.criterios_evaluacion_id, dificultad_id)
 	sesion.dificultad_id = dificultad_id
 	sesion.boquilla_mm = float(resultado["boquilla_mm"])
+	# Como RegistroSesion: los ajustes de pintura de data/ (viscosidad de referencia, curva de cubrición).
+	sesion.ajustes_pintura = AjustesPintura.por_defecto()
 	var muestras: Array[TelemetriaPistola] = resultado["muestras"]
 	sesion.muestras = muestras
 	return Evaluador.evaluar(sesion, resultado["mapa"])
@@ -231,11 +238,13 @@ class Ruido:
 ## Pasadas horizontales de lado a lado (empiezan y terminan fuera de lo que se mide, con el gatillo
 ## a fondo todo el rato). Rápida: solo las filas que hacen falta para la zona de medida. Completa: de
 ## arriba abajo de toda la chapa (con "lineas_guia", en las alturas del planificador del tutorial).
-## Con ruido, cada pasada lleva su velocidad, su distancia y su altura imperfectas. Devuelve el tiempo final.
+## Con ruido, cada pasada lleva su velocidad, su distancia y su altura imperfectas. Con "parada"
+## ({"pasada": k, "s": segundos}), la pistola se queda quieta con el gatillo apretado al pasar por el
+## centro de la pasada k. Devuelve el tiempo final.
 static func _mano_en_zigzag(superficie: SuperficiePintable, muestras: Array[TelemetriaPistola], t0: float,
 		pistola: FichaPistola, caudal: float, velocidad: float, distancia: float, separacion: float,
 		franja: float, completa: bool, reg_caudal: float, reg_abanico: float, lineas_guia: bool,
-		ruido: Ruido) -> float:
+		ruido: Ruido, parada: Dictionary = {}) -> float:
 	var t := t0
 	var ida := true
 	# Salen y entran 12 cm fuera (la línea guía del tutorial sigue 8 cm fuera de cada lado).
@@ -282,7 +291,19 @@ static func _mano_en_zigzag(superficie: SuperficiePintable, muestras: Array[Tele
 			superficie.depositar(m)
 			muestras.append(m)
 			t += 1.0 / FRECUENCIA_HZ
-			x += sentido * v / FRECUENCIA_HZ
+			var x_siguiente := x + sentido * v / FRECUENCIA_HZ
+			if not parada.is_empty() and k == int(parada["pasada"]) and float(parada["s"]) > 0.0 \
+					and x * sentido < 0.0 and x_siguiente * sentido >= 0.0:
+				# Se para en el centro de la pieza con el gatillo apretado.
+				var quieta_hasta := t + float(parada["s"])
+				while t < quieta_hasta:
+					var q := _muestra(t, Vector3(0.0, y, d), caudal, pistola, d, reg_caudal, reg_abanico)
+					q.velocidad_m_s = Vector3.ZERO
+					q.angulo_normal_grados = angulo
+					superficie.depositar(q)
+					muestras.append(q)
+					t += 1.0 / FRECUENCIA_HZ
+			x = x_siguiente
 			final_pasada = (x - x1) * sentido >= 0.0
 		ida = not ida
 		# Cambio de fila con el gatillo suelto: avanza el reloj sin pintar.

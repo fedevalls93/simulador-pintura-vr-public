@@ -21,7 +21,7 @@ layout(r32f, set = 0, binding = 3) uniform restrict writeonly image2D proyeccion
 layout(push_constant, std430) uniform Parametros {
 	vec4 p0; // umbral_descuelgue U, constante_fluidez τ, coeficiente_descuelgue k, metros_por_micra_exceso
 	vec4 p1; // longitud_maxima_descuelgue, pendiente_minima, tiempo_s, modo
-	vec4 p2; // gravedad.xyz, —
+	vec4 p2; // gravedad.xyz, exponente_pendiente_descuelgue
 } pc;
 
 // Instante "nunca" de MotorPintura.NUNCA_S, cambiado de signo: tiempo infinito.
@@ -49,7 +49,8 @@ float longitud_tras(float f, float l, float emax, float dt, float p) {
 		return l;
 	}
 	float tope = min(pc.p1.x, emax * pc.p0.w);
-	float caido = pc.p0.z * p * integral_exceso2(f, pc.p0.x, pc.p0.y, dt);
+	// Umbral de la vertical ÷ pendiente^exponente: tumbada hace falta más película (PeliculaHumeda).
+	float caido = pc.p0.z * p * integral_exceso2(f, pc.p0.x / pow(p, pc.p2.w), pc.p0.y, dt);
 	return max(l, min(l + caido, tope));
 }
 

@@ -9,7 +9,9 @@ extends Resource
 ## Versión del formato del informe; subirla si cambian los campos.
 ## 2: zonas de la ficha de la pieza (con id y nombre) y criterios en un solo fichero.
 ## 3: dificultad, chorreras, equipo y ahorro (evaluation/: ResultadoEvaluacionCompleto).
-const VERSION_FORMATO := 3
+## 4: tipo de mano (normal / capa fina), húmedo y seco, transparencia del fondo, piel de naranja,
+##    pulverizado seco y descuentos de la nota con su motivo.
+const VERSION_FORMATO := 4
 
 @export_group("Identificación")
 @export var id_sesion: String = ""

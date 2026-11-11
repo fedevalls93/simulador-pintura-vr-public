@@ -11,8 +11,21 @@ cambiar en ficheros de texto (ver el final).
 La pieza se divide en una cuadrícula muy fina (1024 × 1024 casillas en el PC). En cada
 casilla el simulador sabe cuánta pintura hay: es el **mapa de espesor**, la única fuente de
 verdad. Para evaluar se agrupan las casillas hasta 256 × 256 (casillas de unos 2,5 mm en las
-piezas actuales) sin perder ni ganar pintura. Con eso calcula, siempre en **película seca
-(µm)** y midiendo por **superficie real** de la pieza:
+piezas actuales) sin perder ni ganar pintura.
+
+**Húmedo y seco.** El mapa guarda la película **húmeda** que cae (la que mediría la galga de peine
+recién pintado). Al evaporarse el disolvente durante el **oreo** de cada producto
+(`tiempo_oreo_s` en `data/productos/`), queda la **seca**: húmeda × sólidos en volumen. La nota y
+los espesores del informe van en **seco**; el **descuelgue** se mira en la película **húmeda** (la
+que puede caer). El informe da los dos: espesor húmedo medio depositado y espesor seco medio.
+
+**Tipo de mano.** Antes de pintar se elige **mano normal** o **capa fina** (mano de niebla o capa
+abierta). Cada una se evalúa contra su objetivo: la normal, contra el de la pieza (o el del
+producto); la capa fina, contra el de capa fina del producto (`capa_fina_*`, más bajo). Si el
+espesor medio es el del otro tipo, el informe lo avisa («es el de una capa fina, no el de una mano
+normal»).
+
+Con eso calcula, siempre en **película seca (µm)** y midiendo por **superficie real** de la pieza:
 
 | Dato | Qué significa |
 |---|---|
@@ -22,7 +35,8 @@ piezas actuales) sin perder ni ganar pintura. Con eso calcula, siempre en **pel�
 | % sin cubrir | Parte con menos del 10 % del objetivo (prácticamente sin pintura). |
 | % bajo espesor | Parte con pintura pero por debajo del mínimo. |
 | % sobrecargado | Parte por encima del máximo. Incluye el descuelgue. |
-| % descuelgue | Parte por encima de 2 × el objetivo. |
+| % descuelgue | Parte donde la película **húmeda** de una mano pasó del umbral de descuelgue (2 × la húmeda objetivo de una mano en vertical; más alto en superficies tumbadas y más bajo con productos poco viscosos). |
+| % deja ver el fondo | Parte pintada que no llega al espesor con el que el producto tapa del todo (`espesor_cubricion_total_um`): lo que se ve transparente. |
 
 Todo esto sale **por zonas**, las de la ficha de cada pieza (`data/piezas/`): por ejemplo
 "Toda la chapa", "Bordes", "Nervio de rigidez" y "Hilera de remaches". Cada zona tiene su
@@ -57,8 +71,21 @@ es estrecha: el solape baja y aparecen huecos entre pasadas, igual que en la rea
 
 ### Defectos con su causa
 
-El simulador busca **manchas** (grupos de casillas seguidas, de al menos 2 cm²) de cuatro
-tipos: **descuelgue**, **exceso de espesor**, **falta de espesor** y **zona sin cubrir**.
+El simulador busca **manchas** (grupos de casillas seguidas, de al menos 2 cm²) de seis
+tipos: **descuelgue**, **exceso de espesor**, **falta de espesor**, **zona sin cubrir**,
+**piel de naranja** y **pulverizado seco**. Todo se calcula al terminar la mano (nunca mientras se
+pinta). Cada uno tiene su umbral en `data/evaluacion/por_defecto.tres`:
+
+- **Descuelgue:** la película **húmeda** de una mano pasó del umbral: `factor_descuelgue` (2) × la
+  húmeda objetivo de una mano, en una superficie vertical. En una superficie tumbada hace falta más
+  (÷ pendiente^0,5) y con un producto poco viscoso menos (× (viscosidad / 18 s)^0,5): ver
+  `data/ajustes_pintura/`. Es física: no cambia con el nivel ni con el tipo de mano.
+- **Piel de naranja:** al menos la mitad (`piel_naranja_fraccion_minima`) de la pintura de la zona
+  salió más lejos de 25 cm (`piel_naranja_distancia_m`), a más de 1,5 veces la velocidad correcta
+  (`piel_naranja_factor_velocidad`) o con la presión por debajo del mínimo del producto.
+- **Pulverizado seco:** al menos la mitad (`pulverizado_seco_fraccion_minima`) de la película de la
+  zona llegó seca (paint/ lo calcula con la distancia y la presión de cada gota).
+
 Para cada mancha mira qué hacía la pistola cuando pintaba encima y da la causa más
 probable, por ejemplo:
 
@@ -69,6 +96,9 @@ probable, por ejemplo:
 - "Zona sin cubrir en toda la chapa: hueco entre pasadas (solape medio 0 %)"
 - "Zona sin cubrir: pasaste por encima con el gatillo suelto"
 - "Falta de espesor: pasada demasiado rápida (0,90 m/s)" / "demasiado lejos (30 cm)"
+- "Descuelgue…: te paraste 1,5 s a 10 cm; producto poco viscoso (14 s en copa Ford 4): descuelga con menos película"
+- "Piel de naranja…: pistola lejos (29 cm): la pintura no se extiende" / "pasada demasiado rápida (0,90 m/s; la correcta es 0,45 m/s)" / "presión baja (1,2 bar; el producto pide 2,0–2,5): mala atomización"
+- "Pulverizado seco…: pistola demasiado lejos (36 cm): las gotas llegan secas" / "presión alta (3,4 bar; el producto pide 2,0–2,5)"
 
 En el PNG del informe cada defecto lleva un círculo con su número.
 
@@ -88,16 +118,34 @@ Cinco apartados, cada uno de 0 a 100 %:
 
 | Apartado | Cómo puntúa | Peso por defecto |
 |---|---|---|
-| Espesor | % de la pieza en tolerancia, con el peso de cada zona de la ficha. | 35 % |
-| Uniformidad | 100 % si el espesor es igual en todas partes; 0 % si la variación es la mitad de la media. | 20 % |
-| Técnica | Distancia 30 %, velocidad 25 %, ángulo 15 %, solape 20 %, gatillo 10 %. | 25 % |
-| Eficiencia | Eficiencia conseguida / eficiencia máxima de la pistola. | 10 % |
+| Espesor | % de la pieza en tolerancia (del tipo de mano elegido), con el peso de cada zona de la ficha. | 35 % |
+| Uniformidad | 100 % si el espesor es igual en todas partes; 0 % si la variación es la mitad de la media. | 15 % (antes 20 %) |
+| Técnica | Distancia 30 %, velocidad 25 %, ángulo 15 %, solape 20 %, gatillo 10 %. | 30 % (antes 25 %) |
+| Eficiencia | Eficiencia conseguida / (65 % de la eficiencia máxima de la pistola). | 10 % |
 | Defectos | 100 % menos lo que resta cada defecto (según su tamaño, gravedad y zona). | 10 % |
 
 **Nota = 10 × suma de (peso × puntuación) − chorreras**, con el tope por zona crítica sin
 cubrir si toca. Cada chorrera resta `puntos_chorrera` (0,3) más `puntos_chorrera_por_cm`
-(0,15) por cm de largo, con un máximo de `puntos_chorreras_maximo` (3) entre todas. Las
-chorreras no cuentan además en el apartado *Defectos* (no se restan dos veces).
+(0,1; antes 0,15) por cm de largo, con un máximo de `puntos_chorreras_maximo` (2; antes 3)
+entre todas. Las chorreras no cuentan además en el apartado *Defectos* (no se restan dos veces).
+
+**Eficiencia que puntúa entera.** En una pieza de taller las pasadas empiezan y acaban fuera, así
+que una técnica perfecta en el panel plano deja en la pieza un 40–44 % de la pintura, no el 65 % de
+la pistola con todo el abanico dentro. Por eso el apartado puntúa entero con el
+`fraccion_eficiencia_buena` (65 %) de la eficiencia de la pistola (≈ 42 %). Antes una técnica
+perfecta perdía aquí 0,4 puntos.
+
+**Descuentos con su motivo.** Cada punto que se pierde sale en el informe (CSV: filas
+«descuento N»; JSON: `descuentos`) y los 5 mayores en la pantalla de resultados («DÓNDE SE HAN
+PERDIDO LOS PUNTOS»): lo que no se ha ganado en cada apartado (y en cada parte de la técnica), lo
+que resta cada defecto, las chorreras y el tope por zona crítica. Suman 10 − nota. Ejemplo:
+«−1,2 técnica (velocidad): solo el 40 % del tiempo a la velocidad buena (0,35–0,65 m/s); velocidad
+media 0,81 m/s».
+
+**Qué sale ahora** (prácticas simuladas con el motor de pintura, `tests/calibracion/`): una mano
+perfecta pasa del 8; quien sigue la bola guía saca más de 8 en Fácil y en Medio; un principiante
+decente que no la sigue saca de media entre 5 y 8; ir demasiado deprisa, demasiado cerca con una
+parada o demasiado lejos baja la nota y el descuento mayor dice por qué.
 
 **Velocidad correcta (no es un valor fijo).** La ventana de velocidad óptima se calcula para cada
 práctica: su centro es la velocidad a la que **una mano deposita el espesor seco objetivo del
@@ -107,7 +155,8 @@ lo mismo que usa la pintura: el caudal (caudal máximo × pomo de caudal × (boq
 con el gatillo a fondo), los sólidos en volumen del producto, la eficiencia de transferencia (que
 baja con la presión y la distancia), la anchura del abanico a la distancia óptima y el solape del
 50 %: `v = caudal × eficiencia / (separación entre pasadas × espesor húmedo por mano)`. El acabado
-se da en 2 manos, así que cada una pone la mitad del espesor. Un test pinta con el motor de pintura
+se da en 2 manos, así que cada una pone la mitad del espesor (las manos son las de la ficha de cada
+producto). Con **capa fina**, la mano es la de capa fina: sale más deprisa. Un test pinta con el motor de pintura
 a esa velocidad y comprueba que sale el espesor (`tests/calibracion/test_velocidad_correcta.gd`).
 Si el alumno cambia la boquilla, el caudal, el abanico o la presión, la velocidad buena se recalcula al
 momento; al evaluar se usa el equipo con el que se pintó (boquilla, presión media y la media de los

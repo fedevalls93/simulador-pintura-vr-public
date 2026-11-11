@@ -5,15 +5,17 @@ extends RefCounted
 ## AjustesPintura, CalidadPintura y las fichas; los motores solo la leen.
 
 # --- Aspecto húmedo ---
-## Constante de tiempo (s) con la que la pintura pierde el aspecto húmedo (visual).
-var tiempo_oreo_s: float = 1.0
 ## Incremento mínimo (µm) para considerar que un texel acaba de recibir pintura.
 var incremento_minimo_humedo_um: float = 0.0
 
 # --- Película fluida, manos y descuelgues (ver PeliculaHumeda) ---
-## Película fluida (µm) a partir de la cual descuelga. 0 = sin descuelgues.
+## Película fluida (µm) a partir de la cual descuelga en una superficie vertical (con la
+## viscosidad del producto ya tenida en cuenta). 0 = sin descuelgues.
 var umbral_descuelgue_um: float = 0.0
-## Constante de tiempo (s) con la que la película deja de estar fluida.
+## En una superficie de pendiente p (0–1) el umbral es umbral / p^exponente.
+var exponente_pendiente_descuelgue: float = 0.0
+## Constante de tiempo (s) del oreo del producto: la película deja de estar fluida y
+## pierde el aspecto húmedo con ella (FichaProducto.tiempo_oreo_s).
 var constante_fluidez_s: float = 1.0
 ## Velocidad de caída = coeficiente × pendiente × exceso² (m/s con exceso en µm).
 var coeficiente_descuelgue: float = 0.0
@@ -51,11 +53,9 @@ var anchura_adelgazamiento_canto_m: float = 0.001
 static func crear(ajustes: AjustesPintura, calidad: CalidadPintura, producto: FichaProducto,
 		pieza: FichaPieza, criterios: CriteriosEvaluacion) -> ConfiguracionMotor:
 	var c := ConfiguracionMotor.new()
-	c.tiempo_oreo_s = ajustes.tiempo_oreo_s(producto)
 	c.incremento_minimo_humedo_um = ajustes.incremento_minimo_humedo_um
-	if criterios != null:
-		var humedo_objetivo := producto.seco_a_humedo_um(pieza.objetivo_seco_um(producto))
-		c.umbral_descuelgue_um = criterios.factor_descuelgue * humedo_objetivo / ajustes.manos_recomendadas(producto)
+	c.umbral_descuelgue_um = ajustes.umbral_fluido_descuelgue_um(producto, pieza, criterios)
+	c.exponente_pendiente_descuelgue = ajustes.exponente_pendiente_descuelgue
 	c.constante_fluidez_s = ajustes.constante_fluidez_s(producto)
 	c.coeficiente_descuelgue = ajustes.coeficiente_descuelgue()
 	c.metros_por_micra_exceso = ajustes.metros_por_micra_exceso

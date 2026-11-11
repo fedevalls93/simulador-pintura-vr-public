@@ -30,7 +30,10 @@ solape_tolerancia_pct = 15.0
 solape_tolerancia_superior_pct = 20.0
 ; PENDIENTE VALIDAR (Fede): perpendicular ±10°.
 angulo_maximo_grados = 10.0
-; PENDIENTE VALIDAR (Fede): descuelgue si el húmedo supera ~2× el objetivo.
+; PENDIENTE VALIDAR (Fede): descuelgue si la película HÚMEDA de una mano supera ~2× la húmeda objetivo de
+; esa mano (CLAUDE.md). Es el umbral de una superficie vertical con la viscosidad de referencia: paint/ lo
+; sube en superficies inclinadas y lo baja con productos poco viscosos (data/ajustes_pintura/). Es física:
+; no cambia con la dificultad ni con el tipo de mano (una capa fina descuelga igual que una normal).
 factor_descuelgue = 2.0
 ; PENDIENTE VALIDAR (Fede): valor provisional, no viene de CLAUDE.md.
 fraccion_sin_cubrir = 0.1
@@ -43,32 +46,58 @@ penalizacion_defectos = {
 "descuelgue": 0.5,
 "exceso_espesor": 0.2,
 "falta_espesor": 0.2,
-"sin_cubrir": 0.4
+"sin_cubrir": 0.4,
+"piel_naranja": 0.15,
+"pulverizado_seco": 0.25
 }
+; --- Piel de naranja y pulverizado seco (se calculan al terminar, con la telemetría y el mapa) ---
+; PENDIENTE VALIDAR (Fede): hay piel de naranja donde al menos la mitad de la pintura salió en malas
+; condiciones: a más de 25 cm (empieza el pulverizado seco de data/ajustes_pintura/), a más de 1,5 veces la
+; velocidad correcta o con la presión por debajo del mínimo del producto (data/productos/). Fuente de las
+; causas: guías de defectos de pintado (p. ej. «Paint defects: orange peel», PPG Refinish: pistola lejos,
+; poca presión de aire, pasada rápida o película demasiado seca para nivelar).
+piel_naranja_distancia_m = 0.25
+piel_naranja_factor_velocidad = 1.5
+piel_naranja_fraccion_minima = 0.5
+; PENDIENTE VALIDAR (Fede): hay pulverizado seco donde al menos la mitad de la película llegó seca (paint/ lo
+; calcula con la distancia y la presión: a 2 bar, desde 25 cm empieza y a 45 cm llega toda seca). La presión
+; se da como causa si pasa del máximo del producto.
+pulverizado_seco_fraccion_minima = 0.5
+pulverizado_seco_margen_presion_bar = 0.0
 velocidad_parada_m_s = 0.05
 ; --- Chorreras: la pintura que ha descolgado de verdad (paint/ la simula). Restan nota
 ; directamente, según cuántas son y lo largas. En una práctica, la longitud mínima la
 ; pone el nivel de dificultad (data/dificultad/), que también multiplica lo que restan.
 ; PENDIENTE VALIDAR (Fede): una chorrera de menos de 5 mm no se cuenta.
 longitud_minima_chorrera_m = 0.005
-; PENDIENTE VALIDAR (Fede): cada chorrera resta 0,3 puntos más 0,15 por cm de largo…
+; PENDIENTE VALIDAR (Fede): cada chorrera resta 0,3 puntos más 0,1 por cm de largo… (antes 0,15 por cm)
 puntos_chorrera = 0.3
-puntos_chorrera_por_cm = 0.15
-; PENDIENTE VALIDAR (Fede): …y todas juntas, como mucho 3 puntos.
-puntos_chorreras_maximo = 3.0
+puntos_chorrera_por_cm = 0.1
+; PENDIENTE VALIDAR (Fede): …y todas juntas, como mucho 2 puntos (antes 3: la zona que descuelga ya resta
+; también en «defectos»).
+puntos_chorreras_maximo = 2.0
 ; PENDIENTE VALIDAR (Fede): pararse 0,5 s encima de una zona se señala como causa.
 tiempo_parada_causa_s = 0.5
 ; PENDIENTE VALIDAR (Fede): 3 pasadas o más sobre la misma zona = solape excesivo.
 pasadas_excesivas = 3
 nota_maxima = 10.0
-; PENDIENTE VALIDAR (Fede): pesos provisionales, no vienen de CLAUDE.md.
+; PENDIENTE VALIDAR (Fede): pesos provisionales, no vienen de CLAUDE.md. Revisados en la Fase 2 (antes
+; 35 / 20 / 25 / 10 / 10): la uniformidad baja al 15 % (la falta de uniformidad ya resta en «espesor», como
+; % fuera de tolerancia) y la técnica sube al 30 % (es lo que se quiere evaluar). Con ellos, una práctica
+; razonable saca de 5 a 8 y una buena técnica pasa del 8 (tests/calibracion/test_practicas_guiadas.gd y
+; test_casos_nota.gd).
 peso_espesor = 0.35
-peso_uniformidad = 0.2
-peso_tecnica = 0.25
+peso_uniformidad = 0.15
+peso_tecnica = 0.3
 peso_eficiencia = 0.1
 peso_defectos = 0.1
 ; PENDIENTE VALIDAR (Fede): uniformidad 0 si la desviación es el 50 % de la media.
 coeficiente_variacion_maximo = 0.5
+; PENDIENTE VALIDAR (Fede): el apartado de eficiencia puntúa entero con el 65 % de la eficiencia de la pistola
+; (65 % × 65 % ≈ 42 % de la pintura en la pieza). Medido: una mano perfecta en el panel plano de 60 × 40 cm,
+; saliendo 8–12 cm por los lados como se enseña, deja en la pieza un 40–44 %; antes se comparaba con el 65 %
+; entero y una técnica perfecta perdía 0,4 puntos.
+fraccion_eficiencia_buena = 0.65
 ; PENDIENTE VALIDAR (Fede): reparto de la técnica (distancia, velocidad, ángulo, solape, gatillo).
 peso_tecnica_distancia = 0.3
 peso_tecnica_velocidad = 0.25

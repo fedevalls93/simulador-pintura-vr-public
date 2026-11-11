@@ -53,6 +53,7 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 	var dts := MetricasTecnica.duraciones(sesion.muestras, criterios)
 	var tecnica := MetricasTecnica.calcular(sesion.muestras, dts, criterios, sesion.pistola)
 	_volcar_tecnica(r, tecnica)
+	_humedo_y_seco(r, sesion, mapa, seco, umbrales)
 
 	# 3. Consumo y eficiencia de transferencia. Lo depositado sale del mapa; lo
 	# emitido, de paint/ (en el mapa) o, si no lo trae, de la telemetría.
@@ -93,12 +94,13 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 			para_nota.append(defecto)
 	para_nota.append_array(chorreras)
 	var calificacion := Calificador.calificar(espesor, r.puntuaciones_tecnica, r.eficiencia_transferencia,
-			para_nota, sesion)
+			para_nota, sesion, {"umbrales": umbrales, "resumen_tecnica": resumen})
 	r.puntuaciones_parciales = calificacion["parciales"]
 	r.nota = calificacion["nota"]
 	r.nota_maxima = criterios.nota_maxima
 	r.nivel = calificacion["nivel"]
 	r.motivo_tope_nota = calificacion["motivo_tope"]
+	r.descuentos = calificacion["descuentos"]
 	var longitud_total := 0.0
 	var longitud_maxima := 0.0
 	for chorrera: Dictionary in chorreras:
@@ -142,6 +144,53 @@ static func con_velocidad_correcta(sesion: DatosSesionEvaluacion, mapa: MapaEspe
 	var copia := sesion.copiar()
 	copia.criterios = criterios
 	return copia
+
+
+## Tipo de mano, húmedo frente a seco y lo que deja ver el fondo. El mapa guarda la película
+## húmeda; el seco (lo que mide la nota) es húmedo × sólidos, una vez pasado el oreo.
+static func _humedo_y_seco(r: ResultadoEvaluacionCompleto, sesion: DatosSesionEvaluacion, mapa: MapaEspesor,
+		seco: PackedFloat32Array, umbrales: Dictionary) -> void:
+	var producto := sesion.producto
+	r.tipo_mano = str(umbrales["tipo_mano"])
+	r.espesor_humedo_medio_um = mapa.espesor_humedo_medio_um()
+	r.solidos_volumen_pct = producto.solidos_volumen_pct
+	r.tiempo_oreo_s = producto.tiempo_oreo_s
+	var umbral := float(CapasMapa.dato(mapa, "umbral_fluido_descuelgue_um", 0.0))
+	r.umbral_descuelgue_humedo_um = umbral if umbral > 0.0 else float(umbrales["descuelgue_humedo"])
+	# Transparencia: dónde la película pintada aún no tapa del todo el fondo (la misma curva que el
+	# material de la pieza, FichaProducto.opacidad).
+	var ajustes := sesion.ajustes_pintura if sesion.ajustes_pintura != null else AjustesPintura.por_defecto()
+	var area_pintada := 0.0
+	var area_transparente := 0.0
+	for i in mapa.num_texels():
+		var a := mapa.area_m2[i]
+		if a <= 0.0 or seco[i] < float(umbrales["sin_cubrir"]):
+			continue
+		area_pintada += a
+		if producto.opacidad_maxima > 0.0 and producto.opacidad(seco[i], ajustes.forma_curva_cubricion) < 0.99 * producto.opacidad_maxima:
+			area_transparente += a
+	r.porcentaje_transparenta_fondo = 100.0 * area_transparente / area_pintada if area_pintada > 0.0 else 0.0
+	r.aviso_tipo_mano = aviso_tipo_mano(producto, sesion.pieza, r.tipo_mano, r.espesor_medio_um)
+
+
+## Aviso si el espesor medio seco es el del otro tipo de mano: con mano normal, uno dentro de
+## la tolerancia de capa fina; con capa fina, uno que llega al mínimo de la mano normal (la
+## nota ya lo cuenta como fuera de tolerancia; esto explica por qué). Vacío si cuadra.
+static func aviso_tipo_mano(producto: FichaProducto, pieza: FichaPieza, tipo: String, medio_um: float) -> String:
+	if not producto.admite_capa_fina() or medio_um <= 0.0:
+		return ""
+	if tipo == CriteriosEvaluacion.MANO_CAPA_FINA:
+		var minimo_normal := pieza.minimo_seco_um(producto) / maxi(producto.manos_recomendadas, 1)
+		if medio_um >= minimo_normal and medio_um > producto.capa_fina_max_um:
+			return "El espesor medio (%s) es el de una mano normal, no el de una capa fina (%s–%s): ve más deprisa o cierra el caudal." % [
+					FormatoEs.um(medio_um), FormatoEs.um(producto.capa_fina_min_um), FormatoEs.um(producto.capa_fina_max_um)]
+		return ""
+	if medio_um >= producto.capa_fina_min_um and medio_um <= producto.capa_fina_max_um \
+			and medio_um < pieza.minimo_seco_um(producto):
+		return "El espesor medio (%s) es el de una capa fina (%s–%s), no el de una mano normal (%s–%s)." % [
+				FormatoEs.um(medio_um), FormatoEs.um(producto.capa_fina_min_um), FormatoEs.um(producto.capa_fina_max_um),
+				FormatoEs.um(pieza.minimo_seco_um(producto)), FormatoEs.um(pieza.maximo_seco_um(producto))]
+	return ""
 
 
 ## Con qué equipo se pintó y si era el adecuado para el producto.

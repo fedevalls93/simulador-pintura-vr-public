@@ -209,7 +209,7 @@ func test_aspecto_humedo_se_pierde_con_el_tiempo() -> void:
 	var centro := Ayudas.texel_de(0, 0, LADO)
 	motor.actualizar_acabado(0.5)
 	assert_almost_eq(motor.datos_acabado()[centro * 4 + 1], 1.0, 1e-3, "recién pintado")
-	motor.actualizar_acabado(0.5 + 10.0 * motor.configuracion.tiempo_oreo_s)
+	motor.actualizar_acabado(0.5 + 10.0 * motor.configuracion.constante_fluidez_s)
 	assert_lt(motor.datos_acabado()[centro * 4 + 1], 1e-3, "seco")
 
 

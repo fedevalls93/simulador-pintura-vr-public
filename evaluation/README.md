@@ -23,13 +23,28 @@ Explicación para Fede (qué mide, cómo se calcula la nota, dónde están los i
 | `resultado_evaluacion_completo.gd` | `ResultadoEvaluacionCompleto extends ResultadoEvaluacion`: añade alumno, nivel, zonas, pasadas e imagen del informe. |
 | `metricas_espesor.gd` | Espesor medio/mín/máx/desviación y % en tolerancia, sin cubrir, bajo, sobrecargado, por zona (ponderado por área). |
 | `metricas_tecnica.gd` | Distancia, velocidad, ángulo, detección de pasadas, solape (con el abanico real) y gatillo. |
-| `detector_defectos.gd` | Manchas defectuosas del mapa y su causa según la telemetría de ese momento. |
-| `calificador.gd` | Puntuaciones parciales, nota ponderada, tope por zona crítica y nivel. |
+| `detector_defectos.gd` | Manchas defectuosas del mapa y su causa según la telemetría de ese momento: descuelgue (película húmeda, con la pendiente y la viscosidad de paint/), exceso, falta, sin cubrir, piel de naranja (telemetría repartida sobre el mapa al terminar) y pulverizado seco (capa de paint/). |
+| `calificador.gd` | Puntuaciones parciales, nota ponderada, tope por zona crítica, nivel y **descuentos** (cada punto perdido con su motivo). |
 | `recomendador.gd` | Las 3 mejoras que más nota han costado, en frases para el alumno. |
 | `mapa_calor.gd` | Mapa de calor: en UV para pintarlo sobre la pieza y en PNG con leyenda en µm (sin GPU, funciona en headless). |
 | `exportador_informe.gd` | JSON + CSV + PNG en `user://informes/<alumno>/` y `historial.csv`. |
 | `registro_sesion.gd` | Nodo `RegistroSesion`: escucha `EventBus`, acumula la sesión y la evalúa al llegar el mapa. |
 | `formato_es.gd` | Números con coma decimal para los textos. |
+
+## Fase 2: húmedo y seco, tipo de mano y descuentos
+
+- El mapa guarda la película **húmeda**; las métricas y la nota usan la **seca** (húmeda × sólidos, tras
+  el oreo del producto). El **descuelgue** se mira en la húmeda: `MetricasEspesor.descuelgue_humedo` usa
+  las capas de paint/ (`exceso_fluido_max_um`, `pendiente`, `umbral_fluido_descuelgue_um`) y, si el mapa
+  no las trae, el húmedo total frente a `factor_descuelgue` × húmedo objetivo.
+- **Tipo de mano** (`CriteriosEvaluacion.tipo_mano`, lo pone GestorSesion): con capa fina,
+  `MetricasEspesor.umbrales` usa el objetivo de capa fina del producto. El umbral de descuelgue es
+  siempre el de la mano normal. `Evaluador.aviso_tipo_mano` avisa si el espesor es el del otro tipo.
+- **Resultado:** `tipo_mano`, `aviso_tipo_mano`, `espesor_humedo_medio_um`, `solidos_volumen_pct`,
+  `tiempo_oreo_s`, `porcentaje_transparenta_fondo`, `umbral_descuelgue_humedo_um` y `descuentos`
+  (`Calificador.descuentos`: apartado, parte, puntos, motivo; suman 10 − nota). Formato del informe: 4.
+- Todo se calcula al terminar, en el hilo de la evaluación (piel de naranja: ~50 ms con 2 minutos de
+  telemetría en el PC; `tests/rendimiento/test_evaluacion_al_terminar.gd`).
 
 ## La velocidad correcta
 

@@ -28,6 +28,24 @@ solidos_volumen_pct = 12.0
 espesor_seco_objetivo_um = 8.0
 espesor_seco_min_um = 6.0
 espesor_seco_max_um = 10.0
+; --- Aplicación (hoja técnica): manos, oreo y viscosidad ---
+; PENDIENTE VALIDAR (Fede): manos para llegar al objetivo: 1 (hoja técnica; antes iba por tipo de producto en data/ajustes_pintura/).
+manos_recomendadas = 1
+; PENDIENTE VALIDAR (Fede): oreo entre manos 5 min. Fuente: PPG 2K Wash Primer: «flash off 5–10 min» (se toma el mínimo, 5 min).
+; La película pasa de húmeda a seca (húmedo × sólidos) con este tiempo; decide el descuelgue y el brillo húmedo.
+tiempo_oreo_s = 300.0
+; PENDIENTE VALIDAR (Fede): viscosidad de pulverización 15 s en copa Ford 4. Fuente: la hoja da 20–35 s en copa DIN 4 / ISO 4 mm; en copa Ford 4 son unos 13–18 s (aproximado: la ISO 4 mm tarda casi el doble que la Ford 4, ver la epoxi). Centro: 15 s.
+; Menos viscoso = descuelga antes (ver data/ajustes_pintura/, viscosidad de referencia).
+viscosidad_ford4_s = 15.0
+; --- Poder cubriente (solo aspecto: cuánto deja ver el fondo una capa fina) ---
+; PENDIENTE VALIDAR (Fede): cubre del todo con 12 µm secas, opacidad máxima 75 %. Fuente: estimado: un wash primer es una película fina y translúcida (AMS 3095: «transparent to translucent»); a su espesor (6–10 µm) aún se transparenta el aluminio.
+espesor_cubricion_total_um = 12.0
+opacidad_maxima = 0.75
+; PENDIENTE VALIDAR (Fede): fondo que se ve donde no cubre: va directo sobre el aluminio (es la capa de anclaje).
+capa_anterior_id = ""
+; --- Capa fina (mano de niebla o capa abierta): se elige antes de pintar ---
+; PENDIENTE VALIDAR (Fede): no se aplica en capa fina: ya es una sola mano fina (la hoja pide «one thin coat») (capa_fina_objetivo_um = 0).
+capa_fina_objetivo_um = 0.0
 ; --- Equipo (hoja técnica del producto) ---
 ; PENDIENTE VALIDAR (Fede): boquillas 1,2–1,6 mm. Fuente: Celerol 913-21, «nozzle size 1.2 to 1.6 mm»
 ; (cup gun); PPG 1,4–1,6 mm; Glasurit 1,3–1,8 mm.
@@ -49,8 +67,6 @@ cov_g_l = 780.0
 ; PENDIENTE VALIDAR (Fede): boquilla con la que se calibra la mano: la central del rango que da una
 ; velocidad de pasada correcta con la pistola de serie (ver docs/docente/valores-pendientes-validar.md).
 metadata/boquilla_calibracion_mm = 1.5
-; PENDIENTE VALIDAR (Fede): manos de la hoja técnica (Celerol: «a very thin film should be applied»).
-metadata/manos_tds = 1
 ; PENDIENTE VALIDAR (Fede): oreo entre manos en minutos (mín., máx.). PPG: 5–10 min; Celerol: repintable a los 30–60 min.
 metadata/oreo_entre_manos_min = Vector2(5, 10)
 ; PENDIENTE VALIDAR (Fede): viscosidad de pulverización. Celerol: ISO 4 mm 20–35 s (Zahn 2: 15–25 s). Glasurit: DIN 4 16–17 s.

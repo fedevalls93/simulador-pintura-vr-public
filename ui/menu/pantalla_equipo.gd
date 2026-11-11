@@ -8,6 +8,8 @@ extends VBoxContainer
 ##     Por debajo, piel de naranja; por encima, pulverizado seco.
 ##   - ABANICO: el regulador de abanico (% de la anchura de la ficha).
 ##   - COLOR: los de data/colores/ que valen para el producto.
+##   - MANO: normal o capa fina (mano de niebla o capa abierta), cada una con su espesor
+##     objetivo (FichaProducto); se evalúa contra el de la elegida.
 ## Son los mismos valores que el menú de mano (los de la pistola de gun/, por su interfaz
 ## pública): lo que se ajusta aquí es lo que hay al empezar y lo que se ve en el menú de mano.
 ## "Empezar" llama a GestorSesion.iniciar_sesion().
@@ -25,10 +27,14 @@ var botones_abanico: Array[Button] = []
 ## Índice de la paleta -> botón de color (-1 = el del producto).
 var botones_color: Dictionary = {}
 var etiqueta_color: Label = null
+## Tipo de mano (CriteriosEvaluacion.MANO_NORMAL / MANO_CAPA_FINA) -> botón.
+var botones_mano: Dictionary = {}
+var etiqueta_mano: Label = null
 
 var _menu: MenuSesion = null
 var _pistola: Object = null
 var _grupo_boquilla := ButtonGroup.new()
+var _grupo_mano := ButtonGroup.new()
 var _aviso: Label = null
 var _fila_colores: HFlowContainer = null
 
@@ -69,6 +75,7 @@ func _init(menu: MenuSesion) -> void:
 			if _pistola.has_signal(senal):
 				_pistola.connect(senal, _al_cambiar_pistola.unbind(_aridad(senal)))
 	GestorSesion.color_cambiado.connect(func(_i: int) -> void: _refrescar_colores())
+	GestorSesion.configuracion_cambiada.connect(_refrescar_mano)
 	refrescar()
 
 
@@ -87,6 +94,7 @@ func refrescar() -> void:
 	_refrescar_presion()
 	_refrescar_abanico()
 	_refrescar_colores()
+	_refrescar_mano()
 	_actualizar_aviso()
 
 
@@ -159,6 +167,22 @@ func _columna_abanico_color() -> Control:
 	_fila_colores.add_theme_constant_override("h_separation", 8)
 	_fila_colores.add_theme_constant_override("v_separation", 8)
 	columna.add_child(_fila_colores)
+	columna.add_child(ComponentesUI.separador_vertical(10.0))
+	columna.add_child(ComponentesUI.etiqueta("MANO", "Rotulo"))
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 10)
+	for tipo: String in [CriteriosEvaluacion.MANO_NORMAL, CriteriosEvaluacion.MANO_CAPA_FINA]:
+		var b := ComponentesUI.boton("Normal" if tipo == CriteriosEvaluacion.MANO_NORMAL else "Capa fina", "", 64.0)
+		b.toggle_mode = true
+		b.button_group = _grupo_mano
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.name = "Mano_%s" % tipo
+		b.pressed.connect(func() -> void: GestorSesion.establecer_tipo_mano(tipo))
+		botones_mano[tipo] = b
+		fila.add_child(b)
+	columna.add_child(fila)
+	etiqueta_mano = ComponentesUI.etiqueta("", "Secundario", true)
+	columna.add_child(etiqueta_mano)
 	return columna
 
 
@@ -255,6 +279,29 @@ func _refrescar_colores() -> void:
 		ComponentesUI.avisar_al_pulsar(b)
 		botones_color[k] = b
 		_fila_colores.add_child(b)
+
+
+## Botones de normal / capa fina y el espesor que se pide con la elegida.
+func _refrescar_mano() -> void:
+	if etiqueta_mano == null:
+		return
+	var producto := GestorSesion.producto
+	var admite := producto != null and producto.admite_capa_fina()
+	var tipo := GestorSesion.tipo_mano_efectivo()
+	(botones_mano[CriteriosEvaluacion.MANO_CAPA_FINA] as Button).disabled = not admite
+	for clave: String in botones_mano:
+		(botones_mano[clave] as Button).set_pressed_no_signal(clave == tipo)
+	if producto == null or GestorSesion.pieza == null:
+		etiqueta_mano.text = ""
+	elif tipo == CriteriosEvaluacion.MANO_CAPA_FINA:
+		etiqueta_mano.text = "Capa fina: %s secas (%s), una mano ligera." % [FormatoUI.micras(producto.capa_fina_objetivo_um),
+				FormatoUI.rango(producto.capa_fina_min_um, producto.capa_fina_max_um, 0, "µm")]
+	else:
+		var pieza := GestorSesion.pieza
+		etiqueta_mano.text = "Normal: %s secas (%s) en %d %s.%s" % [FormatoUI.micras(pieza.objetivo_seco_um(producto)),
+				FormatoUI.rango(pieza.minimo_seco_um(producto), pieza.maximo_seco_um(producto), 0, "µm"),
+				producto.manos_recomendadas, "mano" if producto.manos_recomendadas == 1 else "manos",
+				"" if admite else " Este producto no se da en capa fina."]
 
 
 func _actualizar_aviso() -> void:

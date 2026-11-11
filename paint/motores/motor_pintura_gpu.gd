@@ -259,7 +259,7 @@ func actualizar_acabado(tiempo_s: float) -> void:
 		c.abultamiento_labio_descuelgue,
 		c.gravedad.x, c.gravedad.y, c.gravedad.z, 1.0 if c.umbral_descuelgue_um > 0.0 else 0.0,
 	]).to_byte_array())
-	_despachar("acabado", _set_acabado, PackedFloat32Array([tiempo_s, c.tiempo_oreo_s, 0.0, 0.0]).to_byte_array())
+	_despachar("acabado", _set_acabado, PackedFloat32Array([tiempo_s, c.constante_fluidez_s, 0.0, 0.0]).to_byte_array())
 
 
 func leer_espesor() -> PackedFloat32Array:
@@ -540,7 +540,7 @@ func _parametros_deposito(subpasos: PackedFloat32Array, condiciones: Condiciones
 		c.umbral_descuelgue_um, c.constante_fluidez_s, c.coeficiente_descuelgue, c.metros_por_micra_exceso,
 		c.longitud_maxima_descuelgue_m, c.pendiente_minima_descuelgue, _lado_medio_m,
 		1.0 if c.resolucion_oclusion > 0 else 0.0,
-		c.gravedad.x, c.gravedad.y, c.gravedad.z, 0.0,
+		c.gravedad.x, c.gravedad.y, c.gravedad.z, c.exponente_pendiente_descuelgue,
 	])
 	if c.resolucion_oclusion > 0:
 		p.append_array(OclusionBoquilla.marco_de(subpasos, modelo.distancia_ref_m, c.margen_oclusion,
@@ -558,7 +558,7 @@ func _constantes_pelicula(tiempo_s: float, proyectar: bool) -> PackedByteArray:
 	return PackedFloat32Array([
 		c.umbral_descuelgue_um, c.constante_fluidez_s, c.coeficiente_descuelgue, c.metros_por_micra_exceso,
 		c.longitud_maxima_descuelgue_m, c.pendiente_minima_descuelgue, tiempo_s, 1.0 if proyectar else 0.0,
-		c.gravedad.x, c.gravedad.y, c.gravedad.z, 0.0,
+		c.gravedad.x, c.gravedad.y, c.gravedad.z, c.exponente_pendiente_descuelgue,
 	]).to_byte_array()
 
 

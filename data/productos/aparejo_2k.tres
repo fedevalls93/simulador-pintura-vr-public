@@ -28,6 +28,28 @@ solidos_volumen_pct = 51.0
 espesor_seco_objetivo_um = 57.0
 espesor_seco_min_um = 38.0
 espesor_seco_max_um = 76.0
+; --- Aplicación (hoja técnica): manos, oreo y viscosidad ---
+; PENDIENTE VALIDAR (Fede): manos para llegar al objetivo: 2 (hoja técnica; antes iba por tipo de producto en data/ajustes_pintura/).
+manos_recomendadas = 2
+; PENDIENTE VALIDAR (Fede): oreo entre manos 15 min. Fuente: 20P20-3, «15 min de inicio de mano a inicio de la siguiente».
+; La película pasa de húmeda a seca (húmedo × sólidos) con este tiempo; decide el descuelgue y el brillo húmedo.
+tiempo_oreo_s = 900.0
+; PENDIENTE VALIDAR (Fede): viscosidad de pulverización 18 s en copa Ford 4. Fuente: 20P20-3, «Ford 4: 18 ± 4 s».
+; Menos viscoso = descuelga antes (ver data/ajustes_pintura/, viscosidad de referencia).
+viscosidad_ford4_s = 18.0
+; --- Poder cubriente (solo aspecto: cuánto deja ver el fondo una capa fina) ---
+; PENDIENTE VALIDAR (Fede): cubre del todo con 40 µm secas, opacidad máxima 100 %. Fuente: estimado: un aparejo de alto espesor tapa la imprimación hacia los 40 µm (unas 1,5 manos).
+espesor_cubricion_total_um = 40.0
+opacidad_maxima = 1.0
+; PENDIENTE VALIDAR (Fede): fondo que se ve donde no cubre: sistema habitual: aparejo sobre imprimación epoxi.
+capa_anterior_id = "imprimacion_epoxi"
+; PENDIENTE VALIDAR (Fede): aspecto seco «mate»: la hoja dice acabado satinado/mate (se lija).
+aspecto_seco = "mate"
+; --- Capa fina (mano de niebla o capa abierta): se elige antes de pintar ---
+; PENDIENTE VALIDAR (Fede): capa fina 12 µm secas (8–16). Fuente: mano ligera de agarre antes de las completas: ≈ 40 % de una mano normal (estimado).
+capa_fina_objetivo_um = 12.0
+capa_fina_min_um = 8.0
+capa_fina_max_um = 16.0
 ; --- Equipo (hoja técnica del producto) ---
 ; PENDIENTE VALIDAR (Fede): boquilla 1,4 mm. Fuente: 20P20-3, «HVLP / Next Generation: 1.4 mm».
 boquillas_adecuadas_mm = PackedFloat32Array(1.4)
@@ -44,8 +66,6 @@ cov_g_l = 420.0
 ; --- Datos de la hoja técnica sin campo propio (los lee el test de calibración, tests/calibracion/) ---
 ; PENDIENTE VALIDAR (Fede): boquilla con la que se calibra la mano (la única de la hoja).
 metadata/boquilla_calibracion_mm = 1.4
-; PENDIENTE VALIDAR (Fede): manos de la hoja técnica: 1 a 2; el simulador usa 2.
-metadata/manos_tds = 2
 ; PENDIENTE VALIDAR (Fede): oreo entre manos en minutos (mín., máx.). Fuente: 20P20-3, «15 minutes flash off»
 ; (medidos de inicio de una mano a inicio de la siguiente); repintable a las 2 h (máx. 24 h).
 metadata/oreo_entre_manos_min = Vector2(15, 15)

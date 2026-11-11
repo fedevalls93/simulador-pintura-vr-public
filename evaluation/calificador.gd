@@ -7,12 +7,17 @@ extends RefCounted
 ##   uniformidad  1 − factor_uniformidad × (desviación / media) / coeficiente_variacion_maximo
 ##                (el factor lo pone el nivel de dificultad: en Fácil la falta de uniformidad resta menos).
 ##   tecnica      media ponderada de distancia, velocidad, ángulo, solape y gatillo.
-##   eficiencia   eficiencia de transferencia / eficiencia base de la pistola.
+##   eficiencia   eficiencia de transferencia / (eficiencia base de la pistola × fraccion_eficiencia_buena).
 ##   defectos     1 − suma de penalizaciones de los defectos encontrados (sin las chorreras).
 ## nota = nota_maxima × Σ peso × puntuación (pesos de CriteriosEvaluacion)
 ##        − puntos de las chorreras (cada una resta puntos_chorrera más
 ##          puntos_chorrera_por_cm por cm de largo, con tope; × factor de dificultad).
 ## Una zona crítica de la pieza (FichaPieza.zonas) muy sin cubrir limita la nota.
+##
+## Cada punto que se pierde sale en "descuentos" con su motivo (descuentos()): lo que no se
+## ha ganado de cada apartado (y de cada parte de la técnica), lo que resta cada defecto,
+## las chorreras y el tope por zona crítica. Suman nota_maxima − nota (salvo si la nota se
+## queda en 0).
 
 const NIVEL_NO_APTO := "no apto"
 const NIVEL_APTO := "apto"
@@ -80,9 +85,11 @@ static func pesos_tecnica_usados(puntuaciones: Dictionary, criterios: CriteriosE
 	return pesos
 
 
-## Devuelve "parciales" (0–1 por apartado), "nota", "nivel" y "motivo_tope".
+## Devuelve "parciales" (0–1 por apartado), "nota", "nivel", "motivo_tope" y "descuentos".
+## contexto (para escribir los motivos de los descuentos): "umbrales" (MetricasEspesor.umbrales)
+## y "resumen_tecnica" (MetricasTecnica: resumen). Sin él, los motivos son más escuetos.
 static func calificar(espesor: Dictionary, puntuaciones_tec: Dictionary, eficiencia: float,
-		defectos: Array[Dictionary], sesion: DatosSesionEvaluacion) -> Dictionary:
+		defectos: Array[Dictionary], sesion: DatosSesionEvaluacion, contexto: Dictionary = {}) -> Dictionary:
 	var criterios := sesion.criterios
 	var ponderado: Dictionary = espesor["ponderado"]
 	var parciales := {}
@@ -95,7 +102,7 @@ static func calificar(espesor: Dictionary, puntuaciones_tec: Dictionary, eficien
 	for clave: String in pesos_tec:
 		tecnica += float(pesos_tec[clave]) * float(puntuaciones_tec[clave])
 	parciales["tecnica"] = clampf(tecnica, 0.0, 1.0)
-	var base := sesion.pistola.eficiencia_transferencia_base
+	var base := sesion.pistola.eficiencia_transferencia_base * criterios.fraccion_eficiencia_buena
 	parciales["eficiencia"] = clampf(eficiencia / base, 0.0, 1.0) if base > 0.0 else 0.0
 	var penalizacion := 0.0
 	for defecto: Dictionary in defectos:
@@ -118,6 +125,7 @@ static func calificar(espesor: Dictionary, puntuaciones_tec: Dictionary, eficien
 	nota -= puntos_chorreras
 
 	var motivo := ""
+	var antes_del_tope := nota
 	if criterios.aplicar_tope_zona_critica:
 		for zona: Dictionary in espesor["zonas"]:
 			var sin_cubrir: float = zona["sin_cubrir_pct"]
@@ -128,6 +136,8 @@ static func calificar(espesor: Dictionary, puntuaciones_tec: Dictionary, eficien
 					FormatoEs.pct(criterios.porcentaje_sin_cubrir_zona_critica), FormatoEs.num(criterios.nota_tope_zona_critica, 1)]
 				break
 	nota = snappedf(clampf(nota, 0.0, criterios.nota_maxima), 0.01)
+	var lista := descuentos(parciales, puntuaciones_tec, defectos, penalizacion, puntos_chorreras, longitudes,
+			antes_del_tope - nota if not motivo.is_empty() else 0.0, motivo, espesor, eficiencia, sesion, contexto)
 	return {
 		"parciales": parciales,
 		"nota": nota,
@@ -135,7 +145,101 @@ static func calificar(espesor: Dictionary, puntuaciones_tec: Dictionary, eficien
 		"motivo_tope": motivo,
 		"puntos_chorreras": puntos_chorreras,
 		"numero_chorreras": longitudes.size(),
+		"descuentos": lista,
 	}
+
+
+## Puntos de nota que se pierden y por qué, de mayor a menor. Cada entrada:
+##   "apartado"  espesor, uniformidad, tecnica, eficiencia, defectos, chorreras o tope
+##   "parte"     de la técnica (distancia, velocidad…) o tipo de defecto; vacío si no
+##   "puntos"    puntos de nota (sobre nota_maxima) que resta
+##   "motivo"    frase para el alumno y el profesor
+## No salen los descuentos de menos de 0,01 puntos.
+static func descuentos(parciales: Dictionary, puntuaciones_tec: Dictionary, defectos: Array[Dictionary],
+		penalizacion_total: float, puntos_chorreras: float, longitudes_chorreras: PackedFloat32Array,
+		puntos_tope: float, motivo_tope: String, espesor: Dictionary, eficiencia: float,
+		sesion: DatosSesionEvaluacion, contexto: Dictionary) -> Array[Dictionary]:
+	var criterios := sesion.criterios
+	var pesos := criterios.pesos_normalizados()
+	var maxima := criterios.nota_maxima
+	var u: Dictionary = contexto.get("umbrales", {})
+	var t: Dictionary = contexto.get("resumen_tecnica", {})
+	var lista: Array[Dictionary] = []
+	var anadir := func(apartado: String, parte: String, puntos: float, motivo: String) -> void:
+		if puntos >= 0.005:
+			lista.append({"apartado": apartado, "parte": parte, "puntos": puntos, "motivo": motivo})
+
+	var total: Dictionary = espesor.get("total", {})
+	var texto_espesor := "%s de la pieza fuera de tolerancia" % FormatoEs.pct(100.0 - float(espesor["ponderado"]["en_tolerancia_pct"]))
+	if not u.is_empty():
+		texto_espesor += " (%s: %s, de %s a %s)" % [CriteriosEvaluacion.nombre_tipo_mano(str(u.get("tipo_mano", ""))),
+				FormatoEs.um(float(u["objetivo"])), FormatoEs.um(float(u["minimo"])), FormatoEs.um(float(u["maximo"]))]
+	if not total.is_empty():
+		texto_espesor += ": %s sin cubrir, %s con poco espesor, %s sobrecargado" % [
+				FormatoEs.pct(float(total["sin_cubrir_pct"])), FormatoEs.pct(float(total["bajo_pct"])),
+				FormatoEs.pct(float(total["sobrecargado_pct"]))]
+	anadir.call("espesor", "", maxima * float(pesos["espesor"]) * (1.0 - float(parciales["espesor"])), texto_espesor)
+
+	var media := float(espesor["ponderado"]["medio_um"])
+	var desviacion := float(espesor["ponderado"]["desviacion_um"])
+	anadir.call("uniformidad", "", maxima * float(pesos["uniformidad"]) * (1.0 - float(parciales["uniformidad"])),
+			"espesor irregular: ± %s sobre una media de %s (variación del %s)" % [FormatoEs.um(desviacion),
+			FormatoEs.um(media), FormatoEs.pct(100.0 * desviacion / media if media > 0.0 else 0.0)])
+
+	var pesos_tec := pesos_tecnica_usados(puntuaciones_tec, criterios)
+	for parte: String in pesos_tec:
+		var puntos := maxima * float(pesos["tecnica"]) * float(pesos_tec[parte]) * (1.0 - float(puntuaciones_tec[parte]))
+		anadir.call("tecnica", parte, puntos, _motivo_tecnica(parte, t, criterios))
+
+	var base := sesion.pistola.eficiencia_transferencia_base * criterios.fraccion_eficiencia_buena
+	anadir.call("eficiencia", "", maxima * float(pesos["eficiencia"]) * (1.0 - float(parciales["eficiencia"])),
+			"eficiencia de transferencia del %s (con buena técnica, %s o más): más overspray" % [FormatoEs.pct(100.0 * eficiencia),
+			FormatoEs.pct(100.0 * base)])
+
+	# Los defectos restan del apartado «defectos» (como mucho, el apartado entero): a cada uno
+	# le toca su parte.
+	var escala := minf(penalizacion_total, 1.0) / penalizacion_total if penalizacion_total > 0.0 else 0.0
+	for defecto: Dictionary in defectos:
+		if str(defecto.get("tipo", "")) == CriteriosEvaluacion.TIPO_CHORRERA:
+			continue
+		anadir.call("defectos", str(defecto.get("tipo", "")),
+				maxima * float(pesos["defectos"]) * float(defecto.get("penalizacion", 0.0)) * escala,
+				str(defecto.get("descripcion", defecto.get("causa", ""))))
+
+	if puntos_chorreras > 0.0:
+		var mayor := 0.0
+		for longitud in longitudes_chorreras:
+			mayor = maxf(mayor, longitud)
+		anadir.call("chorreras", "", puntos_chorreras, "%d %s (la más larga cae %s)" % [longitudes_chorreras.size(),
+				"chorrera" if longitudes_chorreras.size() == 1 else "chorreras", FormatoEs.cm(mayor)])
+	if puntos_tope > 0.0:
+		anadir.call("tope", "", puntos_tope, motivo_tope)
+	lista.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["puntos"]) > float(b["puntos"]))
+	return lista
+
+
+## Por qué se pierden puntos en una parte de la técnica (con el resumen de MetricasTecnica).
+static func _motivo_tecnica(parte: String, t: Dictionary, c: CriteriosEvaluacion) -> String:
+	match parte:
+		"distancia":
+			return "solo el %s del tiempo a distancia óptima (%s–%s); distancia media %s" % [
+					FormatoEs.pct(float(t.get("distancia_pct_optimo", 0.0))), FormatoEs.cm(c.distancia_optima_min_m),
+					FormatoEs.cm(c.distancia_optima_max_m), FormatoEs.cm(float(t.get("distancia_media_m", 0.0)))]
+		"velocidad":
+			return "solo el %s del tiempo a la velocidad buena (%s–%s); velocidad media %s" % [
+					FormatoEs.pct(float(t.get("velocidad_pct_optimo", 0.0))), FormatoEs.m_s(c.velocidad_optima_min_m_s),
+					FormatoEs.m_s(c.velocidad_optima_max_m_s), FormatoEs.m_s(float(t.get("velocidad_media_m_s", 0.0)))]
+		"angulo":
+			return "solo el %s del tiempo con la pistola perpendicular (± %s)" % [
+					FormatoEs.pct(float(t.get("angulo_pct_correcto", 0.0))), FormatoEs.grados(c.angulo_maximo_grados)]
+		"solape":
+			return "solape medio del %s entre pasadas (objetivo %s)" % [FormatoEs.pct(float(t.get("solape_medio_pct", 0.0))),
+					FormatoEs.pct(c.solape_objetivo_pct)]
+		"gatillo":
+			var veces := int(t.get("arranques_sobre_pieza", 0)) + int(t.get("paradas_sobre_pieza", 0))
+			return "%d %s el gatillo encima de la pieza (hay que apretarlo y soltarlo fuera)" % [veces,
+					"vez apretaste o soltaste" if veces == 1 else "veces apretaste o soltaste"]
+	return parte
 
 
 static func nivel(nota: float, criterios: CriteriosEvaluacion) -> String:
