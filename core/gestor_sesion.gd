@@ -992,11 +992,12 @@ func _al_recibir_telemetria(telemetria: TelemetriaPistola) -> void:
 		return
 	if not telemetria.gatillo_pulsado or not telemetria.apunta_a_pieza or telemetria.caudal_ml_min <= 0.0 or en_pausa():
 		return
-	var mano := practica_sistema.mano_actual()
+	var manos := practica_sistema.manos_dadas(practica_sistema.indice_actual)
 	var errores := practica_sistema.errores.size()
 	var oreando := practica_sistema.oreando()
 	practica_sistema.registrar_pulverizado()
-	if practica_sistema.mano_actual() != mano or practica_sistema.errores.size() != errores or oreando:
+	if practica_sistema.manos_dadas(practica_sistema.indice_actual) != manos or practica_sistema.errores.size() != errores \
+			or oreando:
 		sistema_cambiado.emit()
 
 
@@ -1400,13 +1401,24 @@ func _recordar_ultima_practica() -> void:
 	var ficha_pieza := Fichas.pieza(str(ultimo.get("pieza_id", "")))
 	if ficha_pieza == null:
 		return
-	var ficha_producto := Fichas.producto(str(ultimo.get("producto_id", "")))
+	# El último intento puede ser de un sistema de pintado (sin producto suelto).
+	var id_sistema := str(ultimo.get("sistema_id", ""))
+	var ficha_sistema: SistemaPintado = null
+	if not id_sistema.is_empty() and ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_SISTEMAS, id_sistema)):
+		ficha_sistema = Fichas.sistema(id_sistema)
+	var id_producto := str(ultimo.get("producto_id", ""))
+	var ficha_producto: FichaProducto = null
+	if not id_producto.is_empty() and ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_PRODUCTOS, id_producto)):
+		ficha_producto = Fichas.producto(id_producto)
 	if ficha_producto == null or not ficha_pieza.admite_producto(ficha_producto.id):
 		ficha_producto = Fichas.producto(ficha_pieza.producto_id)
 	if ficha_producto == null:
 		return
 	pieza = ficha_pieza
 	producto = ficha_producto
+	if ficha_sistema != null and ficha_sistema.validar().is_empty():
+		sistema = ficha_sistema
+		producto = ficha_sistema.capa(0).producto_efectivo()
 	modo = MODO_EXAMEN if str(ultimo.get("modo", "")) == String(MODO_EXAMEN) else MODO_APRENDIZAJE
 	var nivel := str(ultimo.get("dificultad", ""))
 	if not nivel.is_empty() and ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_DIFICULTAD, nivel)):

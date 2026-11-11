@@ -188,6 +188,22 @@ func test_segunda_mano_prematura_descuelga() -> void:
 	assert_eq(paciente["descuelgue_m"][centro], 0.0, "con la espera correcta, no")
 
 
+func test_reloj_acelerado_la_pelicula_orea_igual_de_rapido() -> void:
+	# Sistemas de pintado (modo aprendizaje): con el reloj de espera acelerado, paint/ adelanta
+	# su reloj (EventBus.secado_adelantado). Tres manos a 25 s reales, pero con el oreo de la
+	# ficha adelantado entre manos: es como haber esperado y no descuelga (sin texturas nuevas).
+	var espera := Ayudas.producto().tiempo_oreo_s
+	var centro := Ayudas.texel_de(0, 0, LADO)
+	_crear()
+	for mano in 3:
+		_mano(1.0 + mano * 25.0)
+		_superficie.adelantar_secado(espera)
+	var capas := _superficie.obtener_capas()
+	assert_eq(capas["manos"][centro], 3.0, "tres manos en el centro")
+	assert_lt(capas["fluido_previo_um"][centro], 10.0, "la mano anterior ya había oreado")
+	assert_eq(capas["descuelgue_m"][centro], 0.0, "no descuelga")
+
+
 func test_pasadas_de_la_misma_mano_no_son_otra_mano() -> void:
 	_crear()
 	var t := _pasada(0.0, 0.0)
