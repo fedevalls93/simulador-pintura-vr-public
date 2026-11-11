@@ -25,6 +25,15 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 
 Cómo añadir una pieza nueva solo con una ficha: ver `pieces/README.md`.
 
+**Aplicación y aspecto de cada producto (Fase 2).** Cada ficha de `productos/` lleva además, con su
+fuente: manos (`manos_recomendadas`), **oreo** entre manos (`tiempo_oreo_s`: la película húmeda pasa a
+seca, húmedo × sólidos, con este tiempo), **viscosidad** en copa Ford 4 (`viscosidad_ford4_s`: menos
+viscoso, descuelga antes), **poder cubriente** (`espesor_cubricion_total_um`, `opacidad_maxima`: con menos
+espesor se ve el fondo), el **fondo** que deja ver (`capa_anterior_id`: el producto de debajo en el
+sistema de pintado, o vacío = aluminio), su aspecto seco (`aspecto_seco`: brillante o mate) y la
+**capa fina** (`capa_fina_objetivo_um`, `_min_um`, `_max_um`; 0 = no se aplica en capa fina). Antes las
+manos, el oreo y el aspecto iban por tipo de producto en `ajustes_pintura/`.
+
 **Fuente de cada valor de producto y pistola.** Junto a cada valor, en el comentario `;` de la
 línea anterior, va la fuente (producto y enlace a la hoja técnica) y la marca `PENDIENTE VALIDAR
 (Fede)`. Las marcas comerciales solo aparecen ahí: `nombre` (lo que ve el alumno) es genérico.
@@ -87,9 +96,14 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 | sesion/por_defecto | nivel con el que empieza el menú / nivel del tutorial | Fácil / Fácil | provisional |
 | evaluacion/por_defecto | solape objetivo / tolerancia | 50 % / ±15 % | CLAUDE.md / provisional |
 | evaluacion/por_defecto | ángulo máximo respecto a la normal | ±10° | CLAUDE.md |
-| evaluacion/por_defecto | descuelgue | húmedo > 2 × húmedo objetivo | CLAUDE.md |
+| evaluacion/por_defecto | descuelgue | película húmeda de una mano > 2 × su húmeda objetivo, en vertical (más en superficies tumbadas, menos con productos poco viscosos: `ajustes_pintura/`) | CLAUDE.md + Fase 2 |
+| evaluacion/por_defecto | piel de naranja | la mitad de la pintura a más de 25 cm, a más de 1,5 × la velocidad correcta o con presión bajo el mínimo del producto | provisional (Fase 2) |
+| evaluacion/por_defecto | pulverizado seco | la mitad de la película llegó seca | provisional (Fase 2) |
+| evaluacion/por_defecto | eficiencia que puntúa entera | 65 % de la de la pistola (≈ 42 %) | provisional (Fase 2) |
+| productos (los 6) | oreo · viscosidad · cubrición · capa anterior · capa fina | ver `docs/docente/valores-pendientes-validar.md` (sección 8) | hoja técnica + estimado (Fase 2) |
+| ajustes_pintura/por_defecto | viscosidad de referencia / exponentes de viscosidad y pendiente / forma de la curva de cubrición | 18 s Ford 4 / 0,5 / 0,5 / 2 | provisional (Fase 2) |
 | evaluacion/por_defecto | "sin cubrir" | seco < 10 % del objetivo | provisional |
-| evaluacion/por_defecto | pesos de la nota (espesor, uniformidad, técnica, eficiencia, defectos) | 35 / 20 / 25 / 10 / 10 % | provisional |
+| evaluacion/por_defecto | pesos de la nota (espesor, uniformidad, técnica, eficiencia, defectos) | 30 / 15 / 35 / 10 / 10 % (antes 35 / 20 / 25 / 10 / 10) | provisional |
 | piezas (las tres) | peso de cada zona: general / bordes / nervio / remaches | 1 / 1,5 / 1,5 / 2 | provisional |
 | piezas (las tres) | anchura de la zona "bordes" | 3 cm (2,5 cm arriba y abajo en el panel remachado) | provisional |
 | piezas (las tres) | consejos de cada zona (texto para el alumno) | ver fichas | provisional |
@@ -101,7 +115,7 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 | evaluacion/por_defecto | crédito por distancia aceptable (no óptima) | 50 % | provisional |
 | evaluacion/por_defecto | longitud mínima de una pasada | 15 cm | provisional |
 | evaluacion/por_defecto | área mínima de un defecto | 2 cm² | provisional |
-| evaluacion/por_defecto | penalización (descuelgue, exceso, falta, sin cubrir) | 0,5 / 0,2 / 0,2 / 0,4 | provisional |
+| evaluacion/por_defecto | penalización (descuelgue, exceso, falta, sin cubrir, piel de naranja, pulverizado seco) | 0,5 / 0,2 / 0,2 / 0,4 / 0,15 / 0,25 | provisional |
 | evaluacion/por_defecto | parada que se señala como causa | 0,5 s | provisional |
 | evaluacion/por_defecto | pasadas sobre la misma zona = solape excesivo | 3 | provisional |
 | evaluacion/por_defecto | tope si una zona crítica queda sin cubrir | > 5 % → nota máx. 4,5 | provisional |

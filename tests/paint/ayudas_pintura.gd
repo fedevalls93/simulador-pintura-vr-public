@@ -37,6 +37,12 @@ static func producto() -> FichaProducto:
 	p.espesor_seco_objetivo_um = 20.0
 	p.espesor_seco_min_um = 15.0
 	p.espesor_seco_max_um = 25.0
+	# Aplicación: 1 mano, 10 min de oreo y la viscosidad de referencia de data/ajustes_pintura/
+	# (el umbral de descuelgue no cambia por la viscosidad).
+	p.manos_recomendadas = 1
+	p.tiempo_oreo_s = 600.0
+	p.viscosidad_ford4_s = AjustesPintura.por_defecto().viscosidad_referencia_ford4_s
+	p.espesor_cubricion_total_um = 20.0
 	return p
 
 

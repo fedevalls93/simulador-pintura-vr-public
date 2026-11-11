@@ -176,3 +176,47 @@ func test_la_lista_de_colores_es_coherente() -> void:
 		producto.tipo = tipo
 		assert_gte(paleta.indices_para(producto).size(), 3, "al menos tres colores de %s" % tipo)
 	assert_eq(paleta.tipos.size(), paleta.cantidad(), "cada color dice para qué producto vale")
+
+
+# --- Tipo de mano (Fase 2) -----------------------------------------------------------
+
+func test_tipo_de_mano_normal_o_capa_fina_en_la_preparacion() -> void:
+	var pantalla := _menu_en_equipo()
+	var producto := GestorSesion.producto
+	assert_true(producto.admite_capa_fina(), "la imprimación del panel plano admite capa fina")
+	assert_eq(pantalla.botones_mano.size(), 2)
+	assert_true((pantalla.botones_mano[CriteriosEvaluacion.MANO_NORMAL] as Button).button_pressed, "se empieza con mano normal")
+	assert_string_contains(pantalla.etiqueta_mano.text, "Normal")
+	var v_normal := GestorSesion.velocidad_correcta_m_s()
+	(pantalla.botones_mano[CriteriosEvaluacion.MANO_CAPA_FINA] as Button).pressed.emit()
+	assert_eq(GestorSesion.tipo_mano, CriteriosEvaluacion.MANO_CAPA_FINA)
+	assert_eq(GestorSesion.criterios_practica().tipo_mano, CriteriosEvaluacion.MANO_CAPA_FINA, "se evalúa contra la capa fina")
+	assert_string_contains(pantalla.etiqueta_mano.text, "Capa fina")
+	assert_gt(GestorSesion.velocidad_correcta_m_s(), v_normal, "una capa fina se da más deprisa")
+	assert_almost_eq(GestorSesion.criterios_practica().velocidad_correcta_m_s, GestorSesion.velocidad_correcta_m_s(), 1e-6)
+	(pantalla.botones_mano[CriteriosEvaluacion.MANO_NORMAL] as Button).pressed.emit()
+	assert_eq(GestorSesion.criterios_practica().tipo_mano, CriteriosEvaluacion.MANO_NORMAL)
+	assert_almost_eq(GestorSesion.velocidad_correcta_m_s(), v_normal, 1e-6)
+
+
+func test_un_producto_sin_capa_fina_solo_admite_mano_normal() -> void:
+	var pantalla := _menu_en_equipo()
+	assert_true(GestorSesion.establecer_tipo_mano(CriteriosEvaluacion.MANO_CAPA_FINA))
+	# El wash primer ya es una mano fina: no se aplica en capa fina.
+	assert_true(GestorSesion.seleccionar_producto("anclaje_wash_primer"))
+	assert_eq(GestorSesion.tipo_mano, CriteriosEvaluacion.MANO_NORMAL, "al cambiar a un producto sin capa fina vuelve a normal")
+	assert_false(GestorSesion.establecer_tipo_mano(CriteriosEvaluacion.MANO_CAPA_FINA))
+	pantalla.refrescar()
+	assert_true((pantalla.botones_mano[CriteriosEvaluacion.MANO_CAPA_FINA] as Button).disabled)
+	assert_string_contains(pantalla.etiqueta_mano.text, "no se da en capa fina")
+
+
+func test_el_tutorial_siempre_es_mano_normal_y_el_historial_guarda_la_mano() -> void:
+	_menu_en_equipo()
+	assert_true(GestorSesion.establecer_tipo_mano(CriteriosEvaluacion.MANO_CAPA_FINA))
+	assert_true(GestorSesion.establecer_modo(GestorSesion.MODO_TUTORIAL))
+	assert_eq(GestorSesion.tipo_mano_efectivo(), CriteriosEvaluacion.MANO_NORMAL)
+	assert_eq(GestorSesion.criterios_practica().tipo_mano, CriteriosEvaluacion.MANO_NORMAL)
+	assert_true(GestorSesion.establecer_modo(GestorSesion.MODO_APRENDIZAJE))
+	assert_eq(GestorSesion.criterios_practica().tipo_mano, CriteriosEvaluacion.MANO_CAPA_FINA)
+	assert_eq(str(GestorSesion._resumen_intento(null, "sin_evaluacion")["tipo_mano"]), CriteriosEvaluacion.MANO_CAPA_FINA)

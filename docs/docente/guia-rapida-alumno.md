@@ -28,20 +28,24 @@
 
 1. **Nombre**, siempre escrito igual (o elígelo en *Recientes*).
 2. **Pieza** de la ficha; con **− / +**, a la altura del pecho.
-3. **Producto** *recomendado* y **modo** (*Aprendizaje*, con ayudas, o *Examen*) → **Empezar**.
-4. **3, 2, 1…**: mira las zonas críticas, marcadas en color.
-5. **Pinta**: distancia, velocidad y ángulo en verde (bien), ámbar o rojo (mal) → **Terminar**.
-6. **Resultados**: nota, 3 consejos y mapa (**Espesor**): **azul** falta, **gris** bien, **rojo** sobra.
+3. **Producto** *recomendado* y **modo** (*Aprendizaje*, con ayudas, o *Examen*).
+4. **Equipo:** boquilla, presión, abanico, color y **mano** (*Normal* o *Capa fina*: una mano ligera,
+   con menos espesor y más deprisa) → **Empezar**.
+5. **3, 2, 1…**: mira las zonas críticas, marcadas en color.
+6. **Pinta**: distancia, velocidad y ángulo en verde (bien), ámbar o rojo (mal) → **Terminar**.
+   Recién pintado brilla (húmedo); si se ve el metal o la capa de debajo, falta pintura.
+7. **Resultados**: nota, 3 consejos, **dónde has perdido los puntos** y mapa (**Espesor**): **azul**
+   falta, **gris** bien, **rojo** sobra.
 
 ## 4. Qué se evalúa
 
 | Apartado | Peso | Qué mira |
 |---|---|---|
-| Espesor | 35 % | Espesor dentro de lo pedido (bordes y remaches cuentan más). |
-| Uniformidad | 20 % | Mismo espesor en toda la pieza. |
-| Técnica | 25 % | Distancia, velocidad, ángulo, solape y gatillo fuera de la pieza. |
+| Espesor | 30 % | Espesor dentro de lo pedido (bordes y remaches cuentan más). |
+| Uniformidad | 15 % | Mismo espesor en toda la pieza. |
+| Técnica | 35 % | Distancia, velocidad, ángulo, solape y gatillo fuera de la pieza. |
 | Eficiencia | 10 % | Pintura que llega a la pieza (y no se pierde en niebla). |
-| Defectos | 10 % | Descuelgues, exceso o falta de espesor, zonas sin cubrir. |
+| Defectos | 10 % | Descuelgues, exceso o falta de espesor, zonas sin cubrir, piel de naranja (lejos, deprisa o poca presión) y pulverizado seco (muy lejos o mucha presión). |
 
 **Zona crítica más de un 5 % sin pintar → nota máxima 4,5.** Niveles: menos de 5 no apto ·
 5 apto · 7 bien · 9 excelente.

@@ -80,15 +80,30 @@ func test_el_descuelgue_no_depende_de_cada_cuanto_se_calcule() -> void:
 	assert_almost_eq(l, de_golpe, de_golpe * 1e-4, "a pasos de 0,5 s o de golpe, cae lo mismo")
 
 
+func test_en_una_superficie_tumbada_hace_falta_mas_pelicula_para_descolgar() -> void:
+	var c := Ayudas.configuracion()
+	var e := c.exponente_pendiente_descuelgue
+	assert_gt(e, 0.0, "data/ajustes_pintura/ trae el exponente de la pendiente")
+	assert_eq(PeliculaHumeda.umbral_en_pendiente(80.0, 1.0, e), 80.0, "en vertical, el umbral tal cual")
+	assert_almost_eq(PeliculaHumeda.umbral_en_pendiente(80.0, 0.5, e), 80.0 / pow(0.5, e), 1e-4)
+	assert_eq(PeliculaHumeda.umbral_en_pendiente(80.0, 0.0, e), INF, "en horizontal no descuelga")
+	# La misma película fluida cae más en vertical que tumbada, y algo más que solo por la pendiente.
+	var f := c.umbral_descuelgue_um * 1.6
+	var vertical := PeliculaHumeda.longitud_tras(f, 0.0, 1000.0, 2.0, 1.0, c)
+	var tumbada := PeliculaHumeda.longitud_tras(f, 0.0, 1000.0, 2.0, 0.6, c)
+	assert_gt(vertical, 0.0)
+	assert_lt(tumbada, 0.6 * vertical, "tumbada cae menos que solo por ir más despacio")
+
+
 func test_umbral_de_descuelgue_por_mano() -> void:
 	# Imprimación de prueba: 20 µm secos al 35 % = 57,1 µm húmedos; factor 2 y 1 mano.
 	var ajustes := Ayudas.ajustes()
 	var criterios := Fichas.criterios("por_defecto")
 	var c := Ayudas.configuracion()
-	var esperado := criterios.factor_descuelgue * 20.0 / 0.35 / ajustes.manos_recomendadas_imprimacion
+	var esperado := criterios.factor_descuelgue * 20.0 / 0.35 / Ayudas.producto().manos_recomendadas
 	assert_almost_eq(c.umbral_descuelgue_um, esperado, 1e-3)
-	# Constante de fluidez: al acabar la espera entre manos queda la fracción fijada.
-	var espera := ajustes.espera_entre_manos_imprimacion_s
+	# Constante de fluidez: al acabar el oreo del producto queda la fracción fijada.
+	var espera := Ayudas.producto().tiempo_oreo_s
 	assert_almost_eq(exp(-espera / c.constante_fluidez_s), ajustes.fraccion_fluida_tras_espera, 1e-6)
 
 
@@ -154,7 +169,7 @@ func test_el_descuelgue_cae_poco_a_poco() -> void:
 func test_segunda_mano_prematura_descuelga() -> void:
 	# La misma pintura en tres manos: con 25 s entre manos la película no ha oreado
 	# y descuelga; esperando la espera de la ficha, no.
-	var espera := Ayudas.ajustes().espera_entre_manos_imprimacion_s
+	var espera := Ayudas.producto().tiempo_oreo_s
 	var centro := Ayudas.texel_de(0, 0, LADO)
 	var resultados := {}
 	for entre_manos: float in [25.0, espera]:

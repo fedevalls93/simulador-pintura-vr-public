@@ -13,7 +13,9 @@ extends RefCounted
 ##   tF    instante (s) al que corresponde F.
 ##   L     lo que ya ha caído el descuelgue (m). Donde F pasa del umbral U, el
 ##         sobrante cae a v = k · pendiente · (F - U)² (más deprisa cuanto más
-##         sobra) hasta que la película orea por debajo de U. L se integra de forma
+##         sobra) hasta que la película orea por debajo de U. U es el de una superficie
+##         vertical dividido entre pendiente^exponente_pendiente_descuelgue: en una
+##         superficie inclinada hace falta más película para descolgar. L se integra de forma
 ##         exacta entre dos instantes, así que no depende de cada cuánto se calcule.
 ##         Tope: min(longitud máxima, Emax · metros por µm de exceso).
 ##   Emax  mayor exceso (F - U) alcanzado (µm): limita lo largo que puede llegar a ser.
@@ -49,6 +51,14 @@ static func pendiente(normal: Vector3, gravedad: Vector3, pendiente_minima: floa
 	return p if p > pendiente_minima else 0.0
 
 
+## Película fluida (µm) con la que descuelga una superficie de esa pendiente (0–1): el
+## umbral de la vertical ÷ pendiente^exponente. Sin pendiente no descuelga (INF).
+static func umbral_en_pendiente(umbral_vertical_um: float, pendiente_: float, exponente: float) -> float:
+	if pendiente_ <= 0.0:
+		return INF
+	return umbral_vertical_um / pow(pendiente_, exponente)
+
+
 ## Lo que ha caído el descuelgue (m) dt segundos después, partiendo de F (µm) y L (m).
 static func longitud_tras(f: float, l: float, emax: float, dt: float, pendiente_: float,
 		c: ConfiguracionMotor) -> float:
@@ -56,7 +66,8 @@ static func longitud_tras(f: float, l: float, emax: float, dt: float, pendiente_
 		return l
 	var tope := minf(c.longitud_maxima_descuelgue_m, emax * c.metros_por_micra_exceso)
 	var caido := c.coeficiente_descuelgue * pendiente_ \
-			* integral_exceso2(f, c.umbral_descuelgue_um, c.constante_fluidez_s, dt)
+			* integral_exceso2(f, umbral_en_pendiente(c.umbral_descuelgue_um, pendiente_, c.exponente_pendiente_descuelgue),
+			c.constante_fluidez_s, dt)
 	return maxf(l, minf(l + caido, tope))
 
 

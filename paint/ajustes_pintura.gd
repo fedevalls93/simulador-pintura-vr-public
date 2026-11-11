@@ -79,16 +79,11 @@ extends Resource
 ## Piel de naranja × (recomendada / presión) ^ este exponente: poco aire, mala atomización.
 @export var exponente_presion_piel_naranja: float = 0.0
 
-@export_group("Manos y oreo (por tipo de producto)")
-## Espera mínima entre manos según la ficha técnica del producto (s): tiempo de
-## oreo para que la mano anterior deje de estar fluida.
-@export var espera_entre_manos_imprimacion_s: float = 0.0
-@export var espera_entre_manos_acabado_s: float = 0.0
-## Manos con las que se aplica el producto para llegar al espesor objetivo.
-@export var manos_recomendadas_imprimacion: int = 1
-@export var manos_recomendadas_acabado: int = 1
-## Fracción de la película que sigue fluida al acabar la espera entre manos (0–1).
-## Fija lo rápido que orea: constante de tiempo = espera / ln(1 / fracción).
+@export_group("Manos y oreo")
+## (Las manos y el oreo de cada producto están en su ficha: FichaProducto.manos_recomendadas
+## y tiempo_oreo_s.)
+## Fracción de la película que sigue fluida (sin evaporar) al acabar el oreo del producto
+## (0–1). Fija lo rápido que orea: constante de tiempo = oreo / ln(1 / fracción).
 @export var fraccion_fluida_tras_espera: float = 0.0
 ## Si un texel vuelve a recibir pintura tras más de este tiempo (s) sin recibirla,
 ## empieza una mano nueva (si no, son pasadas de la misma mano).
@@ -114,6 +109,13 @@ extends Resource
 ## Con una boquilla que no es de las del producto (FichaProducto.boquillas_adecuadas_mm),
 ## la película fluida descuelga con este factor × el umbral normal (< 1: antes).
 @export var factor_descuelgue_boquilla_inadecuada: float = 1.0
+## Viscosidad: el umbral se multiplica por (viscosidad del producto / esta) ^ exponente.
+## Un producto menos viscoso que la referencia descuelga con menos película.
+@export var viscosidad_referencia_ford4_s: float = 0.0
+@export var exponente_viscosidad_descuelgue: float = 0.0
+## Inclinación: el umbral es el de una superficie vertical dividido entre
+## pendiente ^ exponente (en una superficie tumbada hace falta más película para descolgar).
+@export var exponente_pendiente_descuelgue: float = 0.0
 
 @export_group("Bordes y cantos")
 ## La tensión superficial de la película húmeda la aparta de las aristas vivas
@@ -165,21 +167,23 @@ extends Resource
 ## Opacidad máxima de la niebla (0–1).
 @export var niebla_opacidad_maxima: float = 0.0
 
-@export_group("Acabado: imprimación")
-## Constante de tiempo del oreo (s): cuánto tarda en perder el aspecto húmedo.
-@export var tiempo_oreo_imprimacion_s: float = 0.0
-## Espesor seco (µm) que tapa el 63 % del metal (poder cubriente).
-@export var espesor_cubricion_imprimacion_um: float = 0.0
+@export_group("Acabado: aspecto mate (imprimaciones, aparejo, base sin barnizar)")
+## (El aspecto húmedo dura lo que el oreo de cada producto: FichaProducto.tiempo_oreo_s.)
 ## Rugosidad de la película seca con espesor correcto (0 = espejo, 1 = mate).
 @export var rugosidad_seca_imprimacion: float = 0.0
 ## Cantidad de clearcoat de la película seca (solo PC).
 @export var clearcoat_seco_imprimacion: float = 0.0
 
-@export_group("Acabado: esmalte de acabado")
-@export var tiempo_oreo_acabado_s: float = 0.0
-@export var espesor_cubricion_acabado_um: float = 0.0
+@export_group("Acabado: aspecto brillante (esmalte, barniz)")
 @export var rugosidad_seca_acabado: float = 0.0
 @export var clearcoat_seco_acabado: float = 0.0
+
+@export_group("Acabado: poder cubriente")
+## (El espesor con el que cubre del todo y la opacidad son de cada producto:
+## FichaProducto.espesor_cubricion_total_um y opacidad_maxima.)
+## Forma de la curva de opacidad: opacidad = 1 − (1 − espesor / espesor total) ^ forma.
+## 1 = recta; 2 = tapa deprisa al principio y lo último cuesta más.
+@export var forma_curva_cubricion: float = 1.0
 
 @export_group("Acabado: común")
 ## Rugosidad de la pintura recién aplicada (húmeda).
@@ -236,34 +240,59 @@ func resolucion_mapa(ficha_pieza: FichaPieza, usa_gpu: bool, maximo_plataforma: 
 	return clampi(lado, 1, maxi(maximo_plataforma, 1))
 
 
-func tiempo_oreo_s(producto: FichaProducto) -> float:
-	return tiempo_oreo_acabado_s if producto.tipo == "acabado" else tiempo_oreo_imprimacion_s
-
-
-func espesor_cubricion_um(producto: FichaProducto) -> float:
-	return espesor_cubricion_acabado_um if producto.tipo == "acabado" else espesor_cubricion_imprimacion_um
+## true si la película seca del producto es brillante (su aspecto o, si no lo dice, el
+## de su tipo: el acabado brilla y la imprimación es mate).
+static func es_brillante(producto: FichaProducto) -> bool:
+	if producto.aspecto_seco == "brillante":
+		return true
+	if producto.aspecto_seco == "mate":
+		return false
+	return producto.tipo == "acabado"
 
 
 func rugosidad_seca(producto: FichaProducto) -> float:
-	return rugosidad_seca_acabado if producto.tipo == "acabado" else rugosidad_seca_imprimacion
+	return rugosidad_seca_acabado if es_brillante(producto) else rugosidad_seca_imprimacion
 
 
 func clearcoat_seco(producto: FichaProducto) -> float:
-	return clearcoat_seco_acabado if producto.tipo == "acabado" else clearcoat_seco_imprimacion
+	return clearcoat_seco_acabado if es_brillante(producto) else clearcoat_seco_imprimacion
 
 
-## Espera mínima entre manos del producto (s).
-func espera_entre_manos_s(producto: FichaProducto) -> float:
-	return espera_entre_manos_acabado_s if producto.tipo == "acabado" else espera_entre_manos_imprimacion_s
-
-
-func manos_recomendadas(producto: FichaProducto) -> int:
-	return maxi(manos_recomendadas_acabado if producto.tipo == "acabado" else manos_recomendadas_imprimacion, 1)
-
-
-## Constante de tiempo (s) con la que la película deja de estar fluida (oreo físico).
+## Constante de tiempo (s) del oreo del producto: la película fluida (la que puede
+## descolgar) y el aspecto húmedo bajan con ella; al acabar el oreo de la ficha queda
+## fraccion_fluida_tras_espera.
 func constante_fluidez_s(producto: FichaProducto) -> float:
-	return espera_entre_manos_s(producto) / log(1.0 / fraccion_fluida_tras_espera)
+	return producto.tiempo_oreo_s / log(1.0 / fraccion_fluida_tras_espera)
+
+
+## Cuánto cambia el umbral de descuelgue por la viscosidad del producto (1 = la de referencia).
+func factor_viscosidad_descuelgue(producto: FichaProducto) -> float:
+	if producto.viscosidad_ford4_s <= 0.0 or viscosidad_referencia_ford4_s <= 0.0:
+		return 1.0
+	return pow(producto.viscosidad_ford4_s / viscosidad_referencia_ford4_s, exponente_viscosidad_descuelgue)
+
+
+## Película fluida (µm húmedas) con la que descuelga una mano del producto en una superficie
+## vertical: factor_descuelgue (criterios) × húmedo objetivo de una mano NORMAL × efecto de la
+## viscosidad. Es física: no cambia con la dificultad ni con el tipo de mano que se evalúa.
+func umbral_fluido_descuelgue_um(producto: FichaProducto, pieza: FichaPieza, criterios: CriteriosEvaluacion) -> float:
+	if criterios == null or producto == null or pieza == null:
+		return 0.0
+	var humedo_objetivo := producto.seco_a_humedo_um(pieza.objetivo_seco_um(producto))
+	return criterios.factor_descuelgue * humedo_objetivo / maxi(producto.manos_recomendadas, 1) \
+			* factor_viscosidad_descuelgue(producto)
+
+
+## Lo que se ve donde la película no cubre: el producto de debajo (FichaProducto.capa_anterior_id,
+## seco y con su aspecto) o el sustrato (aluminio). {"color", "rugosidad", "metalico", "producto_id"}.
+func fondo(producto: FichaProducto) -> Dictionary:
+	var anterior: FichaProducto = null
+	if producto != null and not producto.capa_anterior_id.is_empty() \
+			and ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_PRODUCTOS, producto.capa_anterior_id)):
+		anterior = Fichas.producto(producto.capa_anterior_id)
+	if anterior == null:
+		return {"color": color_metal, "rugosidad": rugosidad_metal, "metalico": 1.0, "producto_id": ""}
+	return {"color": anterior.color, "rugosidad": rugosidad_seca(anterior), "metalico": 0.0, "producto_id": anterior.id}
 
 
 ## Coeficiente de la velocidad de caída del descuelgue: v = coeficiente × exceso² (m/s, µm).
@@ -310,10 +339,6 @@ func validar() -> PackedStringArray:
 		if exponente < 0.0:
 			errores.append("Los exponentes de presión no pueden ser negativos.")
 			break
-	if espera_entre_manos_imprimacion_s <= 0.0 or espera_entre_manos_acabado_s <= 0.0:
-		errores.append("Las esperas entre manos deben ser mayores que 0.")
-	if manos_recomendadas_imprimacion < 1 or manos_recomendadas_acabado < 1:
-		errores.append("Las manos recomendadas deben ser 1 o más.")
 	if fraccion_fluida_tras_espera <= 0.0 or fraccion_fluida_tras_espera >= 1.0:
 		errores.append("La fracción fluida tras la espera debe estar entre 0 y 1.")
 	if separacion_manos_s <= 0.0:
@@ -322,6 +347,8 @@ func validar() -> PackedStringArray:
 		errores.append("Velocidad de descuelgue: no negativa y con exceso de referencia mayor que 0.")
 	if factor_descuelgue_boquilla_inadecuada <= 0.0:
 		errores.append("factor_descuelgue_boquilla_inadecuada debe ser mayor que 0.")
+	if viscosidad_referencia_ford4_s <= 0.0 or exponente_viscosidad_descuelgue < 0.0 or exponente_pendiente_descuelgue < 0.0:
+		errores.append("Descuelgue: viscosidad de referencia mayor que 0 y exponentes no negativos.")
 	if metros_por_micra_exceso < 0.0 or longitud_maxima_descuelgue_m < 0.0:
 		errores.append("Los parámetros de descuelgue no pueden ser negativos.")
 	if espesor_arista_viva <= 0.0 or espesor_arista_viva > 1.0:
@@ -343,10 +370,8 @@ func validar() -> PackedStringArray:
 		errores.append("Niebla: medidas mayores que 0 y el plano dentro del fondo.")
 	if niebla_espesor_cubricion_um <= 0.0 or niebla_opacidad_maxima < 0.0 or niebla_opacidad_maxima > 1.0:
 		errores.append("Niebla: espesor de cubrición mayor que 0 y opacidad entre 0 y 1.")
-	if tiempo_oreo_imprimacion_s <= 0.0 or tiempo_oreo_acabado_s <= 0.0:
-		errores.append("Los tiempos de oreo deben ser mayores que 0.")
-	if espesor_cubricion_imprimacion_um <= 0.0 or espesor_cubricion_acabado_um <= 0.0:
-		errores.append("Los espesores de cubrición deben ser mayores que 0.")
+	if forma_curva_cubricion <= 0.0:
+		errores.append("La forma de la curva de cubrición debe ser mayor que 0.")
 	if not (0.0 <= ratio_mate and ratio_mate < ratio_brillo):
 		errores.append("Debe cumplirse 0 ≤ ratio_mate < ratio_brillo.")
 	if arena_longitud_onda_m <= 0.0 or arena_amplitud_um < 0.0:

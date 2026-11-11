@@ -131,4 +131,8 @@ static func _texto_defecto(defecto: Dictionary) -> String:
 			return "Da más espesor a %s: %s." % [zona, causa]
 		"sin_cubrir":
 			return "No dejes zonas sin cubrir (%s): %s." % [zona, causa]
+		"piel_naranja":
+			return "Evita la piel de naranja en %s: %s." % [zona, causa]
+		"pulverizado_seco":
+			return "Evita el pulverizado seco en %s: %s." % [zona, causa]
 	return ""

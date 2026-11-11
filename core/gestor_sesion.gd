@@ -95,6 +95,9 @@ var pistola: FichaPistola = null
 var modo: StringName = MODO_APRENDIZAJE
 ## Nivel de dificultad (id de data/dificultad/): decide las tolerancias de la nota.
 var dificultad: String = "medio"
+## Tipo de mano que se va a dar (CriteriosEvaluacion.MANO_NORMAL o MANO_CAPA_FINA): decide el
+## espesor objetivo con el que se evalúa y la velocidad correcta. Se elige antes de pintar.
+var tipo_mano: String = CriteriosEvaluacion.MANO_NORMAL
 ## Altura del centro de la pieza sobre el suelo (m).
 var altura_soporte_m: float = 0.0
 var vista_pieza: StringName = VISTA_ACABADO
@@ -209,10 +212,35 @@ func seleccionar_producto(producto_id: String) -> bool:
 	if ficha == null:
 		return false
 	producto = ficha
+	if not producto.admite_capa_fina():
+		tipo_mano = CriteriosEvaluacion.MANO_NORMAL
 	_comprobar_color()
 	_actualizar_velocidad_correcta()
 	configuracion_cambiada.emit()
 	return true
+
+
+## Tipo de mano (CriteriosEvaluacion.MANO_NORMAL o MANO_CAPA_FINA). Como el modo: solo en el
+## menú o en resultados. La capa fina solo si el producto la admite (FichaProducto.admite_capa_fina).
+func establecer_tipo_mano(tipo: String) -> bool:
+	if estado != ESTADO_MENU and estado != ESTADO_RESULTADOS:
+		return false
+	if tipo != CriteriosEvaluacion.MANO_NORMAL and tipo != CriteriosEvaluacion.MANO_CAPA_FINA:
+		return false
+	if tipo == CriteriosEvaluacion.MANO_CAPA_FINA and (producto == null or not producto.admite_capa_fina()):
+		return false
+	tipo_mano = tipo
+	_actualizar_velocidad_correcta()
+	configuracion_cambiada.emit()
+	return true
+
+
+## Tipo de mano con el que se juzga la práctica ahora: el elegido o, en el tutorial (o si el
+## producto no admite capa fina), mano normal.
+func tipo_mano_efectivo() -> String:
+	if modo == MODO_TUTORIAL or producto == null or not producto.admite_capa_fina():
+		return CriteriosEvaluacion.MANO_NORMAL
+	return tipo_mano
 
 
 ## true si ahora se puede cambiar el color: entre piezas (menú, resultados o la cuenta
@@ -257,6 +285,8 @@ func establecer_modo(nuevo_modo: StringName) -> bool:
 	if estado != ESTADO_MENU and estado != ESTADO_RESULTADOS:
 		return false
 	modo = nuevo_modo
+	# En el tutorial la mano es siempre normal: la velocidad correcta puede cambiar.
+	_actualizar_velocidad_correcta()
 	configuracion_cambiada.emit()
 	return true
 
@@ -292,11 +322,12 @@ func criterios_practica(ficha_pieza: FichaPieza = null) -> CriteriosEvaluacion:
 		return null
 	# Se guarda la copia ajustada (se pide en cada lectura en vivo). Si los criterios base
 	# han cambiado (otro objeto u otra carpeta de informes, en los tests), se rehace.
-	var clave := "%s|%s" % [ficha.criterios_evaluacion_id, nivel]
+	var clave := "%s|%s|%s" % [ficha.criterios_evaluacion_id, nivel, tipo_mano_efectivo()]
 	var guardados: CriteriosEvaluacion = _criterios_ajustados.get(clave)
 	if guardados == null or guardados.get_meta(&"base", null) != base \
 			or guardados.carpeta_informes != base.carpeta_informes:
 		guardados = Fichas.criterios_con_dificultad(ficha.criterios_evaluacion_id, nivel)
+		guardados.tipo_mano = tipo_mano_efectivo()
 		# Con la referencia, los criterios base no se descargan mientras se usan.
 		guardados.set_meta(&"base", base)
 		_criterios_ajustados[clave] = guardados
@@ -566,6 +597,7 @@ func restablecer() -> void:
 	producto = null
 	modo = MODO_APRENDIZAJE
 	dificultad = configuracion.dificultad_por_defecto
+	tipo_mano = CriteriosEvaluacion.MANO_NORMAL
 	id_sesion = ""
 	tiempo_pintando_s = 0.0
 	ultimo_resultado = null
@@ -641,6 +673,8 @@ func recuperar_intento(continuar: bool = true) -> bool:
 	producto = ficha_producto
 	var modo_guardado := StringName(str(datos.get("modo", MODO_APRENDIZAJE)))
 	modo = modo_guardado if modo_guardado == MODO_EXAMEN else MODO_APRENDIZAJE
+	tipo_mano = CriteriosEvaluacion.MANO_CAPA_FINA if str(datos.get("tipo_mano", "")) == CriteriosEvaluacion.MANO_CAPA_FINA \
+			and producto.admite_capa_fina() else CriteriosEvaluacion.MANO_NORMAL
 	establecer_altura_soporte(float(datos.get("altura_soporte_m", altura_soporte_m)))
 	practica_rapida_activa = configuracion.practica_rapida
 	_actualizar_velocidad_correcta()
@@ -812,15 +846,21 @@ func _al_cambiar_reguladores(regulacion_caudal: float, regulacion_abanico: float
 ## criterios de la práctica (los mismos objetos que tienen los monitores y los comprobadores
 ## del tutorial, así que se enteran al momento).
 func _actualizar_velocidad_correcta() -> void:
-	var clave := "%s|%s|%s|%s" % [producto.id if producto != null else "", pistola.id if pistola != null else "",
-			_equipo.clave(), pieza.criterios_evaluacion_id if pieza != null else ""]
+	var tipo := tipo_mano_efectivo()
+	var clave := "%s|%s|%s|%s|%s" % [producto.id if producto != null else "", pistola.id if pistola != null else "",
+			_equipo.clave(), pieza.criterios_evaluacion_id if pieza != null else "", tipo]
 	if clave == _clave_velocidad:
 		return
 	_clave_velocidad = clave
 	var base := Fichas.criterios(pieza.criterios_evaluacion_id) if pieza != null else null
-	var nueva := VelocidadCorrecta.para_criterios(producto, pistola, _equipo, base) if base != null else 0.0
+	var nueva := 0.0
+	if base != null:
+		nueva = VelocidadCorrecta.calcular(producto, pistola, _equipo, VelocidadCorrecta.distancia_optima_m(producto, base),
+				base.solape_objetivo_pct, null, null, tipo)
+	# Cada copia de criterios es de un tipo de mano: la velocidad solo vale para las del actual.
 	for criterios: CriteriosEvaluacion in _criterios_ajustados.values():
-		criterios.velocidad_correcta_m_s = nueva
+		if criterios.tipo_mano == tipo:
+			criterios.velocidad_correcta_m_s = nueva
 	if not is_equal_approx(nueva, _velocidad_correcta_m_s):
 		_velocidad_correcta_m_s = nueva
 		velocidad_correcta_cambiada.emit(nueva)
@@ -881,6 +921,7 @@ func _resumen_intento(resultado: ResultadoEvaluacion, estado_intento: String) ->
 		"producto_nombre": producto.nombre if producto != null else "",
 		"modo": String(modo),
 		"dificultad": nivel_dificultad_efectivo(),
+		"tipo_mano": tipo_mano_efectivo(),
 		"color": nombre_color(),
 		"altura_soporte_m": altura_soporte_m,
 		"estado": estado_intento,
@@ -927,6 +968,8 @@ func _recordar_ultima_practica() -> void:
 	var nivel := str(ultimo.get("dificultad", ""))
 	if not nivel.is_empty() and ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_DIFICULTAD, nivel)):
 		dificultad = nivel
+	tipo_mano = CriteriosEvaluacion.MANO_CAPA_FINA if str(ultimo.get("tipo_mano", "")) == CriteriosEvaluacion.MANO_CAPA_FINA \
+			and producto.admite_capa_fina() else CriteriosEvaluacion.MANO_NORMAL
 	var altura := float(ultimo.get("altura_soporte_m", 0.0))
 	if altura <= 0.0:
 		altura = pieza.altura_trabajo_m if pieza.altura_trabajo_m > 0.0 else configuracion.altura_soporte_defecto_m

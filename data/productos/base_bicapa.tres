@@ -24,6 +24,28 @@ solidos_volumen_pct = 16.0
 espesor_seco_objetivo_um = 17.5
 espesor_seco_min_um = 15.0
 espesor_seco_max_um = 20.0
+; --- Aplicación (hoja técnica): manos, oreo y viscosidad ---
+; PENDIENTE VALIDAR (Fede): manos para llegar al objetivo: 2 (hoja técnica; antes iba por tipo de producto en data/ajustes_pintura/).
+manos_recomendadas = 2
+; PENDIENTE VALIDAR (Fede): oreo entre manos 5 min. Fuente: 35 Basecoat: «2–10 min, hasta que quede mate» (5 min).
+; La película pasa de húmeda a seca (húmedo × sólidos) con este tiempo; decide el descuelgue y el brillo húmedo.
+tiempo_oreo_s = 300.0
+; PENDIENTE VALIDAR (Fede): viscosidad de pulverización 20 s en copa Ford 4. Fuente: 35 Basecoat, «Ford 4: 18–22 s». Centro: 20 s.
+; Menos viscoso = descuelga antes (ver data/ajustes_pintura/, viscosidad de referencia).
+viscosidad_ford4_s = 20.0
+; --- Poder cubriente (solo aspecto: cuánto deja ver el fondo una capa fina) ---
+; PENDIENTE VALIDAR (Fede): cubre del todo con 15 µm secas, opacidad máxima 100 %. Fuente: 35 Basecoat: «aplicar hasta cubrir (2–3 manos)»; se toma que cubre del todo al mínimo de la tolerancia (15 µm).
+espesor_cubricion_total_um = 15.0
+opacidad_maxima = 1.0
+; PENDIENTE VALIDAR (Fede): fondo que se ve donde no cubre: sistema habitual: base de color sobre aparejo.
+capa_anterior_id = "aparejo_2k"
+; PENDIENTE VALIDAR (Fede): aspecto seco «mate»: la base bicapa seca queda mate hasta que se barniza.
+aspecto_seco = "mate"
+; --- Capa fina (mano de niebla o capa abierta): se elige antes de pintar ---
+; PENDIENTE VALIDAR (Fede): capa fina 4 µm secas (3–6). Fuente: mano de efecto (niebla) para igualar el color: ≈ 45 % de una mano normal (estimado).
+capa_fina_objetivo_um = 4.0
+capa_fina_min_um = 3.0
+capa_fina_max_um = 6.0
 ; --- Equipo (hoja técnica del producto) ---
 ; PENDIENTE VALIDAR (Fede): boquillas 1,3–1,5 mm. Fuente: Baslac 35, «spray gun HVLP 1.3 mm»;
 ; Basecoat SB MM 120, «1.3–1.5 mm» (gravedad).
@@ -43,8 +65,6 @@ cov_g_l = 865.0
 ; --- Datos de la hoja técnica sin campo propio (los lee el test de calibración, tests/calibracion/) ---
 ; PENDIENTE VALIDAR (Fede): boquilla con la que se calibra la mano (central del rango adecuado).
 metadata/boquilla_calibracion_mm = 1.4
-; PENDIENTE VALIDAR (Fede): manos de la hoja técnica: 2 (sólidos 2–3; metálicos 2).
-metadata/manos_tds = 2
 ; PENDIENTE VALIDAR (Fede): oreo entre manos en minutos (mín., máx.). Baslac: ≈ 10 min hasta que quede mate;
 ; Basecoat SB MM 120: 2–5 min. Antes del barniz: 15–20 min.
 metadata/oreo_entre_manos_min = Vector2(2, 10)

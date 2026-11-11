@@ -25,6 +25,26 @@ solidos_volumen_pct = 55.0
 espesor_seco_objetivo_um = 60.0
 espesor_seco_min_um = 51.0
 espesor_seco_max_um = 76.0
+; --- Aplicación (hoja técnica): manos, oreo y viscosidad ---
+; PENDIENTE VALIDAR (Fede): manos para llegar al objetivo: 2 (hoja técnica; antes iba por tipo de producto en data/ajustes_pintura/).
+manos_recomendadas = 2
+; PENDIENTE VALIDAR (Fede): oreo entre manos 15 min. Fuente: Eclipse Gloss: «15–120 min según el diluyente» (se toma el mínimo, 15 min).
+; La película pasa de húmeda a seca (húmedo × sólidos) con este tiempo; decide el descuelgue y el brillo húmedo.
+tiempo_oreo_s = 900.0
+; PENDIENTE VALIDAR (Fede): viscosidad de pulverización 19 s en copa Ford 4. Fuente: Eclipse Gloss, «Ford 4: 15–23 s». Centro: 19 s.
+; Menos viscoso = descuelga antes (ver data/ajustes_pintura/, viscosidad de referencia).
+viscosidad_ford4_s = 19.0
+; --- Poder cubriente (solo aspecto: cuánto deja ver el fondo una capa fina) ---
+; PENDIENTE VALIDAR (Fede): cubre del todo con 45 µm secas, opacidad máxima 100 %. Fuente: estimado: un esmalte monocapa de color sólido cubre hacia los 45 µm (los amarillos y rojos necesitan más).
+espesor_cubricion_total_um = 45.0
+opacidad_maxima = 1.0
+; PENDIENTE VALIDAR (Fede): fondo que se ve donde no cubre: sistema habitual aeronáutico: monocapa sobre imprimación epoxi.
+capa_anterior_id = "imprimacion_epoxi"
+; --- Capa fina (mano de niebla o capa abierta): se elige antes de pintar ---
+; PENDIENTE VALIDAR (Fede): capa fina 12 µm secas (8–16). Fuente: mano de niebla (de agarre) antes de las completas: ≈ 40 % de una mano normal (estimado).
+capa_fina_objetivo_um = 12.0
+capa_fina_min_um = 8.0
+capa_fina_max_um = 16.0
 ; --- Equipo (hoja técnica del producto) ---
 ; PENDIENTE VALIDAR (Fede): boquillas 1,2–1,4 mm. Fuente: Eclipse Gloss, «HVLP / Next Generation: 1.2–1.4 mm».
 boquillas_adecuadas_mm = PackedFloat32Array(1.2, 1.3, 1.4)
@@ -42,8 +62,6 @@ cov_g_l = 420.0
 ; --- Datos de la hoja técnica sin campo propio (los lee el test de calibración, tests/calibracion/) ---
 ; PENDIENTE VALIDAR (Fede): boquilla con la que se calibra la mano (central del rango adecuado).
 metadata/boquilla_calibracion_mm = 1.4
-; PENDIENTE VALIDAR (Fede): manos de la hoja técnica: 2 a 3; el simulador usa 2.
-metadata/manos_tds = 2
 ; PENDIENTE VALIDAR (Fede): oreo entre manos en minutos (mín., máx.). Fuente: Eclipse Gloss, según el diluyente:
 ; TR-113 (rápido) 15–30 min; TR-112 20–40; TR-111 30–60; TR-109 45–120 (de inicio de una mano a inicio de la siguiente).
 metadata/oreo_entre_manos_min = Vector2(15, 120)

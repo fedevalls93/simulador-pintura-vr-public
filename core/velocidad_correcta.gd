@@ -26,7 +26,9 @@ extends RefCounted
 ## (tests/calibracion/test_velocidad_correcta.gd): si el motor cambia, ese test avisa.
 ##
 ## El espesor por mano es el objetivo entre las manos recomendadas del producto
-## (AjustesPintura.manos_recomendadas): el acabado se da en dos.
+## (FichaProducto.manos_recomendadas): el acabado se da en dos. Si se pinta una capa fina
+## (CriteriosEvaluacion.tipo_mano), es el objetivo de capa fina del producto en una mano:
+## sale más deprisa (o con menos caudal).
 
 
 ## Datos del cálculo (para mostrarlos y para los tests):
@@ -38,7 +40,7 @@ extends RefCounted
 ##   "distancia_m", "solape_pct"
 static func detalle(producto: FichaProducto, pistola: FichaPistola, equipo: EquipoPulverizacion,
 		distancia_m: float, solape_pct: float, ajustes_pintura: AjustesPintura = null,
-		ajustes_pistola: AjustesPistola = null) -> Dictionary:
+		ajustes_pistola: AjustesPistola = null, tipo_mano: String = CriteriosEvaluacion.MANO_NORMAL) -> Dictionary:
 	var datos := {
 		"velocidad_m_s": 0.0, "caudal_ml_min": 0.0, "eficiencia": 0.0, "franja_m": 0.0, "separacion_m": 0.0,
 		"manos": 1, "objetivo_seco_mano_um": 0.0, "objetivo_humedo_mano_um": 0.0,
@@ -56,8 +58,9 @@ static func detalle(producto: FichaProducto, pistola: FichaPistola, equipo: Equi
 	if ajustes_pistola == null:
 		ajustes_pistola = AjustesPistola.por_defecto()
 
-	var manos := ajustes_pintura.manos_recomendadas(producto)
-	var seco_mano := producto.espesor_seco_objetivo_um / manos
+	var capa_fina := tipo_mano == CriteriosEvaluacion.MANO_CAPA_FINA and producto.admite_capa_fina()
+	var manos := 1 if capa_fina else maxi(producto.manos_recomendadas, 1)
+	var seco_mano := producto.capa_fina_objetivo_um if capa_fina else producto.espesor_seco_objetivo_um / manos
 	var humedo_mano := producto.seco_a_humedo_um(seco_mano)
 	var caudal := CalculosPistola.caudal_ml_min(pistola, ajustes_pistola, 1.0, equipo.regulacion_caudal, equipo.boquilla_mm)
 	var modelo := ModeloPulverizacion.crear(pistola, ajustes_pintura)
@@ -80,18 +83,19 @@ static func detalle(producto: FichaProducto, pistola: FichaPistola, equipo: Equi
 ## La velocidad correcta (m/s) con ese equipo y a esa distancia y solape. 0 si faltan datos.
 static func calcular(producto: FichaProducto, pistola: FichaPistola, equipo: EquipoPulverizacion,
 		distancia_m: float, solape_pct: float, ajustes_pintura: AjustesPintura = null,
-		ajustes_pistola: AjustesPistola = null) -> float:
-	return float(detalle(producto, pistola, equipo, distancia_m, solape_pct, ajustes_pintura, ajustes_pistola)["velocidad_m_s"])
+		ajustes_pistola: AjustesPistola = null, tipo_mano: String = CriteriosEvaluacion.MANO_NORMAL) -> float:
+	return float(detalle(producto, pistola, equipo, distancia_m, solape_pct, ajustes_pintura, ajustes_pistola,
+			tipo_mano)["velocidad_m_s"])
 
 
 ## La velocidad correcta con la distancia óptima y el solape de unos criterios de evaluación
-## (los de la práctica). Es la que usan la nota, la bola guía y los textos.
+## (los de la práctica, con su tipo de mano). Es la que usan la nota, la bola guía y los textos.
 static func para_criterios(producto: FichaProducto, pistola: FichaPistola, equipo: EquipoPulverizacion,
 		criterios: CriteriosEvaluacion, ajustes_pintura: AjustesPintura = null, ajustes_pistola: AjustesPistola = null) -> float:
 	if criterios == null:
 		return 0.0
 	return calcular(producto, pistola, equipo, distancia_optima_m(producto, criterios), criterios.solape_objetivo_pct,
-			ajustes_pintura, ajustes_pistola)
+			ajustes_pintura, ajustes_pistola, criterios.tipo_mano)
 
 
 ## Distancia óptima de pulverizado (m): la de la hoja técnica del producto si la trae

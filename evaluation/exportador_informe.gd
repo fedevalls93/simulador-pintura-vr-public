@@ -21,13 +21,14 @@ const NOMBRES_APARTADOS := {
 	"espesor": "espesor", "uniformidad": "uniformidad", "tecnica": "técnica",
 	"eficiencia": "eficiencia", "defectos": "defectos", "distancia": "distancia",
 	"velocidad": "velocidad", "angulo": "ángulo", "solape": "solape", "gatillo": "gatillo",
+	"chorreras": "chorreras", "tope": "nota limitada",
 }
 const COLUMNAS_HISTORIAL := [
 	"intento", "fecha", "pieza", "producto", "nota", "nota_maxima", "nivel", "espesor_medio_um",
 	"en_tolerancia_pct", "sin_cubrir_pct", "sobrecargado_pct", "distancia_media_cm",
 	"velocidad_media_m_s", "angulo_medio_grados", "solape_medio_pct", "eficiencia_pct",
 	"pintura_emitida_ml", "defectos", "informe", "modo", "dificultad", "chorreras", "puntos_chorreras",
-	"coste_ahorrado_eur", "cov_ahorrado_g",
+	"coste_ahorrado_eur", "cov_ahorrado_g", "tipo_mano", "espesor_humedo_medio_um",
 ]
 ## Cómo se escribe el modo en los informes.
 const NOMBRES_MODOS := {
@@ -168,6 +169,7 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 	_fila(filas, "identificación", "pistola", r.pistola_id)
 	_fila(filas, "identificación", "criterios", r.criterios_id)
 	_fila(filas, "identificación", "dificultad", r.dificultad_nombre if not r.dificultad_nombre.is_empty() else "—")
+	_fila(filas, "identificación", "tipo de mano", CriteriosEvaluacion.nombre_tipo_mano(r.tipo_mano))
 	_fila(filas, "identificación", "sesión", r.id_sesion)
 	_fila(filas, "identificación", "duración", r.duracion_s, "s")
 	_fila(filas, "nota", "nota", r.nota, "sobre %s" % FormatoEs.num(r.nota_maxima, 0))
@@ -178,11 +180,26 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 		_fila(filas, "nota", "puntuación %s" % NOMBRES_APARTADOS.get(clave, clave), 100.0 * float(r.puntuaciones_parciales[clave]), "%")
 	for clave: String in r.puntuaciones_tecnica:
 		_fila(filas, "nota", "puntuación técnica: %s" % NOMBRES_APARTADOS.get(clave, clave), 100.0 * float(r.puntuaciones_tecnica[clave]), "%")
+	for k in r.descuentos.size():
+		var d: Dictionary = r.descuentos[k]
+		var que := String(NOMBRES_APARTADOS.get(str(d["apartado"]), str(d["apartado"])))
+		if not str(d.get("parte", "")).is_empty():
+			que += ": " + String(NOMBRES_APARTADOS.get(str(d["parte"]), str(d["parte"]).replace("_", " ")))
+		_fila(filas, "descuento %d" % (k + 1), que, "−%s puntos: %s" % [FormatoEs.num(float(d["puntos"]), 2), d["motivo"]])
+	_fila(filas, "especificación", "tipo de mano evaluada", CriteriosEvaluacion.nombre_tipo_mano(r.tipo_mano))
+	if not r.aviso_tipo_mano.is_empty():
+		_fila(filas, "especificación", "aviso", r.aviso_tipo_mano)
 	_fila(filas, "especificación", "espesor seco objetivo", r.espesor_objetivo_um, "µm")
 	_fila(filas, "especificación", "tolerancia mínima", r.espesor_tolerancia_min_um, "µm")
 	_fila(filas, "especificación", "tolerancia máxima", r.espesor_tolerancia_max_um, "µm")
 	_fila(filas, "especificación", "umbral sin cubrir", r.umbral_sin_cubrir_um, "µm")
-	_fila(filas, "especificación", "umbral descuelgue", r.umbral_descuelgue_um, "µm")
+	_fila(filas, "especificación", "umbral descuelgue (seco, referencia del mapa)", r.umbral_descuelgue_um, "µm")
+	_fila(filas, "especificación", "umbral descuelgue (película húmeda por mano, en vertical)", r.umbral_descuelgue_humedo_um, "µm")
+	_fila(filas, "húmedo y seco", "espesor húmedo medio depositado", r.espesor_humedo_medio_um, "µm")
+	_fila(filas, "húmedo y seco", "sólidos en volumen", r.solidos_volumen_pct, "%")
+	_fila(filas, "húmedo y seco", "espesor seco medio (tras el oreo)", r.espesor_medio_um, "µm")
+	_fila(filas, "húmedo y seco", "oreo del producto", r.tiempo_oreo_s / 60.0, "min")
+	_fila(filas, "húmedo y seco", "pieza que aún deja ver el fondo", r.porcentaje_transparenta_fondo, "%")
 	_fila(filas, "espesor", "medio", r.espesor_medio_um, "µm")
 	_fila(filas, "espesor", "desviación", r.espesor_desviacion_um, "µm")
 	_fila(filas, "espesor", "mínimo", r.espesor_minimo_um, "µm")
@@ -307,6 +324,7 @@ static func _anadir_historial(ruta: String, r: ResultadoEvaluacionCompleto, nomb
 		r.eficiencia_transferencia * 100.0, r.pintura_emitida_ml, r.defectos.size(), nombre_informe,
 		r.modo, r.dificultad_nombre, int(r.chorreras.get("numero", 0)), float(r.chorreras.get("puntos", 0.0)),
 		float(r.ahorro.get("coste_eur", 0.0)), float(r.ahorro.get("cov_g", 0.0)),
+		CriteriosEvaluacion.nombre_tipo_mano(r.tipo_mano), r.espesor_humedo_medio_um,
 	]
 	var campos: Array = []
 	for valor: Variant in valores:

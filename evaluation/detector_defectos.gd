@@ -3,6 +3,13 @@ extends RefCounted
 ## Busca manchas defectuosas en el mapa de espesor y les asigna una causa
 ## probable mirando qué hacía la pistola cuando pintaba encima de ellas.
 ##
+## Todo se calcula al terminar la mano (en el hilo de la evaluación), nunca mientras se pinta:
+##   - descuelgue: la película HÚMEDA pasó del umbral (MetricasEspesor.descuelgue_humedo);
+##   - piel de naranja: la pintura de la zona salió lejos, deprisa o con poca presión (se
+##     reparte la telemetría sobre el mapa con el tamaño del abanico: _fraccion_piel_naranja);
+##   - pulverizado seco: buena parte de la película llegó seca (capa de paint/);
+##   - el resto (exceso, falta, sin cubrir) por el espesor SECO.
+##
 ## Una mancha es un grupo de texels vecinos de la misma categoría
 ## (MetricasEspesor) con un área mínima. Para su causa se usan las muestras de
 ## telemetría cuyo punto de impacto cae a menos de medio abanico de la mancha,
@@ -17,7 +24,15 @@ const NOMBRES := {
 	"falta_espesor": "Falta de espesor",
 	"sin_cubrir": "Zona sin cubrir",
 	"chorrera": "Chorrera",
+	"piel_naranja": "Piel de naranja",
+	"pulverizado_seco": "Pulverizado seco",
 }
+## Categorías de aspecto (piel de naranja y pulverizado seco) de cada texel.
+const ASPECTO_BIEN := 1
+const ASPECTO_PIEL_NARANJA := 2
+const ASPECTO_SECO := 3
+## Categoría auxiliar (no está en MetricasEspesor): descuelgue donde además ha chorreado.
+const DESCUELGUE_CON_CHORRERA := MetricasEspesor.NUM_CATEGORIAS
 ## Longitud de chorrera (m) a la que su severidad llega a 1 (ajuste del algoritmo: con
 ## esto una chorrera de 3 cm ya es grave).
 const LONGITUD_CHORRERA_GRAVE_M := 0.03
@@ -39,22 +54,50 @@ static func detectar(mapa: MapaEspesor, zonas: ZonasMapa, seco: PackedFloat32Arr
 		if categorias[i] != MetricasEspesor.FUERA:
 			area_pieza_cm2 += mapa.area_m2[i] * 10000.0
 	var uv_muestras := _proyectar_muestras(mapa, sesion.muestras)
+	var sobre_umbral := MetricasEspesor.descuelgue_humedo(mapa, umbrales)
+	# Donde el descuelgue ya ha chorreado, resta como chorrera (Calificador): se marca aparte para no
+	# restarlo dos veces.
+	var con_chorrera := categorias
+	var caida := CapasMapa.chorreras_m(mapa)
+	if not caida.is_empty():
+		con_chorrera = categorias.duplicate()
+		var minimo_chorrera := maxf(criterios.longitud_minima_chorrera_m, 0.0001)
+		for i in mapa.num_texels():
+			if categorias[i] == MetricasEspesor.DESCUELGUE and caida[i] >= minimo_chorrera:
+				con_chorrera[i] = DESCUELGUE_CON_CHORRERA
+	var aspecto := aspecto_pelicula(mapa, seco, umbrales, sesion, dts, uv_muestras)
+	var categorias_aspecto: PackedByteArray = aspecto["categorias"]
+	# [tipo, categorías, categoría interior que ya se cuenta aparte, categorías por texel, valor
+	# por texel cuya mayor cifra da la intensidad (vacío = ninguno)].
 	var busquedas := [
-		["descuelgue", [MetricasEspesor.DESCUELGUE], -1],
-		["exceso_espesor", [MetricasEspesor.SOBRECARGADO, MetricasEspesor.DESCUELGUE], MetricasEspesor.DESCUELGUE],
-		["sin_cubrir", [MetricasEspesor.SIN_CUBRIR], -1],
-		["falta_espesor", [MetricasEspesor.BAJO, MetricasEspesor.SIN_CUBRIR], MetricasEspesor.SIN_CUBRIR],
+		["descuelgue", [MetricasEspesor.DESCUELGUE, DESCUELGUE_CON_CHORRERA], DESCUELGUE_CON_CHORRERA, con_chorrera,
+				sobre_umbral],
+		["exceso_espesor", [MetricasEspesor.SOBRECARGADO, MetricasEspesor.DESCUELGUE], MetricasEspesor.DESCUELGUE,
+				categorias, PackedFloat32Array()],
+		["sin_cubrir", [MetricasEspesor.SIN_CUBRIR], -1, categorias, PackedFloat32Array()],
+		["falta_espesor", [MetricasEspesor.BAJO, MetricasEspesor.SIN_CUBRIR], MetricasEspesor.SIN_CUBRIR,
+				categorias, PackedFloat32Array()],
+		["pulverizado_seco", [ASPECTO_SECO], -1, categorias_aspecto, aspecto["seco"]],
+		["piel_naranja", [ASPECTO_PIEL_NARANJA, ASPECTO_SECO], ASPECTO_SECO, categorias_aspecto, aspecto["piel"]],
 	]
 	var defectos: Array[Dictionary] = []
 	for busqueda: Array in busquedas:
 		var tipo: String = busqueda[0]
-		var componentes := _componentes(mapa, zonas, seco, categorias, busqueda[1], busqueda[2])
+		var componentes := _componentes(mapa, zonas, seco, busqueda[3], busqueda[1], busqueda[2], busqueda[4])
 		var del_tipo: Array[Dictionary] = []
 		for comp: Dictionary in componentes:
 			if float(comp["area_cm2"]) < criterios.area_minima_defecto_cm2:
 				continue
+			var interior := float(comp["area_interior_cm2"]) >= criterios.area_minima_defecto_cm2
+			if interior and tipo == "descuelgue":
+				# Ha chorreado: sale en la lista, pero resta como chorrera, no aquí.
+				var defecto := _describir(tipo, comp, mapa, zonas, umbrales, sesion, dts, tecnica, uv_muestras, area_pieza_cm2)
+				defecto["penalizacion"] = 0.0
+				defecto["descripcion"] = str(defecto["descripcion"]) + " (ha chorreado: resta como chorrera)"
+				del_tipo.append(defecto)
+				continue
 			# Si dentro hay una mancha grave que ya se cuenta (descuelgue o sin cubrir), no se repite.
-			if float(comp["area_interior_cm2"]) >= criterios.area_minima_defecto_cm2:
+			if interior:
 				continue
 			del_tipo.append(_describir(tipo, comp, mapa, zonas, umbrales, sesion, dts, tecnica,
 					uv_muestras, area_pieza_cm2))
@@ -95,6 +138,107 @@ static func detectar_chorreras(mapa: MapaEspesor, zonas: ZonasMapa, seco: Packed
 		lista.append(defecto)
 	lista.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["longitud_m"] > b["longitud_m"])
 	return lista
+
+
+## Piel de naranja y pulverizado seco de cada texel con pintura:
+##   "piel"   fracción (0–1) de la pintura que recibió que salió en malas condiciones: más
+##            lejos de criterios.piel_naranja_distancia_m, más deprisa que
+##            piel_naranja_factor_velocidad × la velocidad correcta, o (en toda la pieza) con
+##            la presión media por debajo del mínimo del producto. Se reparte cada muestra de la
+##            telemetría (con el gatillo pulsado, pesada por la pintura que echó) sobre un
+##            entorno del tamaño del abanico (desenfoque de caja separable: coste lineal).
+##   "seco"   fracción de la película que llegó seca (capa "pulverizado_seco_um" de paint/).
+##   "categorias"  ASPECTO_SECO, ASPECTO_PIEL_NARANJA, ASPECTO_BIEN o FUERA (sin pintura).
+static func aspecto_pelicula(mapa: MapaEspesor, seco: PackedFloat32Array, umbrales: Dictionary,
+		sesion: DatosSesionEvaluacion, dts: PackedFloat32Array, uv_muestras: PackedVector2Array) -> Dictionary:
+	var criterios := sesion.criterios
+	var n := mapa.num_texels()
+	var piel := _fraccion_piel_naranja(mapa, sesion, dts, uv_muestras)
+	var fraccion_seca := PackedFloat32Array()
+	fraccion_seca.resize(n)
+	var capa_seca := CapasMapa.capa(mapa, "pulverizado_seco_um")
+	var categorias := PackedByteArray()
+	categorias.resize(n)
+	categorias.fill(MetricasEspesor.FUERA)
+	var con_pintura: float = umbrales["sin_cubrir"]
+	for i in n:
+		if mapa.area_m2[i] <= 0.0 or seco[i] < con_pintura:
+			piel[i] = 0.0
+			continue
+		if not capa_seca.is_empty() and mapa.humedo_um[i] > 0.0:
+			fraccion_seca[i] = clampf(capa_seca[i] / mapa.humedo_um[i], 0.0, 1.0)
+		if criterios.pulverizado_seco_fraccion_minima > 0.0 and fraccion_seca[i] >= criterios.pulverizado_seco_fraccion_minima:
+			categorias[i] = ASPECTO_SECO
+		elif criterios.piel_naranja_fraccion_minima > 0.0 and piel[i] >= criterios.piel_naranja_fraccion_minima:
+			categorias[i] = ASPECTO_PIEL_NARANJA
+		else:
+			categorias[i] = ASPECTO_BIEN
+	return {"categorias": categorias, "piel": piel, "seco": fraccion_seca}
+
+
+## Fracción de la pintura de cada texel que salió en condiciones de piel de naranja (ver
+## aspecto_pelicula). 0 donde no llegó pintura.
+static func _fraccion_piel_naranja(mapa: MapaEspesor, sesion: DatosSesionEvaluacion,
+		dts: PackedFloat32Array, uv_muestras: PackedVector2Array) -> PackedFloat32Array:
+	var criterios := sesion.criterios
+	var n := mapa.num_texels()
+	var mala := PackedFloat32Array()
+	mala.resize(n)
+	var total := PackedFloat32Array()
+	total.resize(n)
+	if not mapa.tiene_proyeccion() or mapa.tamano_m.x <= 0.0 or mapa.tamano_m.y <= 0.0:
+		return mala
+	var presion := float(CapasMapa.dato(mapa, "presion_aire_bar", -1.0))
+	var presion_baja := sesion.producto != null and sesion.producto.presion_minima_bar > 0.0 \
+			and presion > 0.0 and presion < sesion.producto.presion_minima_bar - 0.001
+	var v_max := criterios.piel_naranja_factor_velocidad * criterios.velocidad_correcta_m_s
+	for k in sesion.muestras.size():
+		var m := sesion.muestras[k]
+		var uv := uv_muestras[k]
+		if not m.gatillo_pulsado or m.caudal_ml_min <= 0.0 or uv == MapaEspesor.UV_INVALIDA:
+			continue
+		var x := clampi(floori(uv.x * mapa.ancho), 0, mapa.ancho - 1)
+		var y := clampi(floori(uv.y * mapa.alto), 0, mapa.alto - 1)
+		var i := y * mapa.ancho + x
+		var peso := m.caudal_ml_min * dts[k]
+		total[i] += peso
+		if presion_baja or m.distancia_superficie_m > criterios.piel_naranja_distancia_m \
+				or (v_max > 0.0 and m.rapidez_m_s() > v_max):
+			mala[i] += peso
+	# Lo que echa cada muestra cae en una franja del tamaño del abanico (medio abanico a cada lado, a
+	# la distancia de referencia): así las pasadas vecinas se juntan y no quedan rayas sin dato.
+	var semieje := sesion.pistola.anchura_abanico_m * 0.5
+	var rx := maxi(roundi(semieje / (mapa.tamano_m.x / mapa.ancho)), 0)
+	var ry := maxi(roundi(semieje / (mapa.tamano_m.y / mapa.alto)), 0)
+	mala = _caja(_caja(mala, mapa.ancho, mapa.alto, rx, true), mapa.ancho, mapa.alto, ry, false)
+	total = _caja(_caja(total, mapa.ancho, mapa.alto, rx, true), mapa.ancho, mapa.alto, ry, false)
+	for i in n:
+		mala[i] = clampf(mala[i] / total[i], 0.0, 1.0) if total[i] > 1e-9 else 0.0
+	return mala
+
+
+## Media móvil de anchura 2·r + 1 por filas (horizontal) o por columnas, con suma acumulada:
+## el coste no depende del radio.
+static func _caja(valores: PackedFloat32Array, ancho: int, alto: int, r: int, horizontal: bool) -> PackedFloat32Array:
+	if r <= 0:
+		return valores
+	var resultado := PackedFloat32Array()
+	resultado.resize(valores.size())
+	var lineas := alto if horizontal else ancho
+	var largo := ancho if horizontal else alto
+	var paso := 1 if horizontal else ancho
+	for linea in lineas:
+		var base := linea * ancho if horizontal else linea
+		var suma := 0.0
+		for j in mini(r, largo):
+			suma += valores[base + j * paso]
+		for j in largo:
+			if j + r < largo:
+				suma += valores[base + (j + r) * paso]
+			if j - r - 1 >= 0:
+				suma -= valores[base + (j - r - 1) * paso]
+			resultado[base + j * paso] = suma
+	return resultado
 
 
 ## UV del punto de impacto de cada muestra que apunta a la pieza (UV_INVALIDA si
@@ -221,7 +365,14 @@ static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesor, zonas:
 	var extremo: float = comp["maximo"]
 	match tipo:
 		"descuelgue":
-			intensidad = clampf(extremo / float(umbrales["descuelgue"]) - 1.0, 0.0, 1.0)
+			# Cuánto pasó la película húmeda del umbral (en proporción).
+			intensidad = clampf(float(comp.get("extra_max", 0.0)), 0.0, 1.0)
+		"piel_naranja":
+			var minimo_piel := sesion.criterios.piel_naranja_fraccion_minima
+			intensidad = clampf((float(comp.get("extra_max", 0.0)) - minimo_piel) / maxf(1.0 - minimo_piel, 0.01), 0.0, 1.0)
+		"pulverizado_seco":
+			var minimo_seco := sesion.criterios.pulverizado_seco_fraccion_minima
+			intensidad = clampf((float(comp.get("extra_max", 0.0)) - minimo_seco) / maxf(1.0 - minimo_seco, 0.01), 0.0, 1.0)
 		"exceso_espesor":
 			var rango := float(umbrales["descuelgue"]) - float(umbrales["maximo"])
 			intensidad = clampf((extremo - float(umbrales["maximo"])) / rango, 0.0, 1.0) if rango > 0.0 else 1.0
@@ -236,14 +387,20 @@ static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesor, zonas:
 	var longitud := float(comp.get("extra_max", 0.0))
 	if tipo == "chorrera":
 		severidad = clampf(longitud / LONGITUD_CHORRERA_GRAVE_M, 0.0, 1.0)
+	var presion: Variant = CapasMapa.dato(mapa, "presion_aire_bar", -1.0)
 	var causa := _causa(tipo, influencia, criterios, zonas.es_critica(zona), tecnica)
+	if tipo == "piel_naranja" or tipo == "pulverizado_seco":
+		causa = _causa_aspecto(tipo, influencia, sesion, presion)
 	if tipo == "chorrera" or tipo == "descuelgue":
-		var equipo := _causa_equipo(sesion, CapasMapa.dato(mapa, "presion_aire_bar", -1.0))
+		var equipo := _causa_equipo(sesion, presion)
 		if not equipo.is_empty():
 			causa += "; " + equipo
 	var detalle := "%s cm²" % FormatoEs.num(area_cm2, 1)
 	if tipo == "chorrera":
 		detalle = "cae %s cm" % FormatoEs.num(longitud * 100.0, 1)
+	elif tipo == "piel_naranja" or tipo == "pulverizado_seco":
+		detalle += ", %s de la pintura %s" % [FormatoEs.pct(100.0 * float(comp.get("extra_max", 0.0))),
+				"en malas condiciones" if tipo == "piel_naranja" else "llegó seca"]
 	elif tipo == "descuelgue" or tipo == "exceso_espesor":
 		detalle += ", hasta %s" % FormatoEs.um(extremo)
 	elif tipo == "falta_espesor":
@@ -267,9 +424,44 @@ static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesor, zonas:
 	}
 
 
-## Lo que el equipo pudo poner de su parte en un descuelgue: boquilla que no es la del
-## producto (sale más pintura de la que el producto aguanta) o presión por debajo de su
-## rango (gotas gordas). Vacío si el equipo estaba bien o no se sabe.
+## Causa de la piel de naranja o del pulverizado seco: lo que hacía la pistola encima (la
+## pasada que más pintura echó) y la presión media de la práctica frente al rango del producto.
+static func _causa_aspecto(tipo: String, inf: Dictionary, sesion: DatosSesionEvaluacion, presion_bar: Variant) -> String:
+	var criterios := sesion.criterios
+	var producto := sesion.producto
+	var causas := PackedStringArray()
+	var hay_pintura := bool(inf["telemetria"]) and float(inf["tiempo_s"]) > 0.0
+	var d: float = inf["distancia_m"]
+	var v: float = inf["velocidad_m_s"]
+	var presion := float(presion_bar) if presion_bar is float else -1.0
+	if tipo == "pulverizado_seco":
+		if hay_pintura and d > criterios.distancia_aceptable_max_m:
+			causas.append("pistola demasiado lejos (%s): las gotas llegan secas" % FormatoEs.cm(d))
+		if producto != null and presion > 0.0 and producto.presion_maxima_bar > 0.0 \
+				and presion > producto.presion_maxima_bar + criterios.pulverizado_seco_margen_presion_bar:
+			causas.append("presión alta (%s bar; el producto pide %s–%s)" % [FormatoEs.num(presion, 1),
+					FormatoEs.num(producto.presion_minima_bar, 1), FormatoEs.num(producto.presion_maxima_bar, 1)])
+		if causas.is_empty():
+			causas.append("la pintura llegó seca: pistola lejos (%s) o mucho aire" % FormatoEs.cm(d) if hay_pintura
+					else "la pintura llegó seca (pistola lejos o mucho aire)")
+		return "; ".join(causas)
+	if hay_pintura and d > criterios.piel_naranja_distancia_m:
+		causas.append("pistola lejos (%s): la pintura no se extiende" % FormatoEs.cm(d))
+	var v_max := criterios.piel_naranja_factor_velocidad * criterios.velocidad_correcta_m_s
+	if hay_pintura and v_max > 0.0 and v > v_max:
+		causas.append("pasada demasiado rápida (%s; la correcta es %s)" % [FormatoEs.m_s(v), FormatoEs.m_s(criterios.velocidad_correcta_m_s)])
+	if producto != null and presion > 0.0 and producto.presion_minima_bar > 0.0 and presion < producto.presion_minima_bar - 0.001:
+		causas.append("presión baja (%s bar; el producto pide %s–%s): mala atomización" % [FormatoEs.num(presion, 1),
+				FormatoEs.num(producto.presion_minima_bar, 1), FormatoEs.num(producto.presion_maxima_bar, 1)])
+	if causas.is_empty():
+		causas.append("parte de la pintura salió lejos, deprisa o con poca presión")
+	return "; ".join(causas)
+
+
+## Lo que el equipo o el producto pudieron poner de su parte en un descuelgue: boquilla que no
+## es la del producto (sale más pintura de la que el producto aguanta), presión por debajo de
+## su rango (gotas gordas) o un producto poco viscoso (descuelga con menos película). Vacío si
+## no hubo nada de eso o no se sabe.
 static func _causa_equipo(sesion: DatosSesionEvaluacion, presion_bar: Variant) -> String:
 	var partes := PackedStringArray()
 	var producto := sesion.producto
@@ -280,6 +472,10 @@ static func _causa_equipo(sesion: DatosSesionEvaluacion, presion_bar: Variant) -
 			and float(presion_bar) < producto.presion_minima_bar:
 		partes.append("presión baja (%s bar; el producto pide %s–%s)" % [FormatoEs.num(float(presion_bar), 1),
 				FormatoEs.num(producto.presion_minima_bar, 1), FormatoEs.num(producto.presion_maxima_bar, 1)])
+	var ajustes := sesion.ajustes_pintura
+	if producto != null and ajustes != null and ajustes.factor_viscosidad_descuelgue(producto) < 0.95:
+		partes.append("producto poco viscoso (%s s en copa Ford 4): descuelga con menos película" %
+				FormatoEs.num(producto.viscosidad_ford4_s, 0))
 	return "; ".join(partes)
 
 

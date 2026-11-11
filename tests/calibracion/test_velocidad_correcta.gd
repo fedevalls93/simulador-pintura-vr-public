@@ -28,7 +28,7 @@ func _pintar(id_producto: String, id_pistola: String, opciones: Dictionary = {})
 	var o := opciones.duplicate()
 	o["velocidad_m_s"] = v
 	var r := Banco.pintar(self, producto, pistola, o)
-	var manos := AjustesPintura.por_defecto().manos_recomendadas(producto)
+	var manos := producto.manos_recomendadas
 	return {"velocidad": v, "medido": float(r["seco_medio_um"]), "objetivo": producto.espesor_seco_objetivo_um / manos, "resultado": r}
 
 

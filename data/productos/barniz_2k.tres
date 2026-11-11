@@ -28,6 +28,26 @@ solidos_volumen_pct = 60.0
 espesor_seco_objetivo_um = 55.0
 espesor_seco_min_um = 50.0
 espesor_seco_max_um = 60.0
+; --- Aplicación (hoja técnica): manos, oreo y viscosidad ---
+; PENDIENTE VALIDAR (Fede): manos para llegar al objetivo: 2 (hoja técnica; antes iba por tipo de producto en data/ajustes_pintura/).
+manos_recomendadas = 2
+; PENDIENTE VALIDAR (Fede): oreo entre manos 3 min. Fuente: CC 6, «1–3 min between the coats» (se toma el máximo, 3 min; 4CR 7265 y 288 HS: 5–10 min).
+; La película pasa de húmeda a seca (húmedo × sólidos) con este tiempo; decide el descuelgue y el brillo húmedo.
+tiempo_oreo_s = 180.0
+; PENDIENTE VALIDAR (Fede): viscosidad de pulverización 18 s en copa Ford 4. Fuente: la hoja da 19–22 s en copa DIN 4; en copa Ford 4 son unos 17–20 s (aproximado). Centro: 18 s.
+; Menos viscoso = descuelga antes (ver data/ajustes_pintura/, viscosidad de referencia).
+viscosidad_ford4_s = 18.0
+; --- Poder cubriente (solo aspecto: cuánto deja ver el fondo una capa fina) ---
+; PENDIENTE VALIDAR (Fede): cubre del todo con 50 µm secas, opacidad máxima 6 %. Fuente: un barniz es transparente: deja ver la base aunque esté bien aplicado (opacidad máxima 6 %, solo un leve tinte); hacia los 50 µm la película es continua y brilla del todo.
+espesor_cubricion_total_um = 50.0
+opacidad_maxima = 0.06
+; PENDIENTE VALIDAR (Fede): fondo que se ve donde no cubre: sistema bicapa: el barniz va sobre la base de color (es lo que se ve a través).
+capa_anterior_id = "base_bicapa"
+; --- Capa fina (mano de niebla o capa abierta): se elige antes de pintar ---
+; PENDIENTE VALIDAR (Fede): capa fina 15 µm secas (10–20). Fuente: CC 6 pide «1,5 pasadas»: una mano fina (≈ 15 µm) y una completa; estimado.
+capa_fina_objetivo_um = 15.0
+capa_fina_min_um = 10.0
+capa_fina_max_um = 20.0
 ; --- Equipo (hoja técnica del producto) ---
 ; PENDIENTE VALIDAR (Fede): boquillas 1,2–1,3 mm. Fuente: CC 6, «HVLP (low pressure): nozzle 1,2–1,3 mm».
 boquillas_adecuadas_mm = PackedFloat32Array(1.2, 1.3)
@@ -46,8 +66,6 @@ cov_g_l = 420.0
 ; --- Datos de la hoja técnica sin campo propio (los lee el test de calibración, tests/calibracion/) ---
 ; PENDIENTE VALIDAR (Fede): boquilla con la que se calibra la mano (la de la hoja que da velocidad correcta).
 metadata/boquilla_calibracion_mm = 1.3
-; PENDIENTE VALIDAR (Fede): manos de la hoja técnica: 1,5 pasadas (una fina + una completa) = 2.
-metadata/manos_tds = 2
 ; PENDIENTE VALIDAR (Fede): oreo entre manos en minutos (mín., máx.). Fuente: CC 6, «1–3 min between the coats»
 ; (4CR 7265 y 288 HS: 5–10 min).
 metadata/oreo_entre_manos_min = Vector2(1, 10)

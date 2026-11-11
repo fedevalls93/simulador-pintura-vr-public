@@ -19,9 +19,11 @@ func _hay_gpu() -> bool:
 	return false
 
 
-func _crear(cpu: bool) -> SuperficiePintable:
+func _crear(cpu: bool, inclinacion_grados: float = 0.0) -> SuperficiePintable:
 	var malla := MeshInstance3D.new()
 	malla.mesh = Ayudas.malla_panel()
+	# Panel tumbado hacia atrás (0 = vertical): la pintura descuelga con más película.
+	malla.rotation_degrees.x = -inclinacion_grados
 	var superficie := SuperficiePintable.new()
 	superficie.escuchar_bus = false
 	superficie.forzar_cpu = cpu
@@ -111,6 +113,26 @@ func test_acabado_igual_en_gpu_y_cpu() -> void:
 	# La textura de acabado es de media precisión (RGBA16F): tolerancia mayor.
 	_assert_arrays_parecidos(gpu._motor.datos_acabado(), (cpu._motor as MotorPinturaCPU).datos_acabado(),
 			2e-3, 2e-2, "textura de acabado")
+
+
+func test_descuelgue_en_superficie_inclinada_igual_en_gpu_y_cpu() -> void:
+	# Panel tumbado 50°: el umbral de descuelgue sube (÷ pendiente^exponente) en los dos motores igual.
+	if not _hay_gpu():
+		return
+	var gpu := _crear(false, 50.0)
+	var cpu := _crear(true, 50.0)
+	for superficie in [gpu, cpu]:
+		Ayudas.pulverizar_quieta(superficie, CENTRO, 3.0, 30.0)
+		superficie._motor.actualizar_acabado(4.0)
+	var l_gpu: PackedFloat32Array = gpu._motor.estado_pelicula()["longitud_m"]
+	var l_cpu: PackedFloat32Array = (cpu._motor as MotorPinturaCPU).estado_pelicula()["longitud_m"]
+	var maximo := 0.0
+	for l in l_cpu:
+		maximo = maxf(maximo, l)
+	assert_gt(maximo, 0.0, "con 3 s parado descuelga también en el panel tumbado")
+	_assert_arrays_parecidos(l_gpu, l_cpu, 1e-3, 1e-4, "caída del descuelgue en el panel tumbado")
+	_assert_arrays_parecidos(gpu._motor.espesor_visual(), (cpu._motor as MotorPinturaCPU).espesor_visual(), 1e-3, 1e-2,
+			"espesor visual en el panel tumbado")
 
 
 func test_reiniciar_y_cargar_en_gpu() -> void:

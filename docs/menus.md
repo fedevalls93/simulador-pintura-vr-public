@@ -61,7 +61,7 @@ paneles flotantes se dibujan al 75 % de píxeles).
 | Alumno (nombre y teclado) | **No** (solo «Menú» arriba) / Siguiente | Atrás (portada; avisa si hay nombre sin aceptar) / Siguiente | Sí → sí | Sí si hiciera falta | Libre con su rayo → los dos | Sí (grip libre) |
 | Selección de pieza | Atrás / Siguiente | Atrás / Siguiente | Sí → sí | Lista de piezas, ficha y pantalla | Libre con su rayo → los dos | Sí |
 | Producto, modo, dificultad | Atrás / Siguiente | Atrás / Siguiente: equipo | **No: Atrás y «Siguiente: equipo» quedaban fuera del panel, por abajo** → sí | **Sí** (la columna de dificultad; aviso ▼) | Ninguno (no había lista) → los dos | Sí |
-| Equipo (boquilla, presión, abanico, colores) | Atrás / Empezar | Atrás / Empezar | Sí → sí | Lista de boquillas y pantalla | Libre con su rayo → los dos | Sí |
+| Equipo (boquilla, presión, abanico, colores, tipo de mano) | Atrás / Empezar | Atrás / Empezar | Sí → sí | Lista de boquillas y pantalla | Libre con su rayo → los dos | Sí |
 | Práctica rápida | **No** / Empezar | Atrás (portada; avisa nombre sin aceptar) / Empezar | Sí → sí | Sí si hiciera falta | — → los dos | Sí |
 | Recuperar intento | **No** / Continuar pintando | Atrás (portada; el intento sigue guardado) / Continuar pintando | Sí → sí | Sí si hiciera falta | — → los dos | Sí |
 | Repetir sesiones (lista) | **No** («Ir a la práctica») / — | Atrás (portada; con una repetición abierta, la cierra) / — (se elige de la lista) | Sí → sí | Lista de prácticas | Libre con su rayo → los dos | Sí |

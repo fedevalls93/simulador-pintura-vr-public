@@ -130,7 +130,12 @@ igual en CPU que en el shader de GPU.
 
 ### Material de acabado (`shaders/acabado_pieza.gdshader`)
 
-- **Cobertura:** `1 − exp(−espesor_seco / espesor_cubrición)`; deja ver el aluminio.
+- **Poder cubriente (Fase 2):** el color del producto se mezcla con el del **fondo** según el espesor
+  seco y la curva del producto: `opacidad_maxima × (1 − (1 − seco / espesor_cubricion_total)^forma)`
+  (`FichaProducto.opacidad`, la misma cuenta en GDScript para el informe). El fondo es la capa
+  anterior del sistema (`FichaProducto.capa_anterior_id`: bajo el barniz, la base; bajo el aparejo, la
+  epoxi) con su color y su aspecto, o el aluminio si no hay. Donde no hay pintura se ve el fondo tal
+  cual. Solo mezcla de color (sin transparencia real): mismo coste en Pico que antes.
 - **Brillo según espesor:** con poco espesor seco (respecto al objetivo de la pieza) la
   película es mate y **porosa** (se ve el metal en puntos); a partir de `ratio_brillo`
   tiene el brillo pleno del producto.
@@ -139,13 +144,22 @@ igual en CPU que en el shader de GPU.
   pintura húmeda nivela y tiene menos). Exagerado `exageracion_relieve` veces: un relieve
   real de micras sería invisible. Usa derivadas de pantalla: la malla no necesita tangentes.
 - **Húmedo / seco:** cada texel recuerda cuándo recibió pintura; el aspecto húmedo
-  (muy brillante y algo más oscuro) se pierde con la constante `tiempo_oreo`.
+  (muy brillante y algo más oscuro) se pierde con el **oreo del producto** (`FichaProducto.tiempo_oreo_s`,
+  la misma constante que la película fluida) y el relieve pasa del espesor húmedo al seco
+  (húmedo × sólidos) a la vez: `FichaProducto.espesor_tras_um`.
 - **Clearcoat solo en PC** (`#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS`).
 - Sin post-procesado: nada extra en Android.
 
 ### Descuelgues (solo visual)
 
-Umbral = `factor_descuelgue` (de los criterios de evaluación) × espesor húmedo objetivo.
+Umbral (película fluida por mano, en vertical) = `factor_descuelgue` (de los criterios de evaluación) ×
+espesor húmedo objetivo de una mano × (viscosidad del producto / `viscosidad_referencia_ford4_s`)^0,5
+(`AjustesPintura.umbral_fluido_descuelgue_um`). En una superficie de pendiente p (0–1) el umbral es
+el de la vertical ÷ p^`exponente_pendiente_descuelgue` (`PeliculaHumeda.umbral_en_pendiente`, igual en
+`deposito.glsl` y `pelicula.glsl`): tumbada hace falta más película. Al sacar el mapa de una práctica
+terminada se añade la capa `pendiente` (CapasPintura) para que la evaluación cuente el descuelgue con la
+película húmeda; las lecturas en vivo no la calculan.
+
 Donde se supera, la pintura sobrante "cuelga" hacia abajo según la gravedad en
 coordenadas globales, proyectada sobre la superficie (en una superficie horizontal no
 cuelga). Longitud proporcional al exceso, con un labio inferior más grueso. Es una

@@ -16,7 +16,9 @@ extends RefCounted
 ##   "manos"                 manos recibidas
 ##   "exceso_fluido_max_um"  mayor exceso de película fluida sobre el umbral de descuelgue (µm)
 ##   "descuelgue_m"          lo que habrá caído el descuelgue cuando la película oree (m)
-##   "umbral_fluido_descuelgue_um"  película fluida a partir de la cual descuelga (µm)
+##   "pendiente"             pendiente de la superficie (0–1; 0 = no puede descolgar)
+##   "umbral_fluido_descuelgue_um"  película fluida a partir de la cual descuelga en vertical (µm)
+##   "exponente_pendiente_descuelgue"  umbral en pendiente p = umbral / p^exponente
 ##   "espera_entre_manos_s"  espera mínima entre manos del producto (s)
 ##   "separacion_manos_s"    tiempo sin pintar un sitio a partir del cual empieza otra mano (s)
 ##   "presion_aire_bar"      presión media mientras salía pintura (bar)
@@ -25,7 +27,18 @@ extends RefCounted
 ## evaluation/ lo lee con CapasMapa (evaluation/capas_mapa.gd).
 
 const META := &"capas_pintura"
-const VERSION := 1
+const VERSION := 2
+
+
+## Pendiente (0–1) de cada texel de la geometría horneada; 0 fuera de la pieza y donde no
+## llega a la pendiente mínima de descuelgue. Se calcula al sacar el mapa, no al pintar.
+static func pendientes(geometria: MapaGeometria, gravedad: Vector3, pendiente_minima: float) -> PackedFloat32Array:
+	var valores := PackedFloat32Array()
+	valores.resize(geometria.ancho * geometria.alto)
+	for i in valores.size():
+		if geometria.tiene_geometria(i):
+			valores[i] = PeliculaHumeda.pendiente(geometria.normal(i), gravedad, pendiente_minima)
+	return valores
 
 
 ## Capas por texel (MotorPintura.leer_capas) agrupadas en bloques como

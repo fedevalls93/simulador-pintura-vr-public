@@ -2,9 +2,9 @@ extends GutTest
 ## Prácticas simuladas con el motor de pintura real y las fichas reales de data/: ¿qué nota saca un
 ## alumno que sigue la bola guía y la línea del tutorial, y uno que no la sigue? Lo normal es que:
 ##   - quien sigue la guía (a la velocidad correcta con su equipo, colocando las pasadas donde dice la
-##     línea) saque 7 o más en Fácil y en Medio;
-##   - un principiante decente, que no la sigue (ritmo irregular, distancia y altura a ojo), saque en
-##     Fácil un 5–6 de media;
+##     línea: una buena técnica) pase del 8 en Fácil y en Medio;
+##   - un principiante decente, que no la sigue (ritmo irregular, distancia y altura a ojo: una práctica
+##     razonable), saque de media entre 5 y 8 en Fácil y en Medio;
 ##   - y los niveles estén ordenados: la misma práctica saca más nota en Fácil que en Medio y en Difícil.
 ## Si Fede cambia las tolerancias de data/dificultad/ y uno falla, no es un fallo del código: es la señal
 ## de que el nivel ya no cuadra con lo que se pretende (el mensaje dice la nota que ha salido).
@@ -29,12 +29,11 @@ func _practica(id_producto: String, quien: String, semilla: int) -> Dictionary:
 		return _cache[clave]
 	var producto := Fichas.producto(id_producto)
 	var pistola := Fichas.pistola(PISTOLA)
-	var ajustes := AjustesPintura.por_defecto()
 	var opciones := {
 		"velocidad_m_s": Banco.velocidad_correcta(producto, pistola, {"separacion_segun_evaluacion": true}),
 		"completa": true, "lineas_guia": true, "separacion_segun_evaluacion": true,
-		"manos": ajustes.manos_recomendadas(producto),
-		"pausa_entre_manos_s": ajustes.espera_entre_manos_s(producto) + 30.0,
+		"manos": producto.manos_recomendadas,
+		"pausa_entre_manos_s": producto.tiempo_oreo_s + 30.0,
 		"ruido": Banco.perturbaciones_siguiendo_la_guia(semilla) if quien == "guia" else Banco.perturbaciones_principiante(semilla),
 	}
 	var r := Banco.pintar(self, producto, pistola, opciones)
@@ -44,6 +43,7 @@ func _practica(id_producto: String, quien: String, semilla: int) -> Dictionary:
 		datos[nivel] = evaluacion.nota
 		datos[nivel + "_parciales"] = evaluacion.puntuaciones_parciales
 		datos[nivel + "_sin_cubrir"] = evaluacion.porcentaje_sin_cubrir
+		datos[nivel + "_tope"] = not evaluacion.motivo_tope_nota.is_empty()
 	_cache[clave] = datos
 	gut.p("%s, %s, semilla %d (v correcta %.2f m/s): fácil %.1f, medio %.1f, difícil %.1f" % [
 		id_producto, quien, semilla, datos["velocidad_correcta"], datos["facil"], datos["medio"], datos["dificil"]])
@@ -57,18 +57,33 @@ func _media(id_producto: String, quien: String, semillas: Array, nivel: String) 
 	return suma / semillas.size()
 
 
-func test_quien_sigue_la_guia_saca_7_o_mas_en_facil_y_en_medio() -> void:
+func test_quien_sigue_la_guia_pasa_del_8_en_facil_y_en_medio() -> void:
 	for id: String in GUIA:
 		for semilla: int in GUIA[id]:
 			var d := _practica(id, "guia", semilla)
-			assert_gte(float(d["facil"]), 7.0, "%s, semilla %d: siguiendo la guía, Fácil da %.2f (parciales %s)" % [id, semilla, d["facil"], d["facil_parciales"]])
-			assert_gte(float(d["medio"]), 7.0, "%s, semilla %d: siguiendo la guía, Medio da %.2f (parciales %s)" % [id, semilla, d["medio"], d["medio_parciales"]])
+			assert_gt(float(d["facil"]), 8.0, "%s, semilla %d: siguiendo la guía, Fácil da %.2f (parciales %s)" % [id, semilla, d["facil"], d["facil_parciales"]])
+			assert_gt(float(d["medio"]), 8.0, "%s, semilla %d: siguiendo la guía, Medio da %.2f (parciales %s)" % [id, semilla, d["medio"], d["medio_parciales"]])
 
 
-func test_un_principiante_decente_saca_un_5_o_un_6_de_media_en_facil() -> void:
+func test_un_principiante_decente_saca_entre_5_y_8_de_media_en_facil_y_en_medio() -> void:
+	# Práctica razonable: la del principiante que no deja una zona crítica sin cubrir. Las que la dejan
+	# (más de un 5 % de un borde sin pintar) son «no apto» por regla del profesor: su nota se queda en el
+	# tope (data/evaluacion/: nota_tope_zona_critica) y no cuentan para la media.
+	var criterios := Fichas.criterios_con_dificultad("por_defecto", "medio")
 	for id: String in PRINCIPIANTE:
-		var media := _media(id, "principiante", PRINCIPIANTE[id], "facil")
-		assert_between(media, 5.0, 6.99, "%s: la nota media de un principiante decente en Fácil es %.2f" % [id, media])
+		for nivel in ["facil", "medio"]:
+			var suma := 0.0
+			var cuantas := 0
+			for semilla: int in PRINCIPIANTE[id]:
+				var d := _practica(id, "principiante", semilla)
+				if bool(d[nivel + "_tope"]):
+					assert_lte(float(d[nivel]), criterios.nota_tope_zona_critica, "%s, semilla %d: con la zona crítica sin cubrir, como mucho el tope" % [id, semilla])
+					continue
+				suma += float(d[nivel])
+				cuantas += 1
+			assert_gte(cuantas, ceili(PRINCIPIANTE[id].size() / 2.0), "%s, %s: la mayoría de las prácticas del principiante cubren las zonas críticas" % [id, nivel])
+			var media := suma / maxi(cuantas, 1)
+			assert_between(media, 5.0, 8.0, "%s: la nota media de un principiante decente (sin dejar zonas críticas) en %s es %.2f" % [id, nivel, media])
 		for semilla: int in PRINCIPIANTE[id]:
 			# El paso 4 del tutorial pide nota 5 y como mucho un 10 % sin cubrir: quien llega al 5 no debe
 			# quedarse fuera por lo segundo (la nota ya cuenta la cobertura).

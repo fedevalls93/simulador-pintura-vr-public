@@ -48,7 +48,7 @@ func _base(id_producto: String, id_pistola: String) -> Dictionary:
 		return _cache[clave]
 	var producto := Fichas.producto(id_producto)
 	var pistola := Fichas.pistola(id_pistola)
-	var manos := AjustesPintura.por_defecto().manos_recomendadas(producto)
+	var manos := producto.manos_recomendadas
 	var objetivo_mano := producto.espesor_seco_objetivo_um / manos
 	var r := Banco.pintar(self, producto, pistola, {"velocidad_m_s": VELOCIDAD_PRUEBA_M_S})
 	var base := {
@@ -98,13 +98,19 @@ func test_las_fichas_de_producto_estan_completas_y_con_su_fuente() -> void:
 		assert_true(producto.presion_en_rango(ajustes.presion_aire_bar),
 				"%s: la presión con la que se empieza a pintar (%s bar) queda fuera de su rango" % [id, _texto(ajustes.presion_aire_bar)])
 		# Datos de la hoja técnica sin campo propio.
-		for clave in ["boquilla_calibracion_mm", "manos_tds", "oreo_entre_manos_min", "viscosidad", "relacion_mezcla", "distancia_pistola_cm"]:
+		for clave in ["boquilla_calibracion_mm", "oreo_entre_manos_min", "viscosidad", "relacion_mezcla", "distancia_pistola_cm"]:
 			assert_true(producto.has_meta(clave), "%s: falta metadata/%s" % [id, clave])
 		var boquilla := Banco.boquilla_de(producto, pistola)
 		assert_true(producto.boquilla_adecuada(boquilla), "%s: la boquilla de calibración (%s) no es adecuada" % [id, _texto(boquilla)])
 		assert_true(pistola.boquillas().has(boquilla), "%s: la pistola de serie no tiene la boquilla %s" % [id, _texto(boquilla)])
-		assert_eq(int(producto.get_meta("manos_tds")), ajustes.manos_recomendadas(producto),
-				"%s: la hoja técnica pide %d manos y data/ajustes_pintura/ da %d para el tipo «%s»" % [id, int(producto.get_meta("manos_tds")), ajustes.manos_recomendadas(producto), producto.tipo])
+		# Manos, oreo, viscosidad, poder cubriente y capa fina (Fase 2): campos propios de la ficha.
+		assert_true(producto.validar().is_empty(), "%s: %s" % [id, " ".join(producto.validar())])
+		var oreo_min: Vector2 = producto.get_meta("oreo_entre_manos_min")
+		if producto.manos_recomendadas > 1:
+			assert_between(producto.tiempo_oreo_s / 60.0, oreo_min.x, oreo_min.y,
+					"%s: el oreo (%s min) no está en el rango de la hoja técnica" % [id, _texto(producto.tiempo_oreo_s / 60.0)])
+		if not producto.capa_anterior_id.is_empty():
+			assert_not_null(Fichas.producto(producto.capa_anterior_id), "%s: la capa anterior «%s» no existe" % [id, producto.capa_anterior_id])
 		# Fuente y marca de validación junto a los valores (comentarios del propio fichero).
 		var texto := FileAccess.get_file_as_string(Fichas.ruta(Fichas.CARPETA_PRODUCTOS, id))
 		assert_true(texto.contains("https://"), "%s: sin enlace a la fuente" % id)
@@ -168,8 +174,12 @@ func test_a_la_mitad_del_rango_de_velocidades_las_manos_dan_el_espesor_dentro_de
 # --- 3. Equipo fuera de la hoja técnica → defecto ------------------------------
 
 func test_la_mano_correcta_no_descuelga() -> void:
+	# A la velocidad correcta (la que da el espesor por mano de la ficha). Desde la Fase 2 el umbral depende
+	# de la viscosidad: la epoxi (14 s en copa Ford 4) descuelga con un 12 % menos de película, y una mano a
+	# 0,45 m/s (un 24 % más lenta que su velocidad correcta, 0,59 m/s) ya la roza.
 	for id in PRODUCTOS:
-		var capas: Dictionary = _base(id, PISTOLA_DE_SERIE)["prueba"]["capas"]
+		var b := _base(id, PISTOLA_DE_SERIE)
+		var capas: Dictionary = Banco.pintar(self, b["producto"], b["pistola"], {"velocidad_m_s": b["velocidad_correcta_m_s"]})["capas"]
 		assert_eq(_maximo(capas, "exceso_fluido_max_um"), 0.0, "%s: la mano correcta tiene película de más" % id)
 		assert_eq(_maximo(capas, "descuelgue_m"), 0.0, "%s: la mano correcta descuelga" % id)
 
@@ -210,7 +220,6 @@ func test_una_presion_alta_da_menos_espesor() -> void:
 # --- 4. Una práctica bien hecha saca buena nota ---------------------------------
 
 func test_una_practica_bien_hecha_en_nivel_medio_saca_buena_nota() -> void:
-	var ajustes := AjustesPintura.por_defecto()
 	for id in PRODUCTOS:
 		var b := _base(id, PISTOLA_DE_SERIE)
 		var producto: FichaProducto = b["producto"]
@@ -218,7 +227,7 @@ func test_una_practica_bien_hecha_en_nivel_medio_saca_buena_nota() -> void:
 		# Las manos recomendadas, esperando entre una y otra lo que pide el producto.
 		var r := Banco.pintar(self, producto, pistola, {
 			"velocidad_m_s": b["velocidad_correcta_m_s"], "completa": true, "manos": b["manos"],
-			"pausa_entre_manos_s": ajustes.espera_entre_manos_s(producto) + 30.0})
+			"pausa_entre_manos_s": producto.tiempo_oreo_s + 30.0})
 		var evaluacion := Banco.evaluar(r, producto, pistola, "medio")
 		var criterios := Fichas.criterios_con_dificultad("por_defecto", "medio")
 		assert_gte(evaluacion.nota, criterios.umbral_bien,

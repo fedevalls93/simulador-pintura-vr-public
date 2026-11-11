@@ -2,7 +2,9 @@ class_name MetricasEspesor
 extends RefCounted
 ## Métricas de resultado a partir del mapa de espesor: medio, mínimo, máximo,
 ## desviación y % en tolerancia / sin cubrir / bajo / sobrecargado, en total y
-## por zona de la pieza. Todo en película SECA (µm).
+## por zona de la pieza. Todo en película SECA (µm): el mapa guarda la húmeda y el seco
+## es húmedo × sólidos del producto (lo que queda tras el oreo). Solo el descuelgue se
+## mira en película HÚMEDA (clasificar()).
 ##
 ## Cada texel pesa lo que mide su superficie (MapaEspesor.area_m2): los
 ## porcentajes son de área real de la pieza y las medias, ponderadas por área.
@@ -17,20 +19,63 @@ const DESCUELGUE := 5
 const NUM_CATEGORIAS := 6
 
 
-## Umbrales de espesor seco (µm) que se aplican a esta pieza y producto.
+## Umbrales de espesor seco (µm) que se aplican a esta pieza y producto, según el tipo de
+## mano que se evalúa (criterios.tipo_mano): una mano normal, contra el objetivo de la pieza
+## (o del producto); una capa fina, contra el de capa fina del producto. El umbral de
+## descuelgue es físico: sale siempre de la mano normal, aunque se evalúe una capa fina.
+##   "objetivo", "minimo", "maximo", "sin_cubrir"  seco (µm) de lo que se evalúa
+##   "descuelgue"          seco (µm) de referencia del descuelgue (escala del mapa de calor)
+##   "descuelgue_humedo"   húmedo (µm) con el que se cuenta descuelgue si el mapa no trae
+##                         la película fluida de paint/: factor × húmedo objetivo (CLAUDE.md)
+##   "tipo_mano", "capa_fina" (bool)
 static func umbrales(pieza: FichaPieza, producto: FichaProducto, criterios: CriteriosEvaluacion) -> Dictionary:
-	var objetivo := pieza.objetivo_seco_um(producto)
+	var objetivo_normal := pieza.objetivo_seco_um(producto)
+	var capa_fina := criterios.es_capa_fina() and producto.admite_capa_fina()
+	var objetivo := producto.capa_fina_objetivo_um if capa_fina else objetivo_normal
+	var minimo := producto.capa_fina_min_um if capa_fina else pieza.minimo_seco_um(producto)
+	var maximo := producto.capa_fina_max_um if capa_fina else pieza.maximo_seco_um(producto)
 	# El nivel de dificultad ensancha o estrecha la tolerancia de la ficha alrededor del objetivo.
 	var factor := criterios.factor_tolerancia_espesor if criterios.factor_tolerancia_espesor > 0.0 else 1.0
 	return {
 		"objetivo": objetivo,
-		"minimo": maxf(objetivo - (objetivo - pieza.minimo_seco_um(producto)) * factor, 0.0),
-		"maximo": objetivo + (pieza.maximo_seco_um(producto) - objetivo) * factor,
+		"minimo": maxf(objetivo - (objetivo - minimo) * factor, 0.0),
+		"maximo": objetivo + (maximo - objetivo) * factor,
 		"sin_cubrir": objetivo * criterios.fraccion_sin_cubrir,
-		# Descuelgue: húmedo > factor × húmedo objetivo. Con sólidos constantes
-		# equivale a seco > factor × seco objetivo.
-		"descuelgue": objetivo * criterios.factor_descuelgue,
+		"descuelgue": objetivo_normal * criterios.factor_descuelgue,
+		"descuelgue_humedo": producto.seco_a_humedo_um(objetivo_normal) * criterios.factor_descuelgue,
+		"tipo_mano": CriteriosEvaluacion.MANO_CAPA_FINA if capa_fina else CriteriosEvaluacion.MANO_NORMAL,
+		"capa_fina": capa_fina,
 	}
+
+
+## Cuánto pasó la película HÚMEDA del umbral de descuelgue en cada texel, en proporción
+## (0 = no lo pasó; 0,5 = un 50 % por encima). Con las capas de paint/ (CapasPintura): la
+## mayor película fluida de cada texel frente a su umbral, que es el de una superficie
+## vertical (con la viscosidad del producto) ÷ pendiente^exponente; donde no hay pendiente
+## no descuelga. Sin capas (mapas fabricados, lectura en vivo): el húmedo total frente a
+## u["descuelgue_humedo"].
+static func descuelgue_humedo(mapa: MapaEspesor, u: Dictionary) -> PackedFloat32Array:
+	var sobre := PackedFloat32Array()
+	sobre.resize(mapa.num_texels())
+	var exceso := CapasMapa.capa(mapa, "exceso_fluido_max_um")
+	var pendiente := CapasMapa.capa(mapa, "pendiente")
+	var umbral := float(CapasMapa.dato(mapa, "umbral_fluido_descuelgue_um", 0.0))
+	if not exceso.is_empty() and not pendiente.is_empty() and umbral > 0.0:
+		var exponente := float(CapasMapa.dato(mapa, "exponente_pendiente_descuelgue", 0.0))
+		for i in mapa.num_texels():
+			if mapa.area_m2[i] <= 0.0 or exceso[i] <= 0.0 or pendiente[i] <= 0.0:
+				continue
+			# Mismo umbral que paint/ (PeliculaHumeda.umbral_en_pendiente).
+			var umbral_aqui := umbral / pow(pendiente[i], exponente)
+			sobre[i] = maxf((exceso[i] + umbral) / umbral_aqui - 1.0, 0.0)
+		return sobre
+	var limite: float = u["descuelgue_humedo"]
+	if limite <= 0.0:
+		return sobre
+	for i in mapa.num_texels():
+		if mapa.area_m2[i] > 0.0:
+			sobre[i] = maxf(mapa.humedo_um[i] / limite - 1.0, 0.0)
+	return sobre
 
 
 ## Espesor seco (µm) de cada texel, con los sólidos de la ficha del producto.
@@ -43,20 +88,21 @@ static func espesor_seco(mapa: MapaEspesor, producto: FichaProducto) -> PackedFl
 	return seco
 
 
-## Categoría (FUERA, SIN_CUBRIR…) de cada texel.
+## Categoría (FUERA, SIN_CUBRIR…) de cada texel: el descuelgue por la película húmeda
+## (descuelgue_humedo()) y lo demás por el espesor seco.
 static func clasificar(mapa: MapaEspesor, seco: PackedFloat32Array, u: Dictionary) -> PackedByteArray:
 	var categorias := PackedByteArray()
 	categorias.resize(mapa.num_texels())
 	var sin_cubrir: float = u["sin_cubrir"]
 	var minimo: float = u["minimo"]
 	var maximo: float = u["maximo"]
-	var descuelgue: float = u["descuelgue"]
+	var descuelga := descuelgue_humedo(mapa, u)
 	for i in mapa.num_texels():
 		if mapa.area_m2[i] <= 0.0:
 			categorias[i] = FUERA
 			continue
 		var s := seco[i]
-		if s > descuelgue:
+		if descuelga[i] > 0.0:
 			categorias[i] = DESCUELGUE
 		elif s > maximo:
 			categorias[i] = SOBRECARGADO

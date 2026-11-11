@@ -11,8 +11,16 @@ extends Resource
 
 ## Tipos de defecto que detecta evaluation/ (claves de penalizacion_defectos y
 ## valor de "tipo" en ResultadoEvaluacion.defectos).
-## "descuelgue": zona con el doble del espesor objetivo (riesgo de descolgar).
-const TIPOS_DEFECTO := ["descuelgue", "exceso_espesor", "falta_espesor", "sin_cubrir"]
+## "descuelgue": la película HÚMEDA pasó del umbral de descuelgue de ese sitio (más bajo en
+##   superficies verticales y con productos poco viscosos; lo calcula paint/).
+## "piel_naranja": la pintura de esa zona se echó lejos, demasiado deprisa o con poca presión.
+## "pulverizado_seco": buena parte de la pintura llegó seca (pistola lejos o presión alta).
+const TIPOS_DEFECTO := ["descuelgue", "exceso_espesor", "falta_espesor", "sin_cubrir", "piel_naranja",
+		"pulverizado_seco"]
+## Tipo de mano que se evalúa (se elige antes de pintar): normal o capa fina (mano de niebla
+## o capa abierta), cada una con su espesor objetivo (FichaProducto).
+const MANO_NORMAL := "normal"
+const MANO_CAPA_FINA := "capa_fina"
 ## Defecto aparte: la pintura que ha descolgado de verdad (paint/ la simula y la manda
 ## en las capas del mapa). No va en penalizacion_defectos: resta puntos de nota
 ## directamente (puntos_chorrera…).
@@ -79,6 +87,21 @@ var velocidad_optima_max_m_s: float:
 ## Número de pasadas encima de una zona que se señala como solape excesivo.
 @export var pasadas_excesivas: int = 0
 
+@export_group("Piel de naranja y pulverizado seco")
+## Piel de naranja: una zona la tiene si al menos esta fracción (0–1) de la pintura que
+## recibió salió en malas condiciones: más lejos de piel_naranja_distancia_m, más deprisa
+## que piel_naranja_factor_velocidad × la velocidad correcta, o con menos presión que el
+## mínimo del producto (FichaProducto.presion_minima_bar).
+@export var piel_naranja_distancia_m: float = 0.0
+@export var piel_naranja_factor_velocidad: float = 0.0
+@export var piel_naranja_fraccion_minima: float = 0.0
+## Pulverizado seco: una zona lo tiene si al menos esta fracción (0–1) de su película llegó
+## seca (paint/ lo calcula con la distancia y la presión de cada gota).
+@export var pulverizado_seco_fraccion_minima: float = 0.0
+## Presión (bar) que se señala como causa del pulverizado seco: por encima del máximo del
+## producto más este margen.
+@export var pulverizado_seco_margen_presion_bar: float = 0.0
+
 @export_group("Chorreras (descuelgues de verdad)")
 ## Una chorrera más corta que esto (lo que cae la pintura, m) no se cuenta.
 @export var longitud_minima_chorrera_m: float = 0.0
@@ -99,6 +122,10 @@ var velocidad_optima_max_m_s: float:
 @export var dificultad_id: String = ""
 @export var dificultad_nombre: String = ""
 
+@export_group("Tipo de mano (lo pone GestorSesion al elegirlo; no se escribe en data/evaluacion)")
+## MANO_NORMAL o MANO_CAPA_FINA: con qué espesor objetivo se evalúa (FichaProducto).
+@export var tipo_mano: String = MANO_NORMAL
+
 @export_group("Nota")
 @export var nota_maxima: float = 0.0
 @export var peso_espesor: float = 0.0
@@ -108,6 +135,10 @@ var velocidad_optima_max_m_s: float:
 @export var peso_defectos: float = 0.0
 ## Coeficiente de variación (desviación / media) al que la uniformidad puntúa 0.
 @export var coeficiente_variacion_maximo: float = 0.0
+## Eficiencia: con esta fracción de la eficiencia base de la pistola (0–1) el apartado ya puntúa
+## entero. En una pieza de taller las pasadas empiezan y acaban fuera de ella, así que una buena
+## técnica no llega a la eficiencia de la pistola con todo el abanico dentro. 1 = la de la pistola.
+@export var fraccion_eficiencia_buena: float = 1.0
 
 @export_group("Técnica: pesos dentro del apartado")
 @export var peso_tecnica_distancia: float = 0.0
@@ -161,6 +192,16 @@ var velocidad_optima_max_m_s: float:
 @export var resolucion_mapa_evaluacion: int = 0
 ## Carpeta raíz de los informes; dentro hay una subcarpeta por alumno.
 @export var carpeta_informes: String = ""
+
+
+## true si se evalúa una capa fina.
+func es_capa_fina() -> bool:
+	return tipo_mano == MANO_CAPA_FINA
+
+
+## Nombre del tipo de mano para el alumno ("mano normal" / "capa fina").
+static func nombre_tipo_mano(tipo: String) -> String:
+	return "capa fina" if tipo == MANO_CAPA_FINA else "mano normal"
 
 
 ## Pesos de la nota escalados para que sumen 1.
@@ -255,6 +296,15 @@ func validar() -> PackedStringArray:
 		errores.append("El tiempo de parada debe ser mayor que 0.")
 	if pasadas_excesivas < 2:
 		errores.append("Las pasadas excesivas deben ser 2 o más.")
+	if piel_naranja_distancia_m <= 0.0 or piel_naranja_factor_velocidad <= 1.0:
+		errores.append("Piel de naranja: distancia mayor que 0 y factor de velocidad mayor que 1.")
+	if piel_naranja_fraccion_minima <= 0.0 or piel_naranja_fraccion_minima > 1.0 \
+			or pulverizado_seco_fraccion_minima <= 0.0 or pulverizado_seco_fraccion_minima > 1.0:
+		errores.append("Piel de naranja y pulverizado seco: fracciones entre 0 y 1.")
+	if pulverizado_seco_margen_presion_bar < 0.0:
+		errores.append("El margen de presión del pulverizado seco no puede ser negativo.")
+	if tipo_mano != MANO_NORMAL and tipo_mano != MANO_CAPA_FINA:
+		errores.append("Tipo de mano desconocido: «%s»." % tipo_mano)
 	if nota_maxima <= 0.0:
 		errores.append("La nota máxima debe ser mayor que 0.")
 	for peso: float in [peso_espesor, peso_uniformidad, peso_tecnica, peso_eficiencia, peso_defectos]:
@@ -265,6 +315,8 @@ func validar() -> PackedStringArray:
 		errores.append("Al menos un peso de la nota debe ser mayor que 0.")
 	if coeficiente_variacion_maximo <= 0.0:
 		errores.append("El coeficiente de variación máximo debe ser mayor que 0.")
+	if fraccion_eficiencia_buena <= 0.0 or fraccion_eficiencia_buena > 1.0:
+		errores.append("La fracción de eficiencia buena debe estar entre 0 y 1.")
 	var suma_tecnica := 0.0
 	for peso: float in pesos_tecnica().values():
 		if peso < 0.0:

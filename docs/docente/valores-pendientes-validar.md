@@ -1,7 +1,7 @@
 # Valores pendientes de validar (Fede)
 
 Todos los valores de `data/` marcados `PENDIENTE VALIDAR (Fede)`, en una sola lista, para
-revisarlos de una vez. Son **92 filas** (algunas filas agrupan campos que van juntos, como un mínimo y un
+revisarlos de una vez. Son **109 filas** (algunas filas agrupan campos que van juntos, como un mínimo y un
 máximo; las de producto agrupan todos los valores de una ficha).
 
 ## Cómo usar esta tabla
@@ -117,10 +117,9 @@ Con la pistola económica la velocidad correcta es 0,33–0,41 m/s. **Antes** (c
 
 **Lo que no se ha podido calibrar solo con datos** (hace falta código, no se ha tocado):
 
-1. **Manos, oreo entre manos y aspecto son por tipo de producto** (`imprimacion` / `acabado`), no
-   por producto. Todos los acabados comparten 2 manos y 7 min de espera, aunque las hojas dan 1–10
-   min (barniz, base) o 15–120 min (monocapa, según el diluyente). El aparejo es de tipo `acabado`
-   para tener 2 manos, y por eso se **dibuja brillante** (la hoja dice satinado/mate).
+1. ~~Manos, oreo entre manos y aspecto por tipo de producto~~: **resuelto en la Fase 2** (11 nov 2026).
+   Ahora son de cada producto (sección 8): el barniz orea en 3 min, el esmalte en 15, y el aparejo y la
+   base se dibujan mate.
 2. **La presión de entrada es de cada producto, pero también de cada pistola**: las Iwata LPH-400
    trabajan con 1,0–1,1 bar y las hojas de producto piden 2–2,5 bar para una HVLP convencional. El
    simulador no tiene presión por pistola, así que no hay ficha de pistola de bajo volumen: con
@@ -153,13 +152,13 @@ Con la pistola económica la velocidad correcta es 0,33–0,41 m/s. **Antes** (c
 | EV-04 | `solape_objetivo_pct` | `50.0` (50 %) | Solape ideal entre una pasada y la anterior. | CLAUDE.md | A | |
 | EV-05 | `solape_tolerancia_pct` | `15.0` (±15 %) | Un solape entre 35 % y 65 % cuenta como correcto. La puntuación baja hasta 0 al llegar a 20 % o a 80 %. | Provisional | A | |
 | EV-06 | `angulo_maximo_grados` | `10.0` (±10°) | Inclinación máxima respecto a la perpendicular de la pieza. | CLAUDE.md | A | |
-| EV-07 | `factor_descuelgue` | `2.0` | Hay descuelgue donde la película húmeda pasa de 2 × la húmeda objetivo: en la imprimación, más de 40 µm secas; en el acabado, más de 120 µm secas. También decide dónde se dibuja el descuelgue en la pieza. | CLAUDE.md | A | |
+| EV-07 | `factor_descuelgue` | `2.0` | Hay descuelgue donde la película **húmeda** de una mano pasa de 2 × la húmeda objetivo de una mano, en una superficie vertical (en una tumbada hace falta más y con un producto poco viscoso menos: FA-11 a FA-13). También decide dónde cae el descuelgue en la pieza. Es física: no cambia con el nivel ni con el tipo de mano. | CLAUDE.md | A | |
 | EV-08 | `fraccion_sin_cubrir` | `0.1` (10 %) | "Sin cubrir" = menos del 10 % del espesor objetivo: menos de 2 µm de imprimación o de 6 µm de acabado. | Provisional | A | |
 | EV-09 | `area_minima_defecto_cm2` | `2.0` (2 cm²) | Una mancha más pequeña no se cuenta como defecto (sí cuenta en los porcentajes de espesor). | Provisional | A | |
-| EV-10 | `penalizacion_defectos` | descuelgue `0.5`, exceso de espesor `0.2`, falta de espesor `0.2`, sin cubrir `0.4` | Lo que resta del apartado *defectos* (que va de 0 a 1) un defecto de gravedad máxima en una zona de peso 1. Se multiplica por la gravedad (0–1) y por el peso de la zona: un descuelgue grave en los remaches (peso 2) deja el apartado en 0. | Provisional | A | |
+| EV-10 | `penalizacion_defectos` | descuelgue `0.5`, exceso de espesor `0.2`, falta de espesor `0.2`, sin cubrir `0.4`, piel de naranja `0.15`, pulverizado seco `0.25` | Lo que resta del apartado *defectos* (que va de 0 a 1) un defecto de gravedad máxima en una zona de peso 1. Se multiplica por la gravedad (0–1) y por el peso de la zona: un descuelgue grave en los remaches (peso 2) deja el apartado en 0. | Provisional | A | |
 | EV-11 | `tiempo_parada_causa_s` | `0.5` (0,5 s) | Si la pistola estuvo parada al menos 0,5 s encima de un defecto, la causa que se da es "te paraste". | Provisional | A | |
 | EV-12 | `pasadas_excesivas` | `3` | 3 pasadas o más sobre el mismo sitio → causa "demasiado solape". | Provisional | A | |
-| EV-13 | `peso_espesor` / `peso_uniformidad` / `peso_tecnica` / `peso_eficiencia` / `peso_defectos` | `0.35` / `0.2` / `0.25` / `0.1` / `0.1` | Peso de cada apartado en la nota (35 / 20 / 25 / 10 / 10 %). | Provisional | A | |
+| EV-13 | `peso_espesor` / `peso_uniformidad` / `peso_tecnica` / `peso_eficiencia` / `peso_defectos` | `0.3` / `0.15` / `0.35` / `0.1` / `0.1` | Peso de cada apartado en la nota (30 / 15 / 35 / 10 / 10 %; antes 35 / 20 / 25 / 10 / 10). | Provisional (Fase 2) | A | |
 | EV-14 | `coeficiente_variacion_maximo` | `0.5` | Uniformidad: 100 % si el espesor es igual en toda la pieza y 0 % cuando la desviación llega a la mitad de la media. Ejemplo: media 20 µm y desviación ±5 µm → 50 %. | Provisional | A | |
 | EV-15 | `peso_tecnica_distancia` / `_velocidad` / `_angulo` / `_solape` / `_gatillo` | `0.3` / `0.25` / `0.15` / `0.2` / `0.1` | Reparto del apartado *técnica* (30 / 25 / 15 / 20 / 10 %). | Provisional | A | |
 | EV-16 | `credito_distancia_aceptable` | `0.5` | El tiempo pintando a distancia aceptable pero no óptima cuenta la mitad. | Provisional | A | |
@@ -197,11 +196,11 @@ no cambian el mapa de espesor ni la nota.
 | AP-04 | `metros_por_micra_exceso` | `0.0005` | Largo del descuelgue que se dibuja: 60 µm húmedas de exceso → 3 cm. | Provisional | C | |
 | AP-05 | `longitud_maxima_descuelgue_m` | `0.06` (6 cm) | Largo máximo de un descuelgue dibujado. | Provisional | C | |
 | AP-06 | `abultamiento_labio_descuelgue` | `0.5` | Lo marcado que se ve el "labio" de abajo del descuelgue. | Provisional | C | |
-| AP-07 | `tiempo_oreo_imprimacion_s` | `90.0` (90 s) | Tiempo hasta que la imprimación pierde el brillo de recién pintada (solo aspecto). | Provisional | C | |
-| AP-08 | `espesor_cubricion_imprimacion_um` | `4.0` (4 µm) | Cuánto tapa el metal: con 4 µm secas tapa el 63 %; con 20 µm, el 99 %. | Provisional | C | |
+| AP-07 | ~~`tiempo_oreo_imprimacion_s`~~ | — | **Quitado en la Fase 2:** el brillo húmedo dura lo que el oreo de cada producto (FA-02). | — | — | |
+| AP-08 | ~~`espesor_cubricion_imprimacion_um`~~ | — | **Quitado en la Fase 2:** cada producto tiene su poder cubriente (FA-04). | — | — | |
 | AP-09 | `rugosidad_seca_imprimacion` | `0.6` | Brillo de la imprimación seca: 0 = espejo, 1 = mate total. Casi mate. | Provisional | C | |
-| AP-10 | `tiempo_oreo_acabado_s` | `240.0` (4 min) | Tiempo hasta que el acabado pierde el brillo de recién pintado (solo aspecto). | Provisional | C | |
-| AP-11 | `espesor_cubricion_acabado_um` | `8.0` (8 µm) | Con 8 µm secas tapa el 63 % del metal; con 60 µm, prácticamente todo. | Provisional | C | |
+| AP-10 | ~~`tiempo_oreo_acabado_s`~~ | — | **Quitado en la Fase 2** (FA-02). | — | — | |
+| AP-11 | ~~`espesor_cubricion_acabado_um`~~ | — | **Quitado en la Fase 2** (FA-04). | — | — | |
 | AP-12 | `rugosidad_seca_acabado` | `0.08` | Brillo del acabado seco: muy brillante. | Provisional | C | |
 | AP-13 | `rugosidad_humeda` | `0.04` | Brillo de cualquier pintura recién aplicada: casi espejo. | Provisional | C | |
 | AP-14 | `rugosidad_poco_espesor` | `0.9` | Brillo de una película muy fina: mate. | Provisional | C | |
@@ -229,7 +228,7 @@ Todos llevan la marca `PENDIENTE VALIDAR (Fede)` en su fichero.
 | DI-06 | los mismos | `factor_penalizacion_uniformidad` | 0,4 · 0,7 · 1 | Cuánto resta la falta de uniformidad (1 = lo de `coeficiente_variacion_maximo`, EV de la nota): en Fácil y Medio resta menos. | A |
 | SE-01 | `sesion/por_defecto.tres` | `dificultad_por_defecto` / `dificultad_tutorial` | `facil` / `facil` | Nivel con el que empieza el menú (antes Medio) y nivel con el que se evalúa **siempre** el tutorial. | A |
 | TU-01 | `tutorial/por_defecto.tres` | paso 4: `nota_minima` / `porcentaje_en_tolerancia_minimo` / `porcentaje_sin_cubrir_maximo` | 5 / 0 (no se mira) / 10 % | La pieza entera se supera con nota 5 o más y como mucho un 10 % sin cubrir. Antes: nota 5, 60 % en tolerancia y 5 % sin cubrir. | A |
-| CH-01 | `evaluacion/por_defecto.tres` | `puntos_chorrera` / `puntos_chorrera_por_cm` / `puntos_chorreras_maximo` | 0,3 / 0,15 / 3 | Cada chorrera resta 0,3 puntos más 0,15 por cm; como mucho 3 entre todas. | A |
+| CH-01 | `evaluacion/por_defecto.tres` | `puntos_chorrera` / `puntos_chorrera_por_cm` / `puntos_chorreras_maximo` | 0,3 / 0,1 / 2 | Cada chorrera resta 0,3 puntos más 0,1 por cm; como mucho 2 entre todas (antes 0,15 por cm y 3 como mucho). | A |
 | CH-02 | `evaluacion/por_defecto.tres` | `solape_tolerancia_superior_pct` | 20 | Margen por encima del 50 % sin nivel (tests, herramientas). | C |
 | EQ-01 | `productos/*.tres` | `boquillas_adecuadas_mm` | ver sección 1 (p. ej. epoxi 1,2–1,4; monocapa 1,2–1,4; aparejo 1,4) | Boquillas de la hoja técnica. Con otra, chorrea antes. | A |
 | EQ-02 | `productos/*.tres` | `presion_minima_bar` / `_maxima_bar` / `_recomendada_bar` | ver sección 1 (casi todos 2,0–2,5 con 2,0 recomendada; base 1,7–2,2; wash 2–3) | Rango de presión del producto (manómetro en verde). | A |
@@ -238,6 +237,53 @@ Todos llevan la marca `PENDIENTE VALIDAR (Fede)` en su fichero.
 | AH-01 | `productos/*.tres` | `precio_eur_litro` / `cov_g_l` | ver sección 1 (epoxi 45 €/l, 340 g/l; monocapa 70 €/l, 420 g/l…) | Precio y COV de la mezcla lista para aplicar. | B |
 | AH-02 | `ahorro/por_defecto.tres` | `minutos_preparacion` / `minutos_limpieza` | 15 / 10 | Tiempo de una práctica real además de pintar. | C |
 | AH-03 | `ahorro/por_defecto.tres` | `volumen_minimo_mezcla_ml`, `disolvente_limpieza_ml`, `precio_disolvente_eur_litro`, `cov_disolvente_g_l`, `consumibles_eur` | 150 ml, 200 ml, 6 €/l, 850 g/l, 4 € | Mezcla mínima, limpieza y consumibles de una práctica real. | C |
+
+## 8. Valores nuevos (11 nov 2026): física de la pintura y nota (Fase 2)
+
+Todos llevan la marca `PENDIENTE VALIDAR (Fede)` y su fuente en el comentario de su fichero.
+
+### 8.1 Cada producto — `data/productos/`
+
+| Producto | Manos | Oreo entre manos (FA-02) | Viscosidad, copa Ford 4 (FA-03) | Cubre del todo con · opacidad (FA-04) | Fondo que deja ver (FA-05) | Aspecto seco (FA-06) | Capa fina: objetivo (mín–máx) (FA-07) | Tu valor |
+|---|---|---|---|---|---|---|---|---|
+| Anclaje wash primer | 1 | 5 min (PPG: 5–10) | 15 s (la hoja da DIN/ISO 4: 20–35 s) | 12 µm · 75 % (translúcido) | aluminio | mate (del tipo) | **no se da** (ya es una mano fina) | |
+| Imprimación epoxi | 1 | 10 min (la hoja no lo da: una sola mano) | 14 s (hoja: 12–16) | 18 µm · 100 % | aluminio | mate (del tipo) | 8 µm (6–10), estimado | |
+| Aparejo 2K | 2 | 15 min (hoja) | 18 s (hoja: 18 ± 4) | 40 µm · 100 % | imprimación epoxi | **mate** (hoja: satinado/mate) | 12 µm (8–16), estimado | |
+| Base bicapa | 2 | 5 min (hoja: 2–10, hasta mate) | 20 s (hoja: 18–22) | 15 µm · 100 % (hoja: «hasta cubrir») | aparejo 2K | **mate** (sin barnizar) | 4 µm (3–6), estimado | |
+| Barniz 2K | 2 | 3 min (hoja: 1–3) | 18 s (hoja: DIN 4 19–22) | 50 µm · **6 %** (transparente) | base bicapa | brillante (del tipo) | 15 µm (10–20): la hoja pide «1,5 pasadas» | |
+| Esmalte monocapa 2K | 2 | 15 min (hoja: 15–120) | 19 s (hoja: 15–23) | 45 µm · 100 % | imprimación epoxi | brillante (del tipo) | 12 µm (8–16), estimado | |
+
+- **FA-01 Manos:** las de la hoja (antes por tipo de producto). Campo `manos_recomendadas`.
+- **FA-02 Oreo** (`tiempo_oreo_s`): la película húmeda pasa a seca (húmeda × sólidos) con este tiempo:
+  al acabarlo queda un 5 % sin evaporar (`fraccion_fluida_tras_espera`, FA-10). Decide cuánto dura el
+  brillo húmedo y el riesgo de descuelgue de la mano siguiente (antes: 10 min la imprimación y 7 el
+  acabado, y aparte un brillo húmedo de 90 s y 4 min solo visual).
+- **FA-03 Viscosidad** (`viscosidad_ford4_s`): menos viscoso, descuelga con menos película (FA-11).
+- **FA-04 Poder cubriente** (`espesor_cubricion_total_um`, `opacidad_maxima`): con menos espesor seco se
+  mezcla el color del producto con el del fondo según la curva de FA-14. Solo aspecto: no cambia la nota
+  (el informe sí dice qué % de la pieza aún deja ver el fondo).
+- **FA-05 Capa anterior** (`capa_anterior_id`): el sistema habitual de pintado. Es lo que se ve donde no
+  cubre.
+- **FA-06 Aspecto seco** (`aspecto_seco`): brillante o mate (las rugosidades de cada aspecto son AP-09 y
+  AP-12).
+- **FA-07 Capa fina** (`capa_fina_objetivo_um`, `_min_um`, `_max_um`): una mano ligera (de niebla o capa
+  abierta) que se elige antes de pintar y se evalúa contra este objetivo. Estimados como ≈ 40 % de una mano
+  normal salvo el barniz (hoja técnica: una fina y una completa).
+
+### 8.2 Descuelgue, cubrición y nota
+
+| ID | Fichero | Campo | Valor | Qué significa | P | Tu valor |
+|---|---|---|---|---|---|---|
+| FA-10 | `ajustes_pintura/por_defecto.tres` | `fraccion_fluida_tras_espera` | 0,05 (5 %) | Lo que queda sin evaporar al acabar el oreo (ya existía; ahora con el oreo de cada producto). | B | |
+| FA-11 | `ajustes_pintura/por_defecto.tres` | `viscosidad_referencia_ford4_s` / `exponente_viscosidad_descuelgue` | 18 s / 0,5 | El umbral de descuelgue × (viscosidad / 18 s)^0,5. Fuente del 0,5: velocidad de caída de una película = ρ·g·h²·sen θ / (2·η) (Bird, Stewart y Lightfoot). | B | |
+| FA-12 | `ajustes_pintura/por_defecto.tres` | `exponente_pendiente_descuelgue` | 0,5 | El umbral de una superficie vertical ÷ pendiente^0,5: a 45° hace falta un 19 % más de película. | B | |
+| FA-13 | — | Umbral de descuelgue que sale (película húmeda por mano, en vertical) | wash 122 · epoxi 60 · aparejo 112 · base 115 · barniz 92 · esmalte 112 µm | Antes: 133 · 68 · 112 · 109 · 92 · 109 (sin viscosidad). | A | |
+| FA-14 | `ajustes_pintura/por_defecto.tres` | `forma_curva_cubricion` | 2 | Opacidad = 1 − (1 − espesor / espesor de cubrición)²: con la mitad tapa el 75 %. | C | |
+| FA-20 | `evaluacion/por_defecto.tres` | `piel_naranja_distancia_m` / `piel_naranja_factor_velocidad` / `piel_naranja_fraccion_minima` | 25 cm / 1,5 / 50 % | Hay piel de naranja donde la mitad de la pintura salió a más de 25 cm, a más de 1,5 × la velocidad correcta o con la presión por debajo del mínimo del producto. | A | |
+| FA-21 | `evaluacion/por_defecto.tres` | `pulverizado_seco_fraccion_minima` / `pulverizado_seco_margen_presion_bar` | 50 % / 0 bar | Hay pulverizado seco donde llegó seca la mitad de la película. La presión se da como causa si pasa del máximo del producto. | A | |
+| FA-22 | `evaluacion/por_defecto.tres` | `penalizacion_defectos`: `piel_naranja` / `pulverizado_seco` | 0,15 / 0,25 | Lo que resta cada uno del apartado *defectos* (EV-10). | A | |
+| FA-23 | `evaluacion/por_defecto.tres` | `fraccion_eficiencia_buena` | 0,65 | El apartado *eficiencia* puntúa entero con el 65 % de la eficiencia de la pistola (≈ 42 %): una mano perfecta en el panel plano deja en la pieza un 40–44 % porque las pasadas salen por los lados. | A | |
+| FA-24 | `evaluacion/por_defecto.tres` | pesos (EV-13) y chorreras (CH-01) | 30 / 15 / 35 / 10 / 10 · 0,3 + 0,1 por cm, máx. 2 | Revisados para que una práctica razonable saque de 5 a 8 y una buena técnica pase del 8. | A | |
 
 ---
 
@@ -273,17 +319,18 @@ Con los valores actuales, el simulador da estas cifras (medidas con el código r
 | Una pasada a 15 cm y 0,45 m/s | Unas 58 µm húmedas en la línea central (a 17,5 cm: 48 µm) | PI-03, PI-05, PI-08 |
 | Una mano completa con 50 % de solape a 17,5 cm y 0,45 m/s | 44 µm húmedos de media con la boquilla de serie (rayas de ± 7 % entre pasadas) | PI-07, AP-01 |
 | Velocidad correcta (la que da el espesor por mano) a 17,5 cm, 50 % de solape, boquilla de serie 1,3 mm y 2 bar | Wash 0,30 · epoxi 0,59 · aparejo 0,36 · base 0,36 · barniz 0,43 · monocapa 0,36 m/s (con boquilla de 1,5 mm, la epoxi: 0,78 m/s) | PI-03, PI-05, PI-07, sección 1 |
-| Nota de una práctica simulada siguiendo la bola guía / de un principiante decente que no la sigue | Guía: Fácil 8,7–9,4 · Medio 7,8–9,2 · Difícil 6,7–8,4. Principiante: Fácil 5,9 (epoxi) a 6,7 (esmalte) de media · Medio 4,6 · Difícil 3 | DI-01…DI-06 |
+| Nota de una práctica simulada siguiendo la bola guía / de un principiante decente que no la sigue | Guía: Fácil 9,1–9,7 · Medio 8,3–9,6 · Difícil 7,3–8,8. Principiante que no deja bordes sin cubrir: Fácil 7,2 (epoxi) a 7,5 (esmalte) de media · Medio 5,2 a 5,8 · Difícil unos 4 (antes de la Fase 2: guía 8,7–9,4 · 7,8–9,2 · 6,7–8,4; principiante 5,9–6,7 · 4,6 · 3) | DI-01…DI-06, FA-24 |
 | Espesor seco de una mano a 0,45 m/s, boquilla de la ficha | Wash 7,1 µm · epoxi 22,2 µm · aparejo 26,2 µm · base 8,2 µm · barniz 26,5 µm · monocapa 28,2 µm | sección 1, PI-03, PI-05 |
 | Manos para llegar al objetivo a 0,45 m/s | Las de cada hoja (wash 1, epoxi 1, aparejo 2, base 2, barniz 2, monocapa 2): quedan dentro de tolerancia | sección 1 |
 | Mancha del abanico a 15 cm | 18 × 4,5 cm | PI-05, PI-06 |
 | Eficiencia de transferencia (pistola perpendicular, toda la mancha dentro de la pieza) | 70 % a 10 cm, 65 % a 15 cm, 60 % a 20 cm, 56 % a 25 cm | PI-08, AP-02 |
-| Umbral de descuelgue (película húmeda por mano que ya descuelga) | Wash 133 µm · epoxi 68 · aparejo 112 · base 109 · barniz 92 · monocapa 109 | EV-07, sección 1 |
+| Umbral de descuelgue (película húmeda por mano que ya descuelga, en vertical) | Wash 122 µm · epoxi 60 · aparejo 112 · base 115 · barniz 92 · monocapa 112 (tumbada a 45°: un 19 % más) | EV-07, FA-11, FA-12, sección 1 |
 | Umbral de «sin cubrir» (10 % del objetivo) | Wash < 0,8 µm secas · epoxi < 2,0 · aparejo < 5,7 · base < 1,8 · barniz < 5,5 · monocapa < 6,0 | EV-08 |
 | Boquilla de 1,7 mm (fuera de la hoja de todos) a la velocidad correcta | El espesor de la mano sube un 70–100 % y descuelga (3–4 cm) | EQ-04, PI-10 |
 | Presión de 1,0 bar (por debajo del rango) | Espesor un 45 % mayor y descuelgue (película más húmeda) | AP-02… (exponentes de presión) |
 | Presión de 3,5 bar (por encima del rango) | Espesor un 26 % menor (más rebote), sin descuelgue | exponentes de presión |
-| Práctica bien hecha (nivel Medio) con cada producto | Nota 9,2; espesor medio en el objetivo; 100 % en tolerancia | todo lo anterior |
+| Práctica bien hecha (nivel Medio) con cada producto | Nota de «bien» o más (mano perfecta con la epoxi: 9,8); espesor medio en el objetivo; 100 % en tolerancia | todo lo anterior |
+| Cuatro casos con la epoxi en Medio (`test_casos_nota.gd`) | Perfecta 9,8 · demasiado rápida (1,8 ×) 5,6 · a 10 cm parándose 1,5 s 2,3 · a 36 cm 4,8 | FA-20…FA-24 |
 
 Una prueba sencilla con una pistola real para validar PI-03, PI-05 y PI-07: una pasada
 sobre papel o chapa a 17,5 cm y 0,45 m/s (1 m en algo más de 2 s), y medir el ancho de la
