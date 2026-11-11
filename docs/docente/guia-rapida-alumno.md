@@ -41,9 +41,9 @@
 
 | Apartado | Peso | Qué mira |
 |---|---|---|
-| Espesor | 35 % | Espesor dentro de lo pedido (bordes y remaches cuentan más). |
+| Espesor | 30 % | Espesor dentro de lo pedido (bordes y remaches cuentan más). |
 | Uniformidad | 15 % | Mismo espesor en toda la pieza. |
-| Técnica | 30 % | Distancia, velocidad, ángulo, solape y gatillo fuera de la pieza. |
+| Técnica | 35 % | Distancia, velocidad, ángulo, solape y gatillo fuera de la pieza. |
 | Eficiencia | 10 % | Pintura que llega a la pieza (y no se pierde en niebla). |
 | Defectos | 10 % | Descuelgues, exceso o falta de espesor, zonas sin cubrir, piel de naranja (lejos, deprisa o poca presión) y pulverizado seco (muy lejos o mucha presión). |
 

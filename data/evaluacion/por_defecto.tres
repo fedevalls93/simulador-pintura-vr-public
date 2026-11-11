@@ -82,13 +82,13 @@ tiempo_parada_causa_s = 0.5
 pasadas_excesivas = 3
 nota_maxima = 10.0
 ; PENDIENTE VALIDAR (Fede): pesos provisionales, no vienen de CLAUDE.md. Revisados en la Fase 2 (antes
-; 35 / 20 / 25 / 10 / 10): la uniformidad baja al 15 % (la falta de uniformidad ya resta en «espesor», como
-; % fuera de tolerancia) y la técnica sube al 30 % (es lo que se quiere evaluar). Con ellos, una práctica
-; razonable saca de 5 a 8 y una buena técnica pasa del 8 (tests/calibracion/test_practicas_guiadas.gd y
-; test_casos_nota.gd).
-peso_espesor = 0.35
+; 35 / 20 / 25 / 10 / 10): el espesor baja al 30 % y la uniformidad al 15 % (la falta de uniformidad ya
+; resta en «espesor», como % fuera de tolerancia) y la técnica sube al 35 % (es lo que se quiere evaluar).
+; Con ellos, una práctica razonable saca de 5 a 8 y una buena técnica pasa del 8
+; (tests/calibracion/test_practicas_guiadas.gd y test_casos_nota.gd).
+peso_espesor = 0.3
 peso_uniformidad = 0.15
-peso_tecnica = 0.3
+peso_tecnica = 0.35
 peso_eficiencia = 0.1
 peso_defectos = 0.1
 ; PENDIENTE VALIDAR (Fede): uniformidad 0 si la desviación es el 50 % de la media.

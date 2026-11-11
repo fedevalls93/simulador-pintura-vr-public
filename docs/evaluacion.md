@@ -118,16 +118,17 @@ Cinco apartados, cada uno de 0 a 100 %:
 
 | Apartado | Cómo puntúa | Peso por defecto |
 |---|---|---|
-| Espesor | % de la pieza en tolerancia (del tipo de mano elegido), con el peso de cada zona de la ficha. | 35 % |
+| Espesor | % de la pieza en tolerancia (del tipo de mano elegido), con el peso de cada zona de la ficha. | 30 % (antes 35 %) |
 | Uniformidad | 100 % si el espesor es igual en todas partes; 0 % si la variación es la mitad de la media. | 15 % (antes 20 %) |
-| Técnica | Distancia 30 %, velocidad 25 %, ángulo 15 %, solape 20 %, gatillo 10 %. | 30 % (antes 25 %) |
+| Técnica | Distancia 30 %, velocidad 25 %, ángulo 15 %, solape 20 %, gatillo 10 %. | 35 % (antes 25 %) |
 | Eficiencia | Eficiencia conseguida / (65 % de la eficiencia máxima de la pistola). | 10 % |
 | Defectos | 100 % menos lo que resta cada defecto (según su tamaño, gravedad y zona). | 10 % |
 
 **Nota = 10 × suma de (peso × puntuación) − chorreras**, con el tope por zona crítica sin
 cubrir si toca. Cada chorrera resta `puntos_chorrera` (0,3) más `puntos_chorrera_por_cm`
 (0,1; antes 0,15) por cm de largo, con un máximo de `puntos_chorreras_maximo` (2; antes 3)
-entre todas. Las chorreras no cuentan además en el apartado *Defectos* (no se restan dos veces).
+entre todas. Las chorreras no cuentan además en el apartado *Defectos* (no se restan dos veces): un
+descuelgue que ha chorreado sale en la lista, pero resta solo como chorrera.
 
 **Eficiencia que puntúa entera.** En una pieza de taller las pasadas empiezan y acaban fuera, así
 que una técnica perfecta en el panel plano deja en la pieza un 40–44 % de la pintura, no el 65 % de
@@ -143,9 +144,10 @@ que resta cada defecto, las chorreras y el tope por zona crítica. Suman 10 − 
 media 0,81 m/s».
 
 **Qué sale ahora** (prácticas simuladas con el motor de pintura, `tests/calibracion/`): una mano
-perfecta pasa del 8; quien sigue la bola guía saca más de 8 en Fácil y en Medio; un principiante
-decente que no la sigue saca de media entre 5 y 8; ir demasiado deprisa, demasiado cerca con una
-parada o demasiado lejos baja la nota y el descuento mayor dice por qué.
+perfecta con la epoxi saca 9,8; quien sigue la bola guía, 9,1–9,7 en Fácil y 8,3–9,6 en Medio; un
+principiante decente que no la sigue (y no deja bordes sin cubrir), 7,2–7,5 de media en Fácil y
+5,2–5,8 en Medio. Ir demasiado deprisa (5,6), demasiado cerca con una parada (2,3) o demasiado lejos
+(4,8) baja la nota y el descuento mayor dice por qué.
 
 **Velocidad correcta (no es un valor fijo).** La ventana de velocidad óptima se calcula para cada
 práctica: su centro es la velocidad a la que **una mano deposita el espesor seco objetivo del

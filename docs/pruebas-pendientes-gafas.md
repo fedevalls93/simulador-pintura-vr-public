@@ -67,7 +67,7 @@ paso falla, copiar las líneas `[rendimiento]` y la nota con sus descuentos (est
    - [ ] La buena pasa del 8, la regular sale entre 5 y 8 y la mala por debajo de 5.
    - [ ] En resultados, **DÓNDE SE HAN PERDIDO LOS PUNTOS** lista los 5 descuentos mayores con su motivo y
      el CSV los trae todos (filas «descuento 1…»). Comprobar que los motivos son justos.
-   - [ ] **Fede:** pesos (35 / 15 / 30 / 10 / 10), `fraccion_eficiencia_buena` (65 %) y chorreras
+   - [ ] **Fede:** pesos (30 / 15 / 35 / 10 / 10), `fraccion_eficiencia_buena` (65 %) y chorreras
      (0,3 + 0,1 por cm, máx. 2) en `data/evaluacion/por_defecto.tres`.
 
 ## Rendimiento y funciones de oficio (8 nov 2026) — probar en este orden

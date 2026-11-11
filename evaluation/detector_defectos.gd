@@ -31,6 +31,8 @@ const NOMBRES := {
 const ASPECTO_BIEN := 1
 const ASPECTO_PIEL_NARANJA := 2
 const ASPECTO_SECO := 3
+## Categoría auxiliar (no está en MetricasEspesor): descuelgue donde además ha chorreado.
+const DESCUELGUE_CON_CHORRERA := MetricasEspesor.NUM_CATEGORIAS
 ## Longitud de chorrera (m) a la que su severidad llega a 1 (ajuste del algoritmo: con
 ## esto una chorrera de 3 cm ya es grave).
 const LONGITUD_CHORRERA_GRAVE_M := 0.03
@@ -53,12 +55,23 @@ static func detectar(mapa: MapaEspesor, zonas: ZonasMapa, seco: PackedFloat32Arr
 			area_pieza_cm2 += mapa.area_m2[i] * 10000.0
 	var uv_muestras := _proyectar_muestras(mapa, sesion.muestras)
 	var sobre_umbral := MetricasEspesor.descuelgue_humedo(mapa, umbrales)
+	# Donde el descuelgue ya ha chorreado, resta como chorrera (Calificador): se marca aparte para no
+	# restarlo dos veces.
+	var con_chorrera := categorias
+	var caida := CapasMapa.chorreras_m(mapa)
+	if not caida.is_empty():
+		con_chorrera = categorias.duplicate()
+		var minimo_chorrera := maxf(criterios.longitud_minima_chorrera_m, 0.0001)
+		for i in mapa.num_texels():
+			if categorias[i] == MetricasEspesor.DESCUELGUE and caida[i] >= minimo_chorrera:
+				con_chorrera[i] = DESCUELGUE_CON_CHORRERA
 	var aspecto := aspecto_pelicula(mapa, seco, umbrales, sesion, dts, uv_muestras)
 	var categorias_aspecto: PackedByteArray = aspecto["categorias"]
 	# [tipo, categorías, categoría interior que ya se cuenta aparte, categorías por texel, valor
 	# por texel cuya mayor cifra da la intensidad (vacío = ninguno)].
 	var busquedas := [
-		["descuelgue", [MetricasEspesor.DESCUELGUE], -1, categorias, sobre_umbral],
+		["descuelgue", [MetricasEspesor.DESCUELGUE, DESCUELGUE_CON_CHORRERA], DESCUELGUE_CON_CHORRERA, con_chorrera,
+				sobre_umbral],
 		["exceso_espesor", [MetricasEspesor.SOBRECARGADO, MetricasEspesor.DESCUELGUE], MetricasEspesor.DESCUELGUE,
 				categorias, PackedFloat32Array()],
 		["sin_cubrir", [MetricasEspesor.SIN_CUBRIR], -1, categorias, PackedFloat32Array()],
@@ -75,8 +88,16 @@ static func detectar(mapa: MapaEspesor, zonas: ZonasMapa, seco: PackedFloat32Arr
 		for comp: Dictionary in componentes:
 			if float(comp["area_cm2"]) < criterios.area_minima_defecto_cm2:
 				continue
+			var interior := float(comp["area_interior_cm2"]) >= criterios.area_minima_defecto_cm2
+			if interior and tipo == "descuelgue":
+				# Ha chorreado: sale en la lista, pero resta como chorrera, no aquí.
+				var defecto := _describir(tipo, comp, mapa, zonas, umbrales, sesion, dts, tecnica, uv_muestras, area_pieza_cm2)
+				defecto["penalizacion"] = 0.0
+				defecto["descripcion"] = str(defecto["descripcion"]) + " (ha chorreado: resta como chorrera)"
+				del_tipo.append(defecto)
+				continue
 			# Si dentro hay una mancha grave que ya se cuenta (descuelgue o sin cubrir), no se repite.
-			if float(comp["area_interior_cm2"]) >= criterios.area_minima_defecto_cm2:
+			if interior:
 				continue
 			del_tipo.append(_describir(tipo, comp, mapa, zonas, umbrales, sesion, dts, tecnica,
 					uv_muestras, area_pieza_cm2))
@@ -184,11 +205,11 @@ static func _fraccion_piel_naranja(mapa: MapaEspesor, sesion: DatosSesionEvaluac
 		if presion_baja or m.distancia_superficie_m > criterios.piel_naranja_distancia_m \
 				or (v_max > 0.0 and m.rapidez_m_s() > v_max):
 			mala[i] += peso
-	# Lo que echa cada muestra cae en una franja del tamaño del abanico (una sigma del eje mayor).
-	var pistola := sesion.pistola
-	var sigma := pistola.sigma_relativa_abanico * pistola.anchura_abanico_m * 0.5 if pistola != null else 0.03
-	var rx := maxi(roundi(sigma / (mapa.tamano_m.x / mapa.ancho)), 0)
-	var ry := maxi(roundi(sigma / (mapa.tamano_m.y / mapa.alto)), 0)
+	# Lo que echa cada muestra cae en una franja del tamaño del abanico (medio abanico a cada lado, a
+	# la distancia de referencia): así las pasadas vecinas se juntan y no quedan rayas sin dato.
+	var semieje := sesion.pistola.anchura_abanico_m * 0.5
+	var rx := maxi(roundi(semieje / (mapa.tamano_m.x / mapa.ancho)), 0)
+	var ry := maxi(roundi(semieje / (mapa.tamano_m.y / mapa.alto)), 0)
 	mala = _caja(_caja(mala, mapa.ancho, mapa.alto, rx, true), mapa.ancho, mapa.alto, ry, false)
 	total = _caja(_caja(total, mapa.ancho, mapa.alto, rx, true), mapa.ancho, mapa.alto, ry, false)
 	for i in n:

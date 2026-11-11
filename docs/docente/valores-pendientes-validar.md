@@ -158,7 +158,7 @@ Con la pistola económica la velocidad correcta es 0,33–0,41 m/s. **Antes** (c
 | EV-10 | `penalizacion_defectos` | descuelgue `0.5`, exceso de espesor `0.2`, falta de espesor `0.2`, sin cubrir `0.4`, piel de naranja `0.15`, pulverizado seco `0.25` | Lo que resta del apartado *defectos* (que va de 0 a 1) un defecto de gravedad máxima en una zona de peso 1. Se multiplica por la gravedad (0–1) y por el peso de la zona: un descuelgue grave en los remaches (peso 2) deja el apartado en 0. | Provisional | A | |
 | EV-11 | `tiempo_parada_causa_s` | `0.5` (0,5 s) | Si la pistola estuvo parada al menos 0,5 s encima de un defecto, la causa que se da es "te paraste". | Provisional | A | |
 | EV-12 | `pasadas_excesivas` | `3` | 3 pasadas o más sobre el mismo sitio → causa "demasiado solape". | Provisional | A | |
-| EV-13 | `peso_espesor` / `peso_uniformidad` / `peso_tecnica` / `peso_eficiencia` / `peso_defectos` | `0.35` / `0.15` / `0.3` / `0.1` / `0.1` | Peso de cada apartado en la nota (35 / 15 / 30 / 10 / 10 %; antes 35 / 20 / 25 / 10 / 10). | Provisional (Fase 2) | A | |
+| EV-13 | `peso_espesor` / `peso_uniformidad` / `peso_tecnica` / `peso_eficiencia` / `peso_defectos` | `0.3` / `0.15` / `0.35` / `0.1` / `0.1` | Peso de cada apartado en la nota (30 / 15 / 35 / 10 / 10 %; antes 35 / 20 / 25 / 10 / 10). | Provisional (Fase 2) | A | |
 | EV-14 | `coeficiente_variacion_maximo` | `0.5` | Uniformidad: 100 % si el espesor es igual en toda la pieza y 0 % cuando la desviación llega a la mitad de la media. Ejemplo: media 20 µm y desviación ±5 µm → 50 %. | Provisional | A | |
 | EV-15 | `peso_tecnica_distancia` / `_velocidad` / `_angulo` / `_solape` / `_gatillo` | `0.3` / `0.25` / `0.15` / `0.2` / `0.1` | Reparto del apartado *técnica* (30 / 25 / 15 / 20 / 10 %). | Provisional | A | |
 | EV-16 | `credito_distancia_aceptable` | `0.5` | El tiempo pintando a distancia aceptable pero no óptima cuenta la mitad. | Provisional | A | |
@@ -283,7 +283,7 @@ Todos llevan la marca `PENDIENTE VALIDAR (Fede)` y su fuente en el comentario de
 | FA-21 | `evaluacion/por_defecto.tres` | `pulverizado_seco_fraccion_minima` / `pulverizado_seco_margen_presion_bar` | 50 % / 0 bar | Hay pulverizado seco donde llegó seca la mitad de la película. La presión se da como causa si pasa del máximo del producto. | A | |
 | FA-22 | `evaluacion/por_defecto.tres` | `penalizacion_defectos`: `piel_naranja` / `pulverizado_seco` | 0,15 / 0,25 | Lo que resta cada uno del apartado *defectos* (EV-10). | A | |
 | FA-23 | `evaluacion/por_defecto.tres` | `fraccion_eficiencia_buena` | 0,65 | El apartado *eficiencia* puntúa entero con el 65 % de la eficiencia de la pistola (≈ 42 %): una mano perfecta en el panel plano deja en la pieza un 40–44 % porque las pasadas salen por los lados. | A | |
-| FA-24 | `evaluacion/por_defecto.tres` | pesos (EV-13) y chorreras (CH-01) | 35 / 15 / 30 / 10 / 10 · 0,3 + 0,1 por cm, máx. 2 | Revisados para que una práctica razonable saque de 5 a 8 y una buena técnica pase del 8. | A | |
+| FA-24 | `evaluacion/por_defecto.tres` | pesos (EV-13) y chorreras (CH-01) | 30 / 15 / 35 / 10 / 10 · 0,3 + 0,1 por cm, máx. 2 | Revisados para que una práctica razonable saque de 5 a 8 y una buena técnica pase del 8. | A | |
 
 ---
 
@@ -319,7 +319,7 @@ Con los valores actuales, el simulador da estas cifras (medidas con el código r
 | Una pasada a 15 cm y 0,45 m/s | Unas 58 µm húmedas en la línea central (a 17,5 cm: 48 µm) | PI-03, PI-05, PI-08 |
 | Una mano completa con 50 % de solape a 17,5 cm y 0,45 m/s | 44 µm húmedos de media con la boquilla de serie (rayas de ± 7 % entre pasadas) | PI-07, AP-01 |
 | Velocidad correcta (la que da el espesor por mano) a 17,5 cm, 50 % de solape, boquilla de serie 1,3 mm y 2 bar | Wash 0,30 · epoxi 0,59 · aparejo 0,36 · base 0,36 · barniz 0,43 · monocapa 0,36 m/s (con boquilla de 1,5 mm, la epoxi: 0,78 m/s) | PI-03, PI-05, PI-07, sección 1 |
-| Nota de una práctica simulada siguiendo la bola guía / de un principiante decente que no la sigue | Guía: Fácil 8,7–9,4 · Medio 7,8–9,2 · Difícil 6,7–8,4. Principiante: Fácil 5,9 (epoxi) a 6,7 (esmalte) de media · Medio 4,6 · Difícil 3 | DI-01…DI-06 |
+| Nota de una práctica simulada siguiendo la bola guía / de un principiante decente que no la sigue | Guía: Fácil 9,1–9,7 · Medio 8,3–9,6 · Difícil 7,3–8,8. Principiante que no deja bordes sin cubrir: Fácil 7,2 (epoxi) a 7,5 (esmalte) de media · Medio 5,2 a 5,8 · Difícil unos 4 (antes de la Fase 2: guía 8,7–9,4 · 7,8–9,2 · 6,7–8,4; principiante 5,9–6,7 · 4,6 · 3) | DI-01…DI-06, FA-24 |
 | Espesor seco de una mano a 0,45 m/s, boquilla de la ficha | Wash 7,1 µm · epoxi 22,2 µm · aparejo 26,2 µm · base 8,2 µm · barniz 26,5 µm · monocapa 28,2 µm | sección 1, PI-03, PI-05 |
 | Manos para llegar al objetivo a 0,45 m/s | Las de cada hoja (wash 1, epoxi 1, aparejo 2, base 2, barniz 2, monocapa 2): quedan dentro de tolerancia | sección 1 |
 | Mancha del abanico a 15 cm | 18 × 4,5 cm | PI-05, PI-06 |
@@ -329,7 +329,8 @@ Con los valores actuales, el simulador da estas cifras (medidas con el código r
 | Boquilla de 1,7 mm (fuera de la hoja de todos) a la velocidad correcta | El espesor de la mano sube un 70–100 % y descuelga (3–4 cm) | EQ-04, PI-10 |
 | Presión de 1,0 bar (por debajo del rango) | Espesor un 45 % mayor y descuelgue (película más húmeda) | AP-02… (exponentes de presión) |
 | Presión de 3,5 bar (por encima del rango) | Espesor un 26 % menor (más rebote), sin descuelgue | exponentes de presión |
-| Práctica bien hecha (nivel Medio) con cada producto | Nota 9,2; espesor medio en el objetivo; 100 % en tolerancia | todo lo anterior |
+| Práctica bien hecha (nivel Medio) con cada producto | Nota de «bien» o más (mano perfecta con la epoxi: 9,8); espesor medio en el objetivo; 100 % en tolerancia | todo lo anterior |
+| Cuatro casos con la epoxi en Medio (`test_casos_nota.gd`) | Perfecta 9,8 · demasiado rápida (1,8 ×) 5,6 · a 10 cm parándose 1,5 s 2,3 · a 36 cm 4,8 | FA-20…FA-24 |
 
 Una prueba sencilla con una pistola real para validar PI-03, PI-05 y PI-07: una pasada
 sobre papel o chapa a 17,5 cm y 0,45 m/s (1 m en algo más de 2 s), y medir el ancho de la

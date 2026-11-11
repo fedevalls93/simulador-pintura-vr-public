@@ -120,12 +120,15 @@ En el panel del alumno se ve como «buena 0,36 m/s» y en el informe, en la téc
 («velocidad correcta con este equipo»). Detalle: [evaluación](../evaluacion.md).
 
 **Cómo puntúa cada nivel a quien sigue la guía y a un principiante** (prácticas simuladas con el
-motor de pintura, `tests/calibracion/test_practicas_guiadas.gd`): quien sigue la bola guía y las
-líneas saca **8,7–9,4 en Fácil, 7,8–9,2 en Medio y 6,7–8,4 en Difícil**; un principiante decente
-que no las sigue saca de media **5,9 en Fácil con la imprimación y 6,7 con el esmalte** (y unos 4,6 en
-Medio y 3 en Difícil). Son
-simulaciones con imperfecciones inventadas por Claude: sirven para comparar niveles, no sustituyen
-tu criterio con alumnos reales.
+motor de pintura, `tests/calibracion/test_practicas_guiadas.gd`, con la nota revisada en la Fase 2):
+quien sigue la bola guía y las líneas (buena técnica) saca **9,1–9,7 en Fácil, 8,3–9,6 en Medio y
+7,3–8,8 en Difícil** (antes 8,7–9,4 · 7,8–9,2 · 6,7–8,4); un principiante decente que no las sigue
+(práctica razonable) saca de media **7,2–7,5 en Fácil y 5,2–5,8 en Medio** (antes 5,9–6,7 y 4,6). Las
+prácticas del principiante que dejan un borde sin cubrir se quedan en 4,5 (tope por zona crítica).
+Una mano perfecta con la epoxi saca 9,8; demasiado rápida, 5,6; demasiado cerca y parándose 1,5 s,
+2,3; demasiado lejos, 4,8 (`tests/calibracion/test_casos_nota.gd`). Son simulaciones con
+imperfecciones inventadas por Claude: sirven para comparar niveles, no sustituyen tu criterio con
+alumnos reales.
 
 ### 2.2 ter Tipo de mano: normal o capa fina
 
@@ -434,19 +437,19 @@ Cinco apartados, cada uno de 0 a 100 %:
 
 | Apartado | Qué mide | Peso actual |
 |---|---|---|
-| **Espesor** | % de la pieza dentro de la tolerancia (de la mano elegida: normal o capa fina). Las zonas importantes (bordes, remaches…) pesan más. | 35 % |
+| **Espesor** | % de la pieza dentro de la tolerancia (de la mano elegida: normal o capa fina). Las zonas importantes (bordes, remaches…) pesan más. | 30 % (antes 35 %) |
 | **Uniformidad** | Lo parecido que es el espesor de un sitio a otro. 100 % = igual en todas partes. | 15 % (antes 20 %) |
-| **Técnica** | Distancia (30 %), velocidad (25 %), ángulo (15 %), solape (20 %) y gatillo fuera de la pieza (10 %). | 30 % (antes 25 %) |
+| **Técnica** | Distancia (30 %), velocidad (25 %), ángulo (15 %), solape (20 %) y gatillo fuera de la pieza (10 %). | 35 % (antes 25 %) |
 | **Eficiencia** | Pintura que llega a la pieza. Puntúa entera con el 65 % de lo máximo de la pistola (≈ 42 %: en una pieza real las pasadas salen por los lados). | 10 % |
 | **Defectos** | 100 % menos lo que resta cada defecto (más si es grande, grave o en zona importante). | 10 % |
 
-**Nota = 10 × (0,35 × espesor + 0,15 × uniformidad + 0,30 × técnica + 0,10 × eficiencia + 0,10 × defectos) − chorreras**
+**Nota = 10 × (0,30 × espesor + 0,15 × uniformidad + 0,35 × técnica + 0,10 × eficiencia + 0,10 × defectos) − chorreras**
 
-**Qué ha cambiado en la nota (Fase 2, noviembre 2026).** La uniformidad pesa menos (ya resta en
-*espesor*) y la técnica más; la eficiencia ya no castiga lo que cae fuera por los lados de la pieza
+**Qué ha cambiado en la nota (Fase 2, noviembre 2026).** El espesor y la uniformidad pesan menos
+(la falta de uniformidad ya resta en *espesor*) y la técnica más; la eficiencia ya no castiga lo que cae fuera por los lados de la pieza
 (antes una técnica perfecta perdía ahí 0,4 puntos); las chorreras restan algo menos (0,1 por cm y
 2 puntos como mucho); el descuelgue se mira en la película húmeda (más fácil en vertical y con
-productos poco viscosos); hay dos defectos nuevos (**piel de naranja** y **pulverizado seco**); y
+productos poco viscosos) y, si ha chorreado, resta solo como chorrera (no dos veces); hay dos defectos nuevos (**piel de naranja** y **pulverizado seco**); y
 cada descuento sale con su motivo. Con esto una práctica razonable sale entre 5 y 8 y una buena
 técnica pasa del 8.
 
@@ -474,9 +477,9 @@ dificultad alrededor del 50 %: el margen por encima es algo mayor que el de por 
 
 **Ejemplo.** Un alumno saca: espesor 90 %, uniformidad 70 %, técnica 85 %, eficiencia
 85 %, defectos 100 %.
-Nota = 10 × (0,35 × 0,90 + 0,15 × 0,70 + 0,30 × 0,85 + 0,10 × 0,85 + 0,10 × 1)
-= 10 × (0,315 + 0,105 + 0,255 + 0,085 + 0,1) = **8,6 → bien**. En resultados, «dónde se han perdido
-los puntos» diría: −0,45 uniformidad, −0,45 técnica (repartido entre sus partes), −0,35 espesor y
+Nota = 10 × (0,30 × 0,90 + 0,15 × 0,70 + 0,35 × 0,85 + 0,10 × 0,85 + 0,10 × 1)
+= 10 × (0,27 + 0,105 + 0,2975 + 0,085 + 0,1) = **8,6 → bien**. En resultados, «dónde se han perdido
+los puntos» diría: −0,5 técnica (repartido entre sus partes), −0,45 uniformidad, −0,3 espesor y
 −0,15 eficiencia, cada uno con su motivo.
 
 ### 6.3 El tope por zona crítica

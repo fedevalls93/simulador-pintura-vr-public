@@ -103,7 +103,7 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 | productos (los 6) | oreo · viscosidad · cubrición · capa anterior · capa fina | ver `docs/docente/valores-pendientes-validar.md` (sección 8) | hoja técnica + estimado (Fase 2) |
 | ajustes_pintura/por_defecto | viscosidad de referencia / exponentes de viscosidad y pendiente / forma de la curva de cubrición | 18 s Ford 4 / 0,5 / 0,5 / 2 | provisional (Fase 2) |
 | evaluacion/por_defecto | "sin cubrir" | seco < 10 % del objetivo | provisional |
-| evaluacion/por_defecto | pesos de la nota (espesor, uniformidad, técnica, eficiencia, defectos) | 35 / 15 / 30 / 10 / 10 % (antes 35 / 20 / 25 / 10 / 10) | provisional |
+| evaluacion/por_defecto | pesos de la nota (espesor, uniformidad, técnica, eficiencia, defectos) | 30 / 15 / 35 / 10 / 10 % (antes 35 / 20 / 25 / 10 / 10) | provisional |
 | piezas (las tres) | peso de cada zona: general / bordes / nervio / remaches | 1 / 1,5 / 1,5 / 2 | provisional |
 | piezas (las tres) | anchura de la zona "bordes" | 3 cm (2,5 cm arriba y abajo en el panel remachado) | provisional |
 | piezas (las tres) | consejos de cada zona (texto para el alumno) | ver fichas | provisional |

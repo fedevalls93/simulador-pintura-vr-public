@@ -86,6 +86,7 @@ func test_demasiado_rapida_baja_por_falta_de_espesor_y_velocidad() -> void:
 	assert_true("tecnica/velocidad" in apartados, "la velocidad está entre los tres descuentos mayores: %s" % [apartados])
 	assert_true("piel_naranja" in _tipos_defecto(r), "a 1,8 veces la velocidad correcta sale piel de naranja")
 	assert_string_contains(_causas(r, "piel_naranja"), "demasiado rápida")
+	assert_eq(_tipos_defecto(r).count("piel_naranja"), 1, "una sola mancha de piel de naranja, sin rayas entre pasadas")
 
 
 func test_demasiado_cerca_con_parada_descuelga_y_dice_que_te_paraste() -> void:
@@ -97,6 +98,11 @@ func test_demasiado_cerca_con_parada_descuelga_y_dice_que_te_paraste() -> void:
 	assert_true("chorrera" in tipos, "y chorrea (defectos: %s)" % [tipos])
 	var causas := _causas(r, "descuelgue") + " | " + _causas(r, "chorrera")
 	assert_string_contains(causas, "te paraste 1,5 s a 10 cm")
+	# Lo que ya ha chorreado resta como chorrera, no además como descuelgue.
+	for d: Dictionary in r.defectos:
+		if d["tipo"] == "descuelgue" and str(d["descripcion"]).contains("ha chorreado"):
+			assert_eq(float(d["penalizacion"]), 0.0, "no se resta dos veces")
+	assert_gt(float(r.chorreras.get("puntos", 0.0)), 0.0)
 	assert_lt(float(r.puntuaciones_tecnica["distancia"]), 0.6, "la distancia puntúa poco a 10 cm")
 
 
