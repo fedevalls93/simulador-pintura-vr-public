@@ -243,9 +243,10 @@ func _al_cambiar_estado(estado: StringName) -> void:
 		if not _meta.is_empty():
 			_meta["fase"] = "evaluando"
 			volcar()
-	elif estado == _Gestor.ESTADO_MENU or estado == _Gestor.ESTADO_RESULTADOS:
+	elif estado == _Gestor.ESTADO_MENU or estado == _Gestor.ESTADO_RESULTADOS or estado == _Gestor.ESTADO_ENTRE_CAPAS:
 		# El intento ha acabado (con nota, sin nota o cancelado): ya está en el
-		# historial. Si hay uno ofrecido para recuperar, no se toca.
+		# historial. Si hay uno ofrecido para recuperar, no se toca. (Sistema de pintado: entre
+		# capas, la capa ya está evaluada; no se recupera una capa suelta.)
 		_cancelar_repeticion()
 		_activo = false
 		if not _meta.is_empty() and gestor.intento_recuperable.is_empty():

@@ -495,12 +495,41 @@ func iniciar_sesion(pieza_id: String = "") -> bool:
 	if not intento_recuperable.is_empty():
 		descartar_intento_recuperable()
 	ultimo_resultado_sistema = null
+	recargar_fichas()
 	if sistema_efectivo() != null:
 		return _iniciar_sistema()
 	practica_sistema = null
 	id_sesion = _nuevo_id_sesion()
 	_arrancar_intento()
 	return true
+
+
+## true si ahora se puede abrir el editor de fichas (productos, pistolas y sistemas): solo en
+## el menú o en resultados, nunca con una práctica o un sistema en marcha. Desde las gafas
+## (profesor = false), además, nunca en modo examen: el alumno no puede cambiar los valores
+## con los que se le evalúa. Desde la ventana del profesor (monitor del PC) sí.
+func puede_editar_fichas(profesor: bool = false) -> bool:
+	if estado != ESTADO_MENU and estado != ESTADO_RESULTADOS:
+		return false
+	if practica_sistema != null:
+		return false
+	return profesor or modo != MODO_EXAMEN
+
+
+## Vuelve a leer la pistola, el producto y el sistema elegidos (con los cambios del editor de
+## fichas, Sobrescrituras). Se hace al empezar cada práctica y al guardar en el editor.
+func recargar_fichas() -> void:
+	if not configuracion.pistola_id.is_empty():
+		pistola = Fichas.pistola(configuracion.pistola_id)
+	if practica_sistema != null:
+		return
+	if sistema != null and ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_SISTEMAS, sistema.id)):
+		sistema = Fichas.sistema(sistema.id)
+		producto = sistema.capa(0).producto_efectivo()
+	elif producto != null and ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_PRODUCTOS, producto.id)):
+		producto = Fichas.producto(producto.id)
+	_actualizar_velocidad_correcta()
+	configuracion_cambiada.emit()
 
 
 ## Cuenta atrás (o a pintar ya) con el id_sesion, la pieza y el producto puestos.
@@ -1242,8 +1271,8 @@ func _al_cambiar_reguladores(regulacion_caudal: float, regulacion_abanico: float
 ## del tutorial, así que se enteran al momento).
 func _actualizar_velocidad_correcta() -> void:
 	var tipo := tipo_mano_efectivo()
-	var clave := "%s|%s|%s|%s|%s" % [_clave_producto(), pistola.id if pistola != null else "",
-			_equipo.clave(), pieza.criterios_evaluacion_id if pieza != null else "", tipo]
+	var clave := "%s|%s|%s|%s|%s|%d" % [_clave_producto(), pistola.id if pistola != null else "",
+			_equipo.clave(), pieza.criterios_evaluacion_id if pieza != null else "", tipo, Sobrescrituras.version]
 	if clave == _clave_velocidad:
 		return
 	_clave_velocidad = clave

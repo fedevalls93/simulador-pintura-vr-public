@@ -14,7 +14,7 @@ func test_la_ficha_por_defecto_carga_y_es_correcta() -> void:
 	var tipos := []
 	for paso: PasoTutorial in ficha.pasos:
 		tipos.append(paso.tipo())
-	assert_eq(tipos, [&"distancia", &"pasada", &"solape", &"pieza"], "los cuatro pasos, en orden")
+	assert_eq(tipos, [&"distancia", &"pasada", &"solape", &"pieza", &"bordes"], "los cinco pasos, en orden")
 	assert_true(ficha.exigir_orden)
 	assert_true(ficha.ruta_progreso.begins_with("user://"))
 

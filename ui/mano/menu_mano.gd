@@ -9,6 +9,8 @@ extends Control
 ##   Color: de la paleta de data/colores/, solo entre piezas (no a mitad de capa).
 ##   Ayudas visuales (cono e indicador de distancia) y Pausa.
 ## En examen solo quedan presión, caudal y abanico: ni lectura, ni color, ni ayudas.
+## Con un sistema de pintado (varias capas), arriba: la capa y la mano actuales, el reloj de
+## oreo y «Mano terminada» (también en examen: no es una ayuda, es parte del trabajo).
 ## La boquilla no está aquí: se elige antes de pintar (ficha de la pistola).
 ##
 ## Se maneja con el rayo del mando de la pistola o con cualquiera de los dos joysticks:
@@ -29,6 +31,8 @@ const FILA_ABANICO := &"abanico"
 const FILA_COLOR := &"color"
 const FILA_AYUDAS := &"ayudas"
 const FILA_PAUSA := &"pausa"
+## Sistema de pintado: capa, mano y «Mano terminada».
+const FILA_MANO := &"mano"
 const FILAS_EXAMEN: Array[StringName] = [FILA_PRESION, FILA_CAUDAL, FILA_ABANICO]
 const FILAS_APRENDIZAJE: Array[StringName] = [FILA_PRESION, FILA_CAUDAL, FILA_ABANICO, FILA_COLOR,
 		FILA_AYUDAS, FILA_PAUSA]
@@ -65,6 +69,10 @@ var etiqueta_cobertura: Label = null
 var etiqueta_tiempo: Label = null
 var etiqueta_gastada: Label = null
 var etiqueta_color: Label = null
+## Sistema de pintado: «Capa 2 de 3 · … · mano 1 de 2», el reloj de oreo y el botón.
+var etiqueta_capa: Label = null
+var etiqueta_oreo: Label = null
+var boton_mano: Button = null
 var boton_ayudas: Button = null
 var boton_pausa: Button = null
 ## Índice de la paleta -> botón de muestra.
@@ -127,6 +135,7 @@ func _ready() -> void:
 	GestorSesion.estado_cambiado.connect(func(_e: StringName) -> void: refrescar())
 	GestorSesion.configuracion_cambiada.connect(refrescar)
 	GestorSesion.color_cambiado.connect(func(_i: int) -> void: refrescar())
+	GestorSesion.sistema_cambiado.connect(_refrescar_capa)
 	set_process(abierto)
 	refrescar()
 
@@ -138,6 +147,7 @@ func _process(delta: float) -> void:
 	if _desde_texto_s >= PERIODO_TEXTO_S:
 		_desde_texto_s = 0.0
 		_refrescar_lectura()
+		_refrescar_capa()
 	if not es_examen() and GestorSesion.estado == GestorSesion.ESTADO_PINTANDO:
 		_desde_lectura_s += delta
 		if _desde_lectura_s >= PERIODO_LECTURA_MAPA_S:
@@ -162,7 +172,17 @@ func es_examen() -> bool:
 
 ## Filas que se pueden elegir ahora (en examen, solo los pomos).
 func filas_disponibles() -> Array[StringName]:
-	return FILAS_EXAMEN if es_examen() else FILAS_APRENDIZAJE
+	var lista: Array[StringName] = FILAS_EXAMEN if es_examen() else FILAS_APRENDIZAJE
+	if _con_capas():
+		var con_mano: Array[StringName] = [FILA_MANO]
+		con_mano.append_array(lista)
+		return con_mano
+	return lista
+
+
+## true si hay un sistema de pintado pintándose (se enseña la fila de la capa y la mano).
+func _con_capas() -> bool:
+	return GestorSesion.sistema_en_marcha() and GestorSesion.estado == GestorSesion.ESTADO_PINTANDO
 
 
 ## Joystick arriba (−1) / abajo (+1): cambia la fila elegida.
@@ -188,6 +208,8 @@ func ajustar_seleccion(pasos: int) -> void:
 			_cambiar_color(pasos)
 		FILA_AYUDAS:
 			ayudas_pedidas.emit()
+		FILA_MANO:
+			GestorSesion.terminar_mano()
 		FILA_PAUSA:
 			pausa_pedida.emit()
 
@@ -205,6 +227,7 @@ func refrescar() -> void:
 	var examen := es_examen()
 	columna_derecha.visible = not examen
 	aviso_examen.visible = examen
+	_refrescar_capa()
 	if not filas_disponibles().has(seleccion):
 		seleccion = FILA_PRESION
 	boton_ayudas.text = "AYUDAS: %s" % ("SÍ" if ayudas_visibles else "NO")
@@ -232,6 +255,7 @@ func _crear_pomos() -> Control:
 	cabecera.add_child(aviso_examen)
 	caja.add_child(cabecera)
 	_cabecera_pomos = cabecera
+	caja.add_child(_crear_fila_capa())
 
 	var presion := HBoxContainer.new()
 	presion.add_theme_constant_override("separation", 10)
@@ -252,6 +276,47 @@ func _crear_pomos() -> Control:
 	etiqueta_abanico = ComponentesUI.etiqueta("", "Subtitulo")
 	caja.add_child(_fila(FILA_ABANICO, _pomo("ABANICO", etiqueta_abanico, FILA_ABANICO)))
 	return caja
+
+
+func _crear_fila_capa() -> Control:
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 8)
+	var textos := VBoxContainer.new()
+	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	textos.add_theme_constant_override("separation", -2)
+	etiqueta_capa = ComponentesUI.etiqueta("", "Rotulo", true)
+	etiqueta_capa.add_theme_color_override("font_color", TemaIndustrial.ACENTO)
+	textos.add_child(etiqueta_capa)
+	etiqueta_oreo = ComponentesUI.etiqueta("", "Secundario", true)
+	textos.add_child(etiqueta_oreo)
+	fila.add_child(textos)
+	boton_mano = ComponentesUI.boton("Mano terminada", "", 56.0)
+	boton_mano.custom_minimum_size.x = 200.0
+	boton_mano.pressed.connect(func() -> void:
+		seleccion = FILA_MANO
+		ajustar_seleccion(1))
+	fila.add_child(boton_mano)
+	var panel := _fila(FILA_MANO, fila)
+	panel.visible = false
+	return panel
+
+
+func _refrescar_capa() -> void:
+	if etiqueta_capa == null:
+		return
+	var visible_ := _con_capas()
+	(filas[FILA_MANO] as Control).visible = visible_
+	if not visible_:
+		return
+	etiqueta_capa.text = GestorSesion.texto_capa_y_mano().to_upper()
+	var practica := GestorSesion.practica_sistema
+	boton_mano.disabled = practica == null or practica.oreando() or practica.manos_dadas(practica.indice_actual) == 0
+	var espera := GestorSesion.espera_sistema()
+	if str(espera.get("tipo", "")) == "oreo":
+		var restante := float(espera["restante_s"])
+		etiqueta_oreo.text = "OREO: %s" % FormatoUI.reloj(restante) if restante > 0.0 else "OREO CUMPLIDO: SIGUIENTE MANO"
+	else:
+		etiqueta_oreo.text = ""
 
 
 func _crear_derecha() -> Control:

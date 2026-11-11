@@ -1,0 +1,435 @@
+class_name PantallaEditorFichas
+extends MarcoMenu
+## Editor de fichas para el profesor: ver y cambiar los valores de los productos, las pistolas
+## (el equipo) y los sistemas de pintado SIN tocar los ficheros de data/. Es un MarcoMenu (el
+## componente común de todos los menús): igual en las gafas que en la ventana del profesor.
+##
+##   arriba:    Productos · Pistolas · Sistemas
+##   izquierda: las fichas de esa carpeta (★ = con cambios guardados)
+##   derecha:   los campos que se pueden editar (data/editor/por_defecto.tres), cada uno con
+##              su unidad, − / + (y escritura directa en el PC) y el valor de data/ si se ha cambiado
+##   pie:       Restaurar ficha · Restaurar todo · Exportar · Importar; Aceptar = Guardar
+##
+## Al guardar se valida (rango razonable de cada campo y la coherencia de la ficha: p. ej.
+## mínimo ≤ objetivo ≤ máximo) y, si algo falla, no se guarda nada y se dice qué y por qué.
+## Los cambios van a user:// (Sobrescrituras) y se aplican desde la siguiente práctica.
+## No se puede abrir con una práctica en marcha, ni desde las gafas en modo examen
+## (GestorSesion.puede_editar_fichas).
+
+const CARPETAS := [["productos", "Productos"], ["pistolas", "Pistolas"], ["sistemas", "Sistemas"]]
+
+## Carpeta y ficha que se están viendo.
+var carpeta: String = Fichas.CARPETA_PRODUCTOS
+var id_ficha: String = ""
+## Cambios sin guardar de la ficha elegida (mismo formato que Sobrescrituras: los de las capas
+## en "capas": {"0": {campo: valor}}).
+var pendientes: Dictionary = {}
+## Mensaje del último guardado, importación… (errores en rojo).
+var etiqueta_mensaje: Label = null
+var botones_carpeta: Dictionary = {}
+var botones_ficha: Dictionary = {}
+## "campo" o "capa/campo" -> LineEdit con el valor.
+var campos: Dictionary = {}
+var boton_guardar: Button = null
+var boton_restaurar: Button = null
+var boton_restaurar_todo: Button = null
+var boton_exportar: Button = null
+var boton_importar: Button = null
+## false en las gafas: los valores se cambian con − / + (no hay teclado).
+var escritura_libre: bool = true
+
+var _al_salir: Callable = Callable()
+var _profesor: bool = false
+var _lista: VBoxContainer = null
+var _formulario: VBoxContainer = null
+var _grupo_carpeta := ButtonGroup.new()
+var _grupo_ficha := ButtonGroup.new()
+var _config: ConfiguracionEditorFichas = null
+
+
+## al_salir: qué hace Atrás. profesor: abierto desde la ventana del profesor (PC).
+func _init(al_salir: Callable = Callable(), profesor: bool = false, con_teclado: bool = true) -> void:
+	super("Editor de fichas (profesor)")
+	_al_salir = al_salir
+	_profesor = profesor
+	escritura_libre = con_teclado
+	_config = Sobrescrituras.configuracion()
+	for par in CARPETAS:
+		var b := ComponentesUI.boton(par[1], "Opcion", 56.0)
+		b.toggle_mode = true
+		b.button_group = _grupo_carpeta
+		b.custom_minimum_size.x = 150.0
+		b.pressed.connect(elegir_carpeta.bind(par[0]))
+		botones_carpeta[par[0]] = b
+		barra_titulo.add_child(b)
+	var cuerpo := HBoxContainer.new()
+	cuerpo.add_theme_constant_override("separation", 20)
+	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	contenido.add_child(cuerpo)
+	_lista = VBoxContainer.new()
+	_lista.custom_minimum_size.x = 300.0
+	_lista.add_theme_constant_override("separation", 8)
+	cuerpo.add_child(_lista)
+	_formulario = VBoxContainer.new()
+	_formulario.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_formulario.add_theme_constant_override("separation", 6)
+	cuerpo.add_child(_formulario)
+	etiqueta_mensaje = ComponentesUI.etiqueta("", "Secundario", true)
+	contenido.add_child(etiqueta_mensaje)
+
+	boton_restaurar = _boton_pie("Restaurar ficha", restaurar_ficha)
+	boton_restaurar_todo = _boton_pie("Restaurar todo", restaurar_todo)
+	boton_exportar = _boton_pie("Exportar", exportar)
+	boton_importar = _boton_pie("Importar", importar)
+	poner_atras(_salir, "Salir")
+	vigilar_cambios(func() -> bool: return not pendientes.is_empty())
+	poner_aceptar(guardar, "Guardar")
+	boton_guardar = boton_aceptar
+	if not puede_editar():
+		_bloquear()
+		return
+	elegir_carpeta(Fichas.CARPETA_PRODUCTOS)
+
+
+## true si ahora se puede editar (ver GestorSesion.puede_editar_fichas).
+func puede_editar() -> bool:
+	return GestorSesion.puede_editar_fichas(_profesor)
+
+
+## Enseña las fichas de una carpeta ("productos", "pistolas" o "sistemas") y elige la primera.
+func elegir_carpeta(nueva: String) -> void:
+	carpeta = nueva
+	pendientes = {}
+	if botones_carpeta.has(nueva):
+		(botones_carpeta[nueva] as Button).set_pressed_no_signal(true)
+	for hijo in _lista.get_children():
+		_lista.remove_child(hijo)
+		hijo.queue_free()
+	botones_ficha.clear()
+	var primera := ""
+	for id in Fichas.listar(carpeta):
+		var ficha: Resource = Fichas.ficha(carpeta, id)
+		if ficha == null:
+			continue
+		var b := ComponentesUI.boton(_texto_ficha(id, ficha), "Opcion", 56.0)
+		b.toggle_mode = true
+		b.button_group = _grupo_ficha
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.pressed.connect(elegir_ficha.bind(id))
+		botones_ficha[id] = b
+		_lista.add_child(b)
+		if primera.is_empty():
+			primera = id
+	elegir_ficha(primera)
+
+
+## Enseña los campos de una ficha (se pierden los cambios sin guardar de la anterior).
+func elegir_ficha(id: String) -> void:
+	id_ficha = id
+	pendientes = {}
+	if botones_ficha.has(id):
+		(botones_ficha[id] as Button).set_pressed_no_signal(true)
+	_construir_formulario()
+
+
+## Valor que se ve ahora de un campo (con los cambios guardados y los pendientes).
+## capa: índice de la capa en un sistema (-1 = la ficha).
+func valor(campo: String, capa: int = -1) -> Variant:
+	if capa >= 0:
+		var por_capa: Dictionary = pendientes.get(Sobrescrituras.CLAVE_CAPAS, {})
+		var de_capa: Dictionary = por_capa.get(str(capa), {})
+		if de_capa.has(campo):
+			return de_capa[campo]
+		var sistema := _ficha_actual() as SistemaPintado
+		return sistema.capa(capa).get(campo) if sistema != null and sistema.capa(capa) != null else null
+	if pendientes.has(campo):
+		return pendientes[campo]
+	var ficha := _ficha_actual()
+	return ficha.get(campo) if ficha != null else null
+
+
+## Cambia un valor (sin guardar todavía). Devuelve el error del campo ("" = vale).
+func poner_valor(campo: String, nuevo: Variant, capa: int = -1) -> String:
+	var definicion := _config.definicion("capas" if capa >= 0 else carpeta, campo)
+	if definicion.is_empty():
+		return "«%s» no se puede editar." % campo
+	if str(definicion.get("tipo", "numero")) == "entero":
+		nuevo = int(roundf(float(nuevo)))
+	if capa >= 0:
+		var por_capa: Dictionary = pendientes.get(Sobrescrituras.CLAVE_CAPAS, {})
+		var de_capa: Dictionary = por_capa.get(str(capa), {})
+		de_capa[campo] = nuevo
+		por_capa[str(capa)] = de_capa
+		pendientes[Sobrescrituras.CLAVE_CAPAS] = por_capa
+	else:
+		pendientes[campo] = nuevo
+	var error := ConfiguracionEditorFichas.error_valor(definicion, nuevo)
+	_refrescar_campo(campo, capa)
+	_mostrar_mensaje(error, not error.is_empty())
+	return error
+
+
+## Guarda los cambios de la ficha (los que ya tenía y los pendientes). Devuelve los errores
+## (vacío = guardado). Si hay alguno, no se guarda nada.
+func guardar() -> PackedStringArray:
+	if not puede_editar() or id_ficha.is_empty():
+		return PackedStringArray(["Ahora no se pueden editar las fichas."])
+	var cambios := _fusionar(Sobrescrituras.cambios(carpeta, id_ficha), pendientes)
+	var errores := Sobrescrituras.guardar_ficha(carpeta, id_ficha, cambios)
+	if errores.is_empty():
+		pendientes = {}
+		_mostrar_mensaje("Guardado. Se aplica desde la siguiente práctica. (Los valores de data/ no se han tocado.)", false)
+		GestorSesion.recargar_fichas()
+		_refrescar_lista()
+		_construir_formulario()
+	else:
+		_mostrar_mensaje("No se ha guardado:\n• " + "\n• ".join(errores), true)
+	return errores
+
+
+## Vuelve a los valores de data/ en la ficha elegida.
+func restaurar_ficha() -> void:
+	if not puede_editar() or id_ficha.is_empty():
+		return
+	Sobrescrituras.restaurar_ficha(carpeta, id_ficha)
+	pendientes = {}
+	GestorSesion.recargar_fichas()
+	_refrescar_lista()
+	_construir_formulario()
+	_mostrar_mensaje("Restaurados los valores de data/ en «%s»." % id_ficha, false)
+
+
+## Vuelve a los valores de data/ en todas las fichas.
+func restaurar_todo() -> void:
+	if not puede_editar():
+		return
+	var error := Sobrescrituras.restaurar_todo()
+	pendientes = {}
+	GestorSesion.recargar_fichas()
+	_refrescar_lista()
+	_construir_formulario()
+	_mostrar_mensaje("Restaurados los valores de data/ en todas las fichas." if error == OK
+			else "No se pudo guardar (%s)." % error_string(error), error != OK)
+
+
+## Escribe todos los cambios en el fichero de intercambio (para llevarlos a otro equipo).
+func exportar() -> Error:
+	var ruta := _config.ruta_intercambio
+	var error := Sobrescrituras.exportar(ruta)
+	_mostrar_mensaje("Exportado a %s" % ProjectSettings.globalize_path(ruta) if error == OK
+			else "No se pudo exportar (%s)." % error_string(error), error != OK)
+	return error
+
+
+## Lee el fichero de intercambio y, si todo vale, sustituye a los cambios actuales.
+func importar() -> PackedStringArray:
+	if not puede_editar():
+		return PackedStringArray(["Ahora no se pueden editar las fichas."])
+	var ruta := _config.ruta_intercambio
+	var errores := Sobrescrituras.importar(ruta)
+	if errores.is_empty():
+		pendientes = {}
+		GestorSesion.recargar_fichas()
+		_refrescar_lista()
+		_construir_formulario()
+		_mostrar_mensaje("Importado de %s" % ProjectSettings.globalize_path(ruta), false)
+	else:
+		_mostrar_mensaje("No se ha importado nada:\n• " + "\n• ".join(errores), true)
+	return errores
+
+
+# --- Interno -------------------------------------------------------------------------------
+
+func _ficha_actual() -> Resource:
+	if id_ficha.is_empty():
+		return null
+	return Fichas.ficha(carpeta, id_ficha)
+
+
+## Ficha de data/ sin cambios (para enseñar el valor original).
+func _ficha_original() -> Resource:
+	return load(Fichas.ruta(carpeta, id_ficha)) if not id_ficha.is_empty() else null
+
+
+func _texto_ficha(id: String, ficha: Resource) -> String:
+	var nombre := str(ficha.get("nombre")) if ficha.get("nombre") != null else id
+	return ("★ " if Sobrescrituras.tiene(carpeta, id) else "") + nombre
+
+
+func _refrescar_lista() -> void:
+	for id: String in botones_ficha:
+		var ficha: Resource = Fichas.ficha(carpeta, id)
+		if ficha != null:
+			(botones_ficha[id] as Button).text = _texto_ficha(id, ficha)
+
+
+func _construir_formulario() -> void:
+	for hijo in _formulario.get_children():
+		_formulario.remove_child(hijo)
+		hijo.queue_free()
+	campos.clear()
+	var ficha := _ficha_actual()
+	if ficha == null:
+		return
+	_formulario.add_child(ComponentesUI.etiqueta("%s · %s" % [str(ficha.get("nombre")), id_ficha], "Subtitulo", true))
+	for d: Dictionary in _config.campos(carpeta):
+		_formulario.add_child(_fila_campo(d, -1))
+	if ficha is SistemaPintado:
+		var sistema := ficha as SistemaPintado
+		for k in sistema.numero_capas():
+			var capa := sistema.capa(k)
+			var rotulo := ComponentesUI.etiqueta("CAPA %d · %s" % [k + 1, capa.nombre_mostrado().to_upper()], "Rotulo")
+			rotulo.add_theme_color_override("font_color", TemaIndustrial.ACENTO)
+			_formulario.add_child(rotulo)
+			for d: Dictionary in _config.campos("capas"):
+				_formulario.add_child(_fila_campo(d, k))
+
+
+func _fila_campo(d: Dictionary, capa: int) -> Control:
+	var campo := str(d["campo"])
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 8)
+	var textos := VBoxContainer.new()
+	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	textos.add_theme_constant_override("separation", -2)
+	var unidad := str(d.get("unidad", ""))
+	textos.add_child(ComponentesUI.etiqueta("%s%s" % [d["etiqueta"], " (%s)" % unidad if not unidad.is_empty() else ""], "Secundario", true))
+	var original := ComponentesUI.etiqueta("", "Rotulo", true)
+	original.name = "Original"
+	textos.add_child(original)
+	fila.add_child(textos)
+	var texto := ComponentesUI.campo_texto()
+	texto.custom_minimum_size.x = 170.0
+	texto.editable = escritura_libre
+	texto.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	texto.text_submitted.connect(func(_t: String) -> void: _leer_texto(campo, capa, texto))
+	texto.focus_exited.connect(func() -> void: _leer_texto(campo, capa, texto))
+	fila.add_child(texto)
+	var clave := _clave(campo, capa)
+	campos[clave] = texto
+	if str(d.get("tipo", "numero")) != "texto":
+		var menos := ComponentesUI.boton("−", "", 52.0)
+		menos.custom_minimum_size.x = 58.0
+		menos.pressed.connect(_pasar.bind(campo, capa, -1))
+		fila.add_child(menos)
+		var mas := ComponentesUI.boton("+", "", 52.0)
+		mas.custom_minimum_size.x = 58.0
+		mas.pressed.connect(_pasar.bind(campo, capa, 1))
+		fila.add_child(mas)
+	texto.set_meta(&"original", original)
+	_refrescar_campo(campo, capa)
+	return fila
+
+
+func _pasar(campo: String, capa: int, pasos: int) -> void:
+	var d := _config.definicion("capas" if capa >= 0 else carpeta, campo)
+	var actual := float(valor(campo, capa))
+	var nuevo := clampf(actual + pasos * float(d.get("paso", 1.0)), float(d.get("minimo", -INF)), float(d.get("maximo", INF)))
+	poner_valor(campo, nuevo, capa)
+
+
+func _leer_texto(campo: String, capa: int, texto: LineEdit) -> void:
+	var d := _config.definicion("capas" if capa >= 0 else carpeta, campo)
+	if str(d.get("tipo", "numero")) == "texto":
+		if texto.text != str(valor(campo, capa)):
+			poner_valor(campo, texto.text.strip_edges(), capa)
+		return
+	var limpio := texto.text.strip_edges().replace(",", ".")
+	if not limpio.is_valid_float():
+		_mostrar_mensaje("«%s»: escribe un número (con coma o punto decimal)." % d.get("etiqueta", campo), true)
+		_refrescar_campo(campo, capa)
+		return
+	var escala := float(d.get("escala", 1.0))
+	var nuevo := limpio.to_float() / escala
+	if not is_equal_approx(nuevo, float(valor(campo, capa))):
+		poner_valor(campo, nuevo, capa)
+
+
+func _refrescar_campo(campo: String, capa: int) -> void:
+	var texto: LineEdit = campos.get(_clave(campo, capa))
+	if texto == null:
+		return
+	var d := _config.definicion("capas" if capa >= 0 else carpeta, campo)
+	var actual: Variant = valor(campo, capa)
+	texto.text = _formatear(actual, d)
+	var original: Variant = _valor_original(campo, capa)
+	var etiqueta: Label = texto.get_meta(&"original")
+	var cambiado := original != null and str(_formatear(original, d)) != texto.text
+	etiqueta.text = "data/: %s" % _formatear(original, d) if cambiado else ""
+	var error := ConfiguracionEditorFichas.error_valor(d, actual) if actual != null else ""
+	texto.add_theme_color_override("font_color", TemaIndustrial.MAL if not error.is_empty()
+			else (TemaIndustrial.ACENTO if cambiado else TemaIndustrial.TEXTO))
+
+
+func _valor_original(campo: String, capa: int) -> Variant:
+	var ficha := _ficha_original()
+	if ficha == null:
+		return null
+	if capa >= 0:
+		var sistema := ficha as SistemaPintado
+		return sistema.capa(capa).get(campo) if sistema != null and sistema.capa(capa) != null else null
+	return ficha.get(campo)
+
+
+static func _formatear(v: Variant, d: Dictionary) -> String:
+	if v == null:
+		return "—"
+	if str(d.get("tipo", "numero")) == "texto":
+		return str(v)
+	var x := float(v) * float(d.get("escala", 1.0))
+	if str(d.get("tipo", "numero")) == "entero" or is_equal_approx(x, roundf(x)):
+		return str(int(roundf(x)))
+	return String.num(x, 3).replace(".", ",")
+
+
+static func _clave(campo: String, capa: int) -> String:
+	return campo if capa < 0 else "%d/%s" % [capa, campo]
+
+
+## Une los cambios guardados con los pendientes (los de las capas, campo a campo).
+static func _fusionar(guardados: Dictionary, nuevos: Dictionary) -> Dictionary:
+	var salida := guardados.duplicate(true)
+	for clave: String in nuevos:
+		if clave == Sobrescrituras.CLAVE_CAPAS:
+			var por_capa: Dictionary = salida.get(clave, {})
+			for k: String in nuevos[clave]:
+				var de_capa: Dictionary = por_capa.get(k, {})
+				de_capa.merge(nuevos[clave][k], true)
+				por_capa[k] = de_capa
+			salida[clave] = por_capa
+		else:
+			salida[clave] = nuevos[clave]
+	return salida
+
+
+func _mostrar_mensaje(texto: String, error: bool) -> void:
+	etiqueta_mensaje.text = texto
+	etiqueta_mensaje.add_theme_color_override("font_color", TemaIndustrial.MAL if error else TemaIndustrial.BIEN)
+
+
+func _boton_pie(texto: String, accion: Callable) -> Button:
+	var b := ComponentesUI.boton(texto, "", MarcoMenu.ALTO_PIE)
+	b.pressed.connect(func() -> void: accion.call())
+	pie_centro.add_child(b)
+	return b
+
+
+func _bloquear() -> void:
+	for b: Button in [boton_restaurar, boton_restaurar_todo, boton_importar, boton_guardar]:
+		b.disabled = true
+	for b: Button in botones_carpeta.values():
+		b.disabled = true
+	var texto := "El editor de fichas no se puede abrir ahora: "
+	if GestorSesion.practica_en_marcha() or GestorSesion.sistema_en_marcha():
+		texto += "hay una práctica en marcha. Termínala o cancélala."
+	elif GestorSesion.modo == GestorSesion.MODO_EXAMEN and not _profesor:
+		texto += "en modo examen el alumno no puede cambiar los valores con los que se le evalúa."
+	else:
+		texto += "solo se puede desde el menú o los resultados."
+	_mostrar_mensaje(texto, true)
+
+
+func _salir() -> void:
+	if _al_salir.is_valid():
+		_al_salir.call()

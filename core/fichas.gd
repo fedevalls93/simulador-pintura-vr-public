@@ -80,6 +80,12 @@ static func criterios_con_dificultad(criterios_id: String, dificultad_id: String
 	return dificultad(dificultad_id).aplicar(base)
 
 
+## Cualquier ficha de data/ por carpeta e id (con los cambios del editor si es de productos,
+## pistolas o sistemas). null si no existe.
+static func ficha(carpeta: String, id: String) -> Resource:
+	return _cargar(carpeta, id)
+
+
 ## Identificadores disponibles en una carpeta de data/ (ordenados).
 ## Funciona también en exportaciones, donde los .tres pasan a .remap.
 static func listar(carpeta: String) -> PackedStringArray:

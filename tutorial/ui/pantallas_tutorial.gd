@@ -76,6 +76,19 @@ static func texto_objetivo(paso: PasoTutorial) -> String:
 		if not partes.is_empty():
 			texto += ". Hace falta: %s" % ", ".join(partes)
 		return texto + "."
+	if paso is PasoTutorialBordes:
+		var b := paso as PasoTutorialBordes
+		var partes := PackedStringArray()
+		partes.append("el %s del contorno repasado (franja de %s desde el canto) ANTES de empezar la superficie plana" % [
+			FormatoUI.porcentaje(100.0 * b.fraccion_contorno_minima), FormatoUI.centimetros(b.anchura_franja_bordes_m, 0)])
+		if b.nota_minima > 0.0:
+			partes.append("nota de %s o más" % FormatoUI.decimal(b.nota_minima, 1))
+		if b.porcentaje_sin_cubrir_maximo < 100.0:
+			partes.append("como mucho un %s sin cubrir" % FormatoUI.porcentaje(b.porcentaje_sin_cubrir_maximo))
+		if b.porcentaje_sin_cubrir_bordes_maximo < 100.0:
+			partes.append("y un %s de los bordes" % FormatoUI.porcentaje(b.porcentaje_sin_cubrir_bordes_maximo))
+		return "Primero el contorno (cantos y esquinas) a %s, después la superficie plana, y TERMINAR. Hace falta: %s." % [
+			velocidad, ", ".join(partes)]
 	return ""
 
 

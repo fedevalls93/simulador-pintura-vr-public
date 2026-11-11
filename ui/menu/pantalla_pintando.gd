@@ -4,12 +4,20 @@ extends VBoxContainer
 ## en directo (distancia, velocidad y ángulo con colores de semáforo) y el panel de
 ## cobertura (PanelCobertura: espesor frente al objetivo y defectos que aparecen).
 ## (Si la práctica se pausa, el aviso lo pone MenuSesion encima de la pantalla.)
+## Con un sistema de pintado: la capa y la mano actuales, «Mano terminada» (empieza el reloj
+## de oreo, que se ve aquí) y «Terminar capa».
 
 ## Las ayudas se refrescan como mucho estas veces por segundo: el ojo no lee más
 ## deprisa y así el panel no se redibuja entero en cada frame.
 const REFRESCOS_POR_SEGUNDO := 15.0
 
 var reloj: Label = null
+## Sistema de pintado: «Capa 2 de 3 · … · mano 1 de 2» y el reloj de oreo (null sin sistema).
+var etiqueta_capa: Label = null
+var etiqueta_oreo: Label = null
+var boton_mano: Button = null
+var boton_terminar: Button = null
+var _desde_oreo_s: float = 0.0
 var monitor: MonitorEnVivo = null
 var _desde_refresco_s: float = 0.0
 var _distancia: ComponentesUI.Indicador = null
@@ -27,6 +35,12 @@ func _init() -> void:
 	titulos.add_theme_constant_override("separation", 0)
 	titulos.add_child(ComponentesUI.etiqueta("%s · %s" % [GestorSesion.alumno.to_upper(), GestorSesion.pieza.nombre.to_upper()], "Rotulo"))
 	titulos.add_child(ComponentesUI.etiqueta("Pintando", "Titulo"))
+	if GestorSesion.sistema_en_marcha():
+		etiqueta_capa = ComponentesUI.etiqueta("", "Subtitulo")
+		etiqueta_capa.add_theme_color_override("font_color", TemaIndustrial.ACENTO)
+		titulos.add_child(etiqueta_capa)
+		etiqueta_oreo = ComponentesUI.etiqueta("", "Secundario")
+		titulos.add_child(etiqueta_oreo)
 	cabecera.add_child(titulos)
 	cabecera.add_child(ComponentesUI.expansor())
 	var modo := ComponentesUI.chip(String(GestorSesion.modo), TemaIndustrial.ACENTO if GestorSesion.ayudas_visuales_activas() else TemaIndustrial.INFO)
@@ -68,14 +82,26 @@ func _init() -> void:
 	cancelar.pressed.connect(func() -> void: GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA))
 	pie.add_child(cancelar)
 	pie.add_child(ComponentesUI.expansor())
-	var terminar := ComponentesUI.boton("Terminar", "BotonPrimario", 96.0)
+	if GestorSesion.sistema_en_marcha():
+		boton_mano = ComponentesUI.boton("Mano terminada", "", 96.0)
+		boton_mano.custom_minimum_size.x = 300.0
+		boton_mano.pressed.connect(func() -> void: GestorSesion.terminar_mano())
+		pie.add_child(boton_mano)
+		pie.add_child(ComponentesUI.separador_vertical(10.0))
+	var terminar := ComponentesUI.boton("Terminar capa" if GestorSesion.sistema_en_marcha() else "Terminar", "BotonPrimario", 96.0)
 	terminar.custom_minimum_size.x = 380.0
 	terminar.pressed.connect(func() -> void: GestorSesion.terminar_sesion(GestorSesion.MOTIVO_COMPLETADA))
 	pie.add_child(terminar)
+	boton_terminar = terminar
 	add_child(pie)
+	if etiqueta_capa != null:
+		GestorSesion.sistema_cambiado.connect(_refrescar_capa)
+		_refrescar_capa()
 
 
 func _exit_tree() -> void:
+	if GestorSesion.sistema_cambiado.is_connected(_refrescar_capa):
+		GestorSesion.sistema_cambiado.disconnect(_refrescar_capa)
 	# El monitor es RefCounted: hay que soltar sus conexiones al EventBus a mano.
 	if monitor != null:
 		if EventBus.telemetria_pistola_actualizada.is_connected(monitor.registrar_telemetria):
@@ -86,11 +112,39 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	reloj.text = FormatoUI.reloj(GestorSesion.tiempo_pintando_s)
+	if etiqueta_oreo != null:
+		_desde_oreo_s += delta
+		if _desde_oreo_s >= 0.25:
+			_desde_oreo_s = 0.0
+			_refrescar_oreo()
 	_desde_refresco_s += delta
 	if monitor != null and _desde_refresco_s >= 1.0 / REFRESCOS_POR_SEGUNDO:
 		_desde_refresco_s = 0.0
 		_refrescar_indicadores()
 
+
+
+## Capa y mano actuales (cambian con GestorSesion.sistema_cambiado).
+func _refrescar_capa() -> void:
+	if etiqueta_capa == null:
+		return
+	etiqueta_capa.text = GestorSesion.texto_capa_y_mano()
+	var practica := GestorSesion.practica_sistema
+	boton_mano.disabled = practica == null or practica.oreando() or practica.manos_dadas(practica.indice_actual) == 0
+	_refrescar_oreo()
+
+
+## Reloj de oreo de la mano terminada: lo que falta para poder dar la siguiente.
+func _refrescar_oreo() -> void:
+	var espera := GestorSesion.espera_sistema()
+	if str(espera.get("tipo", "")) != "oreo":
+		etiqueta_oreo.text = ""
+		return
+	var restante := float(espera["restante_s"])
+	etiqueta_oreo.text = ("Oreo: faltan %s para la mano siguiente%s" % [FormatoUI.reloj(restante),
+		" (reloj ×%s)" % FormatoUI.decimal(GestorSesion.factor_reloj(), 0) if GestorSesion.factor_reloj() > 1.0 else ""]) \
+		if restante > 0.0 else "Oreo cumplido: ya puedes dar la mano siguiente."
+	etiqueta_oreo.add_theme_color_override("font_color", TemaIndustrial.AVISO if restante > 0.0 else TemaIndustrial.BIEN)
 
 
 func _refrescar_indicadores() -> void:

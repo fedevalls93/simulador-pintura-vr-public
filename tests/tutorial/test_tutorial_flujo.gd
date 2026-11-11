@@ -96,7 +96,7 @@ func test_entrar_desde_el_menu_principal() -> void:
 	assert_true(GestorSesion.ayudas_visuales_activas(), "el tutorial lleva ayudas")
 	assert_eq(GestorSesion.pieza.id, "panel_plano", "monta la pieza del primer paso")
 	assert_eq(GestorSesion.producto.id, GestorSesion.pieza.producto_id, "con su producto recomendado")
-	assert_eq(pasos.botones_paso.size(), 4)
+	assert_eq(pasos.botones_paso.size(), 5)
 	assert_false(pasos.boton_empezar.disabled)
 	# El objetivo usa los criterios de evaluación con el nivel del tutorial: Fácil (13–22 cm).
 	assert_string_contains(pasos.objetivo.text, "13–22 cm", "el objetivo usa los criterios de evaluación del nivel Fácil")

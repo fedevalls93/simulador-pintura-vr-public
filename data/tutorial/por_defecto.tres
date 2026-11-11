@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FichaTutorial" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="FichaTutorial" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://tutorial/tipos/ficha_tutorial.gd" id="1_ficha"]
 [ext_resource type="Script" path="res://tutorial/tipos/paso_tutorial.gd" id="2_paso"]
@@ -6,8 +6,9 @@
 [ext_resource type="Script" path="res://tutorial/tipos/paso_tutorial_pasada.gd" id="4_pasada"]
 [ext_resource type="Script" path="res://tutorial/tipos/paso_tutorial_solape.gd" id="5_solape"]
 [ext_resource type="Script" path="res://tutorial/tipos/paso_tutorial_pieza.gd" id="6_pieza"]
+[ext_resource type="Script" path="res://tutorial/tipos/paso_tutorial_bordes.gd" id="7_bordes"]
 
-; Tutorial para principiantes: cuatro pasos en orden. Explicación en docs/tutorial.md.
+; Tutorial para principiantes: cinco pasos en orden. Explicación en docs/tutorial.md.
 ; Los rangos de buena técnica (distancia, ángulo, solape y anchura de la ventana de velocidad)
 ; NO están aquí: salen de los criterios de evaluación de la pieza (data/evaluacion/por_defecto.tres)
 ; con las tolerancias del nivel FÁCIL (data/dificultad/facil.tres; el tutorial se evalúa siempre
@@ -95,12 +96,40 @@ porcentaje_en_tolerancia_minimo = 0.0
 ; PENDIENTE VALIDAR (Fede): …y como mucho un 10 % sin cubrir.
 porcentaje_sin_cubrir_maximo = 10.0
 
+[sub_resource type="Resource" id="paso_bordes"]
+script = ExtResource("7_bordes")
+id = "bordes_primero"
+titulo = "Bordes primero"
+instrucciones = "El orden real de trabajo: primero los cantos, las esquinas y las zonas de difícil acceso, y después las superficies planas. Recorre todo el contorno de la chapa con el centro del abanico sobre el borde (empieza por la línea amarilla de arriba y sigue con la de abajo y los dos lados) hasta que el contorno se ponga verde. Después pinta la superficie plana de arriba abajo por la línea amarilla y pulsa TERMINAR."
+pieza_id = "panel_plano"
+producto_id = ""
+guia_distancia = true
+guia_ritmo = true
+linea_guia = "siguiente_pasada"
+reiniciar_linea_al_final = false
+; PENDIENTE VALIDAR (Fede): franja del contorno que cuenta como «borde»: 4 cm desde el canto
+; (la zona «bordes» del panel plano mide 3 cm; se da 1 cm más porque se apunta con el centro del abanico).
+anchura_franja_bordes_m = 0.04
+; PENDIENTE VALIDAR (Fede): el contorno se divide en tramos de 5 cm para saber qué parte se ha repasado.
+longitud_tramo_m = 0.05
+; PENDIENTE VALIDAR (Fede): antes de empezar la superficie plana tiene que estar repasado el 85 % del contorno.
+fraccion_contorno_minima = 0.85
+; PENDIENTE VALIDAR (Fede): 1 s pintando lejos de los bordes cuenta como «ha empezado la superficie plana»
+; (menos se toma como el paso de una pasada de borde a borde).
+segundos_plano_para_empezar = 1.0
+; PENDIENTE VALIDAR (Fede): como el paso de la pieza entera: un 5 (nivel Fácil)…
+nota_minima = 5.0
+; …como mucho un 10 % de la pieza sin cubrir…
+porcentaje_sin_cubrir_maximo = 10.0
+; …y como mucho un 5 % de los bordes sin cubrir (zonas «borde» de la ficha de la pieza).
+porcentaje_sin_cubrir_bordes_maximo = 5.0
+
 [resource]
 script = ExtResource("1_ficha")
 id = "por_defecto"
 nombre = "Tutorial para principiantes"
-descripcion = "Cuatro pasos para aprender la técnica básica: distancia, pasada recta, solape y una pieza entera."
-pasos = Array[ExtResource("2_paso")]([SubResource("paso_distancia"), SubResource("paso_pasada"), SubResource("paso_solape"), SubResource("paso_pieza")])
+descripcion = "Cinco pasos para aprender la técnica básica: distancia, pasada recta, solape, una pieza entera y el orden de trabajo (bordes primero)."
+pasos = Array[ExtResource("2_paso")]([SubResource("paso_distancia"), SubResource("paso_pasada"), SubResource("paso_solape"), SubResource("paso_pieza"), SubResource("paso_bordes")])
 ; true = un paso se desbloquea al superar el anterior.
 exigir_orden = true
 ruta_progreso = "user://tutorial/progreso.json"
