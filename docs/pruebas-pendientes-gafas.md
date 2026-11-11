@@ -9,6 +9,93 @@ recorrido una práctica completa (ver `docs/como-ejecutar.md`). Con gafas, de mo
 el APK en una Pico 4 Enterprise (5 nov 2026: arranca, 72 FPS en el menú; ver *Cabina,
 calidad y exportación*).
 
+## Sistemas de pintado por capas (Fase 3, 11 nov 2026) — probar en este orden
+
+Lo nuevo de esta tanda: **sistemas de pintado** (monocapa, bicapa, tricapa y aeronáutico completo) que
+se pintan **capa a capa**, con el **reloj de espera** entre manos y entre capas, los **errores de orden y
+de tiempos** en el informe, la **nota por capas**, el **editor de fichas** del profesor y el paso del
+tutorial **«Bordes primero»**. Con el APK en las Pico y `adb logcat -s godot` puesto; después, lo mismo en
+el PC. Si algo falla, copiar las líneas `[rendimiento]` y el CSV del informe del sistema
+(`sistema_<sistema>_<pieza>_<fecha>.csv` en la carpeta del alumno).
+
+1. **Rendimiento primero (72 FPS en las Pico).** Panel plano, aprendizaje, sistema **Bicapa**.
+   - [ ] Pintando la primera capa, las líneas `[rendimiento]` dan lo mismo que con un producto suelto
+     (72 FPS, GPU por debajo de ~11 ms). El sistema no añade texturas ni trabajo de la tarjeta gráfica: lo
+     único nuevo por frame es una suma (el reloj) y unas comparaciones con cada muestra de la pistola
+     (0,004 ms medido en el PC).
+   - [ ] Al **terminar cada capa** («Evaluando…») no hay un tirón mayor que al terminar una práctica normal
+     (es la misma evaluación). Al terminar la **última** capa se evalúa además el conjunto (suma de las
+     capas): en el PC, unos milisegundos más, en otro hilo.
+   - [ ] **Reloj acelerado** (×600) entre capas: la imagen no da tirones mientras corre.
+2. **Elegir el sistema.** Menú → **Producto y modo** → arriba de la columna, **Sistema de capas**.
+   - [ ] Salen los cuatro sistemas con sus capas («Imprimación epoxi 2K → Esmalte monocapa 2K · 80 µm en
+     total») y caben en el panel (si no caben, se desplaza: comprobar que se llega a todos con el joystick).
+   - [ ] **Producto suelto** vuelve a la lista de productos de la pieza.
+3. **Entre capas.** Empezar el sistema **Bicapa** en aprendizaje.
+   - [ ] La pantalla «elige la primera capa» marca **LA SIGUIENTE** (la base) y el reloj dice **LISTO**.
+   - [ ] Elegir la base y pintar. En la pantalla y en el **menú de mano** se lee «Capa 1 de 2 · Base bicapa
+     (color) · mano 1 de 2».
+   - [ ] **Mano terminada** (en el panel o en el menú de mano, también con el joystick): sale el reloj de
+     **oreo** («Oreo: faltan 04:59…») y, al volver a pintar, «mano 2 de 2».
+   - [ ] **Terminar capa** → «Evaluando…» → pantalla entre capas con la base marcada ✓ (y su nota en
+     aprendizaje), el **reloj de espera** (15 min de la base antes del barniz) y el botón **Reloj ×1**:
+     cada pulsación pasa a ×10, ×60, ×600 y vuelve a ×1. Con ×600 la espera acaba en segundos.
+   - [ ] La pieza sigue enseñando la base mientras se espera y, al empezar el barniz, la base se ve
+     **debajo** (el barniz es transparente): con el color que se eligiera para la base.
+   - [ ] Con el reloj acelerado, la base deja de verse húmeda (brillo) mucho antes: la pintura seca al
+     ritmo del reloj.
+4. **Errores de orden y tiempos** (en aprendizaje, nivel Fácil: solo avisan).
+   - [ ] Elegir **el barniz antes que la base**: al final sale «Aplicaste «Barniz 2K» antes que «Base bicapa
+     (color)»…: la base da el color y el barniz la protege…».
+   - [ ] Dar la **segunda mano sin esperar el oreo**: entre capas, en amarillo, «⚠ Diste la 2.ª mano de…
+     a los … de la anterior (oreo entre manos: 5 min): riesgo de descuelgue…». ¿Descuelga de verdad la
+     pieza? (Es la física de la Fase 2: debería.)
+   - [ ] Empezar el **barniz sin esperar** (reloj a ×1): «Aplicaste «Barniz 2K» con «Base bicapa (color)»
+     aún sin secar: esperaste 1 min de 15 min: riesgo de levantado…».
+   - [ ] **Terminar y evaluar** con capas sin aplicar: la capa sale «no aplicada · nota 0» y el error.
+   - [ ] **Fede:** ¿son correctos los tiempos de espera entre capas y los textos de las causas (en
+     `data/sistemas/`, o con el editor)? ¿Y lo que resta cada error en Medio y Difícil
+     (`data/evaluacion_sistemas/`)?
+5. **Examen.** El mismo sistema en **examen** y nivel **Difícil**.
+   - [ ] Entre capas no se marca la capa que toca, el reloj dice «Examen: el reloj va a tiempo real» y no se
+     acelera. No salen los avisos hasta el final.
+   - [ ] En resultados, los errores **restan** («−1,5 Aplicaste…») y en Fácil solo salen como «Aviso:».
+   - [ ] **Fede:** en examen la espera es real. Con el **monocapa** (5 h de la epoxi antes del esmalte, hoja
+     técnica) o el **aeronáutico** (5 h + 2 h) un examen no cabe en una clase: decidir si se acortan esas
+     esperas para el aula (editor de fichas) o si en examen se usan bicapa / tricapa.
+6. **Resultados del sistema.**
+   - [ ] La nota global, **Capas** y **Conjunto**, cada capa con su nota, su espesor medio y su tolerancia,
+     el conjunto (espesor total) y los errores con su causa. Todo cabe o se desplaza.
+   - [ ] **Ver** de cada capa pinta **su** mapa de calor sobre la pieza; **Espesor** (arriba), el del
+     conjunto; **Acabado** vuelve a la pieza pintada.
+   - [ ] En la carpeta del alumno: el informe de cada capa (como siempre) y el del sistema (`sistema_….json`,
+     `.csv`, `.png` y `…_capa1.png`…). El CSV se abre bien en Excel.
+   - [ ] **Repetir sistema** empieza otra vez desde «elige la primera capa»; **Siguiente alumno**, como siempre.
+7. **Menú de mano en examen.** Con un sistema en examen: el menú de mano enseña solo los pomos **y** la fila
+   de la capa con «Mano terminada» (es parte del trabajo, no una ayuda). ¿Se entiende y se pulsa bien con el
+   rayo y con el joystick?
+8. **Editor de fichas (profesor).**
+   - [ ] **En el PC:** panel del profesor → **Editor de fichas**. Se abre una ventana aparte con Productos ·
+     Pistolas · Sistemas. Cambiar el oreo de la base a 6 min, **Guardar**: sale «Guardado» y la ficha lleva ★.
+     La siguiente práctica usa el valor nuevo (la bola de ritmo y el reloj de oreo lo reflejan).
+   - [ ] Poner un valor absurdo (sólidos 150 %): no se guarda y dice por qué.
+   - [ ] **Exportar** y, en la otra máquina (o tras **Restaurar todo**), **Importar**: vuelven los cambios. El
+     fichero está en la ruta que enseña el mensaje (`…/fichas/fichas_editadas.json`).
+   - [ ] **En las gafas:** cabecera del menú → **Fichas** (no sale en examen). Se cambian los valores con
+     − / +. ¿Se lee bien? ¿Es útil en las gafas o basta con el PC?
+   - [ ] Con una práctica en marcha, el botón del editor del panel del profesor está apagado.
+9. **Tutorial: paso 5 «Bordes primero».** Superar antes los cuatro pasos (o marcarlo desde el progreso).
+   - [ ] Sobre la chapa se ve el **contorno** en ámbar, con las esquinas marcadas; al pasar por cada tramo
+     con pintura se pone **verde**.
+   - [ ] La línea amarilla y la bola empiezan por el **borde de arriba**, después el **de abajo**; los lados
+     se hacen siguiendo el contorno. La bola va a la misma velocidad que en «Pintar una pieza» (la calculada
+     con el equipo).
+   - [ ] Con el contorno verde (85 %), la línea pasa a la primera pasada de la superficie plana.
+   - [ ] Si se empieza por el centro, avisa en rojo en el momento y el paso **no se supera** aunque la nota
+     sea buena («No cumple: Contorno repasado antes de la superficie plana…»).
+   - [ ] **Fede:** franja de borde (4 cm), tramos (5 cm), 85 % del contorno, 1 s en el plano para «empezarlo»
+     y los mínimos (nota 5, 10 % sin cubrir, 5 % de bordes sin cubrir) en `data/tutorial/por_defecto.tres`.
+
 ## Física de la pintura y nota (Fase 2, 11 nov 2026) — probar en este orden
 
 Lo nuevo de esta tanda: película **húmeda y seca** con el oreo de cada producto, **poder cubriente**

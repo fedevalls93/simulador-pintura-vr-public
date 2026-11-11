@@ -267,3 +267,17 @@ func test_quitar_sistema_vuelve_al_producto_de_la_pieza() -> void:
 	_gestor.seleccionar_sistema("tricapa")
 	assert_true(_gestor.seleccionar_producto("acabado_poliuretano"))
 	assert_null(_gestor.sistema)
+
+
+func test_siguiente_alumno_entre_capas_abandona_el_sistema() -> void:
+	_gestor.seleccionar_sistema("bicapa")
+	_gestor.iniciar_sesion()
+	_empezar(0)
+	_pintar(1.0)
+	_terminar_capa()
+	assert_eq(_gestor.estado, GestorSesion.ESTADO_ENTRE_CAPAS)
+	assert_true(_gestor.siguiente_alumno())
+	assert_eq(_gestor.estado, GestorSesion.ESTADO_MENU)
+	assert_false(_gestor.sistema_en_marcha(), "el sistema del anterior no sigue")
+	assert_eq(str(_gestor.historial[_gestor.historial.size() - 1]["estado"]), "cancelado")
+	assert_not_null(_gestor.sistema, "el siguiente tiene el mismo sistema elegido")

@@ -287,6 +287,73 @@ Todos llevan la marca `PENDIENTE VALIDAR (Fede)` y su fuente en el comentario de
 
 ---
 
+## 9. Valores nuevos (11 nov 2026): sistemas de pintado (Fase 3)
+
+### 9.1 Los sistemas — `data/sistemas/`
+
+Cada capa parte de la ficha de su producto (sección 1 y 8). Lo que más hay que mirar son las **esperas
+antes de la capa siguiente**: en examen el reloj va a tiempo real y algunas son de horas.
+
+| Sistema | Capa | Manos | Seco objetivo (mín–máx) | Oreo entre manos | Espera antes de la siguiente | Fuente de la espera |
+|---|---|---|---|---|---|---|
+| Monocapa | Imprimación epoxi | 1 | 20 (15–23) µm | 10 min | **5 h** | hoja de la epoxi: «recoatable min. 5 h» |
+| | Esmalte monocapa | 2 | 60 (51–76) µm | 15 min | — | última capa |
+| Bicapa | Base de color | 2 | 17,5 (15–20) µm | 5 min | 15 min | hoja de la base: «antes del barniz: 15–20 min» |
+| | Barniz 2K | 2 | 55 (50–60) µm | 3 min | — | última capa |
+| Tricapa | Base de color (fondo) | 2 | 17,5 (15–20) µm | 5 min | 10 min | **estimado** (como un oreo largo de la base) |
+| | Intermedia perlada | 2 | 15 (12–18) µm | 5 min | 15 min | como la base antes del barniz |
+| | Barniz 2K | 2 | 55 (50–60) µm | 3 min | — | última capa |
+| Aeronáutico | Anclaje (wash primer) | 1 | 8 (6–10) µm | 5 min | 30 min | wash primer de contraste: «repintable a los 30–60 min» |
+| | Imprimación epoxi | 1 | 20 (15–23) µm | 10 min | **5 h** | hoja de la epoxi |
+| | Aparejo 2K | 2 | 57 (38–76) µm | 15 min | **2 h** | hoja del aparejo: «repintable a las 2 h» |
+| | Acabado de poliuretano | 2 | 60 (51–76) µm | 15 min | — | última capa |
+
+Espesor total (suma de las capas): monocapa 80 (66–99), bicapa 72,5 (65–80), tricapa 87,5 (77–98),
+aeronáutico 145 (110–185) µm. Cada capa pesa 1 en la nota de las capas.
+
+**Capa intermedia perlada** (`data/productos/intermedia_perlada.tres`): no hay hoja técnica propia; es la base
+bicapa con 15 µm (12–18) en 2 manos y **opacidad máxima del 35 %** (deja ver la base). Capa fina 3 µm (2–5).
+Precio 90 €/l (estimado). **Fede:** ¿espesor, manos y cuánto tapa una intermedia perlada de verdad?
+
+**Textos de las causas** (`motivo_orden`, `riesgo_espera_insuficiente`, `riesgo_oreo_insuficiente` de cada
+capa): «riesgo de levantado…», «riesgo de rechupado…», etc. **Fede:** ¿son las consecuencias que se explican
+en clase?
+
+### 9.2 Nota de un sistema — `data/evaluacion_sistemas/por_defecto.tres`
+
+| Valor | Por defecto | Qué hace |
+|---|---|---|
+| `peso_capas` / `peso_conjunto` | 70 / 30 | Media de las capas (cada una contra su espesor) frente al espesor total |
+| `conjunto_peso_tolerancia` / `_uniformidad` | 70 / 30 | Dentro del conjunto: superficie con el total en tolerancia y uniformidad |
+| `coeficiente_variacion_maximo` | 0,5 | Uniformidad 0 cuando la desviación es la mitad de la media (como en una capa) |
+| `fraccion_sin_cubrir` | 0,1 | «Sin cubrir» en el conjunto: total por debajo del 10 % del objetivo |
+| `puntos_error_orden` | 1,5 | Aplicar una capa antes que otra de debajo |
+| `puntos_error_espera` | 1 | Pintar encima antes de que acabe la espera |
+| `puntos_error_oreo_manos` | 0,5 | Otra mano antes del oreo |
+| `puntos_capa_sin_aplicar` | 2 | Terminar sin una capa (además, esa capa tiene un 0) |
+| `puntos_manos_incompletas` | 0 | Menos manos de las pedidas (el espesor ya lo cuenta) |
+| `margen_espera` | 5 % | Una espera del 95 % de la exigida se da por buena |
+| `factores_aceleracion` | ×1, ×10, ×60, ×600 | Velocidades del reloj de espera en aprendizaje |
+
+Los puntos son los de **Difícil**: se multiplican por `factor_penalizacion_orden_tiempos` de cada nivel
+(`data/dificultad/`: Fácil 0 = solo avisa, Medio 0,5, Difícil 1).
+
+### 9.3 Editor de fichas — `data/editor/por_defecto.tres`
+
+Rangos razonables de cada valor que se puede cambiar desde el simulador (fuera de ellos no se guarda). Por
+ejemplo: sólidos 5–100 %, espesores 1–300 µm, manos 1–6, oreo 0,5–120 min, espera entre capas 0–48 h,
+caudal 30–600 ml/min, abanico 5–45 cm. **Fede:** ¿algún rango se queda corto o es demasiado ancho?
+
+### 9.4 Tutorial: paso «Bordes primero» — `data/tutorial/por_defecto.tres`
+
+| Valor | Por defecto | Qué hace |
+|---|---|---|
+| `anchura_franja_bordes_m` | 4 cm | Franja desde el canto que cuenta como borde (la zona «bordes» del panel mide 3 cm) |
+| `longitud_tramo_m` | 5 cm | El contorno se divide en tramos de este largo |
+| `fraccion_contorno_minima` | 85 % | Contorno repasado antes de empezar la superficie plana |
+| `segundos_plano_para_empezar` | 1 s | Pintando lejos de los bordes, cuándo cuenta como «ha empezado el plano» |
+| `nota_minima` / `porcentaje_sin_cubrir_maximo` / `_bordes_maximo` | 5 / 10 % / 5 % | Lo que hace falta además al terminar |
+
 ## Apéndice A. Otros valores provisionales (sin la marca exacta)
 
 No llevan la marca `PENDIENTE VALIDAR (Fede)`, pero también los puso Claude y conviene

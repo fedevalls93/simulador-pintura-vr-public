@@ -174,3 +174,14 @@ principal con gun/, paint/ y evaluation/ de verdad.
 | `menu/` | `MenuSesion` y las pantallas del flujo, teclado en pantalla. |
 | `resultados/` | `PantallaResultados`. |
 | `profesor/` | `PanelProfesor` y la gráfica de distancia. El detalle de cada intento dice dónde está su informe. |
+
+## Sistemas de pintado y editor de fichas (Fase 3)
+
+| Pantalla | Qué es |
+|---|---|
+| `menu/pantalla_producto_modo.gd` | Arriba de la columna, «Producto suelto» / «Sistema de capas». |
+| `menu/pantalla_entre_capas.gd` | `PantallaEntreCapas`: entre capa y capa, las capas del sistema, el reloj de espera (acelerable en aprendizaje) y elegir la capa. |
+| `menu/pantalla_pintando.gd` | Con un sistema: capa y mano, «Mano terminada», reloj de oreo y «Terminar capa». |
+| `mano/menu_mano.gd` | Fila `FILA_MANO` (también en examen): capa, mano, oreo y «Mano terminada». |
+| `resultados/pantalla_resultados_sistema.gd` | `PantallaResultadosSistema`: nota, capas, conjunto, errores con su causa y el mapa de calor de cada capa. |
+| `editor/pantalla_editor_fichas.gd` | `PantallaEditorFichas` (MarcoMenu): ver y cambiar productos, pistolas y sistemas sin tocar data/. Se abre con «Fichas» (cabecera del menú, nunca en examen) o «Editor de fichas» (ventana del profesor). |

@@ -106,3 +106,15 @@ recomendaciones, resolución del mapa de evaluación (256) y carpeta de informes
 - Escucha: `sesion_iniciada`, `telemetria_pistola_actualizada`, `pintura_aplicada`,
   `sesion_terminada`, `mapa_espesor_listo`.
 - Emite: `evaluacion_lista(resultado)` (un `ResultadoEvaluacionCompleto`).
+
+## Sistemas de pintado (Fase 3)
+
+- `evaluador_sistema.gd` (`EvaluadorSistema.evaluar(practica, contexto)`): nota de un sistema completo con
+  los resultados normales de cada capa (cada una contra su espesor), el conjunto (espesor seco total = suma
+  de los mapas secos de las capas, en RAM) frente al total del sistema y los errores de orden y tiempos
+  (`PracticaSistema.errores`) × el factor del nivel. Devuelve un `ResultadoSistema` (core/) con un
+  `resultado_conjunto` con forma de resultado normal (pantalla, historial y mapa de calor sobre la pieza).
+- `exportador_informe_sistema.gd`: JSON + CSV + PNG del conjunto y un PNG por capa, junto a los informes
+  normales del alumno.
+- `RegistroSesion` escucha `EventBus.sistema_terminado`, evalúa y exporta en otro hilo y publica
+  `EventBus.evaluacion_sistema_lista`. Explicación para Fede: docs/evaluacion.md («Sistemas de pintado»).

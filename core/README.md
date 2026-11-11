@@ -183,3 +183,23 @@ telemetría por imagen).
   `XROrigin3D.world_scale` se deja en 1.0).
 - Unidades en el nombre de cada campo: `_m`, `_s`, `_um` (µm), `_ml`, `_ml_min`, `_grados`, `_pct`.
 - Los tipos de `tipos/` solo definen la forma de los datos: los valores reales van en `data/`.
+
+## Sistemas de pintado y editor de fichas (Fase 3)
+
+- `tipos/sistema_pintado.gd` (`SistemaPintado`) y `tipos/capa_sistema.gd` (`CapaSistema`): un sistema es
+  una lista ordenada de capas (data/sistemas/). `CapaSistema.producto_efectivo()` da una copia de la ficha
+  del producto con el espesor, las manos y el oreo de la capa: con ella cada capa es una práctica normal.
+- `tipos/criterios_sistema.gd` (`CriteriosSistema`, data/evaluacion_sistemas/): pesos de la nota del
+  sistema, puntos de cada error de orden y tiempos, margen y velocidades del reloj.
+- `tipos/resultado_sistema.gd` (`ResultadoSistema`): lo que publica evaluation/ al evaluar un sistema.
+- `practica_sistema.gd` (`PracticaSistema`): lógica pura de un sistema en marcha (capas aplicadas, orden,
+  manos, reloj de secado acelerable, errores con su causa). La usa `GestorSesion`.
+- `GestorSesion`: estado nuevo `ESTADO_ENTRE_CAPAS`; `seleccionar_sistema()`, `quitar_sistema()`,
+  `empezar_capa(k)`, `terminar_mano()`, `terminar_sistema()`, `cambiar_aceleracion()`, `espera_sistema()`,
+  `texto_capa_y_mano()`, `elegir_mapa_calor_sistema(k)`, `puede_editar_fichas(profesor)` y
+  `recargar_fichas()`; señales `sistema_cambiado` y `resultado_sistema_recibido`. En `EventBus`:
+  `secado_adelantado`, `sistema_terminado`, `evaluacion_sistema_lista` y `mapa_calor_elegido`.
+- `sobrescrituras.gd` (`Sobrescrituras`) y `tipos/configuracion_editor_fichas.gd`: cambios del profesor a
+  productos, pistolas y sistemas, en user:// (data/ no se toca); `Fichas` los aplica al cargar. Validación
+  (rangos de data/editor/ + `validar()` de cada ficha), exportar / importar JSON y restaurar. En los tests
+  están apagadas (`Sobrescrituras.activas`).

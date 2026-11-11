@@ -447,6 +447,8 @@ func requisitos_pendientes() -> PackedStringArray:
 func siguiente_alumno() -> bool:
 	if estado == ESTADO_PINTANDO or estado == ESTADO_EVALUANDO or estado == ESTADO_RECUPERANDO:
 		return false
+	# Entre capas (o en la cuenta atrás de una capa) el sistema del alumno anterior se abandona.
+	_cancelar_sistema()
 	alumno = ""
 	# El tutorial es de cada alumno: el siguiente empieza en aprendizaje (desde el
 	# menú puede entrar en su propio tutorial).
@@ -1061,6 +1063,8 @@ func recuperar_intento(continuar: bool = true) -> bool:
 		EventBus.pieza_seleccionada.emit(ficha_pieza)
 	pieza = ficha_pieza
 	producto = ficha_producto
+	# Un intento guardado es siempre de un producto (de un sistema se recupera la capa suelta).
+	sistema = null
 	var modo_guardado := StringName(str(datos.get("modo", MODO_APRENDIZAJE)))
 	modo = modo_guardado if modo_guardado == MODO_EXAMEN else MODO_APRENDIZAJE
 	tipo_mano = CriteriosEvaluacion.MANO_CAPA_FINA if str(datos.get("tipo_mano", "")) == CriteriosEvaluacion.MANO_CAPA_FINA \

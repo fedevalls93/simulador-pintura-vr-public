@@ -162,6 +162,70 @@ igual si se carga). Los objetivos son estimados (**PENDIENTE VALIDAR**, `capa_fi
   barniz no tapa nunca (es transparente). El informe dice el **% de la pieza que aún deja ver el
   fondo**. Es solo mezcla de color: en las Pico no cuesta nada.
 
+### 2.2 quinquies Sistemas de pintado (varias capas)
+
+En el paso **Producto y modo**, arriba de la columna de productos, se elige **Producto suelto** (lo de
+siempre: una capa de un producto) o **Sistema de capas**. Un sistema es una lista **ordenada** de capas
+que se pintan una encima de otra. Vienen cuatro (`data/sistemas/`):
+
+| Sistema | Capas (de abajo arriba) | Espesor total |
+|---|---|---|
+| Monocapa | imprimación epoxi (1 mano, 20 µm) → esmalte monocapa (2 manos, 60 µm) | 80 µm (66–99) |
+| Bicapa | base de color (2 manos, 17,5 µm) → barniz 2K (2 manos, 55 µm) | 72,5 µm (65–80) |
+| Tricapa | base de color → capa intermedia perlada (2 manos, 15 µm) → barniz 2K | 87,5 µm (77–98) |
+| Aeronáutico completo | anclaje / wash primer (1 mano, 8 µm) → imprimación epoxi → aparejo 2K (2 manos, 57 µm) → acabado de poliuretano | 145 µm (110–185) |
+
+Cada capa tiene su **producto**, sus **manos**, su **espesor seco objetivo y tolerancia**, el **oreo entre
+manos** y la **espera antes de la capa siguiente** (secado hasta poder repintar). Los valores de partida
+son los de la hoja técnica de cada producto; todos llevan la marca **PENDIENTE VALIDAR (Fede)**. La pieza
+no limita los productos de un sistema (los trae el sistema).
+
+**Cómo se pinta (capa a capa):**
+
+1. Al empezar sale la pantalla **entre capas**: las capas del sistema y el **reloj de espera**. El alumno
+   **elige la capa** que va a pintar (en aprendizaje viene marcada «LA SIGUIENTE»; en examen, no).
+2. Pinta la capa como una práctica normal (cuenta atrás, pintar). Arriba, y en el **menú de mano**, se lee
+   la capa y la mano: «Capa 1 de 2 · Base bicapa (color) · mano 1 de 2». Al acabar una mano pulsa
+   **Mano terminada**: empieza el **reloj de oreo**; la siguiente pintura que llega a la pieza es la mano 2.
+3. **Terminar capa**: se evalúa esa capa (con su espesor) y se vuelve a la pantalla entre capas, con el
+   reloj de la espera antes de pintar encima.
+4. Al terminar la última capa (o con **Terminar y evaluar**, si se deja alguna sin aplicar) se evalúa el
+   sistema entero y salen los **resultados del sistema**.
+
+**El reloj.** Cuenta el secado de verdad (también en pausa: la pintura no deja de secar). En **aprendizaje**
+se puede acelerar (botón **Reloj ×1** → ×10 → ×60 → ×600, en `data/evaluacion_sistemas/`): la pintura de la
+pieza seca al mismo ritmo (pierde el brillo húmedo y deja de poder descolgar). En **examen** va siempre a
+**tiempo real**. Ojo: con el monocapa (5 h de la epoxi, hoja técnica) o el aeronáutico, un examen a tiempo
+real no cabe en una clase: acorta esas esperas con el editor (apartado 7.5) o usa bicapa / tricapa.
+
+**Lo que se detecta como error (con su causa en el informe):**
+
+| Error | Ejemplo de lo que dice el informe |
+|---|---|
+| Capa fuera de orden | «Aplicaste «Barniz 2K» antes que «Base bicapa (color)» (capa 1 de 2, que va debajo): la base da el color y el barniz la protege…» |
+| Capa siguiente antes de la espera | «Aplicaste «Barniz 2K» con «Base bicapa (color)» aún sin secar: esperaste 3 min de 15 min: riesgo de levantado…» |
+| Mano antes del oreo | «Diste la 2.ª mano de «Base bicapa (color)» a los 1 min de la anterior (oreo entre manos: 5 min): riesgo de descuelgue…» |
+| Capa sin aplicar | «No aplicaste «Barniz 2K» (capa 2 de 2): …» |
+| Manos de menos | «Terminaste «Barniz 2K» con 1 mano de 2.» (aviso: el espesor ya lo cuenta) |
+
+En **Fácil** los errores de orden y tiempos **solo avisan** (salen en el informe, no restan); en **Medio**
+restan la mitad y en **Difícil**, entero (`factor_penalizacion_orden_tiempos` en `data/dificultad/`).
+Además, una mano antes de tiempo descuelga de verdad si la película seguía fluida (la física de la Fase 2).
+
+**La nota del sistema** (`data/evaluacion_sistemas/por_defecto.tres`):
+
+- **Capas (70 %):** la media (ponderada por el peso de cada capa) de la nota normal de cada capa, cada una
+  contra **su** espesor. Una capa sin aplicar tiene un 0.
+- **Conjunto (30 %):** el **espesor total** (la suma del espesor seco de todas las capas en cada punto de la
+  pieza) frente al del sistema: 70 % la superficie con el total en tolerancia y 30 % su uniformidad.
+- **Menos los errores de orden y tiempos:** orden 1,5 puntos, espera 1, oreo entre manos 0,5, capa sin
+  aplicar 2 (en Difícil; × 0,5 en Medio; 0 en Fácil).
+
+Resultados: nota global, cada capa (nota, espesor medio, tolerancia, manos dadas), el conjunto y los errores.
+Con **Ver** se pinta sobre la pieza el **mapa de calor de cada capa**; con **Espesor**, el del conjunto.
+Informes: cada capa tiene su informe normal y el sistema, el suyo (`sistema_<sistema>_<pieza>_<fecha>.json /
+.csv / .png` y un PNG por capa) en la carpeta del alumno. El historial guarda una línea por sistema.
+
 ### 2.3 Cuánto dura
 
 Con los valores actuales, pintar el panel plano entero lleva **menos de un minuto**. Con
@@ -632,6 +696,14 @@ de cambiarlos hay que **volver a generar** la versión de Windows (y la de las g
 | Peso de cada zona, si es crítica, y el consejo que lee el alumno | `data/piezas/<pieza>.tres` | dentro de cada zona: `peso`, `critica`, `consejo` |
 | Cuenta atrás, tiempo máximo de pintura, alturas del caballete | `data/sesion/por_defecto.tres` | `segundos_cuenta_atras`, `duracion_maxima_s`, `altura_soporte_*` |
 | Aspecto de la pintura (brillo, piel de naranja, descuelgues) | `data/ajustes_pintura/por_defecto.tres` | ver cada línea (son ajustes visuales) |
+| Capas de un sistema (producto, manos, espesor, oreo, espera, peso, textos de las causas) y espesor total | `data/sistemas/<sistema>.tres` | en cada capa: `producto_id`, `manos`, `espesor_seco_*`, `tiempo_oreo_entre_manos_s`, `tiempo_espera_siguiente_s`, `peso`, `motivo_orden`, `riesgo_*`; y `espesor_total_*` (0 = la suma) |
+| Pesos de la nota de un sistema, lo que resta cada error de orden y tiempos, velocidades del reloj | `data/evaluacion_sistemas/por_defecto.tres` | `peso_capas`, `peso_conjunto`, `puntos_error_*`, `margen_espera`, `factores_aceleracion` |
+| Si los errores de orden y tiempos restan en cada nivel | `data/dificultad/<nivel>.tres` | `factor_penalizacion_orden_tiempos` (0 = solo avisa) |
+| Qué valores salen en el editor de fichas y sus rangos razonables | `data/editor/por_defecto.tres` | `campos_producto`, `campos_pistola`, `campos_sistema`, `campos_capa` |
+| Paso «Bordes primero» del tutorial | `data/tutorial/por_defecto.tres` | `anchura_franja_bordes_m`, `fraccion_contorno_minima`… |
+
+**Más fácil:** productos, pistolas y sistemas se pueden cambiar desde el propio simulador con el **editor de
+fichas** (apartado 7.5), sin tocar estos ficheros y sin volver a generar el simulador.
 
 La lista completa de los valores pendientes de revisar, con lo que significa cada uno, está
 en [valores-pendientes-validar.md](valores-pendientes-validar.md).
@@ -733,6 +805,48 @@ zona tiene una línea `consejo = "…"`. Cambia el texto entre comillas rectas.
 la pieza se llama distinto, los intentos de examen se distinguen en `informes/` también
 por el nombre de la pieza (además de por el modo, que va en el informe).
 
+### 7.5 Editor de fichas (sin tocar `data/`)
+
+Para cambiar **productos, pistolas (el equipo) y sistemas de pintado** sin abrir ficheros ni volver a
+generar el simulador:
+
+- **En el PC:** panel del profesor → **Editor de fichas** (se abre en otra ventana del monitor).
+- **En las gafas** (sobre todo la segunda gafa, sin PC): en el menú, botón **Fichas** de la cabecera. Los
+  valores se cambian con **− / +**. **En modo examen no sale**: el alumno no puede tocar los valores con los
+  que se le evalúa.
+- Con una práctica o un sistema en marcha no se puede abrir (ni desde el PC): primero termina o cancela.
+
+Cómo se usa:
+
+1. Arriba, **Productos · Pistolas · Sistemas**. A la izquierda, las fichas (★ = tiene cambios tuyos).
+2. A la derecha, los valores que se pueden cambiar, con su unidad (los tiempos en **minutos**, el abanico en
+   **cm**). En el PC se puede escribir el número (con coma o punto) y pulsar Intro; en las gafas, − / +. Lo
+   que has cambiado sale en amarillo y debajo, en pequeño, el valor de `data/` («data/: 5»).
+3. **Guardar** (Aceptar). Antes de guardar se comprueba:
+   - que cada valor está en un **rango razonable** (p. ej. sólidos 5–100 %, oreo 0,5–120 min; los rangos
+     están en `data/editor/por_defecto.tres`), y
+   - que la ficha **cuadra** (mínimo ≤ objetivo ≤ máximo, nombre no vacío, presiones en orden…).
+   Si algo falla **no se guarda nada** y dice qué y por qué, p. ej. «“Sólidos en volumen” debe estar entre 5
+   y 100 % (has puesto 150)». Salir con cambios sin guardar pide confirmación (Atrás dos veces).
+4. Los cambios valen **desde la siguiente práctica** (la que esté en el menú ya los recoge).
+
+Botones de abajo:
+
+| Botón | Qué hace |
+|---|---|
+| **Restaurar ficha** | Vuelve a los valores de `data/` en la ficha elegida. |
+| **Restaurar todo** | Vuelve a los valores de `data/` en todas. |
+| **Exportar** | Escribe todos tus cambios en un JSON (`…/fichas/fichas_editadas.json`, la ruta exacta sale en pantalla). Sirve para copiarlos a la otra gafa o al otro PC, o como copia de seguridad. |
+| **Importar** | Lee ese mismo fichero y, **si todo es válido**, sustituye a tus cambios. Si hay un solo error, no cambia nada y lo dice. |
+
+Dónde se guardan: en la carpeta de datos del simulador (`user://fichas/sobrescrituras.json`; en el PC,
+**Carpeta de datos** del panel del profesor → `fichas`). **Los ficheros de `data/` no se tocan nunca**: si
+algo sale mal, **Restaurar todo** y vuelves a los valores del proyecto. Para llevar los cambios a otra
+máquina: **Exportar**, copiar `fichas_editadas.json` a la carpeta `fichas` de la otra y allí **Importar**.
+
+Qué no se puede cambiar desde el editor (se cambia en `data/`, apartado 7.1): los colores, las boquillas
+de cada producto, los textos de las causas de cada capa, los criterios de evaluación y la dificultad.
+
 ## 8. Problemas frecuentes
 
 | Qué pasa | Qué hacer |
@@ -763,3 +877,7 @@ Para que no te pille por sorpresa en clase:
   contar como un solape muy alto con la última de la anterior.
 - **Sin informe en PDF** (previsto para más adelante) y sin cambio de mano de la pistola
   desde el menú.
+- **Sistemas de pintado:** si el programa se cierra a mitad de un sistema, al volver no se recupera el
+  sistema: las capas ya terminadas tienen su informe normal y, si se cerró pintando una capa, se ofrece
+  recuperar esa capa como una práctica suelta. Y lo que se ve **debajo** de cada capa es el color de la capa anterior entero, aunque esa
+  capa hubiera quedado con huecos (la nota sí lo sabe: el conjunto suma el espesor real de cada capa).
