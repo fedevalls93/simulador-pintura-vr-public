@@ -19,3 +19,8 @@ extends Resource
 @export var teclas: PackedStringArray = PackedStringArray()
 ## Texto para la ayuda en pantalla y la documentación.
 @export var descripcion: String = ""
+## Cuándo vale: &"" (siempre), &"menu" (solo con un menú abierto) o &"juego" (solo sin
+## menú abierto). Así un mismo botón hace dos cosas sin chocar: A es Aceptar con un menú
+## abierto y caudal − pintando. Si un botón tiene una asignación "siempre" y otra de un
+## contexto, gana la del contexto (p. ej. Esc: Atrás en un menú y pausa pintando).
+@export var contexto: StringName = &""

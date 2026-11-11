@@ -9,6 +9,9 @@ extends Control
 ##   ajustes -> volumen, mano dominante y estatura (se guardan solos).
 ##   salir   -> confirmación.
 ## Cambia de pantalla con un deslizamiento; los botones entran escalonados.
+## Cada pantalla es un MarcoMenu (ui/comun/marco_menu.gd), como todos los menús: inicio es
+## la raíz (sin Atrás; Aceptar entra en la opción resaltada y el joystick la cambia);
+## ajustes tiene Atrás; salir tiene Atrás (Cancelar) y Aceptar (Salir).
 ## No navega a ningún sitio: emite opcion_elegida(id) y quien lo monta decide (Portada /
 ## Arranque). Avisa al EventBus de cada resaltado, pulsación y cambio de pantalla (para
 ## el sonido).
@@ -30,7 +33,7 @@ var ajustes: AjustesJugador = null
 var admite_ventanas: bool = true
 var modo_vr: bool = false
 var pantalla: StringName = PANTALLA_INICIO
-var pantalla_actual: Control = null
+var pantalla_actual: MarcoMenu = null
 ## Botones de la pantalla de inicio: id -> BotonMenuPrincipal.
 var botones: Dictionary = {}
 ## Opción resaltada (la que explica el recuadro de la derecha).
@@ -62,6 +65,7 @@ var _detalle_texto: Label = null
 var _caja_aviso: PanelContainer = null
 var _animacion_aviso: Tween = null
 var _opciones: Array[Dictionary] = []
+var _boton_entrar: Button = null
 
 
 func _init(config: ConfiguracionPortada, ajustes_jugador: AjustesJugador, ventanas: bool, vr: bool) -> void:
@@ -106,7 +110,7 @@ func _ready() -> void:
 
 ## Cambia de pantalla. hacia_atras: el deslizamiento va al revés.
 func ir_a(destino: StringName, hacia_atras: bool = false, animar: bool = true) -> void:
-	var nueva: Control
+	var nueva: MarcoMenu
 	match destino:
 		PANTALLA_AJUSTES:
 			nueva = _crear_ajustes()
@@ -143,14 +147,48 @@ func ir_a(destino: StringName, hacia_atras: bool = false, animar: bool = true) -
 	_avisar_bus(&"menu_pantalla_cambiada", [pantalla])
 
 
-## Atrás (botón Atrás, tecla Esc o botón B del mando): a inicio, o a salir desde inicio.
+## Atrás (botón Atrás, tecla Esc o botón B del mando): desde inicio (la raíz, sin botón
+## Atrás) a la confirmación de salir; en las demás, su Atrás.
 func atras() -> void:
-	if pantalla == PANTALLA_INICIO:
-		_pulsar_elemento(&"atras", true)
+	_pulsar_elemento(&"atras", true)
+	if pantalla == PANTALLA_INICIO or pantalla_actual == null:
 		ir_a(PANTALLA_SALIR)
-	else:
-		_pulsar_elemento(&"atras", true)
+	elif not pantalla_actual.atras():
 		ir_a(PANTALLA_INICIO, true)
+
+
+## Aceptar (botón Aceptar, Intro o A): en inicio entra en la opción resaltada.
+func aceptar() -> bool:
+	return pantalla_actual != null and pantalla_actual.aceptar()
+
+
+## Joystick arriba/abajo (pasos > 0 = abajo) y izquierda/derecha.
+func desplazar(pasos: int) -> bool:
+	return pantalla_actual != null and pantalla_actual.desplazar(pasos)
+
+
+func ajustar(pasos: int) -> bool:
+	return pantalla_actual != null and pantalla_actual.ajustar(pasos)
+
+
+## El marco de la pantalla que se ve.
+func marco_activo() -> MarcoMenu:
+	return pantalla_actual
+
+
+## Joystick en inicio: resalta la opción anterior o siguiente.
+func mover_resaltado(pasos: int) -> bool:
+	var ids: Array = []
+	for opcion: Dictionary in _opciones:
+		ids.append(opcion["id"])
+	if ids.is_empty():
+		return false
+	var k := clampi(maxi(ids.find(opcion_resaltada), 0) + pasos, 0, ids.size() - 1)
+	var id: StringName = ids[k]
+	if botones.has(id):
+		(botones[id] as BotonMenuPrincipal).resaltar(true)
+	_al_resaltar_opcion(id)
+	return true
 
 
 ## Lo mismo que pulsar la opción "id" en la pantalla de inicio.
@@ -195,12 +233,15 @@ func mostrar_aviso(texto: String) -> void:
 
 # --- Pantalla de inicio -------------------------------------------------------------------
 
-func _crear_inicio() -> Control:
+func _crear_inicio() -> MarcoMenu:
 	botones.clear()
 	_opciones = OpcionesMenuPrincipal.lista(configuracion, admite_ventanas)
+	var marco := MarcoMenu.new()
+	marco.name = "Inicio"
 	var raiz := HBoxContainer.new()
-	raiz.name = "Inicio"
+	raiz.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	raiz.add_theme_constant_override("separation", 30)
+	marco.contenido.add_child(raiz)
 	var lista := VBoxContainer.new()
 	lista.custom_minimum_size = Vector2(590.0, 0.0)
 	lista.add_theme_constant_override("separation", 8)
@@ -216,10 +257,22 @@ func _crear_inicio() -> Control:
 		lista.add_child(boton)
 		botones[id] = boton
 	raiz.add_child(_crear_detalle())
+	# La raíz: sin Atrás (B o Esc llevan a la confirmación de salir). Aceptar entra en la
+	# opción resaltada; el joystick cambia cuál.
+	marco.poner_aceptar(func() -> void: elegir(opcion_resaltada), "Entrar")
+	_boton_entrar = marco.boton_aceptar
+	marco.al_mover_seleccion = mover_resaltado
+	# Aceptar va dentro de la tarjeta de la opción (debajo de su explicación) y no hay fila
+	# de pie: así caben las siete opciones sin desplazar.
+	_boton_entrar.get_parent().remove_child(_boton_entrar)
+	_boton_entrar.size_flags_vertical = Control.SIZE_SHRINK_END
+	_boton_entrar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detalle.add_child(_boton_entrar)
+	marco.pie.visible = false
 	_mostrar_detalle(opcion_resaltada, false)
 	if botones.has(opcion_resaltada):
 		(botones[opcion_resaltada] as BotonMenuPrincipal).resaltar(true)
-	return raiz
+	return marco
 
 
 func _crear_detalle() -> Control:
@@ -259,7 +312,8 @@ func _crear_detalle() -> Control:
 	columna.add_child(_detalle_texto)
 	columna.add_child(ComponentesUI.expansor())
 	var pista := ComponentesUI.etiqueta(
-		"APUNTA CON EL MANDO Y APRIETA EL GATILLO" if modo_vr else "HAZ CLIC EN UNA OPCIÓN  ·  ESC: SALIR", "Rotulo")
+		"APUNTA Y APRIETA EL GATILLO  ·  JOYSTICK Y A: ELEGIR" if modo_vr
+		else "HAZ CLIC EN UNA OPCIÓN  ·  ↑↓ E INTRO  ·  ESC: SALIR", "Rotulo", true)
 	pista.add_theme_color_override("font_color", TemaIndustrial.TEXTO_APAGADO)
 	columna.add_child(pista)
 	return tarjeta
@@ -285,6 +339,9 @@ func _mostrar_detalle(id: StringName, animar: bool) -> void:
 	if opcion.is_empty():
 		return
 	var disponible: bool = opcion["disponible"]
+	if _boton_entrar != null and is_instance_valid(_boton_entrar):
+		_boton_entrar.text = ("Entrar: %s" % String(opcion["titulo"])).to_upper()
+		_boton_entrar.disabled = not disponible
 	_detalle_titulo.text = String(opcion["titulo"])
 	_detalle_texto.text = String(opcion["descripcion"])
 	_detalle_icono.id = id
@@ -311,17 +368,13 @@ func _animar_botones(retraso: float) -> void:
 
 # --- Pantalla de ajustes --------------------------------------------------------------------
 
-func _crear_ajustes() -> Control:
-	var raiz := VBoxContainer.new()
-	raiz.name = "Ajustes"
-	raiz.add_theme_constant_override("separation", 14)
-	var encabezado := HBoxContainer.new()
-	encabezado.add_child(ComponentesUI.etiqueta("Ajustes", "Titulo"))
-	encabezado.add_child(ComponentesUI.expansor())
+func _crear_ajustes() -> MarcoMenu:
+	var marco := MarcoMenu.new("Ajustes")
+	marco.name = "Ajustes"
+	var raiz := marco.contenido
 	var guardado := ComponentesUI.etiqueta("SE GUARDAN SOLOS", "Rotulo")
 	guardado.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	encabezado.add_child(guardado)
-	raiz.add_child(encabezado)
+	marco.barra_titulo.add_child(guardado)
 
 	# Volumen.
 	var controles_volumen := HBoxContainer.new()
@@ -389,23 +442,19 @@ func _crear_ajustes() -> Control:
 		explicacion += " «Medir»: ponte recto con las gafas."
 	raiz.add_child(_fila_ajuste(IconosMenu.ESTATURA, "Estatura", explicacion, controles_estatura))
 
-	raiz.add_child(ComponentesUI.expansor())
-	var botonera := HBoxContainer.new()
-	boton_atras = ComponentesUI.boton("Atrás", "", 76.0)
-	boton_atras.custom_minimum_size.x = 220.0
-	boton_atras.pressed.connect(func() -> void:
+	marco.poner_atras(func() -> void:
 		_pulsar_elemento(&"atras", true)
 		ir_a(PANTALLA_INICIO, true))
+	boton_atras = marco.boton_atras
+	boton_atras.custom_minimum_size.x = 220.0
 	boton_atras.mouse_entered.connect(_avisar_bus.bind(&"menu_elemento_resaltado", [&"atras"]))
-	botonera.add_child(boton_atras)
-	botonera.add_child(ComponentesUI.expansor())
 	boton_restablecer = ComponentesUI.boton("Restablecer", "", 76.0)
 	boton_restablecer.custom_minimum_size.x = 260.0
 	boton_restablecer.pressed.connect(func() -> void: ajustes.restablecer())
 	_conectar_sonido(boton_restablecer, &"restablecer")
-	botonera.add_child(boton_restablecer)
-	raiz.add_child(botonera)
-	return raiz
+	marco.pie_centro.alignment = BoxContainer.ALIGNMENT_END
+	marco.pie_centro.add_child(boton_restablecer)
+	return marco
 
 
 func _fila_ajuste(icono: StringName, titulo: String, detalle: String, controles: Control) -> Control:
@@ -451,15 +500,21 @@ func _refrescar_ajustes() -> void:
 	for mano: StringName in botones_mano:
 		(botones_mano[mano] as Button).set_pressed_no_signal(mano == ajustes.mano_dominante)
 	etiqueta_estatura.text = "%s m" % FormatoUI.decimal(ajustes.estatura_m, 2)
-	boton_estatura_menos.disabled = ajustes.estatura_m <= configuracion.estatura_min_m + 0.0001
-	boton_estatura_mas.disabled = ajustes.estatura_m >= configuracion.estatura_max_m - 0.0001
+	# Los límites de estatura son de data/jugador/ (antes se leían, mal, de la configuración
+	# de la portada: la pantalla de ajustes daba un error de script al abrirse).
+	var limites := ajustes.configuracion()
+	boton_estatura_menos.disabled = ajustes.estatura_m <= limites.estatura_min_m + 0.0001
+	boton_estatura_mas.disabled = ajustes.estatura_m >= limites.estatura_max_m - 0.0001
 
 
 # --- Pantalla de salir ----------------------------------------------------------------------
 
-func _crear_salir() -> Control:
+func _crear_salir() -> MarcoMenu:
+	var marco := MarcoMenu.new("", 86.0)
+	marco.name = "Salir"
 	var raiz := CenterContainer.new()
-	raiz.name = "Salir"
+	raiz.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	marco.contenido.add_child(raiz)
 	var tarjeta := ComponentesUI.tarjeta()
 	tarjeta.custom_minimum_size = Vector2(760.0, 0.0)
 	raiz.add_child(tarjeta)
@@ -479,25 +534,19 @@ func _crear_salir() -> Control:
 	var nota := ComponentesUI.etiqueta("Los ajustes y el historial de prácticas ya están guardados.", "Secundario", true)
 	nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	columna.add_child(nota)
-	columna.add_child(ComponentesUI.separador_vertical(10.0))
-	var botonera := HBoxContainer.new()
-	botonera.add_theme_constant_override("separation", 22)
-	boton_cancelar_salir = ComponentesUI.boton("Cancelar", "", 86.0)
-	boton_cancelar_salir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boton_cancelar_salir.pressed.connect(func() -> void:
+	marco.poner_atras(func() -> void:
 		_pulsar_elemento(&"cancelar", true)
-		ir_a(PANTALLA_INICIO, true))
+		ir_a(PANTALLA_INICIO, true), "Cancelar")
+	boton_cancelar_salir = marco.boton_atras
+	boton_cancelar_salir.custom_minimum_size.x = 300.0
 	boton_cancelar_salir.mouse_entered.connect(_avisar_bus.bind(&"menu_elemento_resaltado", [&"cancelar"]))
-	botonera.add_child(boton_cancelar_salir)
-	boton_confirmar_salir = ComponentesUI.boton("Salir", "BotonPeligro", 86.0)
-	boton_confirmar_salir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	boton_confirmar_salir.pressed.connect(func() -> void:
+	marco.poner_aceptar(func() -> void:
 		_pulsar_elemento(&"salir_confirmado", true)
-		opcion_elegida.emit(OpcionesMenuPrincipal.SALIR))
+		opcion_elegida.emit(OpcionesMenuPrincipal.SALIR), "Salir", "BotonPeligro")
+	boton_confirmar_salir = marco.boton_aceptar
+	boton_confirmar_salir.custom_minimum_size.x = 300.0
 	boton_confirmar_salir.mouse_entered.connect(_avisar_bus.bind(&"menu_elemento_resaltado", [&"salir_confirmado"]))
-	botonera.add_child(boton_confirmar_salir)
-	columna.add_child(botonera)
-	return raiz
+	return marco
 
 
 # --- Cabecera y aviso -------------------------------------------------------------------------
@@ -570,6 +619,8 @@ func _avisar_bus(senal: StringName, argumentos: Array) -> void:
 
 ## Mientras sale con su animación, una pantalla ya no responde al rayo ni al ratón.
 static func _bloquear_entrada(nodo: Node) -> void:
+	if nodo is MarcoMenu:
+		(nodo as MarcoMenu).retirado = true
 	if nodo is Control:
 		(nodo as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for hijo: Node in nodo.get_children():

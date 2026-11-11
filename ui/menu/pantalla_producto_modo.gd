@@ -1,8 +1,8 @@
 class_name PantallaProductoModo
-extends VBoxContainer
+extends MarcoMenu
 ## Paso 3: producto (de los permitidos por la pieza), modo (aprendizaje / examen) y
 ## nivel de dificultad (data/dificultad/: las tolerancias con que se evalúa).
-## "Siguiente" lleva a la preparación del equipo (PantallaEquipo).
+## Atrás: a la pieza. Aceptar ("Siguiente: equipo"): a la preparación del equipo (PantallaEquipo).
 
 var boton_siguiente: Button = null
 var botones_producto: Dictionary = {}
@@ -17,15 +17,13 @@ var _grupo_dificultad := ButtonGroup.new()
 
 
 func _init(menu: MenuSesion) -> void:
+	super("¿Qué y cómo se pinta?")
 	_menu = menu
-	add_theme_constant_override("separation", 14)
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(ComponentesUI.etiqueta("¿Qué y cómo se pinta?", "Titulo"))
 
 	var cuerpo := HBoxContainer.new()
 	cuerpo.add_theme_constant_override("separation", 28)
 	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(cuerpo)
+	contenido.add_child(cuerpo)
 
 	var productos := VBoxContainer.new()
 	productos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -71,21 +69,15 @@ func _init(menu: MenuSesion) -> void:
 		niveles.add_child(b)
 	cuerpo.add_child(niveles)
 
-	var pie := HBoxContainer.new()
-	var atras := ComponentesUI.boton("Atrás")
-	atras.custom_minimum_size.x = 200.0
-	atras.pressed.connect(_menu.ir_a_paso.bind(MenuSesion.PASO_PIEZA))
-	pie.add_child(atras)
 	_aviso = ComponentesUI.etiqueta("", "Secundario", true)
 	_aviso.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_aviso.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	pie.add_child(_aviso)
-	boton_siguiente = ComponentesUI.boton("Siguiente: equipo", "BotonPrimario", 86.0)
-	boton_siguiente.custom_minimum_size.x = 340.0
-	boton_siguiente.pressed.connect(_menu.ir_a_paso.bind(MenuSesion.PASO_EQUIPO))
-	pie.add_child(boton_siguiente)
-	add_child(pie)
+	pie_centro.add_child(_aviso)
+	poner_atras(_menu.ir_a_paso.bind(MenuSesion.PASO_PIEZA))
+	poner_aceptar(_menu.ir_a_paso.bind(MenuSesion.PASO_EQUIPO), "Siguiente: equipo")
+	boton_siguiente = boton_aceptar
+	boton_siguiente.custom_minimum_size.x = 320.0
 
 	if GestorSesion.producto != null and botones_producto.has(GestorSesion.producto.id):
 		(botones_producto[GestorSesion.producto.id] as Button).button_pressed = true

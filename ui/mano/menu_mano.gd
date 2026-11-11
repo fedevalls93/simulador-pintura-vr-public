@@ -11,14 +11,17 @@ extends Control
 ## En examen solo quedan presión, caudal y abanico: ni lectura, ni color, ni ayudas.
 ## La boquilla no está aquí: se elige antes de pintar (ficha de la pistola).
 ##
-## Se maneja con el rayo del mando de la pistola o con el joystick del mando libre:
+## Se maneja con el rayo del mando de la pistola o con cualquiera de los dos joysticks:
 ## arriba/abajo elige fila y izquierda/derecha cambia su valor (mover_seleccion() y
-## ajustar_seleccion()).
+## ajustar_seleccion()). Va dentro de un MarcoMenu (ui/comun/marco_menu.gd) con Atrás =
+## Cerrar (también B o Esc) y desplazamiento si no cabe.
 
 ## Pide encender o apagar las ayudas visuales (core/principal decide si se puede).
 signal ayudas_pedidas
 ## Pide abrir el menú de pausa.
 signal pausa_pedida
+## Pide cerrar el menú de mano (Atrás).
+signal cerrar_pedido
 
 const FILA_PRESION := &"presion"
 const FILA_CAUDAL := &"caudal"
@@ -72,12 +75,15 @@ var filas: Dictionary = {}
 var botones_fila: Dictionary = {}
 var columna_derecha: Control = null
 var aviso_examen: Label = null
+## Marco común (Atrás = cerrar, desplazamiento, joysticks).
+var marco: MarcoMenu = null
 
 var _pintura_gastada_ml: float = 0.0
 var _lectura: Dictionary = {}
 var _desde_lectura_s: float = PERIODO_LECTURA_MAPA_S
 var _desde_texto_s: float = 0.0
-var _fila_colores: HBoxContainer = null
+var _fila_colores: HFlowContainer = null
+var _cabecera_pomos: HBoxContainer = null
 
 
 func _ready() -> void:
@@ -89,14 +95,31 @@ func _ready() -> void:
 	var margen := MarginContainer.new()
 	margen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for lado in ["left", "right", "top", "bottom"]:
-		margen.add_theme_constant_override("margin_" + lado, 16)
+		margen.add_theme_constant_override("margin_" + lado, 12)
 	add_child(margen)
+	marco = MarcoMenu.new("", 56.0)
+	marco.add_theme_constant_override("separation", 6)
+	margen.add_child(marco)
+	marco.poner_atras(func() -> void: cerrar_pedido.emit(), "Cerrar")
+	marco.al_mover_seleccion = func(pasos: int) -> bool:
+		mover_seleccion(pasos)
+		return true
+	marco.al_ajustar_seleccion = func(pasos: int) -> bool:
+		ajustar_seleccion(pasos)
+		return true
 	var columnas := HBoxContainer.new()
 	columnas.add_theme_constant_override("separation", 18)
-	margen.add_child(columnas)
+	marco.contenido.add_child(columnas)
 	columnas.add_child(_crear_pomos())
 	columna_derecha = _crear_derecha()
 	columnas.add_child(columna_derecha)
+	# El panel es pequeño: Atrás (Cerrar) va arriba, junto a «PISTOLA», y no hay fila de pie.
+	var cerrar := marco.boton_atras
+	cerrar.get_parent().remove_child(cerrar)
+	cerrar.custom_minimum_size = Vector2(150.0, 56.0)
+	cerrar.add_theme_font_size_override("font_size", TemaIndustrial.TAM_PEQUENO + 1)
+	_cabecera_pomos.add_child(cerrar)
+	marco.pie.visible = false
 
 	EventBus.pintura_aplicada.connect(_al_aplicar_pintura)
 	EventBus.sesion_iniciada.connect(_al_iniciar_sesion)
@@ -148,6 +171,9 @@ func mover_seleccion(pasos: int) -> void:
 	var k := maxi(lista.find(seleccion), 0)
 	seleccion = lista[clampi(k + pasos, 0, lista.size() - 1)]
 	_resaltar()
+	# Si el menú no cabe entero (se desplaza), la fila elegida siempre a la vista.
+	if marco != null and filas.has(seleccion):
+		marco.desplazable.ensure_control_visible(filas[seleccion])
 
 
 ## Joystick izquierda (−1) / derecha (+1): cambia el valor de la fila elegida.
@@ -195,12 +221,17 @@ func _crear_pomos() -> Control:
 	caja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	caja.add_theme_constant_override("separation", 8)
 	var cabecera := HBoxContainer.new()
-	cabecera.add_child(ComponentesUI.etiqueta("PISTOLA", "Rotulo"))
+	cabecera.add_theme_constant_override("separation", 10)
+	var rotulo := ComponentesUI.etiqueta("PISTOLA", "Rotulo")
+	rotulo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cabecera.add_child(rotulo)
 	cabecera.add_child(ComponentesUI.expansor())
 	aviso_examen = ComponentesUI.etiqueta("EXAMEN: SOLO POMOS", "Rotulo")
+	aviso_examen.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	aviso_examen.add_theme_color_override("font_color", TemaIndustrial.INFO)
 	cabecera.add_child(aviso_examen)
 	caja.add_child(cabecera)
+	_cabecera_pomos = cabecera
 
 	var presion := HBoxContainer.new()
 	presion.add_theme_constant_override("separation", 10)
@@ -240,10 +271,13 @@ func _crear_derecha() -> Control:
 
 	var color := VBoxContainer.new()
 	color.add_theme_constant_override("separation", 4)
-	etiqueta_color = ComponentesUI.etiqueta("", "Rotulo")
+	# Con letra partida y muestras que bajan de línea: antes, pintando («· SOLO ENTRE
+	# PIEZAS») o con muchos colores, el menú se salía del panel por la derecha.
+	etiqueta_color = ComponentesUI.etiqueta("", "Rotulo", true)
 	color.add_child(etiqueta_color)
-	_fila_colores = HBoxContainer.new()
-	_fila_colores.add_theme_constant_override("separation", 6)
+	_fila_colores = HFlowContainer.new()
+	_fila_colores.add_theme_constant_override("h_separation", 6)
+	_fila_colores.add_theme_constant_override("v_separation", 6)
 	color.add_child(_fila_colores)
 	caja.add_child(_fila(FILA_COLOR, color))
 
