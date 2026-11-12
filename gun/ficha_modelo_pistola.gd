@@ -3,9 +3,9 @@ extends Resource
 ## Datos del modelo 3D de la pistola (assets/pistola/): escala, punto de agarre, punta de la
 ## boquilla y presupuesto de triángulos. Valores en res://data/modelo_pistola/por_defecto.tres.
 ##
-## Los usa tools/convertir_pistola.sh para generar los .glb a partir del STL de origen, y los
-## tests (tests/test_modelo_pistola.gd) para comprobar que el .glb y la escena cuadran con estos
-## valores. En el juego, el modelo ya viene escalado y centrado en el agarre dentro del .glb.
+## Los usa tools/blender/convertir_pistola.py (con Blender) para generar los .glb a partir del STL
+## de origen, y los tests (tests/test_modelo_pistola.gd) para comprobar que el .glb y la escena
+## cuadran con estos valores. En el juego, el modelo ya viene escalado y centrado en el agarre dentro del .glb.
 ## Cómo cambiarlos: gun/README.md, «Cambiar el modelo de la pistola».
 
 const RUTA_POR_DEFECTO := "res://data/modelo_pistola/por_defecto.tres"
@@ -19,8 +19,16 @@ const RUTA_POR_DEFECTO := "res://data/modelo_pistola/por_defecto.tres"
 @export_file("*.glb") var ruta_glb_pico: String = ""
 
 @export_group("Escala y agarre")
-## Metros por unidad del STL. Para corregir el tamaño: medir una pistola real y ajustar.
-@export var factor_escala_m_por_unidad: float = 0.0162
+## Metros por unidad del STL para el cuerpo. Para corregir el tamaño: medir una pistola real y ajustar.
+@export var factor_escala_m_por_unidad: float = 0.03
+## La taza del modelo es desproporcionada: se escala aparte, respecto al cuerpo (1 = igual).
+@export var taza_escala_relativa: float = 1.0
+## El racor de aire (Z del STL por debajo de racor_hasta_z_stl) y el mango (hasta
+## mango_hasta_z_stl) se acortan en vertical con estos factores (1 = sin cambio).
+@export var racor_hasta_z_stl: float = 0.0
+@export var compresion_racor: float = 1.0
+@export var mango_hasta_z_stl: float = 0.0
+@export var compresion_mango: float = 1.0
 ## Punto del STL (sus unidades y sus ejes: Z arriba, boquilla hacia −Y) donde la mano agarra
 ## el mango. Pasa a ser el origen del .glb.
 @export var agarre_stl: Vector3 = Vector3.ZERO
@@ -37,6 +45,9 @@ const RUTA_POR_DEFECTO := "res://data/modelo_pistola/por_defecto.tres"
 ## Máximo de triángulos de cada versión. La herramienta decima hasta quedar por debajo.
 @export var triangulos_max_pc: int = 50000
 @export var triangulos_max_pico: int = 10000
+## Lado (px) de las texturas horneadas desde el STL completo (mapa de normales y oclusión).
+@export var textura_px_pc: int = 2048
+@export var textura_px_pico: int = 1024
 ## Entre caras con menos de este ángulo (grados) las normales se suavizan (sin facetas).
 @export var angulo_suavizado_grados: float = 35.0
 
