@@ -12,6 +12,8 @@ id = "pc_alta"
 nombre = "PC alta"
 ; Modelo de la pistola: el detallado (≤ 50.000 triángulos).
 ruta_modelo_pistola = "res://assets/pistola/pistola_pc.glb"
+; Cabina: atlas de luz horneada de 4096 px (data/cabina/).
+ruta_modelo_cabina = "res://assets/cabina/cabina_pc.glb"
 ; Lado máximo del mapa de espesor (texels). Cada pieza pide el suyo en su ficha.
 ; 2048 × 2048 = 16 MB por mapa en GPU; preparar la pieza al empezar tarda unos 3,5 s.
 ; PENDIENTE VALIDAR (gafas).
@@ -20,10 +22,10 @@ sombras_activadas = true
 tamano_atlas_sombras = 4096
 ; 3 = alta.
 calidad_filtro_sombras = 3
-; Los 6 focos del techo en tiempo real, sonda de reflejos y materiales completos.
+; Los 6 focos del techo en tiempo real (solo iluminan la pieza y la pistola: la cabina va
+; horneada) y el barniz refleja la panorámica de la cabina.
 iluminacion_simple = false
-sonda_reflejos_activada = true
-materiales_cabina_simples = false
+reflejos_panoramica = true
 ; 2 = MSAA 4×.
 msaa_3d = 2
 umbral_detalle_px = 1.0

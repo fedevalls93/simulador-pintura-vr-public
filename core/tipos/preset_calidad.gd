@@ -15,6 +15,12 @@ extends Resource
 ## tools/blender/convertir_pistola.py): PC con muchos triángulos, Pico con pocos. Vacío = el de PC.
 @export_file("*.glb") var ruta_modelo_pistola: String = ""
 
+@export_group("Cabina")
+## Modelo 3D de la cabina que se usa con este preset (.glb de assets/cabina/, generado con
+## tools/blender/crear_cabina.py): PC con el atlas de luz de 4096 px, Pico con el de 2048 y menos
+## triángulos. Vacío = el de PC.
+@export_file("*.glb") var ruta_modelo_cabina: String = ""
+
 @export_group("Mapa de pintura")
 ## Lado máximo (texels) del mapa de espesor. Cada pieza pide su resolución en su
 ## ficha (resolucion_mapa_espesor); se usa la menor de las dos.
@@ -28,17 +34,15 @@ extends Resource
 ## Suavizado del borde de las sombras: 0 = duro … 5 = ultra (RenderingServer.ShadowQuality).
 @export_range(0, 5) var calidad_filtro_sombras: int = 0
 
-@export_group("Iluminación y materiales de la cabina")
+@export_group("Iluminación de la pieza y reflejos")
 ## true: los focos del techo de la cabina no iluminan en tiempo real y en su lugar
-## hay una sola luz direccional sin sombras (Cabina, nodo LuzSimple). Cada foco en
-## tiempo real se calcula en cada píxel de la cabina: con 6 focos, las Pico no llegan.
+## hay una sola luz direccional sin sombras (Cabina, nodo LuzSimple). La cabina lleva la luz
+## horneada y no la tocan; los focos solo iluminan la pieza y la pistola, pero cada foco se
+## calcula en cada píxel de la pieza: con 6, las Pico no llegaban.
 @export var iluminacion_simple: bool = false
-## Sonda de reflejos de la cabina (reflejos de paneles y paredes en el barniz).
-## Aunque se capture una sola vez, leerla cuesta en cada píxel de la cabina.
-@export var sonda_reflejos_activada: bool = true
-## true: los materiales de la cabina se iluminan por vértice, sin brillo especular
-## ni aspecto metálico (mucho más baratos). La pieza y la pistola no cambian.
-@export var materiales_cabina_simples: bool = false
+## Reflejos de la cabina en el barniz: la panorámica 360° renderizada con Cycles desde la pieza
+## (ReflejosCabina). Se calcula una vez; leerla cuesta en cada píxel de la pieza.
+@export var reflejos_panoramica: bool = true
 
 @export_group("Antialiasing y detalle")
 ## MSAA 3D: 0 = sin MSAA, 1 = 2×, 2 = 4×, 3 = 8× (Viewport.MSAA).

@@ -3,8 +3,9 @@
 ; Entorno de la cabina: interior cerrado, sin cielo.
 ; - Fondo casi negro (no se ve: la cabina lo tapa todo).
 ; - Luz ambiente suave del color de las paredes, solo como base: la iluminación
-;   indirecta real sale del horneado (LightmapGI) y los reflejos de la sonda.
-; - Reflejos del cielo desactivados: los pone la ReflectionProbe de la cabina.
+;   indirecta de la cabina está horneada en su atlas (tools/blender/crear_cabina.py).
+; - Reflejos desactivados aquí; si el preset de calidad lo pide, Cabina pone como cielo la
+;   panorámica de la cabina (ReflejosCabina) y los saca de ahí. El cielo no se dibuja.
 ; - Tonemap AgX: colores neutros, para no falsear el color de la pintura.
 ; - Glow apagado aquí; lo enciende Cabina si el preset de calidad lo permite.
 

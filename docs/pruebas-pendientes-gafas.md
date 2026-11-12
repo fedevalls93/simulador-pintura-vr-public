@@ -750,11 +750,49 @@ Capturas de cómo debe verse: `capturas/reflejos-barniz-antes.png` (antes),
 - [ ] Pintar entero un panel con acabado y mirarlo de frente y de lado: se ven reflejadas las
   luminarias verticales de la puerta y de los laterales, deformadas por la piel de naranja.
 - [ ] Las luminarias no deslumbran ni hacen que la cabina parezca irreal. Si molestan, bajar
-  `energia_emision_paneles` en `booth/provisional/cabina_provisional.gd` (ahora 40).
-- [ ] En el APK (Pico): **ahora no hay sonda de reflejos** (recorte de rendimiento, ver
-  `docs/rendimiento.md`): el barniz solo refleja el brillo de la luz direccional, no las
-  luminarias. Si al probar `sonda_reflejos_activada = true` siguen los 72 FPS, comprobar que
-  los reflejos se ven, aunque más suaves que en el PC (no hay clearcoat).
+  `energia_luminarias` en `data/cabina/por_defecto.tres` (ahora 12) y volver a generar la
+  panorámica (`booth/README.md`, «Cambiar la cabina»).
+- [ ] En el APK (Pico) el barniz **no refleja la cabina** (recorte de rendimiento): solo el
+  brillo de la luz direccional. Ver el apartado *Cabina de Blender* (más abajo) para probar los
+  reflejos de la panorámica.
+
+## Cabina de Blender con la luz horneada (12 nov 2026) — probar en este orden
+
+La cabina provisional (cajas generadas por código) se ha cambiado por una modelada en Blender, de
+tiro descendente, con la luz horneada con Cycles y dibujada sin sombreado (`booth/README.md`).
+Cómo debe verse: `capturas/cabina-alumno.png`, `cabina-puerta.png`, `cabina-lateral.png` y
+`cabina-techo.png` (renders de Blender; en las gafas, sin el ruido fino del render).
+
+**En el PC (calidad alta):**
+
+- [ ] **Aspecto:** ¿parece una cabina de taller y no un decorado? Paredes, juntas, rejilla del
+  foso, filtro del techo, puertas con su marco verde azulado, panel de mandos y manómetro.
+  Anotar lo que chirríe (colores, proporciones, algo que falte o sobre).
+- [ ] **Brillo:** ni oscura ni quemada. Si no, cambiar `exposicion_media_atlas` (ahora 0,25) en
+  `data/cabina/por_defecto.tres` y volver a generar.
+- [ ] **Rejilla del foso:** de pie y mirando al suelo, ¿se ve nítida o "baila" (moiré)?
+- [ ] **Escala:** puertas (2,4 m la doble, 2,05 m la de personal) y panel de mandos a una altura
+  normal respecto a los ojos.
+- [ ] **Reflejos:** pintar un panel con acabado brillante o barniz y mirarlo de frente y de lado:
+  se ven las luminarias de los chaflanes y las de los lados de la puerta, deformadas por la piel
+  de naranja. Las luminarias del reflejo deben estar donde están las de verdad (si salen giradas
+  o en espejo, avisar: es la orientación de la panorámica).
+- [ ] **Luz de la pieza:** la pieza y la pistola siguen igual de iluminadas que antes (los 6
+  focos ahora salen de las luminarias de los chaflanes).
+- [ ] **Portada:** la bruma de pulverizado ahora **baja** hacia la rejilla (el aire va de arriba
+  abajo) y los haces de luz cuelgan de las luminarias de los chaflanes. ¿Se ve bien?
+
+**En las Pico (APK):**
+
+- [ ] **FPS** en el menú y pintando con la cabina nueva (antes: 77 mallas en el menú; ahora 19,
+  la cabina es una sola malla de ~2.200 triángulos sin sombreado, debería costar menos). Anotar
+  las líneas `[rendimiento]` de `adb logcat`.
+- [ ] **Reflejos de la panorámica:** poner `reflejos_panoramica = true` en
+  `data/calidad/pico_standalone.tres`, instalar y medir pintando. Si no baja de 72 FPS,
+  dejarlo así (el barniz reflejará las luminarias también en las Pico); si baja, volver a
+  `false` y anotar cuánto bajaba.
+- [ ] **Luz simple:** ahora que la cabina no depende de ella, se puede ajustar solo para que la
+  pieza se vea bien (energía en `booth/cabina.tscn`, nodo `LuzSimple`, ahora 1).
 
 ## Productos y pistolas de hojas técnicas (9 nov 2026)
 

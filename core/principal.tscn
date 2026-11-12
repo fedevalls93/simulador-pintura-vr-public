@@ -14,7 +14,7 @@
 
 ; Escena principal. Las posiciones de PuestoPieza, InterfazSesion y Rig se
 ; recalculan al arrancar con los puntos de la cabina (Cabina.obtener_punto_pieza
-; y obtener_punto_alumno); las de aquí son las mismas para la cabina provisional,
+; y obtener_punto_alumno); las de aquí son las mismas que dan los de la cabina,
 ; para que la escena se vea montada al abrirla en el editor.
 
 [node name="Principal" type="Node3D"]

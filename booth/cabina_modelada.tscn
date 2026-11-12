@@ -1,0 +1,69 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://booth/cabina_modelada.gd" id="1_cabina"]
+[ext_resource type="Resource" path="res://data/cabina/por_defecto.tres" id="2_ficha"]
+
+; Cabina modelada en Blender (tools/blender/crear_cabina.py). El .glb (PC o Pico) lo carga el
+; script según el preset de calidad. Los focos de "Luces" solo iluminan la pieza y la pistola:
+; la cabina lleva la luz horneada en su atlas y se dibuja sin sombreado. Cada uno, 3 cm delante del
+; centro de una luminaria de los chaflanes, apuntando al suelo (FichaCabina.centros_luminarias).
+
+[node name="CabinaModelada" type="Node3D"]
+script = ExtResource("1_cabina")
+ficha = ExtResource("2_ficha")
+
+[node name="Luces" type="Node3D" parent="."]
+
+[node name="Luz_0_0" type="SpotLight3D" parent="Luces"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -2.3333, 2.479, -1.679)
+light_color = Color(0.95, 0.97, 1, 1)
+light_energy = 2.0
+light_bake_mode = 0
+shadow_enabled = true
+spot_range = 4.3
+spot_angle = 65.0
+
+[node name="Luz_0_1" type="SpotLight3D" parent="Luces"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.0, 2.479, -1.679)
+light_color = Color(0.95, 0.97, 1, 1)
+light_energy = 2.0
+light_bake_mode = 0
+shadow_enabled = true
+spot_range = 4.3
+spot_angle = 65.0
+
+[node name="Luz_0_2" type="SpotLight3D" parent="Luces"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 2.3333, 2.479, -1.679)
+light_color = Color(0.95, 0.97, 1, 1)
+light_energy = 2.0
+light_bake_mode = 0
+shadow_enabled = true
+spot_range = 4.3
+spot_angle = 65.0
+
+[node name="Luz_1_0" type="SpotLight3D" parent="Luces"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -2.3333, 2.479, 1.679)
+light_color = Color(0.95, 0.97, 1, 1)
+light_energy = 2.0
+light_bake_mode = 0
+shadow_enabled = true
+spot_range = 4.3
+spot_angle = 65.0
+
+[node name="Luz_1_1" type="SpotLight3D" parent="Luces"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.0, 2.479, 1.679)
+light_color = Color(0.95, 0.97, 1, 1)
+light_energy = 2.0
+light_bake_mode = 0
+shadow_enabled = true
+spot_range = 4.3
+spot_angle = 65.0
+
+[node name="Luz_1_2" type="SpotLight3D" parent="Luces"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 2.3333, 2.479, 1.679)
+light_color = Color(0.95, 0.97, 1, 1)
+light_energy = 2.0
+light_bake_mode = 0
+shadow_enabled = true
+spot_range = 4.3
+spot_angle = 65.0

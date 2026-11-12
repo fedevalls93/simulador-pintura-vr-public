@@ -1,24 +1,47 @@
 # booth/ — cabina de pintura
 
-**Responsabilidad:** escena estática de la cabina (paredes, filtros, suelo de rejilla,
-techo con luces, puertas), preparada para **iluminación horneada** (LightmapGI) y con una
-sonda de reflejos para la pieza. El presupuesto gráfico es para la pieza, la pintura y
-la pistola: la cabina no debería iluminarse en tiempo real.
+**Responsabilidad:** escena estática de la cabina, con la **luz horneada** en Blender y dibujada
+sin sombreado, y los reflejos que ve la pieza. El presupuesto gráfico es para la pieza, la
+pintura y la pistola: la cabina no se ilumina en tiempo real.
 
 ## Contenido
 
 | Fichero | Qué es |
 |---|---|
 | `cabina.tscn` / `cabina.gd` | Escena de la cabina (clase `Cabina`). Es la que se instancia. |
-| `entorno_cabina.tres` | Entorno: interior sin cielo, luz ambiente suave, tonemap AgX neutro. |
-| `provisional/cabina_provisional.tscn` / `.gd` | Geometría y luces **provisionales**, generadas por código. |
-| `provisional/rejilla.gdshader` | Dibujo del suelo de rejilla (sin texturas, sin moiré a distancia). |
+| `cabina_modelada.tscn` / `.gd` | Nodo `Geometria`: carga el `.glb` de la cabina (PC o Pico) y tiene los 6 focos que iluminan la pieza. |
+| `ficha_cabina.gd` | Clase de la ficha `data/cabina/por_defecto.tres` (medidas, rutas, luz, presupuesto). |
+| `luminaria.gdshader` | Difusores de las luminarias: un color fijo muy por encima del blanco. |
+| `reflejos_cabina.gd` | Pone la panorámica de la cabina como cielo de reflejos (Cabina y portada). |
+| `entorno_cabina.tres` | Entorno: interior sin cielo visible, luz ambiente suave, tonemap AgX neutro. |
 | `vista_previa.tscn` / `.gd` | Herramienta para ver la cabina sin gafas (no forma parte del simulador). |
+| `../assets/cabina/` | `cabina_pc.glb`, `cabina_pico.glb`, sus atlas y `panoramica_pieza.exr` (los genera Blender). |
+| `../tools/blender/crear_cabina.py` | El script de Blender que modela, hornea y exporta todo lo anterior. |
 
-Cabina provisional: **7 × 4 × 2,8 m** (largo × ancho × alto), de tiro cruzado: puerta
-doble con filtros de admisión en la pared delantera (x negativa), banco de 4 × 2 filtros
-de extracción en la trasera (x positiva), puerta de personal en un lateral, filtro plenum
-y 2 filas de 3 paneles de luz en el techo, cada uno con su foco.
+## La cabina
+
+Industrial, de **tiro descendente**, **7 × 4 × 2,8 m** (largo × ancho × alto): el aire entra por
+el **filtro plenum** del techo plano y sale por el **foso con rejilla** del suelo, bajo la zona de
+la pieza (4,8 × 1,6 m). Las aristas largas del techo van en **chaflán** y en cada chaflán hay una
+fila de **3 luminarias con difusor**. Paredes de **paneles de chapa blanca con juntas** y zócalo
+de inox. Pared delantera (x negativa, detrás del alumno): **puerta doble** con ventanas verticales
+y **marco verde azulado**, con una **luminaria vertical** a cada lado (las que refleja el barniz al
+mirar una chapa de frente). Lateral z negativa: **puerta de personal** con ventana, y a su lado el
+**panel de mandos** (pantalla, pilotos, selector, seta de emergencia) y el **manómetro**. Sin
+marcas ni textos. Sin ventiladores ni grupo de aire: desde dentro no se ven.
+
+Capturas (renders de Blender con el atlas tal cual, como se ve en Godot):
+`docs/capturas/cabina-alumno.png` (lo que ve el alumno al pintar), `cabina-puerta.png`,
+`cabina-lateral.png` y `cabina-techo.png`.
+
+| Versión | Triángulos | Materiales | Atlas | Cuándo |
+|---|---|---|---|---|
+| `cabina_pc.glb` | ~3.700 (máx. 100.000) | 2 | 4096 px | preset PC |
+| `cabina_pico.glb` | ~2.200 (máx. 25.000) | 2 (máx. 4) | 2048 px | preset Pico |
+
+El detalle (juntas, polvo de overspray, la rejilla) va en el atlas, no en triángulos. La versión
+PC lleva además cantos biselados y cilindros más redondos. Atlas comprimidos en VRAM (en la Pico,
+2048 px ≈ 5 MB con mipmaps).
 
 ## Interfaz pública
 
@@ -27,78 +50,80 @@ Escena `booth/cabina.tscn` (script `Cabina`):
 - `obtener_punto_pieza() -> Transform3D` — centro de la pieza; su eje −Z mira al alumno.
 - `obtener_punto_alumno() -> Transform3D` — en el suelo; su eje −Z mira a la pieza.
 - `obtener_aabb_interior() -> AABB` — caja interior (suelo a techo).
-- `luces() -> Array[Light3D]` — luces del techo de la cabina (las que se hornean).
+- `luces() -> Array[Light3D]` — los 6 focos del techo (solo iluminan pieza y pistola).
 - `luz_simple() -> DirectionalLight3D` — luz única de las Pico (ver *Iluminación*).
 - `aplicar_calidad(preset: PresetCalidad)` — la llama sola al recibir `Calidad.preset_aplicado`:
-  focos del techo o luz simple (`iluminacion_simple`), sombras, sonda de reflejos
-  (`sonda_reflejos_activada`), materiales simples (`materiales_cabina_simples`) y *glow*.
+  focos del techo o luz simple (`iluminacion_simple`), sombras, reflejos de la panorámica
+  (`reflejos_panoramica`) y *glow*. El `.glb` (PC o Pico, `ruta_modelo_cabina`) lo cambia
+  `CabinaModelada` con el mismo aviso.
 
 No usa `EventBus`. El soporte de la pieza lo pone `pieces/` (depende del tamaño de cada pieza).
+`ReflejosCabina` (clase estática) la usa también la portada para que su pieza refleje la cabina.
 
 ## Iluminación
 
-- **Luces fijas del techo:** `SpotLight3D` en modo de horneado **estático**. Una vez
-  horneada la cabina, esas luces ya no la iluminan en tiempo real (Godot se lo salta en
-  lo horneado) y solo iluminan en tiempo real lo que se mueve: pieza y pistola.
-  Sin hornear, todo se ilumina en tiempo real: funciona, pero gasta más.
-- **Luz simple (solo Pico)** (`LuzSimple`, en `cabina.tscn`, fuera de `Geometria` para que
-  siga al cambiar la cabina por la de Blender): una `DirectionalLight3D` sin sombras, que
-  viene de detrás del alumno y desde arriba. Con el preset de las Pico sustituye a los focos
-  del techo (6 focos en tiempo real costaban demasiado en cada píxel: `docs/rendimiento.md`),
-  se apaga la sonda de reflejos y los materiales de la cabina pasan a iluminarse por vértice
-  y sin brillo. No entra en el horneado. Energía **PENDIENTE VALIDAR (gafas)**: ahora 1.
-- **LightmapGI** (`IluminacionHorneada`): modo interior, 3 rebotes, sondas de luz para
-  los objetos móviles.
-- **ReflectionProbe** (`SondaReflejos`): cubre justo el interior, con proyección de caja,
-  se captura una vez al arrancar (no cuesta nada por frame). Da los reflejos de paneles y
-  paredes en la pieza. Su luz ambiente es un **color fijo** (`ambient_mode = Color`, el de las
-  paredes): si la tomara de lo que captura, las luminarias, muy brillantes, iluminarían toda
-  la pieza. Resolución en `project.godot` (`rendering/reflections/reflection_atlas/`): 512 en
-  el PC, 256 en las Pico, y solo 4 huecos en el atlas (hay una sonda) para ahorrar memoria.
-- **Luminarias verticales** (`Geometria/Luminarias`): dos a los lados de la puerta doble y
-  tres en cada lateral. Solo son superficies que emiten luz (no luces en tiempo real). Están
-  para que el barniz las refleje: en una chapa vertical, el alumno ve reflejado lo que tiene
-  **detrás y por debajo de los ojos** (la pared de la puerta), nunca el techo; de lado, ve las
-  de los laterales. Su brillo (`energia_emision_paneles` de `cabina_provisional.gd`, también
-  el de los paneles del techo) es muy alto a propósito: un barniz refleja ~4 % de lo que
-  tiene delante, y sobre pintura blanca solo se ve el reflejo de algo muy brillante, como un
-  fluorescente. **PENDIENTE VALIDAR (gafas):** si deslumbran o si al hornear la luz la cabina
-  queda demasiado clara, bajarlo (y volver a hornear).
-- En las Pico (renderizador Mobile) no hay *clearcoat*: el material de acabado de paint/
-  sube en su lugar el reflejo especular de la película brillante (ver
-  `paint/shaders/acabado_pieza.gdshader`). Capturas de cómo queda:
-  `docs/capturas/reflejos-barniz-pc.png` y `reflejos-barniz-pico.png` (esta es de antes de
-  apagar la sonda de reflejos en las Pico: ahora allí el barniz solo refleja la luz simple).
-- Las mallas generadas llevan UV2 (`add_uv2`) y su "dueño" (owner): sin dueño, LightmapGI
-  no las hornea. La resolución del horneado está en `project.godot`
-  (`rendering/lightmapping/primitive_meshes/texel_size`).
+- **La cabina:** su luz (directa e indirecta, con el color de cada material) está **horneada con
+  Cycles** en un atlas. En Godot va **sin sombreado** (*unshaded*): se ve tal cual, ninguna luz en
+  tiempo real la toca, no proyecta sombras y no hay `LightmapGI` (el horneado es el de Blender).
+  Brillo medio del atlas: `exposicion_media_atlas` de la ficha. **PENDIENTE VALIDAR (gafas).**
+- **Focos del techo** (`Geometria/Luces`): 6 `SpotLight3D`, cada uno 3 cm delante de una
+  luminaria de los chaflanes, apuntando al suelo. Iluminan en tiempo real **solo lo que se
+  mueve**: pieza y pistola. Sin horneado (`light_bake_mode` desactivado). En la portada, los haces
+  de luz cuelgan de ellos.
+- **Luz simple (solo Pico)** (`LuzSimple`): una `DirectionalLight3D` sin sombras, que viene de
+  detrás del alumno y desde arriba. Con el preset de las Pico sustituye a los 6 focos (6 focos en
+  tiempo real costaban demasiado en cada píxel: `docs/rendimiento.md`). Energía **PENDIENTE
+  VALIDAR (gafas)**: ahora 1.
+- **Luminarias:** sus difusores se pintan con `luminaria.gdshader`, **12 veces el blanco**
+  (`energia_luminarias`). Muy alto a propósito: un barniz refleja ~4 % de lo que tiene delante, y
+  sobre pintura blanca solo se ve el reflejo de algo muy brillante, como un fluorescente. Con el
+  *glow* del PC, además, brillan. **PENDIENTE VALIDAR (gafas):** si deslumbran, bajarlo (no hace
+  falta volver a hornear el atlas, pero sí la panorámica).
+- **Reflejos:** `panoramica_pieza.exr`, una **panorámica 360°** renderizada con Cycles desde el
+  centro de la pieza con los materiales finales (atlas y luminarias), en HDR. `ReflejosCabina` la
+  pone como **cielo** del entorno: el cielo no se dibuja (el fondo es un color) y solo se usa para
+  los reflejos; Godot lo convierte una vez en un mapa de radiancia. Sustituye a la sonda de
+  reflejos de antes (que había que capturar al arrancar). La luz ambiente sigue siendo un **color
+  fijo**: si saliera del cielo, las luminarias iluminarían toda la pieza. Activos en el PC; en las
+  Pico, **apagados hasta medir los FPS con gafas** (`reflejos_panoramica` en
+  `data/calidad/pico_standalone.tres`; `docs/pruebas-pendientes-gafas.md`).
+- En las Pico (renderizador Mobile) no hay *clearcoat*: el material de acabado de paint/ sube en
+  su lugar el reflejo especular de la película brillante (`paint/shaders/acabado_pieza.gdshader`).
 
-### Cómo hornear la luz (en el editor, con la cabina terminada)
+## Cambiar la cabina (volver a generar con Blender)
 
-1. Abrir `booth/cabina.tscn` en Godot.
-2. Seleccionar el nodo **IluminacionHorneada**.
-3. Pulsar **Bake Lightmaps** (*Hornear lightmaps*) en la barra de arriba de la vista 3D.
-4. Guardar el fichero que pide como `booth/cabina.lmbake` y guardar la escena (⌘ + S).
-5. Subir al repositorio el `.lmbake` y las texturas `.exr` que crea al lado.
+Todo sale de `data/cabina/por_defecto.tres` (medidas, puertas, foso, luminarias, brillo,
+presupuesto) y de `tools/blender/crear_cabina.py` (cómo se construye cada parte y sus colores).
 
-No se ha horneado todavía: la cabina provisional se sustituirá por la de Blender y habrá
-que hornear esa. Hay que repetirlo cada vez que cambie la geometría o las luces.
+1. Cambiar la ficha (o el script).
+2. En el Mac, desde la carpeta del proyecto (tarda unos 4 minutos con la GPU):
 
-## Cómo sustituir la cabina provisional por la de Blender
+   ```
+   /Applications/Blender.app/Contents/MacOS/Blender --background --python tools/blender/crear_cabina.py
+   ```
 
-1. Importar el `.glb` en `assets/cabina/` (con *Light Baking: Static Lightmaps* en la
-   importación, para que Godot genere las UV2).
-2. En `booth/cabina.tscn`, cambiar el nodo **Geometria** por la escena nueva (con sus luces
-   dentro, en modo de horneado estático).
-3. Ajustar el tamaño de **SondaReflejos** al interior nuevo y colocar **PuntoPieza** y
-   **PuntoAlumno**.
-4. Si la escena nueva no tiene el método `aabb_interior()`, añadírselo en un script.
-5. Hornear (apartado anterior) y pasar `tools/check.sh`: `tests/test_cabina.gd` comprueba
-   medidas, horneado, reflejos y puntos. Después se puede borrar `booth/provisional/`.
+   Opciones (después de `--`): `--solo pico|pc`, `--sin-panoramica`, `--muestras N` y
+   `--vista-previa` (atlas a 1/4 y pocas muestras, para mirar la geometría en un minuto).
+   Genera `assets/cabina/cabina_pc.glb`, `cabina_pico.glb`, `panoramica_pieza.exr` y las capturas
+   `docs/capturas/cabina-*.png`. Si cambian el número o el sitio de las luminarias, mover también
+   los focos de `cabina_modelada.tscn` (el test lo comprueba).
+3. Abrir el proyecto en Godot (importa los `.glb`) y pasar `tools/check.sh`.
+
+Si se ejecuta desde la consola de Blender o por MCP, antes de `exec(...)` del script poner las
+variables globales `RAIZ_CABINA` (carpeta del proyecto), `OPCIONES_CABINA` (lista de opciones) y
+`EJECUTAR_CABINA = True`. Vacía la escena abierta.
 
 ## Ver la cabina sin gafas
 
 Abrir `booth/vista_previa.tscn` y pulsar **Ejecutar escena actual** (⌘ + R). Muestra la
-cabina con un panel rojo brillante y una esfera cromada en el sitio de la pieza.
+cabina con un panel rojo brillante y una esfera cromada en el sitio de la pieza (la esfera
+refleja la panorámica).
 Botón derecho del ratón + mover = mirar; W A S D = andar; Q / E = bajar / subir;
 F3 = monitor de rendimiento.
+
+## Tests
+
+`tests/test_cabina.gd`: medidas, los dos `.glb` (cargan, triángulos, materiales, lado del atlas),
+puntos de pieza y alumno dentro del modelo, cabina sin sombreado ni sombras, focos delante de las
+luminarias, panorámica HDR como cielo de reflejos y respuesta a los presets.
+`tests/rendimiento/test_coste_escena_pico.gd`: presupuesto del menú en las Pico.
