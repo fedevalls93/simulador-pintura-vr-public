@@ -313,6 +313,43 @@ shaders una sola vez para todo el programa y repartir la creación de texturas e
 los tests y si no hay RenderingDevice, nunca en las gafas) prepara además sus propias tablas
 (~0,7–1,1 s a 256): no se ha tocado.
 
+## Sistemas de pintado por capas (Fase 3, 11 nov 2026)
+
+Objetivo: **ningún coste nuevo por frame en las Pico (72 FPS)** y lo mínimo en memoria de la tarjeta
+gráfica. Resultado: **0 texturas nuevas en la GPU** y **0,004 ms por frame** en el hilo principal.
+
+**Dónde vive cada capa.**
+
+| Qué | Dónde | Cuánto |
+|---|---|---|
+| La capa que se está pintando | En la GPU, en **las mismas 11 texturas de siempre** del motor de pintura (`paint/motores/motor_pintura_gpu.gd`). Al empezar la capa siguiente el mapa se vacía (como al empezar cualquier práctica) y se reutiliza. | Igual que una práctica de un producto suelto |
+| El espesor de cada capa terminada | En **memoria normal (RAM)**: es el mapa de espesor seco que la evaluación de esa capa ya calcula (`ResultadoEvaluacionCompleto.espesor_seco_um`, al tamaño del mapa de evaluación, 256 × 256 como mucho) | 256 KB por capa como mucho (4 capas del sistema aeronáutico: 1 MB) |
+| El espesor total (conjunto) | Se suma en RAM al terminar el sistema, en otro hilo (`EvaluadorSistema`, con la evaluación) | Una vez, al final |
+| Lo que se ve debajo de la capa en curso | El color de la capa anterior como **color de fondo del material** (un parámetro que ya existía: `color_fondo`); no se muestrea ninguna textura más | 0 |
+
+**Por qué no se guarda cada capa en la GPU.** Guardar el espesor de cada capa en su propia textura (R32F al
+tamaño del mapa: 4 MB por capa a 1024², 16 MB a 2048²) y leerla en el material para dibujar los huecos de la
+capa de debajo costaría memoria y **una lectura de textura más por píxel y por frame** en las Pico. Se ha
+preferido el color de fondo uniforme: el aspecto es casi el mismo (una capa con huecos se ve en su propio
+mapa de calor de resultados) y la nota no pierde nada, porque sale de los mapas de cada capa en RAM. Si con
+las gafas se echa de menos ver los huecos de la capa de debajo, la opción es una textura R8 a la resolución
+del mapa de evaluación (64 KB, una lectura más por píxel); está anotado en
+`docs/pruebas-pendientes-gafas.md`.
+
+**Por frame (hilo principal).** Lo único que añade un sistema mientras se pinta son, con cada muestra de la
+pistola, unas comparaciones para contar las manos y juzgar lo dejado secar
+(`PracticaSistema.registrar_pulverizado`). No hay reloj de espera. Medido: **0,004 ms por frame**
+(`tests/rendimiento/test_sistemas_sin_coste.gd`, que además comprueba que el motor de GPU sigue con sus 11
+texturas).
+
+**«Dejar secar».** Solo cuesta cuando el alumno lo pide: `EventBus.secado_adelantado` suma los segundos al reloj
+de la pintura (`SuperficiePintable.adelantar_secado`), sin recalcular nada. Si quedaba película húmeda pide
+**una** actualización más del acabado, a la frecuencia de siempre (`frecuencia_acabado_hz` del preset).
+
+**Al terminar cada capa** se evalúa como una práctica normal (otro hilo; ver «Medidas»). Al terminar el
+sistema, además, la suma de las capas, sus métricas y el informe del sistema (JSON + CSV + PNG del conjunto
+y de cada capa), también en otro hilo (`RegistroSesion`, carril de evaluación).
+
 ## Lo que falta (fuera de este cambio)
 
 1. **paint/ — preparar pieza en GPU**: lo de *Lo que queda* arriba, medirlo con gafas.

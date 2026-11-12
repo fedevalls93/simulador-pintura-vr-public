@@ -44,6 +44,8 @@ static func crear(paso_tutorial: PasoTutorial, criterios_evaluacion: CriteriosEv
 			comprobador = ComprobadorTutorialSolape.new()
 		&"pieza":
 			comprobador = ComprobadorTutorialPieza.new()
+		&"bordes":
+			comprobador = ComprobadorTutorialBordes.new()
 		_:
 			return null
 	comprobador.paso = paso_tutorial

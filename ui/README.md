@@ -174,3 +174,15 @@ principal con gun/, paint/ y evaluation/ de verdad.
 | `menu/` | `MenuSesion` y las pantallas del flujo, teclado en pantalla. |
 | `resultados/` | `PantallaResultados`. |
 | `profesor/` | `PanelProfesor` y la gráfica de distancia. El detalle de cada intento dice dónde está su informe. |
+
+## Sistemas de pintado y editor de fichas (Fase 3)
+
+| Pantalla | Qué es |
+|---|---|
+| `menu/pantalla_producto_modo.gd` | Arriba de la columna, «Producto suelto» / «Sistema de capas». |
+| `comun/panel_dejar_secar.gd` | `PanelDejarSecar`: «Dejar secar» con la lista de tiempos (sin teclear), la ayuda del nivel (ventana recomendada u hoja técnica) y confirmar. |
+| `menu/pantalla_entre_capas.gd` | `PantallaEntreCapas`: entre capa y capa, las capas del sistema, «Dejar secar» y elegir la capa. |
+| `menu/pantalla_pintando.gd` | «Dejar secar» (abre `PanelDejarSecar` en lugar de las ayudas) y, con un sistema, capa, mano y «Terminar capa». |
+| `mano/menu_mano.gd` | Filas `FILA_SECADO` (elegir el tiempo con izquierda/derecha) y `FILA_SECAR` (confirmar), también en examen; capa y mano, y la ayuda del nivel. |
+| `resultados/pantalla_resultados_sistema.gd` | `PantallaResultadosSistema`: nota, capas, conjunto, errores con su causa y el mapa de calor de cada capa. |
+| `editor/pantalla_editor_fichas.gd` | `PantallaEditorFichas` (MarcoMenu): ver y cambiar productos (con su ventana de repintado), pistolas, sistemas y «Dejar secar» (lista de tiempos y ayuda de cada nivel) sin tocar data/. Se abre con «Fichas» (cabecera del menú, nunca en examen) o «Editor de fichas» (ventana del profesor). |

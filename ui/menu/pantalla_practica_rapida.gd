@@ -101,7 +101,11 @@ func _rellenar_resumen() -> void:
 	var nombre_pieza := ComponentesUI.etiqueta(pieza.nombre if pieza != null else "—", "Subtitulo", true)
 	_resumen.add_child(nombre_pieza)
 	var detalle := producto.nombre if producto != null else "—"
-	if pieza != null and producto != null:
+	if GestorSesion.sistema_efectivo() != null:
+		# Sistema de pintado: sus capas y el espesor total.
+		var sistema := GestorSesion.sistema_efectivo()
+		detalle = "%s · %s en total" % [sistema.nombre, FormatoUI.micras(sistema.espesor_total_objetivo())]
+	elif pieza != null and producto != null:
 		detalle += " · %s seco" % FormatoUI.micras(pieza.objetivo_seco_um(producto))
 	_resumen.add_child(ComponentesUI.etiqueta(detalle, "Secundario", true))
 	var chips := HBoxContainer.new()

@@ -6,7 +6,11 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 
 | Carpeta | Tipo de ficha | Fichas por defecto |
 |---|---|---|
-| `productos/` | `FichaProducto` | `anclaje_wash_primer`, `imprimacion_epoxi`, `aparejo_2k`, `base_bicapa`, `barniz_2k`, `acabado_poliuretano` (esmalte monocapa): hojas técnicas reales con su fuente en cada valor |
+| `productos/` | `FichaProducto` | `anclaje_wash_primer`, `imprimacion_epoxi`, `aparejo_2k`, `base_bicapa`, `barniz_2k`, `acabado_poliuretano` (esmalte monocapa): hojas técnicas reales con su fuente en cada valor; `intermedia_perlada` (capa intermedia del tricapa, a partir de la base bicapa) |
+| `sistemas/` | `SistemaPintado` (capas `CapaSistema`) | `monocapa`, `bicapa`, `tricapa`, `aeronautico`: capas en orden con producto, manos, espesor y por qué va cada una antes |
+| `evaluacion_sistemas/` | `CriteriosSistema` | `por_defecto`: pesos de la nota de un sistema (capas / conjunto), lo que resta cada error de orden y de secado y sus causas |
+| `secado/` | `ConfiguracionSecado` | `por_defecto`: tiempos que se pueden elegir en «Dejar secar» y la ayuda de cada nivel |
+| `editor/` | `ConfiguracionEditorFichas` | `por_defecto`: qué valores se pueden cambiar con el editor de fichas, sus rangos razonables y dónde se guardan los cambios (user://) |
 | `pistolas/` | `FichaPistola` | `hvlp_gravedad_1_3` (la de serie, calibrada), `hvlp_gravedad_economica_1_3` |
 | `piezas/` | `FichaPieza` | `panel_plano`, `panel_carenado`, `panel_remachado` |
 | `evaluacion/` | `CriteriosEvaluacion` | `por_defecto`: **todos** los criterios de la nota en un solo fichero |
@@ -24,6 +28,22 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | `portada/` | `ConfiguracionPortada` (portada/) | `por_defecto`: nombre, destinos, tiempos, práctica rápida y calidad de la portada |
 
 Cómo añadir una pieza nueva solo con una ficha: ver `pieces/README.md`.
+
+**Sistemas de pintado (Fase 3).** Cada fichero de `sistemas/` es una lista ordenada de capas
+(`CapaSistema`, sub-recursos del mismo fichero): `producto_id`, `manos`, `espesor_seco_objetivo_um` /
+`_min_um` / `_max_um`, `peso` (en la nota de las capas) y `motivo_orden`. Los valores de partida son los de
+la ficha de cada producto (la fuente va en el comentario de cada capa). Cuánto hay que dejar secar es del
+**producto**: su ventana de repintado (`tiempo_oreo_s` entre manos, `tiempo_repintado_min_s` y
+`tiempo_repintado_max_s` antes de pintar encima; máximo 0 = sin máximo), con su fuente. No hay esperas
+reales: el alumno elige cuánto deja secar con «Dejar secar» (`secado/`) y el tiempo salta de golpe.
+`espesor_total_*` = 0 → la suma de las capas. Añadir un sistema = copiar uno y cambiar las capas (el
+`id` debe coincidir con el nombre del fichero; `orden` decide el puesto en el menú).
+
+**Cambios desde el simulador (editor de fichas).** Productos, pistolas, sistemas y «Dejar secar» se pueden cambiar
+también con el editor del profesor, sin tocar estos ficheros: los cambios se guardan en
+`user://fichas/sobrescrituras.json` y `Fichas` los aplica al cargar cada ficha (una copia; data/ queda
+igual). Ver `docs/docente/manual-profesor.md`, apartado 7.5. Los tests prueban siempre los valores de
+data/ (en los tests las sobrescrituras están apagadas).
 
 **Aplicación y aspecto de cada producto (Fase 2).** Cada ficha de `productos/` lleva además, con su
 fuente: manos (`manos_recomendadas`), **oreo** entre manos (`tiempo_oreo_s`: la película húmeda pasa a
@@ -127,6 +147,16 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 | tutorial/por_defecto | paso 3: solapes buenos seguidos (con el 50 % del solape y la tolerancia del nivel Fácil) | 2 | provisional |
 | tutorial/por_defecto | paso 4: nota mínima / % en tolerancia (0 = no se mira) / % sin cubrir | 5 / 0 / ≤ 10 % | provisional |
 | tutorial/por_defecto | línea guía fuera de la chapa / primera pasada | 8 cm / apuntando al borde de arriba | provisional |
+| tutorial/por_defecto | paso 5 «Bordes primero»: franja de borde / tramos / contorno antes del plano / tiempo que cuenta como empezar el plano | 4 cm / 5 cm / 85 % / 1 s | provisional (Fase 3) |
+| tutorial/por_defecto | paso 5: nota mínima / % sin cubrir / % de bordes sin cubrir | 5 / ≤ 10 % / ≤ 5 % | provisional (Fase 3) |
+| sistemas (los 4) | capas, manos, espesor y tolerancia, por qué va cada capa antes | ver `docs/docente/valores-pendientes-validar.md` (sección 9) | hojas técnicas de cada producto + estimado (Fase 3) |
+| productos (los 7) | ventana de repintado: mínimo antes de pintar encima y máximo (epoxi 5–48 h, aparejo 2–24 h; los demás sin máximo) | ver sección 9.2 | hojas técnicas (Fase 3) |
+| secado/por_defecto | tiempos de «Dejar secar» / ayuda por nivel | 5 min … 7 días / Fácil ventana, Medio hoja técnica, Difícil y examen nada | provisional (Fase 3) |
+| productos/intermedia_perlada | todo (a partir de la base bicapa): 15 µm (12–18) en 2 manos, opacidad 35 % | ver sección 9 | estimado (Fase 3) |
+| evaluacion_sistemas/por_defecto | pesos capas / conjunto; dentro del conjunto, tolerancia / uniformidad | 70 / 30 %; 70 / 30 % | provisional (Fase 3) |
+| evaluacion_sistemas/por_defecto | puntos por error: orden / secado entre capas / secado entre manos / capa sin aplicar / manos de menos; causas | 1,5 / 1 / 0,5 / 2 / 0 | provisional (Fase 3) |
+| dificultad/* | cuánto restan los errores de orden y de secado | Fácil 0 (solo avisa) / Medio 0,5 / Difícil 1 | provisional (Fase 3) |
+| editor/por_defecto | rangos razonables de cada campo editable | ver el fichero | provisional (Fase 3) |
 
 Además, `ajustes_pistola/por_defecto.tres` (carrera de solo aire del gatillo, reguladores de
 caudal y abanico, vibración) y `ajustes_pintura/por_defecto.tres` (modelo de depósito,

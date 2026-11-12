@@ -34,6 +34,10 @@ manos_recomendadas = 1
 ; PENDIENTE VALIDAR (Fede): oreo entre manos 5 min. Fuente: PPG 2K Wash Primer: «flash off 5–10 min» (se toma el mínimo, 5 min).
 ; La película pasa de húmeda a seca (húmedo × sólidos) con este tiempo; decide el descuelgue y el brillo húmedo.
 tiempo_oreo_s = 300.0
+; PENDIENTE VALIDAR (Fede): ventana de repintado: mínimo 30 min, sin máximo. Fuente: wash primer de contraste (Celerol):
+; «repintable a los 30–60 min» (se toma el mínimo); ninguna de las hojas da un máximo.
+tiempo_repintado_min_s = 1800.0
+tiempo_repintado_max_s = 0.0
 ; PENDIENTE VALIDAR (Fede): viscosidad de pulverización 15 s en copa Ford 4. Fuente: la hoja da 20–35 s en copa DIN 4 / ISO 4 mm; en copa Ford 4 son unos 13–18 s (aproximado: la ISO 4 mm tarda casi el doble que la Ford 4, ver la epoxi). Centro: 15 s.
 ; Menos viscoso = descuelga antes (ver data/ajustes_pintura/, viscosidad de referencia).
 viscosidad_ford4_s = 15.0

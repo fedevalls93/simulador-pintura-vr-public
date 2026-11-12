@@ -19,6 +19,9 @@ extends Node
 ##   pintura_aplicada                     -> paint/
 ##   mapa_espesor_listo                   -> paint/
 ##   evaluacion_lista                     -> evaluation/
+##   secado_adelantado / sistema_terminado -> core/ (GestorSesion, sistemas de pintado)
+##   evaluacion_sistema_lista             -> evaluation/
+##   mapa_calor_elegido                   -> core/ (GestorSesion: qué mapa de calor se ve en la pieza)
 ##   boton_pulsado                        -> ui/ (y las pantallas de tutorial/ y replay/,
 ##                                           que usan los botones de ui/)
 ##   portada_* / menu_* / ajustes_jugador_cambiados -> portada/ (portada y menú principal)
@@ -80,6 +83,25 @@ signal mapa_espesor_listo(id_sesion: String, mapa: MapaEspesor)
 
 ## evaluation/ ha terminado de calcular la nota y las métricas.
 signal evaluacion_lista(resultado: ResultadoEvaluacion)
+
+# --- Sistemas de pintado (varias capas) ------------------------------------------------
+
+## El reloj de secado se ha acelerado (modo aprendizaje): la pintura de la pieza ha secado
+## "segundos" de más. paint/ adelanta su reloj para que la película oree igual de rápido.
+signal secado_adelantado(segundos: float)
+
+## Se ha terminado un sistema de pintado (todas las capas o las que el alumno quiso).
+## practica: PracticaSistema (capas, orden, tiempos, errores y el resultado de cada capa).
+## contexto: alumno, modo, pieza, criterios… (ver GestorSesion._contexto_sistema()).
+## evaluation/ lo evalúa y contesta con evaluacion_sistema_lista.
+signal sistema_terminado(id_sistema: String, practica: PracticaSistema, contexto: Dictionary)
+
+## evaluation/ ha evaluado el sistema completo (null si no se pudo).
+signal evaluacion_sistema_lista(resultado: ResultadoSistema)
+
+## Qué mapa de calor se ve sobre la pieza en resultados (el de una capa o el del conjunto).
+## pieces/ lo pinta en la vista «espesor». null = ninguno.
+signal mapa_calor_elegido(imagen: Image)
 
 ## Se ha pulsado un botón de la interfaz (lo emite ComponentesUI de ui/).
 ## texto: el del botón (para diagnóstico). ventana_profesor: true si el botón está

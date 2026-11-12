@@ -252,3 +252,35 @@ class FuenteSimple:
 
 	func obtener_apertura_gatillo() -> float:
 		return apertura
+
+
+func test_dejar_secar_se_guarda_y_se_repite_al_recuperar() -> void:
+	var gestor := _gestor()
+	var guardado := _guardado(gestor)
+	gestor.establecer_alumno("Ana Prueba")
+	EventBus.pieza_seleccionada.emit(Fichas.pieza("panel_plano"))
+	gestor.iniciar_sesion()
+	for k in 20:
+		EventBus.telemetria_pistola_actualizada.emit(_muestra(k / 90.0, true))
+	assert_true(gestor.dejar_secar(600.0), "«Dejar secar» tras la muestra 20")
+	for k in range(20, 30):
+		EventBus.telemetria_pistola_actualizada.emit(_muestra(k / 90.0, true))
+	guardado.volcar_ya()
+	guardado.queue_free()
+
+	var gestor2 := _gestor()
+	_guardado(gestor2)
+	assert_eq(gestor2.intento_recuperable.get("secados"), [[20.0, 600.0]], "guardado con su momento")
+	var orden: Array = []
+	var anotar_muestra := func(_m: TelemetriaPistola) -> void: orden.append("m")
+	var anotar_secado := func(s: float) -> void: orden.append(s)
+	EventBus.telemetria_pistola_actualizada.connect(anotar_muestra)
+	EventBus.secado_adelantado.connect(anotar_secado)
+	assert_true(gestor2.recuperar_intento(true))
+	await wait_until(func() -> bool: return gestor2.estado == gestor2.ESTADO_PINTANDO, 5.0)
+	EventBus.telemetria_pistola_actualizada.disconnect(anotar_muestra)
+	EventBus.secado_adelantado.disconnect(anotar_secado)
+	assert_eq(orden.find(600.0), 20, "el salto de tiempo se repite justo después de la muestra 20")
+	assert_almost_eq(gestor2.secado_total_s, 600.0, 1e-3)
+	assert_true(gestor2.puede_dejar_secar(), "ya hay pintura: se puede seguir dejando secar")
+	gestor2.terminar_sesion(gestor2.MOTIVO_CANCELADA)

@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="SistemaPintado" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/sistema_pintado.gd" id="1_sistema"]
+[ext_resource type="Script" path="res://core/tipos/capa_sistema.gd" id="2_capa"]
+
+; Sistema aeronáutico completo: anclaje (wash primer) + imprimación epoxi + aparejo 2K + esmalte de poliuretano.
+; Capas en orden, de abajo (la primera que se aplica) arriba. Cada capa: producto (data/productos/),
+; manos y espesor seco objetivo y tolerancia (µm). Los valores de partida son los de la ficha de cada
+; producto (hoja técnica); la fuente va en el comentario de cada capa. Cuánto hay que dejar secar entre
+; manos y antes de la capa siguiente es del producto: su ventana de repintado (data/productos/).
+; Explicación para Fede: docs/docente/manual-profesor.md («Sistemas de pintado»). Se edita con un
+; editor de texto o con el editor de fichas del simulador (los cambios del editor se guardan aparte,
+; en user://, sin tocar este fichero).
+
+[sub_resource type="Resource" id="capa_1"]
+script = ExtResource("2_capa")
+nombre = "Anclaje (wash primer)"
+producto_id = "anclaje_wash_primer"
+; PENDIENTE VALIDAR (Fede): 1 mano y espesor seco 8 µm (6–10). Fuente: hoja técnica del wash primer (6–10 µm, 1 mano).
+manos = 1
+espesor_seco_objetivo_um = 8.0
+espesor_seco_min_um = 6.0
+espesor_seco_max_um = 10.0
+; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
+peso = 1.0
+; Texto del informe: por qué va antes que las de encima.
+motivo_orden = "el anclaje graba el aluminio y da la adherencia: va directamente sobre el metal, antes que ninguna otra capa"
+
+[sub_resource type="Resource" id="capa_2"]
+script = ExtResource("2_capa")
+nombre = ""
+producto_id = "imprimacion_epoxi"
+; PENDIENTE VALIDAR (Fede): 1 mano y espesor seco 20 µm (15–23). Fuente: CLAUDE.md y hoja técnica de la epoxi (20 µm, 15–23).
+manos = 1
+espesor_seco_objetivo_um = 20.0
+espesor_seco_min_um = 15.0
+espesor_seco_max_um = 23.0
+; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
+peso = 1.0
+; Texto del informe: por qué va antes que las de encima.
+motivo_orden = "la imprimación epoxi protege contra la corrosión y es la base de adherencia del aparejo"
+
+[sub_resource type="Resource" id="capa_3"]
+script = ExtResource("2_capa")
+nombre = ""
+producto_id = "aparejo_2k"
+; PENDIENTE VALIDAR (Fede): 2 manos y espesor seco 57 µm (38–76). Fuente: hoja técnica del aparejo (38–76 µm, 2 manos).
+manos = 2
+espesor_seco_objetivo_um = 57.0
+espesor_seco_min_um = 38.0
+espesor_seco_max_um = 76.0
+; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
+peso = 1.0
+; Texto del informe: por qué va antes que las de encima.
+motivo_orden = "el aparejo rellena y nivela la superficie antes del acabado"
+
+[sub_resource type="Resource" id="capa_4"]
+script = ExtResource("2_capa")
+nombre = "Acabado de poliuretano"
+producto_id = "acabado_poliuretano"
+; PENDIENTE VALIDAR (Fede): 2 manos y espesor seco 60 µm (51–76). Fuente: CLAUDE.md y hoja técnica del esmalte (60 µm, 51–76, en 2 manos).
+manos = 2
+espesor_seco_objetivo_um = 60.0
+espesor_seco_min_um = 51.0
+espesor_seco_max_um = 76.0
+; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
+peso = 1.0
+; Texto del informe: por qué va antes que las de encima.
+motivo_orden = "el acabado da el color y protege todo el sistema de la intemperie: va siempre el último"
+
+[resource]
+script = ExtResource("1_sistema")
+id = "aeronautico"
+nombre = "Aeronáutico completo"
+descripcion = "Anclaje (wash primer), imprimación epoxi, aparejo y acabado de poliuretano: el sistema completo sobre aluminio."
+orden = 4
+capas = Array[ExtResource("2_capa")]([SubResource("capa_1"), SubResource("capa_2"), SubResource("capa_3"), SubResource("capa_4")])
+; PENDIENTE VALIDAR (Fede): espesor seco total del sistema (todas las capas juntas): la suma de las capas
+; (145 µm, 110–185). 0 = la suma de las capas (se recalcula sola si cambia una capa).
+espesor_total_objetivo_um = 0.0
+espesor_total_min_um = 0.0
+espesor_total_max_um = 0.0

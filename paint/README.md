@@ -298,3 +298,13 @@ queda mate y deja ver el metal; recién pintado brilla (húmedo) y se apaga en ~
   `depositar()` pasa cada muestra a esa posición (pintar la pieza girada es lo mismo que pintar
   la pieza sin girar con la pistola girada al revés), sin volver a hornear. Test:
   `test_pieza_girada_tras_hornear_pinta_en_el_mismo_sitio`.
+
+## Sistemas de pintado (Fase 3)
+
+- Cada capa de un sistema es una práctica normal: al empezarla, el mapa se vacía y la capa de debajo se ve
+  como **fondo** del material con su color (`AjustesPintura.fondo` lee el metadato `META_COLOR_FONDO` que pone
+  GestorSesion en el producto de la capa). No hay texturas nuevas: el espesor de cada capa terminada lo
+  guarda evaluation/ en RAM (ver docs/rendimiento.md, «Sistemas de pintado»).
+- `EventBus.secado_adelantado(s)` → `SuperficiePintable.adelantar_secado(s)`: «Dejar secar» (no hay esperas
+  reales: el tiempo salta) adelanta el reloj de la película: orea y deja de descolgar lo que toca. La repetición
+  (replay/) graba cada salto y lo vuelve a dar al repintar.

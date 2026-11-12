@@ -79,6 +79,9 @@ var _transform_horneado := Transform3D.IDENTITY
 var _anterior: TelemetriaPistola
 var _reloj_s := 0.0
 var _ultimo_deposito_s := -INF
+## Segundos de secado adelantados (EventBus.secado_adelantado: «Dejar secar», el tiempo salta de
+## golpe). Se suman al instante de cada muestra: la película ha oreado ese tiempo de más.
+var _adelanto_s := 0.0
 var _desde_acabado_s := 0.0
 var _acabado_pendiente := false
 var _emitida_ml := 0.0
@@ -123,6 +126,7 @@ func _ready() -> void:
 		EventBus.presion_aire_cambiada.connect(establecer_presion_aire)
 		EventBus.boquilla_cambiada.connect(establecer_boquilla)
 		EventBus.lectura_mapa_pedida.connect(_al_pedir_lectura)
+		EventBus.secado_adelantado.connect(adelantar_secado)
 		if ficha_prevista != null:
 			# La pieza aún no está en su sitio (pieces/ la coloca después de añadirla):
 			# el horneado empieza en el primer _process.
@@ -308,16 +312,17 @@ func depositar(telemetria: TelemetriaPistola) -> void:
 	var condiciones := _condiciones
 	var subpasos := _modelo.subpasos(_anterior, muestra, condiciones.factor_abanico)
 	_anterior = muestra
-	_reloj_s = muestra.tiempo_s
+	var instante_s := muestra.tiempo_s + _adelanto_s
+	_reloj_s = instante_s
 	if subpasos.is_empty():
 		return
 	var emitido_ml := ModeloPulverizacion.volumen_emitido_ml(subpasos)
 	_emitida_ml += emitido_ml
 	_presion_por_ml += condiciones.presion_bar * emitido_ml
 	_presion_maxima_bar = maxf(_presion_maxima_bar, condiciones.presion_bar)
-	_ultimo_deposito_s = muestra.tiempo_s
+	_ultimo_deposito_s = instante_s
 	_acabado_pendiente = true
-	_motor.depositar(subpasos, muestra.tiempo_s, condiciones,
+	_motor.depositar(subpasos, instante_s, condiciones,
 			_al_contabilizar.bind(muestra, emitido_ml, condiciones.factor_eficiencia, _generacion))
 
 
@@ -509,9 +514,23 @@ func cargar_estado(ruta: String) -> Error:
 	return OK
 
 
+## La pintura ha secado "segundos" de más («Dejar secar»: el tiempo salta de golpe, sin esperas reales):
+## el oreo y los descuelgues avanzan lo mismo. Sin coste por frame: solo suma al reloj.
+func adelantar_secado(segundos: float) -> void:
+	if _motor == null or segundos <= 0.0:
+		return
+	# Si aún había película húmeda, una actualización más del acabado (a la frecuencia de
+	# siempre) enseña cómo ha oreado; seca, no hace falta redibujar nada.
+	if _configuracion != null and _reloj_s - _ultimo_deposito_s < 5.0 * _configuracion.constante_fluidez_s:
+		_acabado_pendiente = true
+	_adelanto_s += segundos
+	_reloj_s += segundos
+
+
 func _al_iniciar_sesion(_id_sesion: String, ficha_pieza_: FichaPieza, producto_: FichaProducto,
 		pistola_: FichaPistola) -> void:
 	_reloj_s = 0.0
+	_adelanto_s = 0.0
 	inicializar(ficha_pieza_, producto_, pistola_)
 	_avisar_preparando(false)
 

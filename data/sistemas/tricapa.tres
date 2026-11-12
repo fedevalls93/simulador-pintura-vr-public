@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="SistemaPintado" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/sistema_pintado.gd" id="1_sistema"]
+[ext_resource type="Script" path="res://core/tipos/capa_sistema.gd" id="2_capa"]
+
+; Sistema tricapa: base de color + capa intermedia perlada + barniz 2K.
+; Capas en orden, de abajo (la primera que se aplica) arriba. Cada capa: producto (data/productos/),
+; manos y espesor seco objetivo y tolerancia (µm). Los valores de partida son los de la ficha de cada
+; producto (hoja técnica); la fuente va en el comentario de cada capa. Cuánto hay que dejar secar entre
+; manos y antes de la capa siguiente es del producto: su ventana de repintado (data/productos/).
+; Explicación para Fede: docs/docente/manual-profesor.md («Sistemas de pintado»). Se edita con un
+; editor de texto o con el editor de fichas del simulador (los cambios del editor se guardan aparte,
+; en user://, sin tocar este fichero).
+
+[sub_resource type="Resource" id="capa_1"]
+script = ExtResource("2_capa")
+nombre = "Base de color (fondo)"
+producto_id = "base_bicapa"
+; PENDIENTE VALIDAR (Fede): 2 manos y espesor seco 17,5 µm (15–20). Fuente: hoja técnica de la base (15–20 µm, 2 manos).
+manos = 2
+espesor_seco_objetivo_um = 17.5
+espesor_seco_min_um = 15.0
+espesor_seco_max_um = 20.0
+; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
+peso = 1.0
+; Texto del informe: por qué va antes que las de encima.
+motivo_orden = "la base da el color de fondo que se ve a través de la intermedia perlada"
+
+[sub_resource type="Resource" id="capa_2"]
+script = ExtResource("2_capa")
+nombre = ""
+producto_id = "intermedia_perlada"
+; PENDIENTE VALIDAR (Fede): 2 manos y espesor seco 15 µm (12–18). Fuente: estimado (ficha intermedia_perlada: 12–18 µm, 2 manos).
+manos = 2
+espesor_seco_objetivo_um = 15.0
+espesor_seco_min_um = 12.0
+espesor_seco_max_um = 18.0
+; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
+peso = 1.0
+; Texto del informe: por qué va antes que las de encima.
+motivo_orden = "la intermedia da el efecto perlado sobre el color de la base y debe quedar debajo del barniz, que la protege"
+
+[sub_resource type="Resource" id="capa_3"]
+script = ExtResource("2_capa")
+nombre = ""
+producto_id = "barniz_2k"
+; PENDIENTE VALIDAR (Fede): 2 manos y espesor seco 55 µm (50–60). Fuente: hoja técnica del barniz (50–60 µm, 2 manos).
+manos = 2
+espesor_seco_objetivo_um = 55.0
+espesor_seco_min_um = 50.0
+espesor_seco_max_um = 60.0
+; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
+peso = 1.0
+; Texto del informe: por qué va antes que las de encima.
+motivo_orden = "el barniz protege la base y la intermedia de los rayos UV y de los arañazos y les da el brillo"
+
+[resource]
+script = ExtResource("1_sistema")
+id = "tricapa"
+nombre = "Tricapa (base + intermedia + barniz)"
+descripcion = "Base de color, capa intermedia perlada translúcida y barniz 2K encima."
+orden = 3
+capas = Array[ExtResource("2_capa")]([SubResource("capa_1"), SubResource("capa_2"), SubResource("capa_3")])
+; PENDIENTE VALIDAR (Fede): espesor seco total del sistema (todas las capas juntas): la suma de las capas
+; (87,5 µm, 77–98). 0 = la suma de las capas (se recalcula sola si cambia una capa).
+espesor_total_objetivo_um = 0.0
+espesor_total_min_um = 0.0
+espesor_total_max_um = 0.0

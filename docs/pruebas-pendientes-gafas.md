@@ -9,6 +9,105 @@ recorrido una práctica completa (ver `docs/como-ejecutar.md`). Con gafas, de mo
 el APK en una Pico 4 Enterprise (5 nov 2026: arranca, 72 FPS en el menú; ver *Cabina,
 calidad y exportación*).
 
+## Sistemas de pintado por capas (Fase 3, 12 nov 2026) — probar en este orden
+
+Lo nuevo de esta tanda: **sistemas de pintado** (monocapa, bicapa, tricapa y aeronáutico completo) que
+se pintan **capa a capa**; **«Dejar secar»** (no hay esperas reales: el alumno elige un tiempo de una lista y el
+tiempo salta de golpe), juzgado contra la **ventana de repintado** de cada producto; la **ayuda por nivel**
+(Fácil: ventana recomendada; Medio: hoja técnica; Difícil y examen: nada); los **errores de orden y de secado**
+en el informe; la **nota por capas**; el **editor de fichas** del profesor y el paso del tutorial **«Bordes
+primero»**. Con el APK en las Pico y `adb logcat -s godot` puesto; después, lo mismo en el PC. Si algo falla,
+copiar las líneas `[rendimiento]` y el CSV del informe del sistema (`sistema_<sistema>_<pieza>_<fecha>.csv` en la
+carpeta del alumno).
+
+1. **Rendimiento primero (72 FPS en las Pico).** Panel plano, aprendizaje, sistema **Bicapa**.
+   - [ ] Pintando la primera capa, las líneas `[rendimiento]` dan lo mismo que con un producto suelto
+     (72 FPS, GPU por debajo de ~11 ms). El sistema no añade texturas ni trabajo de la tarjeta gráfica: lo
+     único nuevo por frame son unas comparaciones con cada muestra de la pistola (0,004 ms medido en el PC).
+   - [ ] **Dejar secar** 24 h o 7 días: al confirmar no hay tirón (es un salto: una sola actualización del
+     acabado de la pieza).
+   - [ ] Al **terminar cada capa** («Evaluando…») no hay un tirón mayor que al terminar una práctica normal.
+     Al terminar la **última** se evalúa además el conjunto (suma de las capas): unos milisegundos más, en
+     otro hilo.
+2. **Elegir el sistema.** Menú → **Producto y modo** → arriba de la columna, **Sistema de capas**.
+   - [ ] Salen los cuatro sistemas con sus capas («Imprimación epoxi 2K → Esmalte monocapa 2K · 80 µm en
+     total») y caben en el panel (si no caben, se desplaza: comprobar que se llega a todos con el joystick).
+   - [ ] **Producto suelto** vuelve a la lista de productos de la pieza.
+3. **Dejar secar en el panel.** Sistema **Bicapa**, aprendizaje, **Fácil**.
+   - [ ] La pantalla «elige la primera capa» marca **LA SIGUIENTE** (la base). No hay ningún reloj.
+   - [ ] Pintar la base. Arriba: «Capa 1 de 2 · Base bicapa (color) · mano 1 de 2». **Dejar secar** (abajo)
+     abre la lista de tiempos en lugar de las ayudas: 5 min, 10, 15, 30, 1 h, 2 h, 5 h, 8 h, 24 h, 7 días.
+     Debajo, en azul: «Recomendado: deja secar al menos 5 min (entre manos de «Base bicapa (color)»)».
+   - [ ] Elegir **5 min** y confirmar: la base **deja de verse húmeda en el momento** (pierde el brillo húmedo) y se
+     vuelve a la pintura. Pintar otra vez: «mano 2 de 2».
+   - [ ] **Terminar capa** → entre capas, a la derecha **Dejar secar** con «llevas 0 s» y la recomendación de
+     la base antes de pintar encima («al menos 15 min»). Elegir **15 min**, confirmar («llevas 15 min»), elegir el
+     barniz y empezar: debajo se ve la base (con el color elegido).
+   - [ ] **Fede:** ¿la lista de tiempos sirve para el aula? (`data/secado/` o el editor, pestaña Secado.)
+4. **Dejar secar en el menú de mano.** El mismo sistema, pintando.
+   - [ ] Arriba del menú de mano: la capa y la mano, **DEJAR SECAR ‹ 5 min ›** y **SECAR 5 MIN**. Con el
+     joystick: arriba/abajo hasta «Dejar secar», izquierda/derecha cambia el tiempo; en la fila de debajo,
+     izquierda o derecha lo confirma. Con el rayo, − / + y el botón.
+   - [ ] Antes de pintar nada, «Secar» está apagado y dice «Pinta primero: no hay nada que secar».
+5. **Errores de secado y orden** (aprendizaje, Fácil: solo avisan).
+   - [ ] **Sistema Monocapa:** epoxi, **Dejar secar 10 min**, esmalte. Entre capas (en amarillo, al pintar el
+     esmalte) y en resultados: ««Esmalte monocapa 2K» sobre «Imprimación epoxi 2K»: dejaste secar 10 min; la
+     ficha de «Imprimación epoxi 2K» pide entre 5 h y 48 h: disolvente atrapado…».
+   - [ ] Lo mismo dejando secar **7 días**: «…dejaste secar 7 días… pide entre 5 h y 48 h: mala adherencia: pasado el
+     máximo de repintado hay que lijar…». Con **8 h**: ningún error.
+   - [ ] **Bicapa:** base y barniz a los **7 días**: ningún error (la base no tiene máximo en su ficha).
+   - [ ] Segunda mano de la base **sin dejar secar**: error de secado corto entre manos y, en la pieza, ¿descuelga de
+     verdad? (es la física de la Fase 2: debería).
+   - [ ] El barniz **antes** que la base: error de orden con su motivo.
+   - [ ] **Terminar y evaluar** con capas sin aplicar: la capa sale «no aplicada · nota 0» y el error.
+   - [ ] **Fede:** ¿las ventanas de repintado de `data/productos/` (o del editor) son las de las hojas técnicas?
+     ¿Y las causas (`causa_secado_corto` / `_largo` en `data/evaluacion_sistemas/`)?
+6. **Ayuda por nivel.** El monocapa, después de la epoxi.
+   - [ ] **Medio:** no sale la recomendación; sale el botón **Hoja técnica** y, al pulsarlo, el espesor, las manos,
+     el oreo y «Repintado: 5 h mínimo, 48 h máximo». En el menú de mano, el mismo botón.
+   - [ ] **Difícil:** ni recomendación ni hoja técnica.
+   - [ ] **Examen** (aunque sea Fácil): nada, entre capas no se marca la capa que toca y los avisos no salen
+     hasta el final. En resultados, en Difícil los errores **restan** («−1,0 …») y en Fácil salen como «Aviso:».
+7. **Resultados del sistema.**
+   - [ ] La nota global, **Capas** y **Conjunto**, cada capa con su nota, su espesor medio y su tolerancia,
+     el conjunto (espesor total) y los errores con su causa y sus números. Todo cabe o se desplaza.
+   - [ ] **Ver** de cada capa pinta **su** mapa de calor sobre la pieza; **Espesor** (arriba), el del
+     conjunto; **Acabado** vuelve a la pieza pintada.
+   - [ ] En la carpeta del alumno: el informe de cada capa (como siempre) y el del sistema (`sistema_….json`,
+     `.csv`, `.png` y `…_capa1.png`…). El CSV se abre bien en Excel y cada error trae «dejado secar» y «ventana
+     de la ficha».
+   - [ ] **Repetir sistema** empieza otra vez desde «elige la primera capa»; **Siguiente alumno**, como siempre.
+8. **Producto suelto.** Panel carenado con el esmalte (2 manos), aprendizaje.
+   - [ ] **Dejar secar** también está: tras la primera mano, 15 min y la segunda mano no descuelga. (Aquí no se
+     evalúa la ventana: solo seca la pintura.)
+9. **Recuperar y repetir con secados.** En un producto suelto, dejar secar a mitad de práctica y cerrar el
+   programa de golpe.
+   - [ ] Al volver, **Recuperar**: la pieza queda igual que antes del cierre (lo dejado secar se repite en su
+     momento: no aparecen descuelgues que no había).
+   - [ ] **Repetición** de una práctica con «Dejar secar»: la pintura se repinta igual (sin descuelgues de más).
+10. **Editor de fichas (profesor).**
+    - [ ] **En el PC:** panel del profesor → **Editor de fichas**: Productos · Pistolas · Sistemas · **Secado**.
+      En la epoxi, cambiar el máximo de repintado a 24 h y **Guardar** (★). La siguiente práctica lo usa (la
+      recomendación de Fácil dice «entre 5 h y 24 h»).
+    - [ ] Poner el mínimo por encima del máximo, o un valor negativo: no se guarda y dice por qué.
+    - [ ] **Secado:** escribir «5 min; 30 min; 2 h; 8 h; 24 h» y Guardar: la lista de «Dejar secar» cambia. Una
+      lista desordenada o con «mucho» no se guarda. Cambiar la ayuda de Medio a «ventana recomendada» con − / +.
+    - [ ] **Exportar** y, en la otra máquina (o tras **Restaurar todo**), **Importar**: vuelven los cambios.
+    - [ ] **En las gafas:** cabecera del menú → **Fichas** (no sale en examen). Se cambian los valores con − / +;
+      la lista de tiempos solo se ve. ¿Se lee bien?
+    - [ ] Con una práctica en marcha, el botón del editor del panel del profesor está apagado.
+11. **Tutorial: paso 5 «Bordes primero».** Superar antes los cuatro pasos (o marcarlo desde el progreso).
+    - [ ] Sobre la chapa se ve el **contorno** en ámbar, con las esquinas marcadas; al pasar por cada tramo
+      con pintura se pone **verde**.
+    - [ ] La línea amarilla y la bola empiezan por el **borde de arriba**, después el **de abajo**; los lados
+      se hacen siguiendo el contorno. La bola va a la misma velocidad que en «Pintar una pieza» (la calculada
+      con el equipo).
+    - [ ] Con el contorno verde (85 %), la línea pasa a la primera pasada de la superficie plana.
+    - [ ] Si se empieza por el centro, avisa en rojo en el momento y el paso **no se supera** aunque la nota
+      sea buena («No cumple: Contorno repasado antes de la superficie plana…»).
+    - [ ] **Fede:** franja de borde (4 cm), tramos (5 cm), 85 % del contorno, 1 s en el plano para «empezarlo»
+      y los mínimos (nota 5, 10 % sin cubrir, 5 % de bordes sin cubrir) en `data/tutorial/por_defecto.tres`.
+
 ## Física de la pintura y nota (Fase 2, 11 nov 2026) — probar en este orden
 
 Lo nuevo de esta tanda: película **húmeda y seca** con el oreo de cada producto, **poder cubriente**

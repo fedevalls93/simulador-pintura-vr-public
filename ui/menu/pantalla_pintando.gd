@@ -4,12 +4,24 @@ extends VBoxContainer
 ## en directo (distancia, velocidad y ángulo con colores de semáforo) y el panel de
 ## cobertura (PanelCobertura: espesor frente al objetivo y defectos que aparecen).
 ## (Si la práctica se pausa, el aviso lo pone MenuSesion encima de la pantalla.)
+## «Dejar secar» (también con un producto suelto): abre aquí mismo la lista de tiempos
+## (PanelDejarSecar) en lugar de las ayudas; al confirmar, el tiempo salta y se vuelve a pintar.
+## Con un sistema de pintado, además, la capa y la mano actuales y «Terminar capa».
 
 ## Las ayudas se refrescan como mucho estas veces por segundo: el ojo no lee más
 ## deprisa y así el panel no se redibuja entero en cada frame.
 const REFRESCOS_POR_SEGUNDO := 15.0
 
 var reloj: Label = null
+## Sistema de pintado: «Capa 2 de 3 · … · mano 1 de 2» (null sin sistema).
+var etiqueta_capa: Label = null
+## «Dejar secar»: abre o cierra el panel con la lista de tiempos.
+var boton_secar: Button = null
+var panel_secado: PanelDejarSecar = null
+var boton_terminar: Button = null
+## Lo que se ve mientras no se está eligiendo cuánto dejar secar (ayudas o aviso de examen).
+var _vista_pintar: Array[Control] = []
+var _tarjeta_secado: Control = null
 var monitor: MonitorEnVivo = null
 var _desde_refresco_s: float = 0.0
 var _distancia: ComponentesUI.Indicador = null
@@ -27,6 +39,10 @@ func _init() -> void:
 	titulos.add_theme_constant_override("separation", 0)
 	titulos.add_child(ComponentesUI.etiqueta("%s · %s" % [GestorSesion.alumno.to_upper(), GestorSesion.pieza.nombre.to_upper()], "Rotulo"))
 	titulos.add_child(ComponentesUI.etiqueta("Pintando", "Titulo"))
+	if GestorSesion.sistema_en_marcha():
+		etiqueta_capa = ComponentesUI.etiqueta("", "Subtitulo")
+		etiqueta_capa.add_theme_color_override("font_color", TemaIndustrial.ACENTO)
+		titulos.add_child(etiqueta_capa)
 	cabecera.add_child(titulos)
 	cabecera.add_child(ComponentesUI.expansor())
 	var modo := ComponentesUI.chip(String(GestorSesion.modo), TemaIndustrial.ACENTO if GestorSesion.ayudas_visuales_activas() else TemaIndustrial.INFO)
@@ -50,9 +66,12 @@ func _init() -> void:
 			indicador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			fila.add_child(indicador)
 		add_child(fila)
+		_vista_pintar.append(fila)
 		if PanelCobertura.se_muestra():
 			cobertura = PanelCobertura.new()
-			add_child(ComponentesUI.tarjeta(cobertura))
+			var tarjeta := ComponentesUI.tarjeta(cobertura)
+			add_child(tarjeta)
+			_vista_pintar.append(tarjeta)
 		EventBus.telemetria_pistola_actualizada.connect(monitor.registrar_telemetria)
 		EventBus.gatillo_cambiado.connect(monitor.registrar_gatillo)
 		_refrescar_indicadores()
@@ -61,6 +80,14 @@ func _init() -> void:
 		texto.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		texto.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		add_child(texto)
+		_vista_pintar.append(texto)
+
+	panel_secado = PanelDejarSecar.new()
+	panel_secado.secado_hecho.connect(func(_s: float) -> void: mostrar_secado(false))
+	_tarjeta_secado = ComponentesUI.tarjeta(panel_secado)
+	_tarjeta_secado.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tarjeta_secado.visible = false
+	add_child(_tarjeta_secado)
 
 	var pie := HBoxContainer.new()
 	var cancelar := ComponentesUI.boton("Cancelar intento", "BotonPeligro")
@@ -68,14 +95,25 @@ func _init() -> void:
 	cancelar.pressed.connect(func() -> void: GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA))
 	pie.add_child(cancelar)
 	pie.add_child(ComponentesUI.expansor())
-	var terminar := ComponentesUI.boton("Terminar", "BotonPrimario", 96.0)
+	boton_secar = ComponentesUI.boton("Dejar secar", "", 96.0)
+	boton_secar.custom_minimum_size.x = 280.0
+	boton_secar.toggle_mode = true
+	boton_secar.toggled.connect(mostrar_secado)
+	pie.add_child(boton_secar)
+	pie.add_child(ComponentesUI.separador_vertical(10.0))
+	var terminar := ComponentesUI.boton("Terminar capa" if GestorSesion.sistema_en_marcha() else "Terminar", "BotonPrimario", 96.0)
 	terminar.custom_minimum_size.x = 380.0
 	terminar.pressed.connect(func() -> void: GestorSesion.terminar_sesion(GestorSesion.MOTIVO_COMPLETADA))
 	pie.add_child(terminar)
+	boton_terminar = terminar
 	add_child(pie)
+	GestorSesion.sistema_cambiado.connect(_refrescar_capa)
+	_refrescar_capa()
 
 
 func _exit_tree() -> void:
+	if GestorSesion.sistema_cambiado.is_connected(_refrescar_capa):
+		GestorSesion.sistema_cambiado.disconnect(_refrescar_capa)
 	# El monitor es RefCounted: hay que soltar sus conexiones al EventBus a mano.
 	if monitor != null:
 		if EventBus.telemetria_pistola_actualizada.is_connected(monitor.registrar_telemetria):
@@ -91,6 +129,22 @@ func _process(delta: float) -> void:
 		_desde_refresco_s = 0.0
 		_refrescar_indicadores()
 
+
+
+## Abre (o cierra) «Dejar secar» en lugar de las ayudas.
+func mostrar_secado(visible_: bool) -> void:
+	boton_secar.set_pressed_no_signal(visible_)
+	_tarjeta_secado.visible = visible_
+	for control in _vista_pintar:
+		control.visible = not visible_
+	panel_secado.refrescar()
+
+
+## Capa y mano actuales y si se puede dejar secar (cambian con GestorSesion.sistema_cambiado).
+func _refrescar_capa() -> void:
+	boton_secar.disabled = not GestorSesion.puede_dejar_secar() and not boton_secar.button_pressed
+	if etiqueta_capa != null:
+		etiqueta_capa.text = GestorSesion.texto_capa_y_mano()
 
 
 func _refrescar_indicadores() -> void:

@@ -9,7 +9,7 @@ extends Resource
 ## pone la nota. Aquí solo va cuánto hay que demostrarlos para superar el paso.
 ##
 ## Subclases (una por tipo de paso): PasoTutorialDistancia, PasoTutorialPasada,
-## PasoTutorialSolape y PasoTutorialPieza.
+## PasoTutorialSolape, PasoTutorialPieza y PasoTutorialBordes.
 
 ## Línea guía sobre la pieza: ninguna.
 const LINEA_NINGUNA := "ninguna"
@@ -41,7 +41,7 @@ const LINEAS := [LINEA_NINGUNA, LINEA_CENTRO, LINEA_SIGUIENTE]
 @export var reiniciar_linea_al_final: bool = false
 
 
-## Tipo de paso (lo define cada subclase): &"distancia", &"pasada", &"solape" o &"pieza".
+## Tipo de paso (lo define cada subclase): &"distancia", &"pasada", &"solape", &"pieza" o &"bordes".
 func tipo() -> StringName:
 	return &""
 

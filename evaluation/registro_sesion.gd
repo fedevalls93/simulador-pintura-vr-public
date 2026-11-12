@@ -57,6 +57,8 @@ func _ready() -> void:
 	_bus.connect(&"mapa_espesor_listo", _on_mapa_espesor_listo)
 	if _bus.has_signal(&"boquilla_cambiada"):
 		_bus.connect(&"boquilla_cambiada", _on_boquilla_cambiada)
+	if _bus.has_signal(&"sistema_terminado"):
+		_bus.connect(&"sistema_terminado", _on_sistema_terminado)
 
 
 ## Datos acumulados de la sesión actual o de la última (null si no hubo ninguna).
@@ -141,6 +143,46 @@ func _al_terminar_evaluacion(salida: Variant, tarea: TareaSegundoPlano) -> void:
 	var resultado: ResultadoEvaluacionCompleto = salida["resultado"]
 	if resultado != null and _bus != null:
 		_bus.emit_signal(&"evaluacion_lista", resultado)
+
+
+## Sistema de pintado terminado (GestorSesion): evalúa el conjunto con los resultados de cada
+## capa (EvaluadorSistema) y guarda su informe, en otro hilo si evaluar_en_segundo_plano, y
+## publica EventBus.evaluacion_sistema_lista. Devuelve el resultado si se evaluó aquí mismo.
+func evaluar_sistema(practica: PracticaSistema, contexto: Dictionary) -> ResultadoSistema:
+	var salida: Dictionary = _trabajo_sistema(practica, contexto, exportar_informe).call()
+	var resultado: ResultadoSistema = salida["resultado"]
+	if _bus != null:
+		_bus.emit_signal(&"evaluacion_sistema_lista", resultado)
+	return resultado
+
+
+func _on_sistema_terminado(_id_sistema: String, practica: PracticaSistema, contexto: Dictionary) -> void:
+	if not evaluar_en_segundo_plano:
+		evaluar_sistema(practica, contexto)
+		return
+	# La práctica ya no cambia (el sistema está cerrado): el hilo se queda con ella.
+	var tarea := TareaSegundoPlano.lanzar(_trabajo_sistema(practica, contexto, exportar_informe),
+			"evaluación del sistema", CARRIL_EVALUACION)
+	tarea.terminada.connect(func(salida: Variant) -> void:
+		var resultado: ResultadoSistema = salida["resultado"] if salida is Dictionary else null
+		if resultado == null:
+			push_error("RegistroSesion: la evaluación del sistema ha fallado; se mostrarán resultados sin nota.")
+		if _bus != null and resultado != null:
+			_bus.emit_signal(&"evaluacion_sistema_lista", resultado))
+
+
+static func _trabajo_sistema(practica: PracticaSistema, contexto: Dictionary, exportar: bool) -> Callable:
+	return func() -> Dictionary:
+		var resultado := EvaluadorSistema.evaluar(practica, contexto)
+		var informe := {}
+		if resultado != null and exportar:
+			var cs: CriteriosSistema = contexto.get("criterios_sistema")
+			informe = ExportadorInformeSistema.exportar(resultado, cs.carpeta_informes if cs != null else "user://informes")
+			if int(informe.get("error", OK)) == OK:
+				resultado.rutas_informe = informe.duplicate()
+				if resultado.resultado_conjunto != null:
+					resultado.resultado_conjunto.rutas_informe = informe.duplicate()
+		return {"resultado": resultado, "informe": informe}
 
 
 ## Criterios de la práctica: los de la pieza con las tolerancias del nivel de

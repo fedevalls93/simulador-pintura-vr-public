@@ -287,6 +287,95 @@ Todos llevan la marca `PENDIENTE VALIDAR (Fede)` y su fuente en el comentario de
 
 ---
 
+## 9. Valores nuevos (12 nov 2026): sistemas de pintado y «Dejar secar» (Fase 3)
+
+### 9.1 Los sistemas — `data/sistemas/`
+
+Cada capa parte de la ficha de su producto (sección 1 y 8): producto, manos y espesor. Cuánto hay que dejar
+secar es del producto (9.2).
+
+| Sistema | Capa | Manos | Seco objetivo (mín–máx) |
+|---|---|---|---|
+| Monocapa | Imprimación epoxi | 1 | 20 (15–23) µm |
+| | Esmalte monocapa | 2 | 60 (51–76) µm |
+| Bicapa | Base de color | 2 | 17,5 (15–20) µm |
+| | Barniz 2K | 2 | 55 (50–60) µm |
+| Tricapa | Base de color (fondo) | 2 | 17,5 (15–20) µm |
+| | Intermedia perlada | 2 | 15 (12–18) µm |
+| | Barniz 2K | 2 | 55 (50–60) µm |
+| Aeronáutico | Anclaje (wash primer) | 1 | 8 (6–10) µm |
+| | Imprimación epoxi | 1 | 20 (15–23) µm |
+| | Aparejo 2K | 2 | 57 (38–76) µm |
+| | Acabado de poliuretano | 2 | 60 (51–76) µm |
+
+Espesor total (suma de las capas): monocapa 80 (66–99), bicapa 72,5 (65–80), tricapa 87,5 (77–98),
+aeronáutico 145 (110–185) µm. Cada capa pesa 1 en la nota de las capas.
+
+**Capa intermedia perlada** (`data/productos/intermedia_perlada.tres`): no hay hoja técnica propia; es la base
+bicapa con 15 µm (12–18) en 2 manos y **opacidad máxima del 35 %** (deja ver la base). Capa fina 3 µm (2–5).
+Precio 90 €/l (estimado). **Fede:** ¿espesor, manos y cuánto tapa una intermedia perlada de verdad?
+
+**Por qué va cada capa antes** (`motivo_orden` de cada capa): sale en el informe si se aplica una capa de encima
+sin la de debajo. **Fede:** ¿son las razones que se explican en clase?
+
+### 9.2 Ventana de repintado de cada producto — `data/productos/`
+
+| Producto | Oreo entre manos (`tiempo_oreo_s`) | Mínimo antes de pintar encima (`tiempo_repintado_min_s`) | Máximo (`tiempo_repintado_max_s`) | Fuente |
+|---|---|---|---|---|
+| Anclaje (wash primer) | 5 min | 30 min | sin máximo | wash primer de contraste: «repintable a los 30–60 min» |
+| Imprimación epoxi | 10 min | **5 h** | **48 h** | hoja de la epoxi: «recoatable min. 5 h, max. 48 h» |
+| Aparejo 2K | 15 min | **2 h** | **24 h** | 20P20-3: «repintable a las 2 h (máx. 24 h)» |
+| Base bicapa | 5 min | 15 min | sin máximo | 35 Basecoat / SB MM 120: «antes del barniz: 15–20 min» |
+| Intermedia perlada | 5 min | 15 min | sin máximo | como la base (estimado) |
+| Barniz 2K | 3 min | 3 min | sin máximo | la hoja no da tiempo para pintar encima: su oreo |
+| Esmalte de poliuretano | 15 min | 15 min | sin máximo | la hoja no da tiempo para pintar encima: su oreo |
+
+Entre manos, la ventana va del oreo al máximo; antes de pintar encima, del mínimo al máximo. Sin máximo (0), solo
+se mira el mínimo. **Fede:** ¿son las de las hojas técnicas? ¿Alguno más tiene máximo de repintado?
+
+### 9.3 «Dejar secar» — `data/secado/por_defecto.tres`
+
+| Valor | Por defecto | Qué hace |
+|---|---|---|
+| `tiempos_s` | 5 min, 10, 15, 30, 1 h, 2 h, 5 h, 8 h, 24 h, 7 días | Lo que el alumno puede elegir (sin teclear) |
+| `ayuda_por_dificultad` | Fácil «ventana», Medio «hoja_tecnica», Difícil «ninguna» | Qué ayuda ve al dejar secar |
+| `ayuda_examen` | «ninguna» | En examen, sea cual sea el nivel |
+
+### 9.4 Nota de un sistema — `data/evaluacion_sistemas/por_defecto.tres`
+
+| Valor | Por defecto | Qué hace |
+|---|---|---|
+| `peso_capas` / `peso_conjunto` | 70 / 30 | Media de las capas (cada una contra su espesor) frente al espesor total |
+| `conjunto_peso_tolerancia` / `_uniformidad` | 70 / 30 | Dentro del conjunto: superficie con el total en tolerancia y uniformidad |
+| `coeficiente_variacion_maximo` | 0,5 | Uniformidad 0 cuando la desviación es la mitad de la media (como en una capa) |
+| `fraccion_sin_cubrir` | 0,1 | «Sin cubrir» en el conjunto: total por debajo del 10 % del objetivo |
+| `puntos_error_orden` | 1,5 | Aplicar una capa antes que otra de debajo |
+| `puntos_secado_capas` | 1 | Pintar la capa siguiente fuera de la ventana de la de debajo (de menos o de más) |
+| `puntos_secado_manos` | 0,5 | Otra mano fuera de la ventana (menos del oreo o más del máximo) |
+| `puntos_capa_sin_aplicar` | 2 | Terminar sin una capa (además, esa capa tiene un 0) |
+| `puntos_manos_incompletas` | 0 | Menos manos de las pedidas (el espesor ya lo cuenta) |
+| `causa_secado_corto` | «disolvente atrapado: riesgo de levantado, hervido y descuelgue» | Causa en el informe |
+| `causa_secado_largo` | «mala adherencia: pasado el máximo de repintado hay que lijar antes de pintar encima» | Causa en el informe |
+
+Los puntos son los de **Difícil**: se multiplican por `factor_penalizacion_orden_tiempos` de cada nivel
+(`data/dificultad/`: Fácil 0 = solo avisa, Medio 0,5, Difícil 1).
+
+### 9.5 Editor de fichas — `data/editor/por_defecto.tres`
+
+Rangos razonables de cada valor que se puede cambiar desde el simulador (fuera de ellos no se guarda). Por
+ejemplo: sólidos 5–100 %, espesores 1–300 µm, manos 1–6, oreo 0,5–120 min, repintado mínimo 1 min–720 h,
+máximo 0 (sin máximo)–720 h, caudal 30–600 ml/min, abanico 5–45 cm. **Fede:** ¿algún rango se queda corto o es demasiado ancho?
+
+### 9.6 Tutorial: paso «Bordes primero» — `data/tutorial/por_defecto.tres`
+
+| Valor | Por defecto | Qué hace |
+|---|---|---|
+| `anchura_franja_bordes_m` | 4 cm | Franja desde el canto que cuenta como borde (la zona «bordes» del panel mide 3 cm) |
+| `longitud_tramo_m` | 5 cm | El contorno se divide en tramos de este largo |
+| `fraccion_contorno_minima` | 85 % | Contorno repasado antes de empezar la superficie plana |
+| `segundos_plano_para_empezar` | 1 s | Pintando lejos de los bordes, cuándo cuenta como «ha empezado el plano» |
+| `nota_minima` / `porcentaje_sin_cubrir_maximo` / `_bordes_maximo` | 5 / 10 % / 5 % | Lo que hace falta además al terminar |
+
 ## Apéndice A. Otros valores provisionales (sin la marca exacta)
 
 No llevan la marca `PENDIENTE VALIDAR (Fede)`, pero también los puso Claude y conviene

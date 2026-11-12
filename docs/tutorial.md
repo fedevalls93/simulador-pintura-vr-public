@@ -9,7 +9,7 @@ llegar a un umbral que Fede puede cambiar en un fichero de datos.
 En la primera pantalla del menú (*¿Quién va a pintar?*): escribe el nombre del alumno y pulsa
 **Tutorial** (al lado de **Siguiente**). Sale la lista de pasos:
 
-- A la izquierda, los cuatro pasos con su estado: **Superado**, **Pendiente** o **Bloqueado**
+- A la izquierda, los cinco pasos con su estado: **Superado**, **Pendiente** o **Bloqueado**
   (un paso se desbloquea al superar el anterior).
 - A la derecha, las instrucciones del paso elegido y **qué hay que conseguir** para superarlo,
   con los números de los criterios de evaluación.
@@ -23,7 +23,7 @@ del profesor con el modo **tutorial**.
 tolerancias amplias de distancia, ángulo, solape, velocidad y espesor, y la falta de
 uniformidad resta poco. Ver «Niveles de dificultad» en `docs/docente/manual-profesor.md`.
 
-## Los cuatro pasos
+## Los cinco pasos
 
 | Paso | Qué hace el alumno | Se supera cuando… (valores por defecto) |
 |---|---|---|
@@ -31,8 +31,9 @@ uniformidad resta poco. Ver «Niveles de dificultad» en `docs/docente/manual-pr
 | 2. Pasada recta a velocidad constante | Cruza la pieza de lado a lado por la línea amarilla, siguiendo la bola azul. | Hace **2 pasadas buenas seguidas**. Buena = recorre al menos el 80 % del ancho, aprieta y suelta el gatillo **fuera** de la pieza, se inclina menos de 10°, no se separa más de 3 cm de la recta, velocidad media **dentro de la ventana de la velocidad buena** (ver abajo) que varía menos de un 25 %, y distancia media **10–28 cm** (nivel Fácil). |
 | 3. Solape entre pasadas | Después de cada pasada la línea amarilla baja a donde va la siguiente. | Consigue **2 solapes buenos seguidos** (3 pasadas): **50 % ± 25 %** con la anterior (nivel Fácil). |
 | 4. Pintar una pieza entera | Pinta toda la chapa de arriba abajo y pulsa **TERMINAR**. | La evaluación (nivel Fácil) da **nota ≥ 5** y **≤ 10 %** de la superficie sin cubrir. (Ya no se exige un mínimo de superficie con el espesor en tolerancia: la nota ya lo tiene en cuenta; si Fede lo quiere, `porcentaje_en_tolerancia_minimo` en la ficha, 0 = no se mira.) |
+| 5. Bordes primero | El orden real de trabajo: primero recorre el **contorno** (cantos y esquinas) hasta que se ponga verde y después pinta la **superficie plana**; pulsa **TERMINAR**. | El **85 %** del contorno (franja de 4 cm desde el canto, en tramos de 5 cm) repasado **antes** de empezar la superficie plana (se da por empezada tras 1 s pintando lejos de los bordes), **nota ≥ 5**, **≤ 10 %** de la pieza y **≤ 5 %** de los bordes sin cubrir (nivel Fácil). |
 
-Los pasos 1–3 **terminan solos** en cuanto se supera el umbral. El 4 se termina con el botón
+Los pasos 1–3 **terminan solos** en cuanto se supera el umbral. El 4 y el 5 se terminan con el botón
 **Terminar** y se decide con la nota. Al terminar, la pantalla dice si se ha superado y por
 qué (con los números), y deja **Repetir paso**, **Siguiente paso** o **Ver los pasos**.
 
@@ -62,6 +63,32 @@ lo que el tutorial da por bueno es lo que luego cuenta en la nota.
 - En el tutorial: las que diga cada paso (el paso 1 solo el anillo; el 2, 3 y 4, las tres).
 - En las prácticas normales en modo **aprendizaje**: también, salvo que se quiten en la ficha.
 - En modo **examen**: **nunca**. Lo comprueban los tests.
+
+## El paso 5: «Bordes primero»
+
+En el taller se pintan **primero los cantos, las esquinas y las zonas de difícil acceso** y después las
+superficies planas: así los bordes reciben su espesor sin que haga falta repasarlos al final (repasar
+sobre lo ya pintado carga la pieza y descuelga). El paso lo enseña con su propia guía y su propio
+criterio de aprobado:
+
+- **Guía visual:** el **contorno** de la chapa dibujado sobre ella (el centro de la franja de los bordes),
+  en ámbar, con las esquinas marcadas. Cada tramo se pone **verde** en cuanto la pistola pasa por él echando
+  pintura. La **línea amarilla con la bola** va primero por el **borde de arriba** y después por el de
+  **abajo**; los lados se repasan siguiendo el contorno. Con el contorno repasado (85 %), la línea pasa a la
+  **primera pasada de la superficie plana** y sigue como en el paso 4. La bola va siempre a la **velocidad
+  correcta calculada con la física** (la misma de los demás pasos, abajo).
+- **En directo:** «Bordes: 60 % del contorno repasado (mínimo 85 %) · después, la superficie plana». Si el
+  alumno empieza por el centro (más de 1 s pintando lejos de los bordes) avisa en rojo en el momento.
+- **Al pulsar TERMINAR** se evalúa la pieza (nivel Fácil) y el paso se supera si se cumple todo: contorno
+  repasado **antes** de la superficie plana, nota mínima y lo que puede quedar sin cubrir en la pieza y en
+  sus **bordes** (zonas de tipo «borde» de la ficha de la pieza). Si falla, dice qué y con qué valor («No
+  cumple: Contorno repasado antes de la superficie plana: 30 % (mínimo 85 %). Empieza por los cantos y las
+  esquinas…»).
+
+Los números están en `data/tutorial/por_defecto.tres` (paso `bordes_primero`, marcados PENDIENTE VALIDAR
+(Fede)): `anchura_franja_bordes_m`, `longitud_tramo_m`, `fraccion_contorno_minima`,
+`segundos_plano_para_empezar`, `nota_minima`, `porcentaje_sin_cubrir_maximo` y
+`porcentaje_sin_cubrir_bordes_maximo`. La guía supone una pieza plana (el paso usa el panel plano).
 
 ## La velocidad correcta (no es un valor fijo)
 

@@ -29,6 +29,10 @@ manos_recomendadas = 1
 ; PENDIENTE VALIDAR (Fede): oreo entre manos 10 min. Fuente: la hoja pide una sola mano cerrada y no da oreo entre manos (5 h para repintar con acabado); se toma 10 min, el habitual de una epoxi entre manos (era el valor de data/ajustes_pintura/).
 ; La película pasa de húmeda a seca (húmedo × sólidos) con este tiempo; decide el descuelgue y el brillo húmedo.
 tiempo_oreo_s = 600.0
+; PENDIENTE VALIDAR (Fede): ventana de repintado: mínimo 5 h, máximo 48 h. Fuente: hoja de la epoxi: «Dry to topcoat 5 h;
+; recoatable min. 5 h, max. 48 h» (pasado el máximo hay que lijar antes de repintar).
+tiempo_repintado_min_s = 18000.0
+tiempo_repintado_max_s = 172800.0
 ; PENDIENTE VALIDAR (Fede): viscosidad de pulverización 14 s en copa Ford 4. Fuente: 10P20-13, «Ford 4: 12–16 s». Centro: 14 s.
 ; Menos viscoso = descuelga antes (ver data/ajustes_pintura/, viscosidad de referencia).
 viscosidad_ford4_s = 14.0

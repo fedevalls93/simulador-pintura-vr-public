@@ -32,6 +32,13 @@ extends Resource
 ## lo aplicado. Decide el descuelgue (película fluida) y el aspecto húmedo; la nota usa el
 ## seco final.
 @export var tiempo_oreo_s: float = 0.0
+## Ventana de repintado (s): cuánto hay que dejar secar antes de pintar encima otra capa
+## (otro producto o el mismo en un sistema de pintado). Mínimo: antes, el disolvente queda
+## atrapado (levantado); máximo: después, la capa de encima no agarra sin lijar. 0 = la hoja
+## técnica no da máximo (solo se mira el mínimo). Mínimo 0 = el oreo entre manos. Entre manos
+## del mismo producto la ventana va de tiempo_oreo_s al mismo máximo. Ver VentanaRepintado (core/).
+@export var tiempo_repintado_min_s: float = 0.0
+@export var tiempo_repintado_max_s: float = 0.0
 ## Viscosidad de pulverización en copa Ford 4 (s). Menos viscoso = descuelga antes
 ## (AjustesPintura.viscosidad_referencia_ford4_s y exponente_viscosidad_descuelgue).
 @export var viscosidad_ford4_s: float = 0.0
@@ -137,6 +144,11 @@ func espesor_tras_um(humedo_um: float, segundos: float, fraccion_tras_oreo: floa
 	return seco + (humedo_um - seco) * exp(-maxf(segundos, 0.0) / tau)
 
 
+## Mínimo de la ventana de repintado (s): el de la ficha o, si es 0, el oreo entre manos.
+func repintado_minimo_s() -> float:
+	return tiempo_repintado_min_s if tiempo_repintado_min_s > 0.0 else tiempo_oreo_s
+
+
 ## true si el producto se puede aplicar en capa fina (tiene objetivo de capa fina).
 func admite_capa_fina() -> bool:
 	return capa_fina_objetivo_um > 0.0
@@ -178,6 +190,10 @@ func validar() -> PackedStringArray:
 		errores.append("Las manos recomendadas deben ser 1 o más.")
 	if tiempo_oreo_s <= 0.0:
 		errores.append("El tiempo de oreo debe ser mayor que 0.")
+	if tiempo_repintado_min_s < 0.0 or tiempo_repintado_max_s < 0.0:
+		errores.append("Los tiempos de repintado no pueden ser negativos (mínimo 0 = el oreo; máximo 0 = sin máximo).")
+	elif tiempo_repintado_max_s > 0.0 and (tiempo_repintado_max_s < repintado_minimo_s() or tiempo_repintado_max_s < tiempo_oreo_s):
+		errores.append("Ventana de repintado: el máximo no puede ser menor que el mínimo ni que el oreo entre manos.")
 	if viscosidad_ford4_s <= 0.0:
 		errores.append("La viscosidad (copa Ford 4) debe ser mayor que 0.")
 	if espesor_cubricion_total_um <= 0.0:

@@ -17,6 +17,9 @@ extends Node
 ## reciben como si se estuviera pintando. Mientras dura, GestorSesion está en
 ## ESTADO_RECUPERANDO y la pistola, suspendida (core/principal).
 ## Los ficheros se borran cuando el intento acaba (resultados, cancelado o descartado).
+## «Dejar secar» (EventBus.secado_adelantado) también se guarda: en intento.json, "secados" =
+## [[muestras grabadas en ese momento, segundos], …]; al repetir, cada salto de tiempo se vuelve
+## a dar justo después de su muestra, así la película seca igual que la primera vez.
 ##
 ## Va en la escena principal (core/principal.tscn).
 
@@ -59,6 +62,7 @@ func _ready() -> void:
 	EventBus.sesion_iniciada.connect(_al_iniciar_sesion)
 	EventBus.sesion_terminada.connect(_al_terminar_sesion)
 	EventBus.telemetria_pistola_actualizada.connect(_al_recibir_telemetria)
+	EventBus.secado_adelantado.connect(_al_dejar_secar)
 	gestor.estado_cambiado.connect(_al_cambiar_estado)
 	gestor.pausa_cambiada.connect(_al_cambiar_pausa)
 	gestor.recuperacion_solicitada.connect(_al_solicitar_recuperacion)
@@ -178,7 +182,7 @@ func volcar() -> void:
 		_muestras_guardadas += CodecTelemetria.cuantas(bloque)
 		_lanzar(_trabajo_anadir(ruta_telemetria(), bloque), "guardado: telemetría")
 	_actualizar_meta()
-	_lanzar(_trabajo_meta(ruta_meta(), _meta.duplicate()), "guardado: intento")
+	_lanzar(_trabajo_meta(ruta_meta(), _meta.duplicate(true)), "guardado: intento")
 
 
 ## Como volcar(), pero espera a que esté en el disco (cierre del programa).
@@ -231,6 +235,16 @@ func _al_recibir_telemetria(telemetria: TelemetriaPistola) -> void:
 		CodecTelemetria.anadir(_bufer, telemetria)
 
 
+func _al_dejar_secar(segundos: float) -> void:
+	if not _activo:
+		return
+	var secados: Array = _meta.get("secados", [])
+	secados.append([muestras_guardadas(), segundos])
+	_meta["secados"] = secados
+	# Un salto de tiempo cambia la pintura: se guarda ya (en segundo plano).
+	volcar()
+
+
 func _al_terminar_sesion(_id_sesion: String, _motivo: StringName) -> void:
 	if _activo:
 		volcar()
@@ -243,9 +257,10 @@ func _al_cambiar_estado(estado: StringName) -> void:
 		if not _meta.is_empty():
 			_meta["fase"] = "evaluando"
 			volcar()
-	elif estado == _Gestor.ESTADO_MENU or estado == _Gestor.ESTADO_RESULTADOS:
+	elif estado == _Gestor.ESTADO_MENU or estado == _Gestor.ESTADO_RESULTADOS or estado == _Gestor.ESTADO_ENTRE_CAPAS:
 		# El intento ha acabado (con nota, sin nota o cancelado): ya está en el
-		# historial. Si hay uno ofrecido para recuperar, no se toca.
+		# historial. Si hay uno ofrecido para recuperar, no se toca. (Sistema de pintado: entre
+		# capas, la capa ya está evaluada; no se recupera una capa suelta.)
 		_cancelar_repeticion()
 		_activo = false
 		if not _meta.is_empty() and gestor.intento_recuperable.is_empty():
@@ -297,6 +312,10 @@ func _repetir_muestra(i: int) -> void:
 	var muestra := CodecTelemetria.muestra(_pendiente, i)
 	_ultima_repetida = muestra
 	EventBus.telemetria_pistola_actualizada.emit(muestra)
+	# Los «Dejar secar» que se dieron después de esta muestra.
+	for secado: Variant in _meta.get("secados", []):
+		if secado is Array and int(secado[0]) == i + 1:
+			EventBus.secado_adelantado.emit(float(secado[1]))
 
 
 func _al_terminar_repeticion() -> void:

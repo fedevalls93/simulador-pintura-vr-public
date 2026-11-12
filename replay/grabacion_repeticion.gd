@@ -70,6 +70,9 @@ var telemetria: GrabacionTelemetria = GrabacionTelemetria.new()
 ## número). Claves: tipo, titulo, descripcion, causa, zona, severidad,
 ## momento_s (−1 = no se sabe) y, si se conoce, posicion_m (punto de la pieza).
 var marcas: Array[Dictionary] = []
+## «Dejar secar» durante la práctica: (muestras grabadas en ese momento, segundos). Al reproducir,
+## cada salto de tiempo se da justo después de su muestra (la pintura seca igual).
+var secados: PackedVector2Array = PackedVector2Array()
 
 var _tramos_gatillo: PackedVector2Array = PackedVector2Array()
 var _tramos_calculados_para: int = -1
@@ -275,7 +278,17 @@ func _diccionario_con(columnas: Variant) -> Dictionary:
 		"tiene_transformacion_pieza": tiene_transformacion_pieza,
 		"telemetria": columnas,
 		"marcas": marcas.duplicate(true),
+		"secados": secados,
 	}
+
+
+## Segundos dejados secar justo después de la muestra número "muestras" (0 si ninguno).
+func secado_tras(muestras: int) -> float:
+	var total := 0.0
+	for secado in secados:
+		if int(secado.x) == muestras:
+			total += secado.y
+	return total
 
 
 ## Reconstruye una grabación de a_diccionario(). null (y aviso) si no es válida.
@@ -322,6 +335,9 @@ static func desde_diccionario(datos: Variant) -> GrabacionRepeticion:
 	g.tiene_transformacion_pieza = bool(datos.get("tiene_transformacion_pieza", false)) and transformacion is Transform3D
 	if g.tiene_transformacion_pieza:
 		g.transformacion_pieza = transformacion
+	var secados_leidos: Variant = datos.get("secados", PackedVector2Array())
+	if secados_leidos is PackedVector2Array:
+		g.secados = secados_leidos
 	var marcas_leidas: Variant = datos.get("marcas", [])
 	if marcas_leidas is Array:
 		for marca: Variant in marcas_leidas:

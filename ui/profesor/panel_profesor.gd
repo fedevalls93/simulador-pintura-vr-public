@@ -34,6 +34,7 @@ const NOMBRES_ESTADO := {
 	&"evaluando": "EVALUANDO",
 	&"resultados": "RESULTADOS",
 	&"recuperando": "RECUPERANDO",
+	&"entre_capas": "ENTRE CAPAS",
 }
 ## Filas del historial que se enseñan (las más recientes que cumplan el filtro).
 const MAX_FILAS_HISTORIAL := 300
@@ -72,6 +73,9 @@ var _boton_terminar: Button = null
 var _aviso: Label = null
 var _boton_proyectar: Button = null
 var _boton_camara: Button = null
+## Ventana del editor de fichas (productos, pistolas y sistemas). null si no está abierta.
+var ventana_editor: Window = null
+var boton_editor: Button = null
 
 
 func _init() -> void:
@@ -138,6 +142,7 @@ func _process(delta: float) -> void:
 		_desde_refresco_s = 0.0
 		_refrescar_indicadores()
 		_aviso.text = _texto_aviso()
+	boton_editor.disabled = not GestorSesion.puede_editar_fichas(true)
 	if _frecuencia_vista_hz > 0.0:
 		_desde_vista_s += delta
 		if _desde_vista_s >= 1.0 / _frecuencia_vista_hz:
@@ -183,6 +188,10 @@ func _crear_barra() -> Control:
 	_boton_camara.visible = false
 	_boton_camara.pressed.connect(func() -> void: camara_espectador_pedida.emit())
 	fila.add_child(_boton_camara)
+	boton_editor = ComponentesUI.boton("Editor de fichas", "", 40.0)
+	boton_editor.tooltip_text = "Ver y cambiar los valores de productos, pistolas y sistemas de pintado (sin tocar data/)."
+	boton_editor.pressed.connect(abrir_editor)
+	fila.add_child(boton_editor)
 	var carpeta := ComponentesUI.boton("Carpeta de datos", "", 40.0)
 	carpeta.tooltip_text = "Abre la carpeta donde se guardan el historial y los informes."
 	carpeta.pressed.connect(func() -> void: OS.shell_open(ProjectSettings.globalize_path("user://")))
@@ -235,6 +244,42 @@ func _preparar_siguiente() -> void:
 		return
 	if GestorSesion.establecer_alumno(nombre):
 		_campo_siguiente.clear()
+
+
+## Abre (o trae delante) la ventana del editor de fichas. Solo con el puesto en el menú o en
+## resultados (GestorSesion.puede_editar_fichas): con una práctica en marcha no se cambian.
+func abrir_editor() -> bool:
+	if not GestorSesion.puede_editar_fichas(true):
+		return false
+	if ventana_editor != null and is_instance_valid(ventana_editor):
+		ventana_editor.show()
+		ventana_editor.grab_focus()
+		return true
+	ventana_editor = Window.new()
+	ventana_editor.title = "Editor de fichas — Simulador de pintura"
+	ventana_editor.size = Vector2i(1280, 820)
+	ventana_editor.visible = false
+	ventana_editor.force_native = true
+	ventana_editor.close_requested.connect(_cerrar_editor)
+	var raiz := Panel.new()
+	raiz.theme = TemaIndustrial.tema_escritorio()
+	raiz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var margen := MarginContainer.new()
+	margen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for lado in ["left", "right", "top", "bottom"]:
+		margen.add_theme_constant_override("margin_" + lado, 16)
+	raiz.add_child(margen)
+	margen.add_child(PantallaEditorFichas.new(_cerrar_editor, true, true))
+	ventana_editor.add_child(raiz)
+	add_child(ventana_editor)
+	ventana_editor.show()
+	return true
+
+
+func _cerrar_editor() -> void:
+	if ventana_editor != null and is_instance_valid(ventana_editor):
+		ventana_editor.queue_free()
+	ventana_editor = null
 
 
 func _texto_aviso() -> String:
@@ -352,7 +397,11 @@ func _actualizar_cabecera() -> void:
 	partes.append(GestorSesion.alumno if not GestorSesion.alumno.is_empty() else "sin alumno")
 	if GestorSesion.pieza != null:
 		partes.append(GestorSesion.pieza.nombre)
-	if GestorSesion.producto != null:
+	if GestorSesion.sistema_en_marcha():
+		partes.append(GestorSesion.texto_capa_y_mano())
+	elif GestorSesion.sistema != null:
+		partes.append(GestorSesion.sistema.nombre)
+	elif GestorSesion.producto != null:
 		partes.append(GestorSesion.producto.nombre)
 	partes.append(String(GestorSesion.modo))
 	_contexto.text = " · ".join(partes)

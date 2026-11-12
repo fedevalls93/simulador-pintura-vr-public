@@ -4,10 +4,13 @@ extends Control
 ##
 ## Se dibuja dentro de un PanelMenu3D (VR y escritorio). Sigue al autoload
 ## GestorSesion: en el menú enseña los pasos alumno → pieza → producto, modo y
-## dificultad → equipo (boquilla, presión, abanico y color) (o, con práctica rápida,
+## dificultad (o sistema de pintado de varias capas) → equipo (boquilla, presión, abanico y
+## color) (o, con práctica rápida,
 ## solo el nombre; o, si hay un intento interrumpido,
 ## la pantalla para recuperarlo); después cuenta atrás, pintando, evaluando,
-## resultados y, al recuperar un intento, recuperando.
+## resultados y, al recuperar un intento, recuperando. Con un sistema de pintado, entre capa
+## y capa, «Dejar secar» y la elección de capa (PantallaEntreCapas), y al
+## final los resultados del sistema (PantallaResultadosSistema).
 ##
 ## Las pantallas que son menús (todas menos cuenta atrás, pintando, evaluando y
 ## recuperando) son un MarcoMenu (ui/comun/marco_menu.gd): Atrás, Aceptar y contenido que
@@ -36,6 +39,10 @@ var boton_menu_principal: Button = null
 var destino_tutorial: bool = false
 ## Se enseña la lista de "Repetir sesiones" (opción de la portada).
 var en_repeticiones: bool = false
+## Se enseña el editor de fichas (botón «Fichas» de la cabecera; nunca en examen).
+var en_editor: bool = false
+## Botón «Fichas» de la cabecera: abre el editor de productos, pistolas y sistemas.
+var boton_editor: Button = null
 
 var _contenedor: MarginContainer = null
 var _pasos: HBoxContainer = null
@@ -65,6 +72,8 @@ func _ready() -> void:
 	GestorSesion.estado_cambiado.connect(_al_cambiar_estado)
 	GestorSesion.recuperacion_disponible_cambiada.connect(_al_cambiar_recuperacion)
 	GestorSesion.pausa_cambiada.connect(_al_cambiar_pausa)
+	# El botón «Fichas» depende del modo (no en examen).
+	GestorSesion.configuracion_cambiada.connect(_actualizar_visibilidad_pasos)
 	_al_cambiar_pausa(GestorSesion.en_pausa(), GestorSesion.motivo_pausa())
 	paso = PASO_ALUMNO if GestorSesion.alumno.is_empty() else PASO_PIEZA
 	_al_cambiar_estado(GestorSesion.estado)
@@ -141,6 +150,7 @@ func _al_cambiar_estado(estado: StringName) -> void:
 	if estado != GestorSesion.ESTADO_MENU:
 		en_repeticiones = false
 		en_equipo_rapido = false
+		en_editor = false
 	# En el tutorial, sus pantallas sustituyen a las del menú, pintando y resultados
 	# (salvo si hay un intento interrumpido que recuperar: eso va antes).
 	var recuperar := estado == GestorSesion.ESTADO_MENU and not GestorSesion.intento_recuperable.is_empty()
@@ -158,7 +168,12 @@ func _al_cambiar_estado(estado: StringName) -> void:
 		GestorSesion.ESTADO_EVALUANDO:
 			_poner(PantallaEvaluando.new())
 		GestorSesion.ESTADO_RESULTADOS:
-			_poner(PantallaResultados.new(self))
+			if GestorSesion.ultimo_resultado_sistema != null:
+				_poner(PantallaResultadosSistema.new(self))
+			else:
+				_poner(PantallaResultados.new(self))
+		GestorSesion.ESTADO_ENTRE_CAPAS:
+			_poner(PantallaEntreCapas.new(self))
 		GestorSesion.ESTADO_RECUPERANDO:
 			_poner(PantallaRecuperando.new())
 		_:
@@ -191,9 +206,29 @@ static func hay_portada() -> bool:
 	return not EventBus.menu_principal_pedido.get_connections().is_empty()
 
 
+## Abre el editor de fichas en el panel (solo en el menú y fuera del modo examen).
+func mostrar_editor() -> bool:
+	if GestorSesion.estado != GestorSesion.ESTADO_MENU or not GestorSesion.puede_editar_fichas():
+		return false
+	en_editor = true
+	_mostrar_menu()
+	return true
+
+
+func salir_de_editor() -> void:
+	en_editor = false
+	if GestorSesion.estado == GestorSesion.ESTADO_MENU:
+		_mostrar_menu()
+
+
 func _mostrar_menu() -> void:
+	if en_editor and not GestorSesion.puede_editar_fichas():
+		en_editor = false
 	if not GestorSesion.intento_recuperable.is_empty():
 		_poner(PantallaRecuperar.new())
+	elif en_editor:
+		# En las gafas no hay teclado: los valores se cambian con − / +.
+		_poner(PantallaEditorFichas.new(salir_de_editor, false, false))
 	elif en_repeticiones:
 		_poner(PantallaRepeticiones.new(self))
 	elif destino_tutorial:
@@ -218,9 +253,11 @@ func _mostrar_menu() -> void:
 
 ## Los pasos de la cabecera solo tienen sentido en el menú completo.
 func _actualizar_visibilidad_pasos() -> void:
-	_pasos.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU and not en_repeticiones \
+	_pasos.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU and not en_repeticiones and not en_editor \
 			and GestorSesion.intento_recuperable.is_empty() and not GestorSesion.practica_rapida_lista()
 	boton_menu_principal.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU and hay_portada()
+	boton_editor.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU and not en_editor \
+			and GestorSesion.puede_editar_fichas()
 
 
 func _poner(pantalla: Control) -> void:
@@ -272,6 +309,12 @@ func _crear_cabecera() -> Control:
 	titulos.add_child(ComponentesUI.etiqueta("SIMULADOR · FP AERONÁUTICA · IES VALL D'ALBA", "Rotulo"))
 	fila.add_child(titulos)
 	fila.add_child(ComponentesUI.expansor())
+	boton_editor = ComponentesUI.boton("Fichas", "", 56.0)
+	boton_editor.custom_minimum_size.x = 150.0
+	boton_editor.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	boton_editor.visible = false
+	boton_editor.pressed.connect(func() -> void: mostrar_editor())
+	fila.add_child(boton_editor)
 	_pasos = HBoxContainer.new()
 	_pasos.add_theme_constant_override("separation", 26)
 	fila.add_child(_pasos)

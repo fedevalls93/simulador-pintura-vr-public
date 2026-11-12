@@ -34,6 +34,10 @@ manos_recomendadas = 2
 ; PENDIENTE VALIDAR (Fede): oreo entre manos 3 min. Fuente: CC 6, «1–3 min between the coats» (se toma el máximo, 3 min; 4CR 7265 y 288 HS: 5–10 min).
 ; La película pasa de húmeda a seca (húmedo × sólidos) con este tiempo; decide el descuelgue y el brillo húmedo.
 tiempo_oreo_s = 180.0
+; PENDIENTE VALIDAR (Fede): ventana de repintado: mínimo 3 min (su oreo entre manos), sin máximo. Fuente: la hoja (CC 6) no da
+; tiempo para pintar encima del barniz (es la última capa); se toma el oreo entre manos.
+tiempo_repintado_min_s = 180.0
+tiempo_repintado_max_s = 0.0
 ; PENDIENTE VALIDAR (Fede): viscosidad de pulverización 18 s en copa Ford 4. Fuente: la hoja da 19–22 s en copa DIN 4; en copa Ford 4 son unos 17–20 s (aproximado). Centro: 18 s.
 ; Menos viscoso = descuelga antes (ver data/ajustes_pintura/, viscosidad de referencia).
 viscosidad_ford4_s = 18.0

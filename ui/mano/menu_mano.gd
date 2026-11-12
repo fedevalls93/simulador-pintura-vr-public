@@ -9,6 +9,11 @@ extends Control
 ##   Color: de la paleta de data/colores/, solo entre piezas (no a mitad de capa).
 ##   Ayudas visuales (cono e indicador de distancia) y Pausa.
 ## En examen solo quedan presión, caudal y abanico: ni lectura, ni color, ni ayudas.
+## Pintando, arriba: «Dejar secar» (también en examen: no es una ayuda, es parte del trabajo).
+## Joystick izquierda/derecha en esa fila elige el tiempo de la lista (data/secado/, sin teclear)
+## y en la fila de debajo lo confirma: el tiempo salta de golpe y la pintura seca lo que toca. La
+## ayuda depende del nivel (Fácil: ventana recomendada; Medio: botón de la hoja técnica; Difícil y
+## examen: nada). Con un sistema de pintado, además, la capa y la mano actuales.
 ## La boquilla no está aquí: se elige antes de pintar (ficha de la pistola).
 ##
 ## Se maneja con el rayo del mando de la pistola o con cualquiera de los dos joysticks:
@@ -29,6 +34,9 @@ const FILA_ABANICO := &"abanico"
 const FILA_COLOR := &"color"
 const FILA_AYUDAS := &"ayudas"
 const FILA_PAUSA := &"pausa"
+## «Dejar secar»: elegir el tiempo (izquierda/derecha) y confirmarlo.
+const FILA_SECADO := &"secado"
+const FILA_SECAR := &"secar"
 const FILAS_EXAMEN: Array[StringName] = [FILA_PRESION, FILA_CAUDAL, FILA_ABANICO]
 const FILAS_APRENDIZAJE: Array[StringName] = [FILA_PRESION, FILA_CAUDAL, FILA_ABANICO, FILA_COLOR,
 		FILA_AYUDAS, FILA_PAUSA]
@@ -65,6 +73,14 @@ var etiqueta_cobertura: Label = null
 var etiqueta_tiempo: Label = null
 var etiqueta_gastada: Label = null
 var etiqueta_color: Label = null
+## «Dejar secar»: capa y mano (en un sistema), tiempo elegido, botones y ayuda del nivel.
+var etiqueta_capa: Label = null
+var etiqueta_tiempo_secado: Label = null
+var etiqueta_ayuda_secado: Label = null
+var boton_secar: Button = null
+var boton_hoja: Button = null
+## Tiempo elegido (índice en GestorSesion.tiempos_secado()).
+var indice_secado: int = 0
 var boton_ayudas: Button = null
 var boton_pausa: Button = null
 ## Índice de la paleta -> botón de muestra.
@@ -84,6 +100,7 @@ var _desde_lectura_s: float = PERIODO_LECTURA_MAPA_S
 var _desde_texto_s: float = 0.0
 var _fila_colores: HFlowContainer = null
 var _cabecera_pomos: HBoxContainer = null
+var _caja_secado: VBoxContainer = null
 
 
 func _ready() -> void:
@@ -127,6 +144,7 @@ func _ready() -> void:
 	GestorSesion.estado_cambiado.connect(func(_e: StringName) -> void: refrescar())
 	GestorSesion.configuracion_cambiada.connect(refrescar)
 	GestorSesion.color_cambiado.connect(func(_i: int) -> void: refrescar())
+	GestorSesion.sistema_cambiado.connect(_refrescar_capa)
 	set_process(abierto)
 	refrescar()
 
@@ -138,6 +156,7 @@ func _process(delta: float) -> void:
 	if _desde_texto_s >= PERIODO_TEXTO_S:
 		_desde_texto_s = 0.0
 		_refrescar_lectura()
+		_refrescar_capa()
 	if not es_examen() and GestorSesion.estado == GestorSesion.ESTADO_PINTANDO:
 		_desde_lectura_s += delta
 		if _desde_lectura_s >= PERIODO_LECTURA_MAPA_S:
@@ -162,7 +181,17 @@ func es_examen() -> bool:
 
 ## Filas que se pueden elegir ahora (en examen, solo los pomos).
 func filas_disponibles() -> Array[StringName]:
-	return FILAS_EXAMEN if es_examen() else FILAS_APRENDIZAJE
+	var lista: Array[StringName] = FILAS_EXAMEN if es_examen() else FILAS_APRENDIZAJE
+	if _con_secado():
+		var con_secado: Array[StringName] = [FILA_SECADO, FILA_SECAR]
+		con_secado.append_array(lista)
+		return con_secado
+	return lista
+
+
+## true si se está pintando (se enseña «Dejar secar»).
+func _con_secado() -> bool:
+	return GestorSesion.estado == GestorSesion.ESTADO_PINTANDO
 
 
 ## Joystick arriba (−1) / abajo (+1): cambia la fila elegida.
@@ -188,6 +217,15 @@ func ajustar_seleccion(pasos: int) -> void:
 			_cambiar_color(pasos)
 		FILA_AYUDAS:
 			ayudas_pedidas.emit()
+		FILA_SECADO:
+			var n := GestorSesion.tiempos_secado().size()
+			if n > 0:
+				indice_secado = clampi(indice_secado + pasos, 0, n - 1)
+			_refrescar_capa()
+		FILA_SECAR:
+			var lista := GestorSesion.tiempos_secado()
+			if indice_secado >= 0 and indice_secado < lista.size():
+				GestorSesion.dejar_secar(lista[indice_secado])
 		FILA_PAUSA:
 			pausa_pedida.emit()
 
@@ -205,6 +243,7 @@ func refrescar() -> void:
 	var examen := es_examen()
 	columna_derecha.visible = not examen
 	aviso_examen.visible = examen
+	_refrescar_capa()
 	if not filas_disponibles().has(seleccion):
 		seleccion = FILA_PRESION
 	boton_ayudas.text = "AYUDAS: %s" % ("SÍ" if ayudas_visibles else "NO")
@@ -232,6 +271,7 @@ func _crear_pomos() -> Control:
 	cabecera.add_child(aviso_examen)
 	caja.add_child(cabecera)
 	_cabecera_pomos = cabecera
+	caja.add_child(_crear_fila_capa())
 
 	var presion := HBoxContainer.new()
 	presion.add_theme_constant_override("separation", 10)
@@ -252,6 +292,68 @@ func _crear_pomos() -> Control:
 	etiqueta_abanico = ComponentesUI.etiqueta("", "Subtitulo")
 	caja.add_child(_fila(FILA_ABANICO, _pomo("ABANICO", etiqueta_abanico, FILA_ABANICO)))
 	return caja
+
+
+func _crear_fila_capa() -> Control:
+	var caja := VBoxContainer.new()
+	caja.add_theme_constant_override("separation", 4)
+	etiqueta_capa = ComponentesUI.etiqueta("", "Rotulo", true)
+	etiqueta_capa.add_theme_color_override("font_color", TemaIndustrial.ACENTO)
+	caja.add_child(etiqueta_capa)
+	etiqueta_tiempo_secado = ComponentesUI.etiqueta("", "Subtitulo")
+	caja.add_child(_fila(FILA_SECADO, _pomo("DEJAR SECAR", etiqueta_tiempo_secado, FILA_SECADO)))
+	var botones := HBoxContainer.new()
+	botones.add_theme_constant_override("separation", 8)
+	boton_secar = ComponentesUI.boton("Secar", "BotonPrimario", 56.0)
+	boton_secar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boton_secar.pressed.connect(func() -> void:
+		seleccion = FILA_SECAR
+		ajustar_seleccion(1))
+	botones.add_child(boton_secar)
+	boton_hoja = ComponentesUI.boton("Hoja técnica", "", 56.0)
+	boton_hoja.toggle_mode = true
+	boton_hoja.toggled.connect(func(_a: bool) -> void: _refrescar_capa())
+	botones.add_child(boton_hoja)
+	caja.add_child(_fila(FILA_SECAR, botones))
+	etiqueta_ayuda_secado = ComponentesUI.etiqueta("", "Secundario", true)
+	etiqueta_ayuda_secado.add_theme_color_override("font_color", TemaIndustrial.INFO)
+	caja.add_child(etiqueta_ayuda_secado)
+	caja.visible = false
+	caja.name = "Secado"
+	_caja_secado = caja
+	return caja
+
+
+## «Dejar secar»: visible pintando; el tiempo elegido, si se puede secar y la ayuda del nivel.
+func _refrescar_capa() -> void:
+	if etiqueta_capa == null:
+		return
+	var visible_ := _con_secado()
+	_caja_secado.visible = visible_
+	if not visible_:
+		return
+	etiqueta_capa.text = GestorSesion.texto_capa_y_mano().to_upper()
+	etiqueta_capa.visible = not etiqueta_capa.text.is_empty()
+	var lista := GestorSesion.tiempos_secado()
+	indice_secado = clampi(indice_secado, 0, maxi(lista.size() - 1, 0))
+	var tiempo := VentanaRepintado.texto_tiempo(lista[indice_secado]) if not lista.is_empty() else "—"
+	etiqueta_tiempo_secado.text = tiempo
+	var puede := GestorSesion.puede_dejar_secar()
+	boton_secar.text = ("Secar %s" % tiempo).to_upper()
+	boton_secar.disabled = not puede
+	(botones_fila[FILA_SECADO][0] as Button).disabled = indice_secado <= 0
+	(botones_fila[FILA_SECADO][1] as Button).disabled = indice_secado >= lista.size() - 1
+	var ayuda := GestorSesion.ayuda_secado()
+	boton_hoja.visible = ayuda == ConfiguracionSecado.AYUDA_HOJA_TECNICA
+	var texto := ""
+	if ayuda == ConfiguracionSecado.AYUDA_VENTANA:
+		texto = GestorSesion.texto_ayuda_secado()
+	elif boton_hoja.visible and boton_hoja.button_pressed:
+		texto = GestorSesion.hoja_tecnica_secado()
+	if not puede:
+		texto = "Pinta primero: no hay nada que secar."
+	etiqueta_ayuda_secado.text = texto
+	etiqueta_ayuda_secado.visible = not texto.is_empty()
 
 
 func _crear_derecha() -> Control:

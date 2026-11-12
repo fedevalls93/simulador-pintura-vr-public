@@ -224,6 +224,9 @@ extends Resource
 @export var arena_longitud_onda_m: float = 0.0
 
 const RUTA_POR_DEFECTO := "res://data/ajustes_pintura/por_defecto.tres"
+## Metadato de un producto (Color): el color con que se pintó la capa de debajo en un sistema
+## de pintado (lo pone GestorSesion). Sin él, el fondo tiene el color de la ficha de capa_anterior_id.
+const META_COLOR_FONDO := &"color_fondo_sistema"
 
 
 static func por_defecto() -> AjustesPintura:
@@ -287,6 +290,12 @@ func umbral_fluido_descuelgue_um(producto: FichaProducto, pieza: FichaPieza, cri
 ## seco y con su aspecto) o el sustrato (aluminio). {"color", "rugosidad", "metalico", "producto_id"}.
 func fondo(producto: FichaProducto) -> Dictionary:
 	var anterior: FichaProducto = null
+	# Sistema de pintado: la capa de debajo se pintó con el color elegido (GestorSesion).
+	if producto != null and producto.has_meta(META_COLOR_FONDO) and not producto.capa_anterior_id.is_empty() \
+			and ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_PRODUCTOS, producto.capa_anterior_id)):
+		anterior = Fichas.producto(producto.capa_anterior_id)
+		return {"color": producto.get_meta(META_COLOR_FONDO), "rugosidad": rugosidad_seca(anterior), "metalico": 0.0,
+			"producto_id": anterior.id}
 	if producto != null and not producto.capa_anterior_id.is_empty() \
 			and ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_PRODUCTOS, producto.capa_anterior_id)):
 		anterior = Fichas.producto(producto.capa_anterior_id)

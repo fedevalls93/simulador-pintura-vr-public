@@ -15,7 +15,8 @@ extends Node3D
 ##     y su producto (GestorSesion.seleccionar_producto).
 ##   - Escucha EventBus.telemetria_pistola_actualizada para comprobar el paso y
 ##     mover las guías. Los pasos 1–3 se superan en directo: entonces termina la
-##     práctica él solo (GestorSesion.terminar_sesion). El 4 se decide con la nota.
+##     práctica él solo (GestorSesion.terminar_sesion). El 4 y el 5 («Bordes primero»)
+##     se deciden con la nota al pulsar TERMINAR.
 ##   - La pieza la busca por su interfaz pública (grupo "puesto_pieza" →
 ##     PuestoPieza.obtener_pieza()) solo para saber dónde dibujar la línea guía.
 ##
@@ -64,6 +65,8 @@ var _linea_pendiente: bool = false
 var _reintentos_linea: int = 0
 var _anchura_franja_m: float = 0.0
 var _fin_pedido: bool = false
+## Paso «Bordes primero»: falta enseñar el contorno / poner la transformación de la pieza.
+var _contorno_pendiente: bool = false
 
 
 ## Busca el tutorial de la escena (null si no lo hay).
@@ -290,9 +293,14 @@ func _al_recibir_telemetria(muestra: TelemetriaPistola) -> void:
 			nuevas = analizador.anadir_muestra(muestra)
 		if comprobador != null:
 			var antes := comprobador.superado()
+			var bordes := comprobador as ComprobadorTutorialBordes
+			var fase_antes := bordes.fase() if bordes != null else &""
+			var hechos_antes := bordes.contorno_repasado() if bordes != null else 0.0
 			comprobador.registrar_telemetria(muestra)
 			if comprobador.superado() != antes:
 				paso_actualizado.emit()
+			if bordes != null:
+				_al_avanzar_bordes(bordes, fase_antes, hechos_antes)
 		_registrar_pasadas(nuevas)
 	if not _config_guias.is_empty():
 		guias.actualizar(muestra)
@@ -322,6 +330,8 @@ func _registrar_pasadas(nuevas: Array[Dictionary]) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if _contorno_pendiente:
+		_mostrar_contorno()
 	# La línea se pega a la pieza con rayos: se hace aquí, en el paso de física.
 	if _linea_pendiente:
 		_linea_pendiente = false
@@ -376,6 +386,9 @@ func _preparar_intento(ficha_pieza: FichaPieza, ficha_pistola: FichaPistola) -> 
 	else:
 		guias.configurar(_criterios, _config_guias["distancia"], _config_guias["ritmo"], velocidad_ritmo_m_s())
 		_colocar_linea_inicial(linea)
+	_contorno_pendiente = comprobador is ComprobadorTutorialBordes
+	if _contorno_pendiente:
+		_mostrar_contorno()
 	if comprobador is ComprobadorTutorialPieza:
 		(comprobador as ComprobadorTutorialPieza).pasadas_previstas = PlanificadorPasadasTutorial.alturas_previstas(
 			_ficha_pieza.dimensiones_m.y, _anchura_franja_m, _criterios.solape_objetivo_pct,
@@ -384,6 +397,11 @@ func _preparar_intento(ficha_pieza: FichaPieza, ficha_pistola: FichaPistola) -> 
 
 
 func _colocar_linea_inicial(linea: String) -> void:
+	var bordes := comprobador as ComprobadorTutorialBordes
+	if bordes != null and not bordes.toca_plano():
+		# Primero los bordes: la línea (con la bola) por el borde de arriba.
+		_pedir_linea(bordes.altura_borde(1))
+		return
 	match linea:
 		PasoTutorial.LINEA_CENTRO:
 			_pedir_linea(0.0)
@@ -398,6 +416,15 @@ func _colocar_linea_inicial(linea: String) -> void:
 ## Después de cada pasada, la línea pasa a donde debe ir la siguiente.
 func _colocar_linea_tras_pasada(pasada: Dictionary) -> void:
 	if _config_guias.get("linea", "") != PasoTutorial.LINEA_SIGUIENTE or _ficha_pieza == null:
+		return
+	var bordes := comprobador as ComprobadorTutorialBordes
+	if bordes != null and not bordes.toca_plano():
+		# Bordes: de arriba pasa a abajo; después, los laterales con el contorno (sin línea).
+		if (guias.linea.visible or _linea_pendiente) and is_equal_approx(_linea_y, bordes.altura_borde(1)):
+			_pedir_linea(bordes.altura_borde(-1))
+		else:
+			_linea_pendiente = false
+			guias.ocultar_linea()
 		return
 	if not PlanificadorPasadasTutorial.pasada_sirve(pasada, _criterios):
 		return
@@ -417,8 +444,40 @@ func _colocar_linea_tras_pasada(pasada: Dictionary) -> void:
 		guias.ocultar_linea()
 
 
+## Paso «Bordes primero»: pone la transformación de la pieza en el comprobador y enseña el
+## contorno (si las guías están encendidas). Espera a que la pieza esté montada.
+func _mostrar_contorno() -> void:
+	var bordes := comprobador as ComprobadorTutorialBordes
+	var pieza := _pieza_montada()
+	if bordes == null or pieza == null:
+		_contorno_pendiente = bordes != null
+		return
+	_contorno_pendiente = false
+	bordes.transformacion_inversa = pieza.global_transform.affine_inverse()
+	if not _config_guias.is_empty():
+		guias.contorno.mostrar(pieza, _ficha_pieza, bordes)
+
+
+## El alumno avanza en «Bordes primero»: el contorno se pone verde por tramos y, al empezar la
+## superficie plana, la línea pasa a la primera pasada de la superficie.
+func _al_avanzar_bordes(bordes: ComprobadorTutorialBordes, fase_antes: StringName, hechos_antes: float) -> void:
+	if _contorno_pendiente:
+		_mostrar_contorno()
+	if bordes.contorno_repasado() != hechos_antes:
+		guias.contorno.actualizar()
+		paso_actualizado.emit()
+	var minimo := (bordes.paso as PasoTutorialBordes).fraccion_contorno_minima
+	var contorno_hecho := hechos_antes < minimo and bordes.contorno_repasado() >= minimo
+	if fase_antes != bordes.fase():
+		paso_actualizado.emit()
+	if (contorno_hecho or (fase_antes != bordes.fase() and hechos_antes < minimo)) and not _config_guias.is_empty():
+		# Toca la superficie plana: la línea va a la primera pasada, como en «Pintar una pieza».
+		_colocar_linea_inicial(_config_guias.get("linea", PasoTutorial.LINEA_NINGUNA))
+
+
 ## Apaga todas las guías y olvida la línea pendiente de dibujar.
 func _apagar_guias() -> void:
+	_contorno_pendiente = false
 	_config_guias = {}
 	_linea_pendiente = false
 	guias.ocultar_todo()

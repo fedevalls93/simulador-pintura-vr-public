@@ -165,7 +165,7 @@ func _preparar_sesion(id: StringName) -> void:
 	match GestorSesion.estado:
 		GestorSesion.ESTADO_CUENTA_ATRAS, GestorSesion.ESTADO_PINTANDO:
 			GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA)
-		GestorSesion.ESTADO_RESULTADOS:
+		GestorSesion.ESTADO_RESULTADOS, GestorSesion.ESTADO_ENTRE_CAPAS:
 			GestorSesion.volver_al_menu()
 	# El tutorial vive en la escena de la práctica: al salir de ella se deja en aprendizaje
 	# (si se vuelve a elegir Tutorial, él mismo se pone).

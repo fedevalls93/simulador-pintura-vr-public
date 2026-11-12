@@ -91,3 +91,12 @@ ficha de datos, progreso, flujo con los menús reales y la escena principal pint
 - La "rectitud" de una pasada se mide respecto a la recta entre su principio y su fin; una
   pasada en arco (la muñeca que gira) se ve en la distancia (anillo ámbar o rojo en los
   extremos), no en la desviación lateral.
+
+## Paso «Bordes primero» (Fase 3)
+
+`tipos/paso_tutorial_bordes.gd` (tipo `&"bordes"`), `logica/comprobador_tutorial_bordes.gd` (contorno por
+tramos con el punto de impacto en coordenadas de la pieza; superficie plana; aprobado con la evaluación) y
+`guias/guia_tutorial_contorno.gd` (el contorno sobre la pieza, ámbar / verde por tramos, que solo se rehace
+cuando cambia un tramo). `ControladorTutorial` pone la transformación de la pieza en el comprobador, lleva la
+línea guía por el borde de arriba y el de abajo y, con el contorno repasado, a la primera pasada de la
+superficie plana. La bola de ritmo va a la velocidad correcta de siempre. Ver docs/tutorial.md.
