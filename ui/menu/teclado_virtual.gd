@@ -57,7 +57,7 @@ func _boton(texto: String, accion: Callable) -> Button:
 	b.text = texto
 	b.theme_type_variation = "Tecla"
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0.0, 58.0)
+	b.custom_minimum_size = Vector2(0.0, TemaIndustrial.ALTO_MIN_BOTON)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ComponentesUI.avisar_al_pulsar(b)
 	b.pressed.connect(accion)

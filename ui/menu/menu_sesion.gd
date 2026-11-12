@@ -64,9 +64,9 @@ func _ready() -> void:
 	_contenedor = MarginContainer.new()
 	_contenedor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for lado in ["left", "right"]:
-		_contenedor.add_theme_constant_override("margin_" + lado, 40)
-	_contenedor.add_theme_constant_override("margin_top", 20)
-	_contenedor.add_theme_constant_override("margin_bottom", 22)
+		_contenedor.add_theme_constant_override("margin_" + lado, 52)
+	_contenedor.add_theme_constant_override("margin_top", 28)
+	_contenedor.add_theme_constant_override("margin_bottom", 44)
 	columna.add_child(_contenedor)
 
 	GestorSesion.estado_cambiado.connect(_al_cambiar_estado)

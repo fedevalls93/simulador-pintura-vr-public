@@ -88,7 +88,7 @@ func _ready() -> void:
 	_contenido = MarginContainer.new()
 	_contenido.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for lado in ["left", "right", "top", "bottom"]:
-		_contenido.add_theme_constant_override("margin_" + lado, 32)
+		_contenido.add_theme_constant_override("margin_" + lado, 48)
 	columna.add_child(_contenido)
 	_inicio = _crear_inicio()
 	_ajustes = _crear_ajustes()

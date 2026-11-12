@@ -37,7 +37,7 @@ extends Node3D
 @export var duracion_movimiento_s: float = 0.35
 
 @export_group("Menú de pausa")
-@export var tamano_pausa_m: Vector2 = Vector2(0.64, 0.48)
+@export var tamano_pausa_m: Vector2 = Vector2(0.72, 0.54)
 @export var resolucion_pausa_px: Vector2i = Vector2i(1024, 768)
 ## Distancia a los ojos (m) y cuánto por debajo de ellos aparece.
 @export var distancia_pausa_vr_m: float = 0.75
@@ -45,13 +45,13 @@ extends Node3D
 @export var bajada_pausa_m: float = 0.08
 
 @export_group("Menú de mano")
-@export var tamano_menu_mano_m: Vector2 = Vector2(0.24, 0.144)
-@export var resolucion_menu_mano_px: Vector2i = Vector2i(800, 480)
+@export var tamano_menu_mano_m: Vector2 = Vector2(0.34, 0.204)
+@export var resolucion_menu_mano_px: Vector2i = Vector2i(1000, 600)
 ## Con gafas: dónde va respecto al mando libre (pose "aim": −Z hacia delante): sobre la
 ## muñeca, inclinado hacia los ojos. PENDIENTE VALIDAR (gafas): comodidad.
 @export var transform_menu_mano_vr: Transform3D = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-40.0)), Vector3(0.0, 0.07, 0.11))
 ## Sin gafas: dónde va respecto a la cámara (abajo a la derecha de la vista).
-@export var transform_menu_mano_escritorio: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.17, -0.11, -0.42))
+@export var transform_menu_mano_escritorio: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.2, -0.13, -0.42))
 
 const PAUSA_MENU := &"menu_pausa"
 
@@ -190,11 +190,21 @@ func abrir_pausa(motivo: String = "") -> void:
 		return
 	cerrar_menu_mano()
 	menu_pausa.preparar(motivo)
-	panel_pausa.colocar_delante_de(_camara(), distancia_pausa_vr_m if es_vr() else distancia_pausa_escritorio_m,
-			bajada_pausa_m)
 	panel_pausa.visible = true
+	recolocar_pausa()
 	GestorSesion.pausar(PAUSA_MENU, "Menú de pausa abierto.")
 	pausa_cambiada.emit(true)
+
+
+## Pone el menú de pausa (si está abierto) delante de los ojos de ahora. Se llama al
+## abrirlo, al volver a ponerse las gafas y al recentrar el espacio de referencia: abierto
+## con las gafas en la mesa, o antes de recentrar, se quedaría en un sitio que ya no es
+## delante del alumno. Si el alumno lo lleva cogido, se queda donde él lo tiene.
+func recolocar_pausa() -> void:
+	if not pausa_abierta() or agarre.panel == panel_pausa:
+		return
+	panel_pausa.colocar_delante_de(_camara(), distancia_pausa_vr_m if es_vr() else distancia_pausa_escritorio_m,
+			bajada_pausa_m)
 
 
 ## Cierra el menú de pausa (Continuar). La práctica sigue si no hay otro motivo de

@@ -27,13 +27,23 @@ const MAL := Color("ef5350")
 const INFO := Color("58a6ff")
 
 # --- Tamaños de letra (px del panel) ------------------------------------------------
-const TAM_CUERPO := 28
-const TAM_PEQUENO := 23
-const TAM_TITULO := 46
-const TAM_SUBTITULO := 32
-const TAM_BOTON := 30
-const TAM_DATO := 40
+## Agrandados el 12 nov 2026 (pruebas con gafas: texto apretado). Los mínimos de legibilidad
+## (grados visuales a la distancia real de cada panel) están en data/legibilidad/ y los comprueba
+## tools/comprobar_menus.sh.
+const TAM_CUERPO := 30
+const TAM_PEQUENO := 26
+const TAM_TITULO := 50
+const TAM_SUBTITULO := 34
+const TAM_BOTON := 32
+const TAM_DATO := 44
 const TAM_ENORME := 150
+## Alto mínimo de cualquier botón (px de la maqueta): ComponentesUI.boton() no baja de aquí.
+## Con los paneles de 1,0 m de ancho y 1280 px (0,78 mm por píxel) a ~1 m son 2,5° o más.
+const ALTO_MIN_BOTON := 64.0
+## Aire dentro de los botones (px de la maqueta); las teclas del teclado en pantalla, más justas.
+const MARGEN_H_BOTON := 24.0
+const MARGEN_V_BOTON := 20.0
+const MARGEN_H_TECLA := 6.0
 ## Ancho de las barras de desplazamiento (px de la maqueta del panel).
 const ANCHO_BARRA_DESPLAZAMIENTO := 24.0
 
@@ -155,17 +165,17 @@ static func _crear() -> Theme:
 	t.set_stylebox("panel", "Panel", caja(FONDO))
 	t.set_stylebox("panel", "PanelContainer", caja(FONDO))
 	t.set_type_variation("Tarjeta", "PanelContainer")
-	t.set_stylebox("panel", "Tarjeta", caja(SUPERFICIE, LINEA, 1, 6, 22, 18))
+	t.set_stylebox("panel", "Tarjeta", caja(SUPERFICIE, LINEA, 1, 6, 34, 30))
 	t.set_type_variation("Barra", "PanelContainer")
-	t.set_stylebox("panel", "Barra", caja(SUPERFICIE, LINEA, 0, 0, 28, 10))
+	t.set_stylebox("panel", "Barra", caja(SUPERFICIE, LINEA, 0, 0, 34, 14))
 	t.set_type_variation("TarjetaCompacta", "PanelContainer")
-	t.set_stylebox("panel", "TarjetaCompacta", caja(SUPERFICIE, LINEA, 1, 6, 14, 10))
+	t.set_stylebox("panel", "TarjetaCompacta", caja(SUPERFICIE, LINEA, 1, 6, 24, 18))
 	t.set_type_variation("Chip", "PanelContainer")
-	t.set_stylebox("panel", "Chip", caja(SUPERFICIE_ALTA, LINEA, 1, 4, 14, 4))
-	t.set_constant("separation", "HBoxContainer", 16)
-	t.set_constant("separation", "VBoxContainer", 12)
-	t.set_constant("h_separation", "GridContainer", 16)
-	t.set_constant("v_separation", "GridContainer", 12)
+	t.set_stylebox("panel", "Chip", caja(SUPERFICIE_ALTA, LINEA, 1, 4, 18, 6))
+	t.set_constant("separation", "HBoxContainer", 20)
+	t.set_constant("separation", "VBoxContainer", 14)
+	t.set_constant("h_separation", "GridContainer", 20)
+	t.set_constant("v_separation", "GridContainer", 14)
 
 	# Botones: secundario por defecto, primario (amarillo) y peligro.
 	_estilo_boton(t, "Button", SUPERFICIE_ALTA, LINEA, TEXTO, SUPERFICIE_ALTA.lightened(0.12))
@@ -175,19 +185,24 @@ static func _crear() -> Theme:
 	_estilo_boton(t, "BotonPeligro", Color("3a1b1b"), MAL, Color("ffd9d6"), Color("4d2222"))
 	t.set_type_variation("Opcion", "Button")
 	_estilo_boton(t, "Opcion", SUPERFICIE, LINEA, TEXTO, SUPERFICIE_ALTA)
-	var opcion_marcada := caja(Color("2a2510"), ACENTO, 3, 6, 22, 16)
+	var opcion_marcada := caja(Color("2a2510"), ACENTO, 3, 6, MARGEN_H_BOTON, MARGEN_V_BOTON)
 	t.set_stylebox("pressed", "Opcion", opcion_marcada)
 	t.set_stylebox("hover_pressed", "Opcion", opcion_marcada)
 	t.set_color("font_pressed_color", "Opcion", TEXTO)
 	t.set_color("font_hover_pressed_color", "Opcion", TEXTO)
 	t.set_type_variation("Tecla", "Button")
 	_estilo_boton(t, "Tecla", SUPERFICIE_ALTA, LINEA, TEXTO, SUPERFICIE_ALTA.lightened(0.12))
+	for estado in ["normal", "hover", "pressed", "disabled"]:
+		var caja_tecla := (t.get_stylebox(estado, "Tecla") as StyleBoxFlat).duplicate() as StyleBoxFlat
+		caja_tecla.content_margin_left = MARGEN_H_TECLA
+		caja_tecla.content_margin_right = MARGEN_H_TECLA
+		t.set_stylebox(estado, "Tecla", caja_tecla)
 	t.set_font("font", "Tecla", fuente_seminegrita())
 	t.set_font_size("font_size", "Tecla", TAM_CUERPO)
 
 	# Campo de texto.
-	t.set_stylebox("normal", "LineEdit", caja(Color("0b0d0f"), LINEA, 2, 4, 20, 12))
-	t.set_stylebox("focus", "LineEdit", caja(Color("0b0d0f"), ACENTO, 3, 4, 20, 12))
+	t.set_stylebox("normal", "LineEdit", caja(Color("0b0d0f"), LINEA, 2, 4, 26, 16))
+	t.set_stylebox("focus", "LineEdit", caja(Color("0b0d0f"), ACENTO, 3, 4, 26, 16))
 	t.set_color("font_color", "LineEdit", TEXTO)
 	t.set_color("font_placeholder_color", "LineEdit", TEXTO_APAGADO)
 	t.set_color("caret_color", "LineEdit", ACENTO)
@@ -234,10 +249,10 @@ static func _variacion_label(t: Theme, nombre: String, fuente: Font, tamano: int
 
 
 static func _estilo_boton(t: Theme, tipo: String, fondo: Color, borde: Color, texto: Color, fondo_hover: Color) -> void:
-	t.set_stylebox("normal", tipo, caja(fondo, borde, 2, 6, 22, 16))
-	t.set_stylebox("hover", tipo, caja(fondo_hover, borde.lightened(0.2), 2, 6, 22, 16))
-	t.set_stylebox("pressed", tipo, caja(fondo.darkened(0.2), borde, 2, 6, 22, 16))
-	t.set_stylebox("disabled", tipo, caja(fondo.darkened(0.45), LINEA, 1, 6, 22, 16))
+	t.set_stylebox("normal", tipo, caja(fondo, borde, 2, 6, MARGEN_H_BOTON, MARGEN_V_BOTON))
+	t.set_stylebox("hover", tipo, caja(fondo_hover, borde.lightened(0.2), 2, 6, MARGEN_H_BOTON, MARGEN_V_BOTON))
+	t.set_stylebox("pressed", tipo, caja(fondo.darkened(0.2), borde, 2, 6, MARGEN_H_BOTON, MARGEN_V_BOTON))
+	t.set_stylebox("disabled", tipo, caja(fondo.darkened(0.45), LINEA, 1, 6, MARGEN_H_BOTON, MARGEN_V_BOTON))
 	t.set_stylebox("focus", tipo, StyleBoxEmpty.new())
 	t.set_color("font_color", tipo, texto)
 	t.set_color("font_hover_color", tipo, texto)

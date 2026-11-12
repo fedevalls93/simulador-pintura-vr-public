@@ -92,9 +92,9 @@ func _ready() -> void:
 	var margen := MarginContainer.new()
 	margen.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for lado in ["left", "right"]:
-		margen.add_theme_constant_override("margin_" + lado, 36)
-	margen.add_theme_constant_override("margin_top", 24)
-	margen.add_theme_constant_override("margin_bottom", 26)
+		margen.add_theme_constant_override("margin_" + lado, 52)
+	margen.add_theme_constant_override("margin_top", 30)
+	margen.add_theme_constant_override("margin_bottom", 44)
 	columna.add_child(margen)
 	_escenario = Control.new()
 	_escenario.name = "Escenario"
@@ -411,7 +411,7 @@ func _crear_ajustes() -> MarcoMenu:
 		boton.toggle_mode = true
 		boton.button_group = grupo
 		boton.focus_mode = Control.FOCUS_NONE
-		boton.custom_minimum_size = Vector2(200.0, 76.0)
+		boton.custom_minimum_size = Vector2(200.0, 84.0)
 		boton.pressed.connect(func() -> void: ajustes.establecer_mano(mano))
 		_conectar_sonido(boton, StringName("mano_" + String(mano)))
 		controles_mano.add_child(boton)

@@ -20,11 +20,13 @@ func before_each() -> void:
 	_panel.position = Vector3(0.0, 1.5, -1.0)
 
 
-## Punto global del panel que corresponde a un píxel de su interfaz.
+## Punto global del panel que corresponde a un píxel de su interfaz (coordenadas de la
+## maqueta, las de los controles: con la resolución reducida no son las del dibujo).
 func _punto_de_pixel(pixel: Vector2) -> Vector3:
+	var maqueta := _panel.tamano_maqueta()
 	var local := Vector3(
-		(pixel.x / _panel.resolucion_px.x - 0.5) * _panel.tamano_m.x,
-		(0.5 - pixel.y / _panel.resolucion_px.y) * _panel.tamano_m.y, 0.0)
+		(pixel.x / maqueta.x - 0.5) * _panel.tamano_m.x,
+		(0.5 - pixel.y / maqueta.y) * _panel.tamano_m.y, 0.0)
 	return _panel.global_transform * local
 
 
@@ -137,6 +139,8 @@ func test_resolucion_reducida_mantiene_la_maqueta_y_los_clics() -> void:
 	_panel.enviar_boton(corte["pixel"], true)
 	_panel.enviar_boton(corte["pixel"], false)
 	assert_true(pulsado[0], "el botón recibe el clic en su sitio")
+	# El píxel dibujado es el de la resolución reducida (600 × 375), no el de la maqueta.
+	assert_almost_eq(corte["pixel"].x, centro_boton.x * 0.75, 0.5, "interseccion_rayo da el píxel dibujado")
 
 
 func test_oculto_no_se_dibuja() -> void:

@@ -9,6 +9,46 @@ recorrido una práctica completa (ver `docs/como-ejecutar.md`). Con gafas, de mo
 el APK en una Pico 4 Enterprise (5 nov 2026: arranca, 72 FPS en el menú; ver *Cabina,
 calidad y exportación*).
 
+## Menús más grandes y puntero de la pausa (12 nov 2026) — probar primero, 10 minutos
+
+Lo nuevo (lo que se vio con las gafas puestas): **todos los paneles, letras, botones y márgenes son
+más grandes** (el panel principal y la portada pasan de 0,8 m a **1,0 m** de ancho; la pausa, de 0,64
+a **0,72 m**; el menú de mano, de 0,24 a **0,34 m**) y el **puntero de la pausa acierta**: la causa era
+que los paneles flotantes se dibujan con el 75 % de los píxeles en las Pico y el rayo calculaba el
+punto sobre el dibujo, no sobre la maqueta de los botones (el clic caía al 75 % del sitio). Además, la
+pausa se **vuelve a poner delante de los ojos** al ponerse las gafas y al recentrar. Los mínimos que
+se miden (texto 1°, títulos 1,5°, botones 2,5°, 5 % de aire hasta el borde) están en
+`data/legibilidad/por_defecto.tres`. Con el APK en las Pico y, después, en el PC con las Pico por cable.
+
+1. **Tamaños cómodos** (esto solo se valida con las gafas). Recorrer **portada, alumno, pieza,
+   producto, equipo, resultados y tutorial**:
+   - [ ] ¿Se lee todo **sin acercar la cabeza**, también la letra pequeña (consejos, detalles, «▼ MÁS
+     ABAJO», rótulos)? Si alguna cosa sigue pequeña, apuntar **en qué menú** y subir
+     `texto_min_grados` en `data/legibilidad/por_defecto.tres` (el comprobador dirá qué hay que agrandar).
+   - [ ] ¿Algún texto **pegado al borde** de su cuadro, tarjeta o botón? ¿Alguna cosa cortada?
+   - [ ] ¿Se apunta bien a los **botones** y a las teclas del teclado en pantalla sin errar? ¿Son
+     demasiado grandes ahora? (Se ajustan en `ui/estilo/tema_industrial.gd`: `ALTO_MIN_BOTON` y márgenes.)
+   - [ ] ¿El panel principal de 1,0 m **choca con la cabina, la pieza o la pistola**? (Está en
+     `ui/interfaz_sesion.tscn`; mientras se pinta mide lo mismo que antes.) ¿El panel de la **portada**
+     se ve entero a la altura de los ojos, sin tapar el título?
+2. **Menú de mano** (X): [ ] se ve entero y **a la distancia a la que lo miras** se lee. Apuntar la
+   distancia real ojos–muñeca (con el brazo cómodo): ahora se supone **0,4 m**
+   (`distancia_menu_mano_vr_m` en `data/legibilidad/por_defecto.tres`). [ ] ¿Es demasiado grande y tapa
+   la pieza? (Se cambia `tamano_menu_mano_m` en `ui/interfaz_sesion.gd`.)
+3. **Pausa al quitarse las gafas** (lo importante): pintando, quitárselas 10 s y volver a ponérselas.
+   - [ ] La pausa aparece **delante de la cara y a la altura de los ojos** (no en el suelo, ni detrás,
+     ni lejos).
+   - [ ] **El punto del rayo está sobre el botón que se activa**: probar los seis botones, en las dos
+     columnas y en los bordes del panel.
+   - [ ] **Continuar** sigue la práctica, y el botón de menú del mando izquierdo y **B** (‹ CONTINUAR)
+     **cierran la pausa sin apuntar**, desde la pantalla de inicio. (Desde *Ajustes* o *¿Seguro?* el botón
+     de menú la cierra del todo y B vuelve atrás.)
+   - [ ] Repetirlo **recentrando** (mantener el botón de menú de Pico para recentrar) con la pausa
+     abierta: se coloca delante otra vez.
+   - [ ] Si el rayo sigue sin acertar: anotar en qué botones falla y si el error es siempre del mismo
+     lado (si crece hacia un borde, es de escala; si es un desplazamiento fijo, es de posición).
+4. **Menú de mano y portada:** [ ] el rayo acierta igual (el menú de mano se dibuja también al 75 %).
+
 ## Pistola nueva (modelo STL de Cults3D, 12 nov 2026) — probar primero, 5 minutos
 
 Lo nuevo: la pistola ya no es la provisional de cajas, sino el modelo STL definitivo (taza arriba, gatillo,

@@ -81,12 +81,44 @@ pintando (Salir del paso / Terminar), evaluando y recuperando (sin botones). La 
 profesor** y la **vista de espectador** son ventanas del PC que se manejan con ratón: no están
 en las gafas.
 
+## Legibilidad (12 nov 2026)
+
+Con las gafas puestas, varios cuadros se veían al límite. Ahora todo es más grande (tema global en
+`ui/estilo/tema_industrial.gd` y tamaños de los paneles) y hay **mínimos medidos**, no a ojo, en
+`data/legibilidad/por_defecto.tres`. `tools/comprobar_menus.sh` y `tools/check.sh` los comprueban en
+**todos los menús** (portada, pasos del menú, práctica rápida, resultados, tutorial, pausa y menú de
+mano) con la **distancia real de cada panel a los ojos** y fallan si alguno no los cumple:
+
+| Qué | Mínimo | Cómo se mide |
+|---|---|---|
+| Texto normal | **1°** de ángulo visual | altura de letra (tamaño de la fuente) |
+| Títulos | **1,5°** | idem, etiquetas «Titulo» |
+| Botones (con o sin texto) | **2,5°** de alto | alto del botón |
+| Aire entre el texto y el borde de su cuadro | **5 %** | del lado menor del cuadro (botón, tarjeta o panel entero) |
+| Nada se corta | — | el texto cabe en su botón o etiqueta; nada se sale del panel ni necesita scroll horizontal |
+
+Distancia de los ojos al panel (con gafas): panel principal ≈ 0,96 m (alumno de 1,70 m de pie, panel en
+su sitio del menú); portada 1,12 m; pausa 0,75 m; menú de mano 0,40 m (supuesta, con el brazo
+flexionado: `PENDIENTE VALIDAR` con gafas). Paneles: principal y portada 1,0 × 0,625 m (1280 × 800 px),
+pausa 0,72 × 0,54 m (1024 × 768), menú de mano 0,34 × 0,204 m (1000 × 600).
+
+Resultado del comprobador (el mínimo de cada columna entre todos los controles de ese menú):
+
+| Menú | Ojos → panel | Texto (°) | Título (°) | Botón (°) |
+|---|---|---|---|---|
+| Portada (inicio, ajustes, salir) | 1,12 m | 1,04 | 1,99 | 2,95 |
+| Alumno, pieza, producto, equipo, práctica rápida, recuperar, repeticiones, tutorial, resultados | 0,96 m | 1,22 | 2,34 | 2,99 |
+| Pausa (inicio, ajustes, confirmar) | 0,75 m | 1,39 | 2,67 | 4,54 |
+| Menú de mano | 0,40 m | 1,27 | — | 2,73 |
+
+Antes de este cambio: texto de 0,75° en la portada (1,12 m) y 0,86° en el panel principal, y botones de
+2,47° (portada) — por debajo de los mínimos.
+
 ## Lectura y rendimiento
 
-- Tamaños de siempre (TemaIndustrial): cuerpo de 28 px, botones de 76–92 px de alto (el pie,
-  76 px; el menú de mano, 56 px). En el panel principal (0,8 m de ancho, 1280 px) una letra de
-  cuerpo mide ≈ 1,7 cm; a 1,2 m son ≈ 0,8° (≈ 17 píxeles de las Pico). En la pausa (0,64 m a
-  0,75 m de los ojos) ≈ 1,3°.
+- Tamaños (TemaIndustrial, 12 nov 2026): cuerpo de 30 px, texto pequeño de 26 px, botones de 64 px
+  como mínimo (84 el pie). En el panel principal (1,0 m de ancho, 1280 px) una letra de cuerpo mide
+  ≈ 2,3 cm; a 0,96 m son ≈ 1,4°. En la pausa (0,72 m a 0,75 m de los ojos) ≈ 1,6°.
 - Las barras de desplazamiento pasan de 12 a 24 px para poder cogerlas con el rayo.
 - Rendimiento: no se añade ningún panel ni SubViewport; el marco es un contenedor más dentro
   del panel que ya había, y los paneles se siguen redibujando a 36 Hz en las Pico
@@ -98,5 +130,7 @@ en las gafas.
   suyo en `contenido` y dice qué hacen `poner_atras()` y `poner_aceptar()`.
 - Quién lleva los mandos al menú: `InterfazSesion.atras() / aceptar() / desplazar()` en la
   práctica, `Portada` en la portada.
-- Comprobación de encaje: `tools/comprobar_menus.sh` (usa `tests/ui/recorrido_menus.gd` y
-  `tests/ui/encaje_menus.gd`). Tests: `tests/ui/test_navegacion_menus.gd`.
+- Comprobación de encaje y legibilidad: `tools/comprobar_menus.sh` (usa `tests/ui/recorrido_menus.gd`,
+  `tests/ui/encaje_menus.gd` y `tests/ui/legibilidad_menus.gd`). Tests: `tests/ui/test_navegacion_menus.gd`,
+  `tests/ui/test_legibilidad_menus.gd` y `tests/ui/test_puntero_paneles.gd` (el rayo al centro de cada botón
+  pulsa ese botón, en todos los menús).
