@@ -20,6 +20,10 @@ const PASO_ALUMNO := 0
 const PASO_PIEZA := 1
 const PASO_PRODUCTO := 2
 const PASO_EQUIPO := 3
+## Aire de arriba del contenido (px de la maqueta): con la barra de la cabina encima basta poco;
+## sin ella (pintando) es el 5 % del lado menor del panel (data/legibilidad/).
+const MARGEN_ARRIBA := 20
+const MARGEN_ARRIBA_SIN_CABECERA := 44
 const NOMBRES_PASOS := ["Alumno", "Pieza", "Producto y modo", "Equipo"]
 
 var paso: int = PASO_ALUMNO
@@ -46,6 +50,7 @@ var boton_editor: Button = null
 
 var _contenedor: MarginContainer = null
 var _pasos: HBoxContainer = null
+var _barra_cabecera: Control = null
 
 
 func _ready() -> void:
@@ -65,8 +70,8 @@ func _ready() -> void:
 	_contenedor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for lado in ["left", "right"]:
 		_contenedor.add_theme_constant_override("margin_" + lado, 52)
-	_contenedor.add_theme_constant_override("margin_top", 28)
-	_contenedor.add_theme_constant_override("margin_bottom", 44)
+	_contenedor.add_theme_constant_override("margin_top", MARGEN_ARRIBA)
+	_contenedor.add_theme_constant_override("margin_bottom", 52)
 	columna.add_child(_contenedor)
 
 	GestorSesion.estado_cambiado.connect(_al_cambiar_estado)
@@ -158,6 +163,8 @@ func _al_cambiar_estado(estado: StringName) -> void:
 	if pantalla_tutorial != null:
 		_poner(pantalla_tutorial)
 		_pasos.visible = false
+		_barra_cabecera.visible = estado != GestorSesion.ESTADO_PINTANDO
+		_contenedor.add_theme_constant_override("margin_top", MARGEN_ARRIBA_SIN_CABECERA if not _barra_cabecera.visible else MARGEN_ARRIBA)
 		Rendimiento.anotar("menú: cambiar de pantalla", inicio)
 		return
 	match estado:
@@ -255,6 +262,9 @@ func _mostrar_menu() -> void:
 func _actualizar_visibilidad_pasos() -> void:
 	_pasos.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU and not en_repeticiones and not en_editor \
 			and GestorSesion.intento_recuperable.is_empty() and not GestorSesion.practica_rapida_lista()
+	# Pintando, el panel va a un lado y cada píxel cuenta: sin la barra con el nombre de la cabina.
+	_barra_cabecera.visible = GestorSesion.estado != GestorSesion.ESTADO_PINTANDO
+	_contenedor.add_theme_constant_override("margin_top", MARGEN_ARRIBA_SIN_CABECERA if not _barra_cabecera.visible else MARGEN_ARRIBA)
 	boton_menu_principal.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU and hay_portada()
 	boton_editor.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU and not en_editor \
 			and GestorSesion.puede_editar_fichas()
@@ -286,6 +296,7 @@ func _al_cambiar_pausa(en_pausa: bool, motivo: String) -> void:
 
 func _crear_cabecera() -> Control:
 	var barra := PanelContainer.new()
+	_barra_cabecera = barra
 	barra.theme_type_variation = "Barra"
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 18)
@@ -306,7 +317,6 @@ func _crear_cabecera() -> Control:
 	var titulo := ComponentesUI.etiqueta("CABINA DE PINTURA", "Subtitulo")
 	titulo.add_theme_font_override("font", TemaIndustrial.fuente_titulo())
 	titulos.add_child(titulo)
-	titulos.add_child(ComponentesUI.etiqueta("SIMULADOR · FP AERONÁUTICA · IES VALL D'ALBA", "Rotulo"))
 	fila.add_child(titulos)
 	fila.add_child(ComponentesUI.expansor())
 	boton_editor = ComponentesUI.boton("Fichas", "", 56.0)

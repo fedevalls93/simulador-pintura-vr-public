@@ -10,6 +10,9 @@ extends RefCounted
 const META_SIN_CLIC := &"sin_clic"
 ## Marca interna: el botón ya avisa al pulsarse (para no conectarlo dos veces).
 const _META_AVISA := &"avisa_pulsacion"
+## Alto mínimo de un botón de opción (título + detalle) y aire de arriba y abajo (px de la maqueta).
+const ALTO_MIN_OPCION := 96.0
+const PADDING_OPCION_PX := 14.0
 
 
 ## Hace que el botón emita EventBus.boton_pulsado cada vez que se pulse. Lo usan
@@ -81,15 +84,17 @@ static func opcion(titulo: String, detalle: String, grupo: ButtonGroup = null) -
 	b.button_group = grupo
 	b.focus_mode = Control.FOCUS_NONE
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	# Reparte el ancho también dentro de una rejilla (en una columna ya lo llenaba).
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	avisar_al_pulsar(b)
 	var caja := VBoxContainer.new()
 	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caja.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	caja.offset_left = 30
-	caja.offset_right = -30
-	caja.offset_top = 18
-	caja.offset_bottom = -18
-	caja.add_theme_constant_override("separation", 4)
+	caja.offset_left = 22
+	caja.offset_right = -22
+	caja.offset_top = PADDING_OPCION_PX
+	caja.offset_bottom = -PADDING_OPCION_PX
+	caja.add_theme_constant_override("separation", 0)
 	var t := etiqueta(titulo, "Subtitulo", true)
 	t.name = "Titulo"
 	caja.add_child(t)
@@ -97,11 +102,22 @@ static func opcion(titulo: String, detalle: String, grupo: ButtonGroup = null) -
 	d.name = "Detalle"
 	caja.add_child(d)
 	b.add_child(caja)
-	b.custom_minimum_size = Vector2(0.0, 124.0)
+	b.custom_minimum_size = Vector2(0.0, ALTO_MIN_OPCION)
 	# El botón no mide a sus hijos: crece si el texto ocupa más líneas.
 	caja.minimum_size_changed.connect(func() -> void:
-		b.custom_minimum_size.y = maxf(124.0, caja.get_combined_minimum_size().y + 36.0))
+		b.custom_minimum_size.y = maxf(ALTO_MIN_OPCION, caja.get_combined_minimum_size().y + 2.0 * PADDING_OPCION_PX))
 	return b
+
+
+## Rejilla de `columnas` columnas iguales para listas de opciones: así una lista larga
+## ocupa el ancho del panel en lugar de pedir un alto que no cabe.
+static func rejilla(columnas: int, separacion: int = 12) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = columnas
+	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g.add_theme_constant_override("h_separation", separacion)
+	g.add_theme_constant_override("v_separation", separacion)
+	return g
 
 
 static func tarjeta(contenido: Control = null) -> PanelContainer:

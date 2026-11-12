@@ -15,6 +15,8 @@ extends MarcoMenu
 const MAX_RECOMENDACIONES := 3
 ## Descuentos de la nota que se enseñan (los mayores; todos van en el informe).
 const MAX_DESCUENTOS := 5
+## Defectos que se enseñan como botón (los primeros; todos van en el informe).
+const MAX_DEFECTOS := 4
 ## Colores de la leyenda: los del mapa de calor que pinta evaluation/ sobre la
 ## pieza (evaluation/mapa_calor.gd): azul = falta, gris claro = bien, rojo = sobra.
 ## tests/test_monitor_y_recomendaciones.gd comprueba que siguen coincidiendo.
@@ -186,15 +188,28 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 	derecha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	derecha.add_theme_constant_override("separation", 10)
 	fila.add_child(derecha)
+	# Debajo de las cifras, dos columnas: consejos | dónde se perdieron los puntos y defectos.
+	# Con el panel ancho todo se ve a la vez, sin desplazar.
+	var abajo := HBoxContainer.new()
+	abajo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	abajo.add_theme_constant_override("separation", 14)
+	derecha.add_child(abajo)
+	var consejos_col := VBoxContainer.new()
+	consejos_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	abajo.add_child(consejos_col)
+	var perdidas_col := VBoxContainer.new()
+	perdidas_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	abajo.add_child(perdidas_col)
 	boton_espesor.disabled = r.mapa_calor == null
 	_pendientes.append(func() -> void: _construir_cifras(derecha, r, criterios, pieza, producto))
-	_pendientes.append(func() -> void: _construir_consejos(derecha, r, criterios, pieza, producto))
+	_pendientes.append(func() -> void: _construir_consejos(consejos_col, r, criterios, pieza, producto))
+	_pendientes.append(func() -> void: _construir_perdidas(perdidas_col, r))
 
 
 func _construir_cifras(derecha: VBoxContainer, r: ResultadoEvaluacion, criterios: CriteriosEvaluacion,
 		pieza: FichaPieza, producto: FichaProducto) -> void:
 	var rejilla := GridContainer.new()
-	rejilla.columns = 2
+	rejilla.columns = 4
 	rejilla.add_theme_constant_override("h_separation", 12)
 	rejilla.add_theme_constant_override("v_separation", 10)
 	for indicador in _indicadores(r, criterios, pieza, producto):
@@ -202,6 +217,33 @@ func _construir_cifras(derecha: VBoxContainer, r: ResultadoEvaluacion, criterios
 		rejilla.add_child(indicador)
 	derecha.add_child(rejilla)
 	derecha.move_child(rejilla, 0)
+
+
+## Tercera columna: dónde se han perdido los puntos, los defectos y el ahorro.
+func _construir_perdidas(columna: VBoxContainer, r: ResultadoEvaluacion) -> void:
+	var consejos := VBoxContainer.new()
+	consejos.add_theme_constant_override("separation", 8)
+	var completo := r as ResultadoEvaluacionCompleto
+	if completo != null and not completo.descuentos.is_empty():
+		consejos.add_child(ComponentesUI.etiqueta("DÓNDE SE HAN PERDIDO LOS PUNTOS", "Rotulo"))
+		etiqueta_descuentos = ComponentesUI.etiqueta(texto_descuentos(completo.descuentos, MAX_DESCUENTOS), "Secundario", true)
+		consejos.add_child(etiqueta_descuentos)
+	_anadir_defectos(consejos, r)
+	if completo != null and not completo.ahorro.is_empty():
+		consejos.add_child(ComponentesUI.etiqueta("AHORRO FRENTE A PINTAR DE VERDAD", "Rotulo"))
+		etiqueta_ahorro = ComponentesUI.etiqueta(texto_ahorro(completo.ahorro), "Secundario", true)
+		etiqueta_ahorro.add_theme_color_override("font_color", TemaIndustrial.BIEN)
+		consejos.add_child(etiqueta_ahorro)
+	if consejos.get_child_count() == 0:
+		consejos.add_child(ComponentesUI.etiqueta("SIN DEFECTOS NI DESCUENTOS", "Rotulo"))
+		consejos.add_child(ComponentesUI.etiqueta("Nada que corregir en esta práctica.", "Secundario", true))
+	var desplazable := ListaCompleta.new()
+	consejos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	desplazable.add_child(consejos)
+	var tarjeta := ComponentesUI.tarjeta(desplazable)
+	tarjeta.theme_type_variation = "TarjetaCompacta"
+	tarjeta.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columna.add_child(tarjeta)
 
 
 func _construir_consejos(derecha: VBoxContainer, r: ResultadoEvaluacion, criterios: CriteriosEvaluacion,
@@ -248,18 +290,8 @@ func _construir_consejos(derecha: VBoxContainer, r: ResultadoEvaluacion, criteri
 		texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		linea.add_child(texto)
 		consejos.add_child(linea)
-	if completo != null and not completo.descuentos.is_empty():
-		consejos.add_child(ComponentesUI.etiqueta("DÓNDE SE HAN PERDIDO LOS PUNTOS", "Rotulo"))
-		etiqueta_descuentos = ComponentesUI.etiqueta(texto_descuentos(completo.descuentos, MAX_DESCUENTOS), "Secundario", true)
-		consejos.add_child(etiqueta_descuentos)
-	_anadir_defectos(consejos, r)
-	if completo != null and not completo.ahorro.is_empty():
-		consejos.add_child(ComponentesUI.etiqueta("AHORRO FRENTE A PINTAR DE VERDAD", "Rotulo"))
-		etiqueta_ahorro = ComponentesUI.etiqueta(texto_ahorro(completo.ahorro), "Secundario", true)
-		etiqueta_ahorro.add_theme_color_override("font_color", TemaIndustrial.BIEN)
-		consejos.add_child(etiqueta_ahorro)
 	# Con desplazamiento: un consejo muy largo no empuja los botones fuera del panel.
-	var desplazable := ScrollContainer.new()
+	var desplazable := ListaCompleta.new()
 	desplazable.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	desplazable.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	consejos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -278,7 +310,7 @@ func _anadir_defectos(contenedor: VBoxContainer, r: ResultadoEvaluacion) -> void
 	var hay_repeticion := not boton_repeticion.disabled
 	contenedor.add_child(ComponentesUI.etiqueta(
 		"DEFECTOS · PULSA UNO PARA VERLO EN LA REPETICIÓN" if hay_repeticion else "DEFECTOS", "Rotulo"))
-	for k in r.defectos.size():
+	for k in mini(r.defectos.size(), MAX_DEFECTOS):
 		var defecto: Dictionary = r.defectos[k]
 		var tipo := str(defecto.get("tipo", ""))
 		var momento := float(defecto.get("momento_s", -1.0))
@@ -292,6 +324,8 @@ func _anadir_defectos(contenedor: VBoxContainer, r: ResultadoEvaluacion) -> void
 		boton.pressed.connect(_ir_a_defecto.bind(k))
 		botones_defecto.append(boton)
 		contenedor.add_child(boton)
+	if r.defectos.size() > MAX_DEFECTOS:
+		contenedor.add_child(ComponentesUI.etiqueta("y %d más, con su causa, en el informe." % (r.defectos.size() - MAX_DEFECTOS), "Secundario", true))
 
 
 func _indicadores(r: ResultadoEvaluacion, c: CriteriosEvaluacion, pieza: FichaPieza, producto: FichaProducto) -> Array[ComponentesUI.Indicador]:

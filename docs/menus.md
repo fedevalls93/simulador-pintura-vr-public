@@ -7,8 +7,11 @@ Todos los menús del simulador se manejan igual, con gafas y sin ellas:
   (el nombre del alumno), el primer Atrás lo avisa y el segundo vuelve.
 - **Aceptar** abajo a la derecha, en amarillo, donde hay una decisión (Siguiente, Empezar,
   Sí…). Es siempre el botón principal de la pantalla.
-- **Contenido que se adapta**: si no cabe, se desplaza (sale el aviso amarillo `▼ MÁS ABAJO`).
-  Nunca se corta: lo comprueba `tools/comprobar_menus.sh` (y `tools/check.sh`).
+- **Todo a la vez, sin desplazar** (13 nov 2026): cada panel es lo bastante grande para que TODO su
+  contenido se vea entero, también con los textos más largos. El desplazamiento (aviso amarillo
+  `▼ MÁS ABAJO`) queda solo como red de seguridad: `tools/comprobar_menus.sh` (y `tools/check.sh`)
+  fallan si alguna pantalla lo necesita, salvo las pocas documentadas en «Pantallas que no caben».
+  Nunca se corta.
 - **Mover el panel**: grip del mando libre, apuntando al panel con **cualquiera de los dos
   rayos** (antes solo valía el del mando libre). El menú de mano no se mueve: va en la muñeca.
 
@@ -81,6 +84,61 @@ pintando (Salir del paso / Terminar), evaluando y recuperando (sin botones). La 
 profesor** y la **vista de espectador** son ventanas del PC que se manejan con ratón: no están
 en las gafas.
 
+## Sin desplazar: tamaño de cada panel (13 nov 2026)
+
+Con las gafas puestas, en algunas pantallas el contenido no cabía y había que desplazarlo. Ahora los
+paneles se han agrandado hasta lo que se puede ver **sin girar la cabeza: unos 60° de ancho × 45° de alto
+a su distancia** (la letra mide lo mismo que antes: se agranda el panel y los píxeles, no la escala), las
+listas largas se reparten en columnas (piezas, productos, boquillas, tutorial, repeticiones) y los
+resultados en tres zonas. Un panel que se agranda más allá de eso obligaría a mover la cabeza, así que
+no se ha hecho.
+
+| Panel | Antes | Ahora | Ojos → panel | Ocupa en la vista |
+|---|---|---|---|---|
+| Principal (alumno, pieza, producto, equipo, resultados, tutorial, editor…) | 1,0 × 0,625 m (1280 × 800 px) | **1,1 × 0,79 m** (1408 × 1011 px) | 0,96 m | 54,8° × 45,0° |
+| Portada | 1,0 × 0,625 m | **1,2 × 0,78 m** (1536 × 998 px) | 1,12 m | 56,6° × 38,2° |
+| Pausa | 0,72 × 0,54 m (1024 × 768 px) | **0,78 × 0,60 m** (1138 × 853 px) | 0,75 m | 54,5° × 43,6° |
+| Menú de mano | 0,34 × 0,204 m (1000 × 600 px) | **0,34 × 0,316 m** (1000 × 930 px) | 0,40 m | 46° × 43° |
+| Panel de la práctica (pintando) | ~0,55 × 0,40 m, lejos | **0,80 × 0,58 m**, cerca, a un lado | 0,79 m | 53° × 40° |
+
+Para que quepa también se ha recortado un poco de «relleno»: la barra con el nombre de la cabina ya no
+lleva el subtítulo «SIMULADOR · FP AERONÁUTICA · IES VALL D'ALBA» (sigue en la portada) y desaparece
+mientras se pinta; los botones de opción son algo más bajos; la lista de **Repetir sesiones** enseña las
+**8 más recientes** en dos columnas (cada una con quién, cuándo, nota y pieza); los resultados enseñan
+hasta **4 defectos** como botón (el resto, con su causa, va en el informe); y en las boquillas el detalle
+dice «Del producto» o «Chorrea antes».
+
+### Pantallas que no caben
+
+Estas pantallas **no caben ni ocupando 60° × 45°** con la letra en los mínimos de
+`data/legibilidad/`. No se han partido en pestañas ni páginas: siguen con desplazamiento como red de
+seguridad. `tools/comprobar_menus.sh` las lista (`NO_CABEN` en `tests/ui/encaje_menus.gd`) y falla si
+alguna pasa a caber sin quitarla de la lista.
+
+| Pantalla | Qué contiene | Cuánto le falta (alto) |
+|---|---|---|
+| **Resultados e informe** | nota con sus 5 apartados; 8 cifras con semáforo; los 3 consejos; los descuentos de la nota (hasta 5, cada uno con su motivo); los defectos (hasta 4) con su causa; el resumen de ahorro; mapa de espesor sobre la pieza | ~890 px de la maqueta (se ven ~620 de ~1.500) |
+| **Editor de fichas: productos** | los 17 campos de un producto (nombre, sólidos, espesores, oreo, repintado…), cada uno con valor, − / + y el valor original de `data/`; más la lista de productos | ~530 px |
+| **Editor de fichas: pistolas** | los campos de una pistola (caudal, abanico, sigma, boquillas…); más la lista | ~60 px |
+| **Editor de fichas: sistemas de capas** | 4 campos del sistema y 5 por cada capa (el aeronáutico lleva varias) | ~1.200 px |
+
+El editor de fichas y los resultados son herramientas del profesor (se ven también en la ventana del PC,
+donde desplazar no molesta). Si quieres que alguna quepa de verdad, la salida honesta es partirla en
+pantallas distintas (por ejemplo, los defectos aparte de la nota): lo decides tú.
+
+## El panel de la práctica (pintando)
+
+Reloj, distancia / velocidad / ángulo con semáforo, el **mapa de calor en directo** con su leyenda (azul =
+falta, gris = bien, rojo = sobra), «Dejar secar», «Terminar» (o «Terminar capa») y la capa actual, **todo
+a la vez**. Va **al lado de la mano que no lleva la pistola, algo por debajo de la vista y girado hacia el
+alumno**, a 0,75 m, a 42° de la dirección de la pieza, 0,25 m por debajo de los ojos, inclinado 20°. Se
+mide desde los ojos y la dirección alumno → pieza, no desde hacia dónde mire la cabeza. La distancia, el
+lado, la bajada, la inclinación y el ancho están en `data/panel_practica/por_defecto.tres` (con gafas y
+sin ellas por separado; `PENDIENTE VALIDAR (Fede)`). El alumno lo puede coger con el grip y moverlo: se
+queda donde lo deje. El mapa de calor es de **192 × 192** texels en el PC y **96 × 96** en las Pico
+(`lado_mapa_panel_cobertura` en `data/calidad/`), dibujado en un cuadrado de 330 px de la maqueta
+(~19 cm): ver `docs/rendimiento.md` para lo que cuesta.
+
 ## Legibilidad (12 nov 2026)
 
 Con las gafas puestas, varios cuadros se veían al límite. Ahora todo es más grande (tema global en
@@ -99,8 +157,9 @@ mano) con la **distancia real de cada panel a los ojos** y fallan si alguno no l
 
 Distancia de los ojos al panel (con gafas): panel principal ≈ 0,96 m (alumno de 1,70 m de pie, panel en
 su sitio del menú); portada 1,12 m; pausa 0,75 m; menú de mano 0,40 m (supuesta, con el brazo
-flexionado: `PENDIENTE VALIDAR` con gafas). Paneles: principal y portada 1,0 × 0,625 m (1280 × 800 px),
-pausa 0,72 × 0,54 m (1024 × 768), menú de mano 0,34 × 0,204 m (1000 × 600).
+flexionado: `PENDIENTE VALIDAR` con gafas). Paneles (tamaños de 13 nov 2026, ver arriba): principal 1,1 × 0,79 m
+(1408 × 1011 px), portada 1,2 × 0,78 m (1536 × 998), pausa 0,78 × 0,60 m (1138 × 853), menú de mano
+0,34 × 0,316 m (1000 × 930); el panel de la práctica, a 0,79 m.
 
 Resultado del comprobador (el mínimo de cada columna entre todos los controles de ese menú):
 

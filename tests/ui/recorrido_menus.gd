@@ -32,6 +32,15 @@ const MENUS := {
 	&"tutorial_pasos": "Tutorial: pasos",
 	&"tutorial_resultado": "Tutorial: resultado del paso",
 	&"resultados": "Resultados e informe",
+	&"editor_fichas": "Editor de fichas: productos",
+	&"editor_pistolas": "Editor de fichas: pistolas",
+	&"editor_sistemas": "Editor de fichas: sistemas de capas",
+	&"editor_secado": "Editor de fichas: dejar secar",
+	&"pintando": "Pintando: panel de la práctica (aprendizaje)",
+	&"pintando_examen": "Pintando: panel de la práctica (examen)",
+	&"pintando_capas": "Pintando: sistema de capas",
+	&"entre_capas": "Entre capa y capa",
+	&"tutorial_pintando": "Tutorial: pintando un paso",
 	&"pausa_inicio": "Pausa",
 	&"pausa_ajustes": "Pausa: ajustes",
 	&"pausa_confirmar": "Pausa: confirmar",
@@ -40,6 +49,9 @@ const MENUS := {
 }
 ## La raíz: el único sin Atrás.
 const RAIZ := &"portada_inicio"
+## El panel de la práctica: va a un lado, por debajo de la vista (data/panel_practica/), no en el
+## sitio del menú. mostrar() lo coloca con los ojos de un alumno con gafas, de pie.
+const PANTALLAS_PRACTICA: Array[StringName] = [&"pintando", &"pintando_examen", &"pintando_capas", &"tutorial_pintando"]
 
 var principal: Node3D = null
 var interfaz: InterfazSesion = null
@@ -79,6 +91,8 @@ func montar() -> void:
 	principal = ESCENA.instantiate()
 	vista.add_child(principal)
 	interfaz = principal.get("interfaz") as InterfazSesion
+	# Sin animación al mover el panel: las medidas se toman donde queda, no a medio camino.
+	interfaz.duracion_movimiento_s = 0.0
 	# Tamaño de panel de las Pico: los flotantes con menos píxeles (misma maqueta).
 	for flotante: PanelMenu3D in [interfaz.panel_pausa, interfaz.panel_mano]:
 		var maqueta := flotante.tamano_maqueta()
@@ -164,6 +178,52 @@ func mostrar(id: StringName) -> Dictionary:
 			interfaz.menu._poner(PantallaTutorialResultado.new(interfaz.menu, tutorial))
 		&"resultados":
 			await _resultados()
+		&"editor_fichas", &"editor_pistolas", &"editor_sistemas", &"editor_secado":
+			await _al_menu()
+			GestorSesion.establecer_alumno("Alumno de ejemplo")
+			interfaz.menu.mostrar_editor()
+			await _frames(2)
+			var editor := interfaz.menu.pantalla_actual as PantallaEditorFichas
+			if id != &"editor_fichas":
+				editor.elegir_carpeta({&"editor_pistolas": Fichas.CARPETA_PISTOLAS, &"editor_sistemas": Fichas.CARPETA_SISTEMAS,
+						&"editor_secado": Fichas.CARPETA_SECADO}[id])
+				# El sistema con más capas es el peor caso.
+				if id == &"editor_sistemas" and editor.botones_ficha.has("aeronautico"):
+					editor.elegir_ficha("aeronautico")
+		&"pintando", &"pintando_examen":
+			await _pintando(GestorSesion.MODO_EXAMEN if id == &"pintando_examen" else GestorSesion.MODO_APRENDIZAJE)
+			_colocar_panel_practica()
+		&"pintando_capas":
+			await _con_pieza()
+			GestorSesion.seleccionar_sistema("tricapa")
+			GestorSesion.establecer_modo(GestorSesion.MODO_APRENDIZAJE)
+			GestorSesion.iniciar_sesion()
+			GestorSesion.empezar_capa(0)
+			GestorSesion.avanzar(1.0)
+			await _frames(2)
+			_colocar_panel_practica()
+		&"entre_capas":
+			await _con_pieza()
+			GestorSesion.seleccionar_sistema("tricapa")
+			GestorSesion.establecer_modo(GestorSesion.MODO_APRENDIZAJE)
+			GestorSesion.iniciar_sesion()
+			GestorSesion.empezar_capa(0)
+			GestorSesion.avanzar(1.0)
+			await _frames(2)
+			GestorSesion.terminar_sesion(GestorSesion.MOTIVO_COMPLETADA)
+			for k in 240:
+				if GestorSesion.estado == GestorSesion.ESTADO_ENTRE_CAPAS:
+					break
+				GestorSesion.avanzar(0.05)
+				await get_tree().process_frame
+		&"tutorial_pintando":
+			await _al_menu()
+			interfaz.menu.abrir_tutorial("Alumno de ejemplo")
+			var controlador := ControladorTutorial.buscar(get_tree())
+			controlador.empezar_paso(0)
+			await _frames(3)
+			GestorSesion.avanzar(1.0)
+			_colocar_panel_practica()
 		&"pausa_inicio", &"pausa_ajustes", &"pausa_confirmar":
 			await _pintando(GestorSesion.MODO_APRENDIZAJE)
 			interfaz.abrir_pausa()
@@ -181,8 +241,22 @@ func mostrar(id: StringName) -> Dictionary:
 		_:
 			push_error("Recorrido: menú desconocido '%s'." % id)
 			return {}
-	await _frames(3)
+	await _frames(10)
 	return _en(interfaz.panel, interfaz.menu, interfaz.menu.marco_activo(), id)
+
+
+## Pone el panel de la práctica donde lo pone la partida con gafas (data/panel_practica/): con los
+## ojos de un alumno de pie delante de la pieza. Sin esto el panel se quedaría donde lo dejó la
+## cámara de escritorio, y las medidas de legibilidad saldrían de un sitio que en las gafas no es.
+func _colocar_panel_practica() -> void:
+	interfaz.panel.global_transform = interfaz.transformacion_panel_practica(ojos_de_pie(), true)
+
+
+## Los ojos de un alumno con la estatura por defecto, de pie en su sitio de la cabina.
+func ojos_de_pie() -> Vector3:
+	var jugador := ConfiguracionJugador.por_defecto()
+	return principal.get("cabina").obtener_punto_alumno().origin \
+			+ Vector3.UP * jugador.estatura_defecto_m * jugador.proporcion_ojos_estatura
 
 
 func _en(panel_3d: PanelMenu3D, raiz: Control, marco: MarcoMenu, id: StringName) -> Dictionary:

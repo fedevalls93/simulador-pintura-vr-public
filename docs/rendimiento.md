@@ -400,3 +400,28 @@ el nombre (medido: unos ms; sin recargar la escena). El profesor puede escribir 
 siguiente en su ventana (*Preparar*) y el alumno solo pulsa *Empezar*. Al arrancar el
 programa se recuerda la última práctica. Se apaga con `practica_rapida = false` en
 `data/sesion/por_defecto.tres`.
+
+
+## Mapa de calor en directo del panel de la práctica (13 nov 2026)
+
+Cada lectura (cada 1,5 s, `intervalo_panel_cobertura_s`) cuesta **lado²** en un hilo aparte
+(`CoberturaEnVivo.calcular`); en el hilo principal solo se ponen los textos y se sube la textura. Su
+lado depende del preset (`lado_mapa_panel_cobertura` en `data/calidad/`; 0 = el de `data/sesion/`):
+**PC 192 × 192**, **Pico 96 × 96** (antes 48 × 48 en los dos).
+
+Medido en headless en el equipo de desarrollo (sin GPU: no incluye la lectura de la textura de la
+tarjeta ni la subida de la textura; esas se miden con las gafas, `docs/pruebas-pendientes-gafas.md`):
+
+| Lado | Texels | Calcular (otro hilo) | Actualizar el panel (hilo principal) | Textura |
+|---|---|---|---|---|
+| 48 (antes) | 2.304 | 2,7 ms | 0,04 ms | 9 KB |
+| 96 (Pico) | 9.216 | 10,6 ms | 0,04 ms | 36 KB |
+| 128 | 16.384 | 16,7 ms | 0,03 ms | 64 KB |
+| 192 (PC) | 36.864 | 39 ms | 0,04 ms | 144 KB |
+| 256 | 65.536 | 72 ms | 0,03 ms | 256 KB |
+
+El coste crece con el número de texels, no con el tamaño en que se dibuja. En el hilo principal no
+llega a 0,05 ms: el objetivo de ~1 ms por actualización en las Pico se cumple con mucho margen en
+lo que se puede medir aquí; lo que falta es la lectura de la textura de la tarjeta (asíncrona) y la
+subida de 36 KB, que solo se miden con las gafas. `tests/ui/test_panel_practica.gd` vigila el coste del
+lado de las Pico (hilo principal < 1 ms, cálculo < 80 ms).

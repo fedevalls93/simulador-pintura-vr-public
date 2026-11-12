@@ -15,7 +15,7 @@ dificultad_tutorial = "facil"
 ; leído cada 1,5 s (no cada frame: no añade tirones). Ajustes del programa, no de pintura.
 panel_cobertura = true
 intervalo_panel_cobertura_s = 1.5
-lado_mapa_panel_cobertura = 48
+lado_mapa_panel_cobertura = 96
 ; Provisional (no son valores de pintura): ajustables por Fede.
 segundos_cuenta_atras = 3.0
 ; 0 = sin límite de tiempo.

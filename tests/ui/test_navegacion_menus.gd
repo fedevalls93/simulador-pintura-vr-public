@@ -51,6 +51,8 @@ func test_cada_menu_menos_la_portada_tiene_atras() -> void:
 	for id in Recorrido.ids():
 		var m: Dictionary = await _recorrido.mostrar(id)
 		var marco: MarcoMenu = m["marco"]
+		if id in Recorrido.PANTALLAS_PRACTICA:
+			continue  # el panel de la práctica no es un menú (A/B y el joystick siguen siendo de la pistola)
 		assert_not_null(marco, "%s usa el marco común (MarcoMenu)" % m["nombre"])
 		if marco == null:
 			continue
@@ -78,7 +80,7 @@ func test_cada_desplazable_responde_al_joystick_izquierdo_y_al_derecho() -> void
 	var mandos := _mandos_falsos()
 	var comprobadas := 0
 	for id in Recorrido.ids():
-		if String(id).begins_with("portada_"):
+		if String(id).begins_with("portada_") or id in Recorrido.PANTALLAS_PRACTICA:
 			continue
 		var m: Dictionary = await _recorrido.mostrar(id)
 		var marco: MarcoMenu = m["marco"]
@@ -86,6 +88,10 @@ func test_cada_desplazable_responde_al_joystick_izquierdo_y_al_derecho() -> void
 		var es_mano := String(id).begins_with("mano_")
 		for lista in marco.desplazables():
 			await _hacer_que_no_quepa(lista)
+			# Las listas que piden el alto de su contenido (ListaCompleta) no se desplazan por dentro:
+			# la que se desplaza es la del marco.
+			if not es_mano and lista.get_v_scroll_bar().max_value - lista.get_v_scroll_bar().page < 1.0:
+				continue
 			for lado: String in ["izquierdo", "derecho"]:
 				var mando: Node3D = mandos[lado]
 				var otro: Node3D = mandos["derecho" if lado == "izquierdo" else "izquierdo"]
@@ -121,7 +127,7 @@ func test_cada_desplazable_responde_al_joystick_izquierdo_y_al_derecho() -> void
 func test_sin_rayo_encima_el_joystick_desplaza_el_menu_que_manda() -> void:
 	var m: Dictionary = await _recorrido.mostrar(&"repeticiones")
 	var marco: MarcoMenu = m["marco"]
-	var lista: ScrollContainer = marco.desplazables()[0]
+	var lista: ScrollContainer = marco.desplazables()[-1]  # la del marco: las de dentro piden su alto
 	await _hacer_que_no_quepa(lista)
 	lista.scroll_vertical = 0
 	assert_true(_interfaz().desplazar(0, -1), "sin rayo ni ratón sobre el panel")

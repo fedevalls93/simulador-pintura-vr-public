@@ -19,6 +19,8 @@ extends MarcoMenu
 ## No se puede abrir con una práctica en marcha, ni desde las gafas en modo examen
 ## (GestorSesion.puede_editar_fichas).
 
+## Los campos se enseñan en esta cantidad de columnas: todos a la vez, sin desplazar.
+const COLUMNAS_FORMULARIO := 3
 const CARPETAS := [["productos", "Productos"], ["pistolas", "Pistolas"], ["sistemas", "Sistemas"], ["secado", "Secado"]]
 
 ## Carpeta y ficha que se están viendo.
@@ -70,7 +72,7 @@ func _init(al_salir: Callable = Callable(), profesor: bool = false, con_teclado:
 	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	contenido.add_child(cuerpo)
 	_lista = VBoxContainer.new()
-	_lista.custom_minimum_size.x = 300.0
+	_lista.custom_minimum_size.x = 340.0
 	_lista.add_theme_constant_override("separation", 8)
 	cuerpo.add_child(_lista)
 	_formulario = VBoxContainer.new()
@@ -115,10 +117,13 @@ func elegir_carpeta(nueva: String) -> void:
 		if ficha == null:
 			continue
 		var b := ComponentesUI.boton(_texto_ficha(id, ficha), "Opcion", 56.0)
+		# Con minúsculas el nombre ocupa menos y cabe entero en la lista.
+		b.text = _texto_ficha(id, ficha)
 		b.toggle_mode = true
 		b.button_group = _grupo_ficha
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		# Los nombres largos (pistolas) se parten en dos líneas en lugar de ensanchar la lista.
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.pressed.connect(elegir_ficha.bind(id))
 		botones_ficha[id] = b
 		_lista.add_child(b)
@@ -283,12 +288,9 @@ func _construir_formulario() -> void:
 	if ficha == null:
 		return
 	_formulario.add_child(ComponentesUI.etiqueta("%s · %s" % [_nombre_ficha(id_ficha, ficha), id_ficha], "Subtitulo", true))
-	for d: Dictionary in _config.campos(carpeta):
-		if str(d.get("tipo", "")) == "ayudas":
-			for perfil in Fichas.dificultades():
-				_formulario.add_child(_fila_ayuda(d, perfil.id, perfil.nombre))
-			continue
-		_formulario.add_child(_fila_campo(d, -1))
+	var rejilla := ComponentesUI.rejilla(COLUMNAS_FORMULARIO, 10)
+	_formulario.add_child(rejilla)
+	_rellenar_campos(rejilla, _config.campos(carpeta), -1)
 	if ficha is SistemaPintado:
 		var sistema := ficha as SistemaPintado
 		for k in sistema.numero_capas():
@@ -296,14 +298,34 @@ func _construir_formulario() -> void:
 			var rotulo := ComponentesUI.etiqueta("CAPA %d · %s" % [k + 1, capa.nombre_mostrado().to_upper()], "Rotulo")
 			rotulo.add_theme_color_override("font_color", TemaIndustrial.ACENTO)
 			_formulario.add_child(rotulo)
-			for d: Dictionary in _config.campos("capas"):
-				_formulario.add_child(_fila_campo(d, k))
+			var rejilla_capa := ComponentesUI.rejilla(COLUMNAS_FORMULARIO, 10)
+			_formulario.add_child(rejilla_capa)
+			_rellenar_campos(rejilla_capa, _config.campos("capas"), k)
 
 
-func _fila_campo(d: Dictionary, capa: int) -> Control:
+## Los campos de una ficha (o de una capa) en la rejilla; los que necesitan una fila entera (la lista
+## de tiempos de «Dejar secar», la ayuda de cada nivel) van debajo de la rejilla.
+func _rellenar_campos(rejilla: GridContainer, definiciones: Array[Dictionary], capa: int) -> void:
+	for d: Dictionary in definiciones:
+		var tipo := str(d.get("tipo", ""))
+		if tipo == "ayudas":
+			for perfil in Fichas.dificultades():
+				_formulario.add_child(_fila_ayuda(d, perfil.id, perfil.nombre))
+		elif tipo == "lista_tiempos" or tipo == "texto":
+			_formulario.add_child(_fila_campo(d, capa, true))
+		else:
+			rejilla.add_child(_fila_campo(d, capa, false))
+
+
+## Un campo. fila_entera: una fila propia, con el texto a un lado (lista de tiempos); si no, una
+## casilla de la rejilla: el nombre arriba y, debajo, el valor con − / +.
+func _fila_campo(d: Dictionary, capa: int, fila_entera: bool) -> Control:
 	var campo := str(d["campo"])
-	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 8)
+	var tipo_campo := str(d.get("tipo", "numero"))
+	# La lista de tiempos es larguísima: su nombre arriba y el texto debajo, a todo el ancho.
+	var fila: BoxContainer = HBoxContainer.new() if fila_entera and tipo_campo != "lista_tiempos" else VBoxContainer.new()
+	fila.add_theme_constant_override("separation", 8 if fila_entera else 2)
+	fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var textos := VBoxContainer.new()
 	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	textos.add_theme_constant_override("separation", -2)
@@ -315,28 +337,39 @@ func _fila_campo(d: Dictionary, capa: int) -> Control:
 	fila.add_child(textos)
 	var tipo := str(d.get("tipo", "numero"))
 	var texto := ComponentesUI.campo_texto()
-	texto.custom_minimum_size.x = 170.0
+	texto.custom_minimum_size.x = 120.0
+	texto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texto.editable = escritura_libre and tipo != "opcion"
+	if not fila_entera:
+		# Casilla de la rejilla: menos margen interior para que entren tres columnas.
+		texto.add_theme_stylebox_override("normal", TemaIndustrial.caja(Color("0b0d0f"), TemaIndustrial.LINEA, 2, 4, 10, 10))
+		texto.add_theme_stylebox_override("focus", TemaIndustrial.caja(Color("0b0d0f"), TemaIndustrial.ACENTO, 3, 4, 10, 10))
+	var entrada: BoxContainer = fila if fila_entera and tipo_campo != "lista_tiempos" else HBoxContainer.new()
+	entrada.add_theme_constant_override("separation", 8)
+	if entrada != fila:
+		fila.add_child(entrada)
+	if tipo == "texto":
+		texto.custom_minimum_size.x = 560.0
 	if tipo == "lista_tiempos":
 		# Se ve entera (fila propia, más ancha): «5 min; 10 min; …; 7 días».
-		texto.custom_minimum_size.x = 520.0
+		texto.custom_minimum_size.x = 0.0
 		if not escritura_libre:
 			textos.add_child(ComponentesUI.etiqueta("(se cambia desde el editor del PC)", "Rotulo"))
 	texto.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	texto.text_submitted.connect(func(_t: String) -> void: _leer_texto(campo, capa, texto))
 	texto.focus_exited.connect(func() -> void: _leer_texto(campo, capa, texto))
-	fila.add_child(texto)
+	entrada.add_child(texto)
 	var clave := _clave(campo, capa)
 	campos[clave] = texto
 	if tipo != "texto" and tipo != "lista_tiempos":
 		var menos := ComponentesUI.boton("−", "", 52.0)
-		menos.custom_minimum_size.x = 58.0
+		menos.custom_minimum_size.x = 64.0
 		menos.pressed.connect(_pasar.bind(campo, capa, -1))
-		fila.add_child(menos)
+		entrada.add_child(menos)
 		var mas := ComponentesUI.boton("+", "", 52.0)
-		mas.custom_minimum_size.x = 58.0
+		mas.custom_minimum_size.x = 64.0
 		mas.pressed.connect(_pasar.bind(campo, capa, 1))
-		fila.add_child(mas)
+		entrada.add_child(mas)
 	texto.set_meta(&"original", original)
 	_refrescar_campo(campo, capa)
 	return fila
@@ -351,7 +384,7 @@ func _fila_ayuda(d: Dictionary, nivel: String, nombre_nivel: String) -> Control:
 	rotulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fila.add_child(rotulo)
 	var texto := ComponentesUI.campo_texto()
-	texto.custom_minimum_size.x = 220.0
+	texto.custom_minimum_size.x = 380.0
 	texto.editable = false
 	texto.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	fila.add_child(texto)
@@ -445,6 +478,7 @@ func _refrescar_campo(campo: String, capa: int) -> void:
 	var etiqueta: Label = texto.get_meta(&"original")
 	var cambiado := original != null and str(_formatear(original, d)) != texto.text
 	etiqueta.text = "data/: %s" % _formatear(original, d) if cambiado else ""
+	etiqueta.visible = cambiado
 	var error := ConfiguracionEditorFichas.error_valor(d, actual) if actual != null else ""
 	texto.add_theme_color_override("font_color", TemaIndustrial.MAL if not error.is_empty()
 			else (TemaIndustrial.ACENTO if cambiado else TemaIndustrial.TEXTO))

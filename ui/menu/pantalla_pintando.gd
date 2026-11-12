@@ -32,24 +32,30 @@ var cobertura: PanelCobertura = null
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 18)
+	add_theme_constant_override("separation", 12)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var cabecera := HBoxContainer.new()
 	var titulos := VBoxContainer.new()
 	titulos.add_theme_constant_override("separation", 0)
 	titulos.add_child(ComponentesUI.etiqueta("%s · %s" % [GestorSesion.alumno.to_upper(), GestorSesion.pieza.nombre.to_upper()], "Rotulo"))
-	titulos.add_child(ComponentesUI.etiqueta("Pintando", "Titulo"))
+	# «Pintando» y, a su lado, la capa y la mano actuales (si hay un sistema): en una sola línea
+	# para que el panel no crezca.
+	var linea_titulo := HBoxContainer.new()
+	linea_titulo.add_theme_constant_override("separation", 20)
+	linea_titulo.add_child(ComponentesUI.etiqueta("Pintando", "Titulo"))
 	if GestorSesion.sistema_en_marcha():
 		etiqueta_capa = ComponentesUI.etiqueta("", "Subtitulo")
 		etiqueta_capa.add_theme_color_override("font_color", TemaIndustrial.ACENTO)
-		titulos.add_child(etiqueta_capa)
+		etiqueta_capa.size_flags_vertical = Control.SIZE_SHRINK_END
+		linea_titulo.add_child(etiqueta_capa)
+	titulos.add_child(linea_titulo)
 	cabecera.add_child(titulos)
 	cabecera.add_child(ComponentesUI.expansor())
 	var modo := ComponentesUI.chip(String(GestorSesion.modo), TemaIndustrial.ACENTO if GestorSesion.ayudas_visuales_activas() else TemaIndustrial.INFO)
 	modo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cabecera.add_child(modo)
 	reloj = ComponentesUI.etiqueta("00:00", "Enorme")
-	reloj.add_theme_font_size_override("font_size", 96)
+	reloj.add_theme_font_size_override("font_size", 80)
 	cabecera.add_child(reloj)
 	add_child(cabecera)
 
@@ -58,10 +64,9 @@ func _init() -> void:
 		monitor = MonitorEnVivo.new(GestorSesion.criterios_practica(pieza) if pieza != null else null)
 		var fila := HBoxContainer.new()
 		fila.add_theme_constant_override("separation", 16)
-		fila.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		_distancia = ComponentesUI.Indicador.new("Distancia", 76)
-		_velocidad = ComponentesUI.Indicador.new("Velocidad", 76)
-		_angulo = ComponentesUI.Indicador.new("Ángulo", 76)
+		_distancia = ComponentesUI.Indicador.new("Distancia", 56, true)
+		_velocidad = ComponentesUI.Indicador.new("Velocidad", 56, true)
+		_angulo = ComponentesUI.Indicador.new("Ángulo", 56, true)
 		for indicador in [_distancia, _velocidad, _angulo]:
 			indicador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			fila.add_child(indicador)
@@ -70,6 +75,8 @@ func _init() -> void:
 		if PanelCobertura.se_muestra():
 			cobertura = PanelCobertura.new()
 			var tarjeta := ComponentesUI.tarjeta(cobertura)
+			tarjeta.theme_type_variation = "TarjetaCompacta"
+			tarjeta.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			add_child(tarjeta)
 			_vista_pintar.append(tarjeta)
 		EventBus.telemetria_pistola_actualizada.connect(monitor.registrar_telemetria)

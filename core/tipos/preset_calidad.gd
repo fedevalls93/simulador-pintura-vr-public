@@ -97,6 +97,10 @@ extends Resource
 ## Redibujarlo menos ahorra GPU en las Pico; el puntero y los botones siguen
 ## respondiendo igual.
 @export var frecuencia_panel_menu_hz: float = 0.0
+## Lado (texels) del mapa de calor en directo del panel de la práctica (aprendizaje). Cada
+## lectura cuesta lado² en un hilo aparte (tiempos medidos: docs/rendimiento.md): más lado = mapa
+## más fino. 0 = el de data/sesion/ (lado_mapa_panel_cobertura).
+@export var lado_mapa_panel_cobertura: int = 0
 ## Veces por segundo que se redibuja la vista en directo de la ventana del
 ## profesor (solo PC). 0 = en cada frame. Es una tercera cámara además de los
 ## dos ojos de las gafas.
@@ -155,6 +159,8 @@ func validar() -> PackedStringArray:
 	if frecuencia_vista_espectador_hz < 0.0 or suavizado_vista_espectador_s < 0.0 \
 			or (frecuencia_vista_espectador_hz > 0.0 and (resolucion_vista_espectador.x < 64 or resolucion_vista_espectador.y < 64)):
 		errores.append("Vista de espectador: frecuencia y suavizado ≥ 0 y resolución de al menos 64 px.")
+	if lado_mapa_panel_cobertura != 0 and (lado_mapa_panel_cobertura < 8 or lado_mapa_panel_cobertura > 512):
+		errores.append("lado_mapa_panel_cobertura debe ser 0 (el de data/sesion/) o estar entre 8 y 512.")
 	if frecuencia_panel_menu_hz < 0.0 or frecuencia_vista_profesor_hz < 0.0:
 		errores.append("Las frecuencias de redibujado no pueden ser negativas.")
 	return errores

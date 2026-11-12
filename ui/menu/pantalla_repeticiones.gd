@@ -6,8 +6,9 @@ extends MarcoMenu
 ## Atrás: con una repetición abierta, la cierra (vuelve a la lista); si no, a la portada
 ## (o, sin portada, al menú de la práctica). No hay Aceptar: se elige de la lista.
 
-## Prácticas que se enseñan como mucho (las más recientes).
-const MAXIMO := 30
+## Prácticas que se enseñan como mucho (las más recientes), en dos columnas: las que caben
+## en el panel a la vez, sin desplazar (las demás siguen en el historial y en los informes).
+const MAXIMO := 8
 
 ## Intentos con grabación: cada uno {"intento": Dictionary, "ruta": String}.
 var entradas: Array[Dictionary] = []
@@ -15,7 +16,7 @@ var entradas: Array[Dictionary] = []
 var botones: Array[Button] = []
 var boton_volver: Button = null
 var panel_repeticion: PanelRepeticion = null
-var lista: VBoxContainer = null
+var lista: GridContainer = null
 
 var _menu: MenuSesion = null
 var _repeticion: Repeticion = null
@@ -35,15 +36,13 @@ func _init(menu: MenuSesion) -> void:
 	boton_volver.pressed.connect(_volver)
 	pie_centro.add_child(boton_volver)
 	_contenedor_lista.add_child(ComponentesUI.etiqueta(
-			"Elige una práctica: la pistola repite los movimientos y la pintura va apareciendo como se echó. "
-			+ "Cualquiera de los dos joysticks (o la rueda): bajar por la lista.", "Secundario", true))
-	var lista_desplazable := ScrollContainer.new()
+			"Elige una práctica: la pistola repite los movimientos y la pintura va apareciendo como se echó.",
+			"Secundario", true))
+	var lista_desplazable := ListaCompleta.new()
 	lista_desplazable.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lista_desplazable.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	lista_desplazable.custom_minimum_size.y = 220.0
-	lista = VBoxContainer.new()
-	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lista.add_theme_constant_override("separation", 8)
+	lista = ComponentesUI.rejilla(2, 8)
 	lista_desplazable.add_child(lista)
 	_contenedor_lista.add_child(lista_desplazable)
 	_rellenar()
@@ -80,6 +79,7 @@ func abrir(k: int) -> bool:
 func _rellenar() -> void:
 	entradas = intentos_con_grabacion(GestorSesion.historial)
 	if entradas.is_empty():
+		lista.columns = 1
 		lista.add_child(ComponentesUI.etiqueta(
 				"Todavía no hay prácticas grabadas. Se graban solas al terminar cada práctica con nota.",
 				"Subtitulo", true))
@@ -89,11 +89,13 @@ func _rellenar() -> void:
 		var nota := ""
 		if intento.has("nota"):
 			nota = " · nota %s" % FormatoUI.decimal(float(intento["nota"]), 1)
-		var texto := "%s · %s · %s%s" % [str(intento.get("alumno", "")), str(intento.get("pieza_nombre", "")),
-				FormatoUI.fecha_corta(str(intento.get("fecha_iso", ""))), nota]
-		var boton := ComponentesUI.boton(texto, "", 66.0)
+		# Dos líneas: quién y cuándo (con la nota) y, debajo, la pieza: así el texto cabe entero.
+		var texto := "%s · %s%s\n%s" % [str(intento.get("alumno", "")),
+				FormatoUI.fecha_corta(str(intento.get("fecha_iso", ""))), nota, str(intento.get("pieza_nombre", ""))]
+		var boton := ComponentesUI.boton(texto, "", 92.0)
 		boton.text = texto
 		boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		boton.clip_text = true
 		boton.pressed.connect(abrir.bind(k))
 		botones.append(boton)

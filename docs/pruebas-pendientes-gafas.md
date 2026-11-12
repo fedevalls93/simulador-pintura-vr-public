@@ -9,6 +9,47 @@ recorrido una práctica completa (ver `docs/como-ejecutar.md`). Con gafas, de mo
 el APK en una Pico 4 Enterprise (5 nov 2026: arranca, 72 FPS en el menú; ver *Cabina,
 calidad y exportación*).
 
+## Menús sin desplazar y panel de la práctica a un lado (13 nov 2026) — probar primero, 15 minutos
+
+Lo nuevo: **los menús ya no se desplazan** (los paneles son más grandes: principal 1,1 × 0,79 m, portada
+1,2 × 0,78 m, pausa 0,78 × 0,60 m, menú de mano 0,34 × 0,316 m; las listas largas van en columnas) y el
+**panel de la práctica** (reloj, ayudas, mapa de calor) va **a un lado, por debajo de la vista, más cerca y
+más grande**. Todo lo de abajo solo se valida con las gafas. Tamaños y razones: `docs/menus.md`.
+
+1. **Menús sin desplazar** (recorrer portada, alumno, pieza, producto, equipo, práctica rápida, tutorial,
+   repetir sesiones, pausa y menú de mano):
+   - [ ] ¿Se ve **todo a la vez**, sin tener que desplazar y sin girar la cabeza? Apuntar **qué pantalla**
+     y qué falta si no.
+   - [ ] ¿Los paneles más grandes **tapan la pieza, el caballete o la pistola**, o chocan con la cabina?
+     (Panel principal: `ui/interfaz_sesion.tscn`; portada: `Portada.PANEL_TAMANO_M`; pausa y menú de
+     mano: `ui/interfaz_sesion.gd`.) ¿Es **demasiado grande** el menú de mano en la muñeca (ahora
+     0,34 × 0,316 m, antes 0,34 × 0,204)?
+   - [ ] **Repetir sesiones** enseña las 8 últimas prácticas en dos columnas y la lista de piezas, en dos
+     columnas: ¿se lee y se acierta bien con el rayo? ¿Echas en falta alguna de las anteriores a las 8?
+   - [ ] **Resultados** y **editor de fichas** siguen necesitando desplazar (no caben ni a 60° × 45°;
+     `docs/menus.md`, «Pantallas que no caben»): ¿te parece aceptable, o prefieres partirlas?
+2. **Panel de la práctica** (pintando, modo aprendizaje, con y sin sistema de capas):
+   - [ ] Aparece **al lado de la mano que no lleva la pistola** (probar con alumno diestro y zurdo, y con
+     la pistola en cada mano), **por debajo de la vista y girado hacia ti**.
+   - [ ] **No tapa la pieza** mientras pintas; se ve de un vistazo girando poco la cabeza. Ajustar en
+     `data/panel_practica/por_defecto.tres`: `distancia_vr_m` (ahora 0,75), `angulo_lateral_vr_grados`
+     (42), `bajada_vr_m` (0,25), `inclinacion_vr_grados` (20) y `ancho_vr_m` (0,80). Apuntar los valores
+     que te vayan bien.
+   - [ ] Se ve **entero** (nada cortado) y se leen el reloj, los tres indicadores, **«Terminar»**,
+     **«Dejar secar»** y la capa actual, sin desplazar. Con «Dejar secar» abierto, también.
+   - [ ] **Mapa de calor en directo**: ¿es **lo bastante grande y nítido** para controlar la pintura mientras
+     trabajas (330 px de la maqueta, ~19 cm; `lado_mapa_px`)? ¿Se distinguen los colores y se lee la leyenda
+     «falta / bien / sobra»? ¿Se nota el salto de 48 × 48 a 96 × 96 texels en las Pico?
+   - [ ] Con el grip del mando libre se puede **coger y mover**, y se queda donde lo dejas.
+   - [ ] Con el espacio **recentrado** (botón de menú de Pico mantenido) el panel se recoloca delante.
+3. **Rendimiento** (Pico por cable, `adb logcat`, 72 FPS):
+   - [ ] **FPS pintando con el panel y el mapa de 96 × 96** (antes 48 × 48): ¿siguen los 72 FPS? ¿Algún tirón
+     cada 1,5 s (cada lectura del mapa)? Medido solo en headless (`docs/rendimiento.md`): el hilo principal
+     gasta < 0,05 ms por actualización y el cálculo, ~10 ms en otro hilo; **falta medir la lectura de la
+     textura (GPU → CPU) y la subida de la textura con las gafas**. Si hay tirones, bajar
+     `lado_mapa_panel_cobertura` en `data/calidad/pico_standalone.tres` (a 64 o 48).
+   - [ ] En el PC (192 × 192): ¿90 FPS sin tirones? Si no, bajar `data/calidad/pc_alta.tres`.
+
 ## Menús más grandes y puntero de la pausa (12 nov 2026) — probar primero, 10 minutos
 
 Lo nuevo (lo que se vio con las gafas puestas): **todos los paneles, letras, botones y márgenes son

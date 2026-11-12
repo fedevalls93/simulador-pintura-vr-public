@@ -17,10 +17,11 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
    manómetro (rango del producto en verde), abanico y color. Ajusta la pistola de gun/ por su
    interfaz pública (`MenuSesion.pistola`, la pone core/principal): los mismos valores que el
    menú de mano. Con práctica rápida se abre con el botón **Equipo**.
-4. **Cuenta atrás** → **Pintando** (el panel se aparta y se encoge; en aprendizaje muestra
-   distancia, velocidad y ángulo con semáforo y el **panel de cobertura**,
-   `comun/panel_cobertura.gd`: mapa reducido leído cada 1,5 s y calculado en otro hilo) →
-   **Terminar**.
+4. **Cuenta atrás** → **Pintando** (el panel se va **a un lado, el de la mano libre, por debajo de la
+   vista y girado hacia el alumno**: `InterfazSesion.transformacion_panel_practica()` con
+   `data/panel_practica/`; en aprendizaje muestra distancia, velocidad y ángulo con semáforo y el
+   **panel de cobertura**, `comun/panel_cobertura.gd`: mapa de calor grande con leyenda, leído cada 1,5 s
+   y calculado en otro hilo; su lado en texels sale del preset de calidad) → **Terminar**.
 5. **Resultados**: nota (con el motivo si se ha limitado por una zona crítica sin cubrir),
    apartados, 8 métricas con semáforo, los 3 consejos de evaluation/ y el mapa de espesor
    sobre la propia pieza (alterna solo con el acabado; los botones lo fijan). La leyenda usa
@@ -38,12 +39,16 @@ ratón, `tools/capturas.sh`): `docs/capturas/menu-1-alumno.png` … `menu-5-resu
 Todas las pantallas que son menús (pasos del menú, práctica rápida, recuperar, Repetir
 sesiones, resultados, pantallas del tutorial, las tres de la pausa, el menú de mano y las de la
 portada) heredan de `MarcoMenu` o lo llevan dentro: título, `contenido` en un ScrollContainer
-(nunca se corta; aviso `▼ MÁS ABAJO`), pie con Atrás (`poner_atras`) y Aceptar
+(red de seguridad: nunca se corta, y ninguna pantalla debería necesitarlo; aviso `▼ MÁS ABAJO`), pie con Atrás (`poner_atras`) y Aceptar
 (`poner_aceptar`) y `pie_centro` para lo demás. `vigilar_cambios()` avisa al volver con algo sin
 aceptar. Los mandos llegan por `InterfazSesion.hay_menu_abierto() / atras() / aceptar() /
 desplazar(paso_x, paso_y, mando, mando_alternativo)` (y en la portada, por `Portada`), con los
 botones de `data/controles/` de contexto `"menu"`. Auditoría y botones: `docs/menus.md`.
-Comprobación de que nada se corta y de que se lee (mínimos de legibilidad): `tools/comprobar_menus.sh`;
+Los paneles son lo bastante grandes (hasta ~60° × 45° a su distancia) para que todo se vea a la vez; las
+listas largas son rejillas (`ComponentesUI.rejilla()`) o `ListaCompleta` (un ScrollContainer que pide el
+alto de su contenido). Las pocas pantallas que no caben están en `NO_CABEN` (`tests/ui/encaje_menus.gd`) y en
+`docs/menus.md`.
+Comprobación de que nada se corta, de que no hay que desplazar y de que se lee (mínimos de legibilidad): `tools/comprobar_menus.sh`;
 tests: `tests/ui/test_navegacion_menus.gd`, `tests/ui/test_legibilidad_menus.gd`.
 
 ## Cómo se maneja el panel 3D
@@ -157,7 +162,7 @@ panel a los ojos (texto ≥ 1°, títulos ≥ 1,5°, botones ≥ 2,5°, 5 % de a
 ## Interfaz pública
 
 - Escena `interfaz_sesion.tscn` (`InterfazSesion`): se pone en la escena principal con el mismo
-  origen que el caballete. Marcadores `PosicionMenu` y `PosicionPintando` para colocar el panel.
+  origen que el caballete. Marcadores `PosicionMenu` (sitio del menú) y `PosicionPintando` (solo sin cámara: con ella, el panel de la práctica se coloca según `data/panel_practica/`).
 - `InterfazSesion.crear_puntero_mando(mando: XRController3D) -> PunteroMando`.
 - `MenuSesion.abrir_tutorial(nombre) -> bool`, `MenuSesion.tutorial_disponible()`.
 - `InterfazSesion.usar_raton(activo) -> PunteroRaton` (lo crea sola sin gafas; core/principal la

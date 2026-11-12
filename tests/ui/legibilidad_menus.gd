@@ -26,6 +26,9 @@ static func distancia_ojos_m(id: StringName, panel: PanelMenu3D, escena: Node3D,
 	var cabina: Node = escena.get("cabina")
 	var ojos: Vector3 = cabina.obtener_punto_alumno().origin \
 			+ Vector3.UP * jugador.estatura_defecto_m * jugador.proporcion_ojos_estatura
+	if panel == interfaz.panel and id in [&"pintando", &"pintando_examen", &"pintando_capas", &"tutorial_pintando"]:
+		# El panel de la práctica va donde dice data/panel_practica/, no en el sitio del menú.
+		return ojos.distance_to(panel.global_position)
 	var sitio := interfaz.get_node("PosicionMenu") as Node3D
 	return ojos.distance_to(sitio.global_position)
 
@@ -112,6 +115,13 @@ static func _aire_en_boton(control: Control, raiz: Control, texto: String, tam_l
 	var linea := texto.split("\n")[0] if control is Button else texto
 	var ancho_texto := fuente.get_string_size(linea, HORIZONTAL_ALIGNMENT_LEFT, -1, tam_letra).x
 	var alto_texto := fuente.get_height(tam_letra)
+	var boton_partido := control is Button and (control as Button).autowrap_mode != TextServer.AUTOWRAP_OFF
+	if boton_partido:
+		# Texto partido en líneas: cuenta el ancho de su línea más larga con el ancho que tiene el botón.
+		var caja_texto := fuente.get_multiline_string_size(linea, HORIZONTAL_ALIGNMENT_LEFT,
+				maxf(control.size.x - 2.0 * c.margen_texto_min_fraccion * minf(control.size.x, control.size.y), 1.0), tam_letra)
+		ancho_texto = caja_texto.x
+		alto_texto = caja_texto.y
 	var minimo := c.margen_texto_min_fraccion * minf(control.size.x, control.size.y)
 	var libre_x := (control.size.x - ancho_texto) * 0.5
 	var libre_y := (control.size.y - alto_texto) * 0.5

@@ -42,13 +42,11 @@ func _init(menu: MenuSesion, tutorial: ControladorTutorial) -> void:
 	cuerpo.add_theme_constant_override("separation", 28)
 	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	contenido.add_child(cuerpo)
-	var lista_pasos := ScrollContainer.new()
+	var lista_pasos := ListaCompleta.new()
 	lista_pasos.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	lista_pasos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lista_pasos.custom_minimum_size.y = 220.0
-	var lista := VBoxContainer.new()
-	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lista.add_theme_constant_override("separation", 10)
+	lista_pasos.size_flags_stretch_ratio = 1.5
+	var lista := ComponentesUI.rejilla(2, 10)
 	lista_pasos.add_child(lista)
 	cuerpo.add_child(lista_pasos)
 	for k in _tutorial.numero_pasos():
@@ -75,7 +73,7 @@ func _init(menu: MenuSesion, tutorial: ControladorTutorial) -> void:
 	detalle.add_child(objetivo)
 	detalle.add_child(ComponentesUI.separador_vertical(4.0))
 	detalle.add_child(_estado_paso)
-	var desplazable_detalle := ScrollContainer.new()
+	var desplazable_detalle := ListaCompleta.new()
 	desplazable_detalle.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	desplazable_detalle.add_child(detalle)
 	var tarjeta := ComponentesUI.tarjeta(desplazable_detalle)
