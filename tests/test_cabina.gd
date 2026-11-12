@@ -1,6 +1,6 @@
 extends GutTest
-## Cabina provisional (booth/): medidas, preparación para el horneado de luz,
-## reflejos, puntos de pieza y alumno, y respuesta a los presets de calidad.
+## Cabina modelada en Blender (booth/, assets/cabina/): medidas, presupuesto de los .glb, luz
+## horneada sin sombreado, reflejos, puntos de pieza y alumno, y respuesta a los presets de calidad.
 
 const ESCENA_CABINA := preload("res://booth/cabina.tscn")
 const TOLERANCIA_M := 0.01
@@ -31,70 +31,155 @@ func test_medidas_de_cabina_industrial() -> void:
 	assert_almost_eq(interior.position.y, 0.0, TOLERANCIA_M, "el suelo está en y = 0")
 
 
-func test_tiene_todas_las_partes() -> void:
+func test_tiene_modelo_y_focos() -> void:
 	var geometria := _cabina.get_node("Geometria")
-	for ruta: String in ["Suelo", "Paredes/LateralIzquierda", "Paredes/LateralDerecha",
-			"Paredes/Delantera", "Paredes/Trasera", "FiltrosExtraccion", "Puertas/HojaIzquierda",
-			"Puertas/HojaDerecha", "Puertas/HojaPersonal", "Techo/Plafon", "Techo/FiltroPlenum", "Luces"]:
-		assert_not_null(geometria.get_node_or_null(ruta), "falta %s" % ruta)
-	assert_eq(geometria.get_node("FiltrosExtraccion").get_child_count(), 8, "banco de 4 × 2 filtros")
-	var suelo := geometria.get_node("Suelo") as MeshInstance3D
-	var material := suelo.mesh.surface_get_material(0) as ShaderMaterial
-	assert_not_null(material, "el suelo usa el shader de rejilla")
-	if material != null:
-		assert_eq(material.shader.resource_path, "res://booth/provisional/rejilla.gdshader")
+	assert_true(geometria is CabinaModelada, "la geometría es la cabina modelada en Blender")
+	assert_not_null(geometria.get_node_or_null("Modelo"), "el .glb está cargado")
+	assert_eq(geometria.get_node("Luces").get_child_count(), 6, "2 filas de 3 focos")
+	for nodo: Node in _cabina.find_children("*", "LightmapGI", true, false):
+		fail_test("sobra %s" % nodo.name)
 
 
-func test_las_mallas_estan_preparadas_para_hornear() -> void:
+## Triángulos de todas las mallas de una escena.
+func _triangulos(raiz: Node) -> int:
+	var total := 0
+	for nodo: Node in raiz.find_children("*", "MeshInstance3D", true, false):
+		var malla := (nodo as MeshInstance3D).mesh
+		for i in malla.get_surface_count():
+			var indices: int = malla.surface_get_array_index_len(i)
+			total += (indices if indices > 0 else malla.surface_get_array_len(i)) / 3
+	return total
+
+
+## Materiales distintos (por nombre) y la textura del atlas de una escena.
+func _materiales(raiz: Node) -> Dictionary:
+	var resultado := {}
+	for nodo: Node in raiz.find_children("*", "MeshInstance3D", true, false):
+		var malla := (nodo as MeshInstance3D).mesh
+		for i in malla.get_surface_count():
+			var material := malla.surface_get_material(i)
+			resultado[material.resource_name] = material
+	return resultado
+
+
+func test_los_glb_cargan_y_cumplen_el_presupuesto() -> void:
+	var ficha := FichaCabina.por_defecto()
+	assert_not_null(ficha, "data/cabina/por_defecto.tres debe ser una FichaCabina")
+	var versiones := {
+		ficha.ruta_glb_pc: [ficha.triangulos_max_pc, ficha.atlas_px_pc, 100],
+		ficha.ruta_glb_pico: [ficha.triangulos_max_pico, ficha.atlas_px_pico, ficha.materiales_max_pico],
+	}
+	for ruta: String in versiones:
+		var escena := load(ruta) as PackedScene
+		assert_not_null(escena, "%s debe cargar" % ruta)
+		if escena == null:
+			continue
+		var modelo := escena.instantiate()
+		var limites: Array = versiones[ruta]
+		var triangulos := _triangulos(modelo)
+		gut.p("%s: %d triángulos" % [ruta, triangulos])
+		assert_between(triangulos, 1000, limites[0] as int, "%s: triángulos dentro del presupuesto" % ruta)
+		var materiales := _materiales(modelo)
+		assert_lte(materiales.size(), limites[2] as int, "%s: materiales" % ruta)
+		assert_has(materiales, CabinaModelada.MATERIAL_ATLAS)
+		assert_has(materiales, CabinaModelada.MATERIAL_LUMINARIA)
+		var atlas := (materiales[CabinaModelada.MATERIAL_ATLAS] as BaseMaterial3D).albedo_texture
+		assert_not_null(atlas, "%s: lleva el atlas de luz horneada" % ruta)
+		if atlas != null:
+			assert_eq(atlas.get_width(), limites[1] as int, "%s: lado del atlas" % ruta)
+		modelo.free()
+
+
+func test_puntos_dentro_del_modelo() -> void:
+	# Los puntos de pieza y alumno deben quedar dentro de las paredes del .glb (no solo de la ficha).
+	var caja := AABB()
+	var primera := true
+	for nodo: Node in _cabina.get_node("Geometria/Modelo").find_children("*", "MeshInstance3D", true, false):
+		var malla := nodo as MeshInstance3D
+		var aabb := malla.global_transform * malla.get_aabb()
+		caja = aabb if primera else caja.merge(aabb)
+		primera = false
+	# Lo que sale de la caja interior son los rebajes hacia fuera: hojas de puerta (7 cm) con sus
+	# vidrios (3 cm más), cajas de las luminarias (4,5 cm) y el filtro del techo (2 cm).
+	var interior := _cabina.obtener_aabb_interior()
+	assert_true(caja.grow(0.001).encloses(interior), "el modelo cubre todo el interior")
+	assert_true(interior.grow(0.11).encloses(caja), "y no sale más que los rebajes de puertas y luminarias")
+	for punto: Vector3 in [_cabina.obtener_punto_pieza().origin, _cabina.obtener_punto_alumno().origin + Vector3.UP * 0.01]:
+		assert_true(caja.has_point(punto), "%s dentro del modelo" % punto)
+
+
+func test_la_cabina_va_sin_sombreado_ni_sombras() -> void:
+	# La luz de la cabina está horneada en el atlas: ninguna luz en tiempo real la ilumina.
 	var mallas := _mallas()
-	assert_gt(mallas.size(), 20)
+	assert_gt(mallas.size(), 0)
 	for nodo: Node in mallas:
 		var malla := nodo as MeshInstance3D
-		assert_eq(malla.gi_mode, GeometryInstance3D.GI_MODE_STATIC, "%s debe ser estática" % malla.name)
-		var primitiva := malla.mesh as PrimitiveMesh
-		assert_true(primitiva != null and primitiva.add_uv2, "%s necesita UV2 para el lightmap" % malla.name)
+		assert_eq(malla.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "%s sin sombras" % malla.name)
+		for i in malla.mesh.get_surface_count():
+			var material := malla.get_active_material(i)
+			if material is BaseMaterial3D:
+				assert_eq((material as BaseMaterial3D).shading_mode, BaseMaterial3D.SHADING_MODE_UNSHADED,
+						"%s: el atlas va sin sombreado" % malla.name)
+				assert_not_null((material as BaseMaterial3D).albedo_texture)
+			else:
+				var shader := material as ShaderMaterial
+				assert_not_null(shader, "%s: material desconocido" % malla.name)
+				if shader != null:
+					assert_eq(shader.shader.resource_path, "res://booth/luminaria.gdshader")
 
 
-func test_lo_generado_tiene_dueno_para_que_se_hornee() -> void:
-	# LightmapGI se salta al hornear los nodos sin owner (scene/3d/lightmap_gi.cpp).
-	var geometria := _cabina.get_node("Geometria")
-	var nodos := geometria.find_children("*", "", true, false)
-	assert_gt(nodos.size(), 0)
-	for nodo: Node in nodos:
-		assert_not_null(nodo.owner, "%s necesita owner" % geometria.get_path_to(nodo))
-
-
-func test_las_luces_son_fijas_y_estan_en_el_techo() -> void:
+func test_las_luces_iluminan_solo_lo_que_se_mueve_y_estan_en_el_techo() -> void:
 	var luces := _cabina.luces()
-	assert_gt(luces.size(), 0)
+	assert_eq(luces.size(), 6)
 	var interior := _cabina.obtener_aabb_interior()
 	for luz: Light3D in luces:
-		assert_eq(luz.light_bake_mode, Light3D.BAKE_STATIC, "%s debe hornearse" % luz.name)
+		assert_eq(luz.light_bake_mode, Light3D.BAKE_DISABLED, "%s: el horneado es el de Blender" % luz.name)
 		var posicion := luz.global_position
 		assert_true(interior.grow(TOLERANCIA_M).has_point(posicion), "%s dentro de la cabina" % luz.name)
-		assert_gt(posicion.y, interior.end.y - 0.2, "%s pegada al techo" % luz.name)
 		var direccion := -luz.global_basis.z
 		assert_almost_eq(direccion.dot(Vector3.DOWN), 1.0, 0.001, "%s apunta al suelo" % luz.name)
+	# Cada foco, justo delante de una luminaria de los chaflanes (de ahí viene la luz en la cabina
+	# horneada, y de ahí cuelgan los haces de luz de la portada).
+	var centros := FichaCabina.por_defecto().centros_luminarias()
+	assert_eq(centros.size(), luces.size(), "un foco por luminaria del techo")
+	for luz: Light3D in luces:
+		var cerca := INF
+		for c: Vector3 in centros:
+			cerca = minf(cerca, (_cabina.global_transform * c).distance_to(luz.global_position))
+		assert_lt(cerca, 0.05, "%s delante de una luminaria" % luz.name)
 
 
-func test_horneado_y_reflejos() -> void:
-	var horneado := _cabina.get_node("IluminacionHorneada") as LightmapGI
-	assert_not_null(horneado)
-	assert_true(horneado.interior, "LightmapGI en modo interior")
-	var sonda := _cabina.get_node("SondaReflejos") as ReflectionProbe
-	assert_not_null(sonda)
-	assert_true(sonda.box_projection, "reflejos con proyección de caja (interior)")
-	assert_true(sonda.interior)
-	assert_eq(sonda.update_mode, ReflectionProbe.UPDATE_ONCE, "la cabina es estática: se captura una vez")
-	var caja_sonda := AABB(sonda.global_position - sonda.size / 2.0, sonda.size)
-	var interior := _cabina.obtener_aabb_interior()
-	assert_almost_eq(caja_sonda.position, interior.position, Vector3.ONE * TOLERANCIA_M,
-		"la sonda cubre exactamente el interior")
-	assert_almost_eq(caja_sonda.end, interior.end, Vector3.ONE * TOLERANCIA_M)
-	var entorno := _cabina.get_node("Entorno") as WorldEnvironment
-	assert_not_null(entorno.environment)
-	assert_eq(entorno.environment.reflected_light_source, Environment.REFLECTION_SOURCE_DISABLED,
-		"los reflejos salen de la sonda, no de un cielo que no existe")
+func test_reflejos_de_la_panoramica() -> void:
+	assert_null(_cabina.get_node_or_null("SondaReflejos"), "sin sonda: los reflejos salen de la panorámica")
+	var entorno := (_cabina.get_node("Entorno") as WorldEnvironment).environment
+	assert_not_null(entorno)
+	var ficha := FichaCabina.por_defecto()
+	assert_true(ResourceLoader.exists(ficha.ruta_panoramica), "existe la panorámica %s" % ficha.ruta_panoramica)
+	var panoramica := load(ficha.ruta_panoramica) as Texture2D
+	assert_not_null(panoramica)
+	if panoramica != null:
+		assert_eq(panoramica.get_width(), panoramica.get_height() * 2, "equirectangular (2:1)")
+	Calidad.aplicar(Calidad.cargar_preset(Calidad.PRESET_PC))
+	assert_eq(entorno.reflected_light_source, Environment.REFLECTION_SOURCE_SKY, "PC: reflejos del cielo")
+	assert_true(entorno.sky != null and entorno.sky.sky_material is PanoramaSkyMaterial, "el cielo es la panorámica")
+	assert_eq(entorno.background_mode, Environment.BG_COLOR, "el cielo no se dibuja")
+	assert_eq(entorno.ambient_light_source, Environment.AMBIENT_SOURCE_COLOR,
+			"la luz ambiente es un color fijo: las luminarias brillantes no iluminan toda la pieza")
+	Calidad.aplicar(Calidad.cargar_preset(Calidad.PRESET_PICO))
+	assert_eq(entorno.reflected_light_source, Environment.REFLECTION_SOURCE_DISABLED,
+			"Pico: sin reflejos de la panorámica hasta medirlo con gafas")
+
+
+func test_la_panoramica_tiene_las_luminarias_muy_brillantes() -> void:
+	# Sin esto el barniz no las refleja: refleja ~4 % de lo que tiene delante.
+	var imagen := (load(FichaCabina.por_defecto().ruta_panoramica) as Texture2D).get_image()
+	if imagen.is_compressed():
+		imagen.decompress()
+	var maximo := 0.0
+	for y in range(0, imagen.get_height(), 4):
+		for x in range(0, imagen.get_width(), 4):
+			maximo = maxf(maximo, imagen.get_pixel(x, y).get_luminance())
+	assert_gt(maximo, 5.0, "las luminarias quedan muy por encima del blanco (HDR)")
 
 
 func test_puntos_de_pieza_y_alumno() -> void:
@@ -112,52 +197,28 @@ func test_puntos_de_pieza_y_alumno() -> void:
 	assert_almost_eq((-pieza.basis.z).dot(-hacia_pieza), 1.0, 0.001, "la pieza mira al alumno")
 
 
-func test_regenerar_da_los_mismos_nodos() -> void:
-	# LightmapGI encuentra sus mallas por nombre: la generación debe ser siempre igual.
-	var geometria := _cabina.get_node("Geometria") as CabinaProvisional
-	var antes := _rutas(geometria)
-	geometria.regenerar()
-	assert_eq(_rutas(geometria), antes)
-
-
-func _rutas(raiz: Node) -> PackedStringArray:
-	var rutas := PackedStringArray()
-	for nodo: Node in raiz.find_children("*", "", true, false):
-		rutas.append(str(raiz.get_path_to(nodo)))
-	return rutas
-
-
 func test_luminarias_que_se_reflejan_en_el_barniz() -> void:
-	var geometria := _cabina.get_node("Geometria")
+	# Difusores muy por encima del blanco, dentro de la cabina: son lo que refleja el barniz.
 	var interior := _cabina.obtener_aabb_interior()
-	var sonda := _cabina.get_node("SondaReflejos") as ReflectionProbe
-	var caja_sonda := AABB(sonda.global_position - sonda.size / 2.0, sonda.size)
-	var luminarias := geometria.get_node("Luminarias").get_children()
-	assert_eq(luminarias.size(), 2 + 2 * 3, "dos junto a la puerta y tres por lateral")
-	for nodo: Node in luminarias:
+	var encontradas := 0
+	for nodo: Node in _mallas():
 		var malla := nodo as MeshInstance3D
-		var material := (malla.mesh as PrimitiveMesh).material as StandardMaterial3D
-		assert_true(material.emission_enabled, "%s emite luz" % malla.name)
-		assert_gt(material.emission_energy_multiplier, 10.0, "%s es mucho más brillante que la chapa" % malla.name)
-		assert_true(caja_sonda.grow(0.01).has_point(malla.global_position), "%s queda dentro de la sonda" % malla.name)
-		assert_true(interior.grow(0.01).has_point(malla.global_position), "%s queda dentro de la cabina" % malla.name)
-	# Las de la puerta están en la pared que el alumno tiene detrás: son las que ve
-	# reflejadas en una chapa vertical mirándola de frente.
-	var hacia_la_pieza := -_cabina.obtener_punto_alumno().basis.z
-	var puerta := geometria.get_node("Luminarias/PuertaIzquierda") as Node3D
-	assert_lt((puerta.global_position - _cabina.obtener_punto_pieza().origin).dot(hacia_la_pieza), 0.0,
-			"la luminaria de la puerta está detrás del alumno")
-	assert_eq(geometria.find_children("*", "Light3D", true, false).size(), _cabina.luces().size(),
-			"las luminarias no añaden luces en tiempo real")
-
-
-func test_la_sonda_da_reflejos_sin_disparar_la_luz_ambiente() -> void:
-	var sonda := _cabina.get_node("SondaReflejos") as ReflectionProbe
-	assert_eq(sonda.update_mode, ReflectionProbe.UPDATE_ONCE, "se captura una sola vez (no cuesta por frame)")
-	assert_true(sonda.box_projection)
-	assert_eq(sonda.ambient_mode, ReflectionProbe.AMBIENT_COLOR,
-			"la luz ambiente es un color fijo: las luminarias brillantes no iluminan toda la pieza")
-	assert_eq(int(ProjectSettings.get_setting("rendering/reflections/reflection_atlas/reflection_count")), 4)
+		for i in malla.mesh.get_surface_count():
+			var material := malla.get_active_material(i) as ShaderMaterial
+			if material == null:
+				continue
+			encontradas += 1
+			assert_gt(float(material.get_shader_parameter(&"energia")), 10.0, "mucho más brillantes que la chapa")
+			var vertices: PackedVector3Array = malla.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			var caja := AABB(vertices[0], Vector3.ZERO)
+			for v: Vector3 in vertices:
+				caja = caja.expand(v)
+			caja = malla.global_transform * caja
+			# Los difusores están al fondo de su caja, 4,5 cm detrás de la chapa.
+			assert_true(interior.grow(0.05).encloses(caja), "luminarias en las paredes de la cabina")
+	assert_gt(encontradas, 0, "hay luminarias")
+	assert_eq(_cabina.find_children("*", "Light3D", true, false).size(), _cabina.luces().size() + 1,
+			"las luminarias no añaden luces en tiempo real (solo los focos y la luz simple)")
 
 
 func test_responde_a_los_presets_de_calidad() -> void:
@@ -174,10 +235,10 @@ func test_responde_a_los_presets_de_calidad() -> void:
 	assert_eq(entorno.glow_enabled, pc.glow_activado)
 
 
-func test_en_las_pico_una_sola_luz_sin_sonda_y_materiales_simples() -> void:
+func test_en_las_pico_una_sola_luz_y_la_cabina_ligera() -> void:
 	var pico := Calidad.cargar_preset(Calidad.PRESET_PICO)
 	var pc := Calidad.cargar_preset(Calidad.PRESET_PC)
-	var sonda := _cabina.get_node("SondaReflejos") as ReflectionProbe
+	var geometria := _cabina.get_node("Geometria") as CabinaModelada
 	var luz := _cabina.luz_simple()
 	assert_not_null(luz)
 	assert_eq(luz.light_bake_mode, Light3D.BAKE_DISABLED, "la luz simple no entra en el horneado")
@@ -192,29 +253,10 @@ func test_en_las_pico_una_sola_luz_sin_sonda_y_materiales_simples() -> void:
 		assert_false(foco.visible, "%s apagada en las Pico" % foco.name)
 	assert_true(luz.visible)
 	assert_false(luz.shadow_enabled, "luz simple sin sombras")
-	assert_false(sonda.visible, "sin sonda de reflejos en las Pico")
-	var materiales := 0
-	for malla: Node in _mallas():
-		var material := (malla as MeshInstance3D).get_active_material(0) as BaseMaterial3D
-		if material == null:
-			continue
-		materiales += 1
-		assert_eq(material.shading_mode, BaseMaterial3D.SHADING_MODE_PER_VERTEX, "%s por vértice" % malla.name)
-		assert_eq(material.specular_mode, BaseMaterial3D.SPECULAR_DISABLED)
-		assert_eq(material.metallic, 0.0)
-	assert_gt(materiales, 0)
+	assert_eq(geometria.modelo().scene_file_path, FichaCabina.por_defecto().ruta_glb_pico, "cabina ligera")
 
 	Calidad.aplicar(pc)
 	for foco: Light3D in _cabina.luces():
 		assert_true(foco.visible, "%s encendida en el PC" % foco.name)
 	assert_false(luz.visible)
-	assert_true(sonda.visible)
-	var metalicos := 0
-	for malla: Node in _mallas():
-		var material := (malla as MeshInstance3D).get_active_material(0) as BaseMaterial3D
-		if material == null:
-			continue
-		assert_eq(material.shading_mode, BaseMaterial3D.SHADING_MODE_PER_PIXEL, "%s vuelve a por píxel" % malla.name)
-		if material.metallic > 0.0:
-			metalicos += 1
-	assert_gt(metalicos, 0, "los materiales metálicos recuperan su metal")
+	assert_eq(geometria.modelo().scene_file_path, FichaCabina.por_defecto().ruta_glb_pc)

@@ -71,8 +71,9 @@ altura_pieza_m = 1.62
 giro_pieza_amplitud_grados = 55.0
 giro_pieza_periodo_s = 44.0
 distancia_vr_m = 2.5
-; La cabina es de tiro cruzado: el aire va de la puerta (x negativa) a los filtros (x positiva).
-direccion_aire = Vector3(1, 0, 0)
+; La cabina es de tiro descendente: el aire entra por el filtro plenum del techo y sale por el
+; foso con rejilla del suelo, así que la bruma baja (y desaparece en la rejilla).
+direccion_aire = Vector3(0, -1, 0)
 velocidad_aire_m_s = 0.07
 presets_calidad_reducida = PackedStringArray("pico_standalone")
 calidad_alta = SubResource("CalidadAlta")

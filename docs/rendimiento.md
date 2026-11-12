@@ -167,9 +167,15 @@ del PC no cambia):
    dinámico, panel de menú redibujado a 36 veces/s y sin ventana del profesor.
 
 **Lo que aún se puede recortar si hace falta** (por orden): escala 0,7 → MSAA 0 → foveado
-alto (`foveacion_nivel = 3`) → panel de menú a 24 veces/s (`frecuencia_panel_menu_hz`). Y,
-cuando llegue la cabina de Blender **horneada**, se podría quitar también la luz simple de la
-cabina y dejarla solo para la pieza y la pistola.
+alto (`foveacion_nivel = 3`) → panel de menú a 24 veces/s (`frecuencia_panel_menu_hz`).
+
+**12 nov 2026 — cabina de Blender horneada** (`booth/README.md`): la cabina es ahora una sola
+malla con la luz horneada en un atlas y **sin sombreado**, así que ninguna luz se calcula en sus
+píxeles y los puntos 3 y 4 de arriba cambian: la sonda de reflejos ya no existe (los reflejos
+salen de una panorámica de la cabina puesta como cielo, `reflejos_panoramica`, apagada en las
+Pico hasta medirla) y la opción `materiales_cabina_simples` se ha quitado (no hay materiales de
+cabina que iluminar). En el menú de las Pico: 19 mallas (antes 77) y ~10.100 triángulos (la
+cabina pone ~2.200). La luz simple ya solo ilumina la pieza y la pistola.
 
 **Nuevo en `adb logcat`:** la línea `[rendimiento]` lleva ahora
 `dibujo: N llamadas · N triángulos · N objetos · escala 1.00` (los dos ojos y el panel de

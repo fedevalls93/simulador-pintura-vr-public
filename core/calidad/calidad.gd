@@ -12,7 +12,7 @@ extends Node
 ## gafas, la física se iguala a la frecuencia de las gafas: una muestra de
 ## telemetría de la pistola por imagen (es el único que toca la física).
 ## Lo que aplica cada módulo al recibir la señal preset_aplicado:
-##   booth/  -> luces (focos o luz simple), sombras, sonda de reflejos, materiales
+##   booth/  -> luces (focos o luz simple), sombras, reflejos (panorámica), modelo
 ##              de la cabina y "glow" del entorno.
 ##   paint/  -> resolución del mapa de espesor (resolucion_mapa_pintura()).
 

@@ -14,7 +14,9 @@ const MAX_MALLAS := 110
 ## Pico, con el detalle horneado en un mapa de normales; gun/README.md); sin ella el menú sigue en
 ## ~1500. PENDIENTE VALIDAR (gafas): que con la pistola a la vista se mantengan los 72 FPS
 ## (docs/pruebas-pendientes-gafas.md).
-const MAX_TRIANGULOS := 10000
+## 12 nov 2026: 10000 → 14000 con la cabina de Blender (versión Pico: ~2.300 triángulos, una sola
+## malla con 2 materiales y sin sombreado; las mallas del menú bajan de 77 a 19). Medido: ~10.100.
+const MAX_TRIANGULOS := 14000
 
 var _preset_original: PresetCalidad
 
@@ -79,5 +81,5 @@ func test_en_el_pc_sigue_la_iluminacion_completa() -> void:
 	var r := await _contar_menu(Calidad.PRESET_PC)
 	assert_eq(r.focos, 6, "los 6 focos del techo")
 	assert_eq(r.direccionales, 0, "sin la luz simple de las Pico")
-	assert_eq(r.sondas_reflejos, 1)
+	assert_eq(r.sondas_reflejos, 0, "los reflejos salen de la panorámica de la cabina, sin sonda")
 	assert_gt(r.luces_con_sombra, 0, "con sombras")

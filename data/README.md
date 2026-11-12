@@ -16,6 +16,7 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | `evaluacion/` | `CriteriosEvaluacion` | `por_defecto`: **todos** los criterios de la nota en un solo fichero |
 | `sesion/` | `ConfiguracionSesion` | `por_defecto` (cuenta atrás, caballete, historial) |
 | `calidad/` | `PresetCalidad` | `pc_alta`, `pico_standalone` |
+| `cabina/` | `FichaCabina` (booth/) | `por_defecto` (cabina modelada en Blender: medidas, puertas, foso, luminarias, brillo de la luz horneada y de las luminarias, presupuesto; lo usa `tools/blender/crear_cabina.py`) |
 | `modelo_pistola/` | `FichaModeloPistola` (gun/) | `por_defecto` (modelo 3D de la pistola: escala, agarre, punta de la boquilla, presupuesto de triángulos; proporciones, texturas horneadas; lo usa `tools/blender/convertir_pistola.py`) |
 | `ajustes_pistola/` | `AjustesPistola` (gun/) | `por_defecto` (carrera del gatillo, reguladores, vibración) |
 | `ajustes_pintura/` | `AjustesPintura` (paint/) | `por_defecto` (modelo de depósito, descuelgues, aspecto del acabado) |

@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="FichaCabina" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://booth/ficha_cabina.gd" id="1_ficha"]
+
+; Cabina de pintura modelada en Blender: industrial, de TIRO DESCENDENTE (el aire entra por el
+; filtro plenum del techo y sale por el foso con rejilla del suelo). Si se cambia algo de aquí,
+; volver a generar los .glb y la panorámica con Blender: tools/blender/crear_cabina.py (ver
+; booth/README.md, «Cambiar la cabina»). Ejes de Godot: X = largo (puerta doble en x negativa),
+; Y = alto, Z = ancho; suelo en y = 0. Metros.
+
+[resource]
+script = ExtResource("1_ficha")
+ruta_glb_pc = "res://assets/cabina/cabina_pc.glb"
+ruta_glb_pico = "res://assets/cabina/cabina_pico.glb"
+ruta_panoramica = "res://assets/cabina/panoramica_pieza.exr"
+; Medidas interiores (largo × alto × ancho): las de la cabina provisional que sustituye.
+dimensiones_m = Vector3(7, 2.8, 4)
+; Las paredes laterales suben rectas hasta 2,2 m y ahí se doblan en chaflán hasta el techo plano,
+; 0,6 m hacia dentro. En esos chaflanes van las luminarias.
+altura_chaflan_m = 2.2
+entrada_chaflan_m = 0.6
+; Puerta doble delantera (hueco de 2,8 × 2,4 m) y puerta de personal (0,9 × 2,05 m) en el lateral.
+puerta_doble_m = Vector2(2.8, 2.4)
+puerta_personal_m = Vector2(0.9, 2.05)
+puerta_personal_x_m = -2.6
+; Foso con rejilla: 4,8 × 1,6 m centrado bajo la zona de la pieza (la pieza está en x = 1).
+foso_centro_m = Vector2(0.6, 0)
+foso_tamano_m = Vector2(4.8, 1.6)
+paso_rejilla_m = 0.034
+; Dos filas (una por chaflán) de 3 luminarias de 1,9 m con difusor de 0,34 m. Los 6 focos de
+; booth/cabina_modelada.tscn (los que iluminan la pieza) están delante de cada una: si se cambia
+; el número o el sitio, moverlos también (tests/test_cabina.gd lo comprueba).
+luminarias_por_fila = 3
+largo_luminaria_m = 1.9
+ancho_luminaria_m = 0.34
+potencia_luminaria_w = 400.0
+; PENDIENTE VALIDAR (gafas): brillo medio de la cabina horneada y de las luminarias.
+exposicion_media_atlas = 0.25
+energia_luminarias = 12.0
+; Presupuesto: PC ≤ 100.000 triángulos y atlas de 4096 px; Pico ≤ 25.000 triángulos, ≤ 4
+; materiales y atlas de 2048 px.
+triangulos_max_pc = 100000
+triangulos_max_pico = 25000
+atlas_px_pc = 4096
+atlas_px_pico = 2048
+materiales_max_pico = 4
+muestras_horneado = 512

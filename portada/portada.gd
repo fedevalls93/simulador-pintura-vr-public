@@ -288,7 +288,7 @@ func _montar_escenario() -> void:
 	var aire_global := cabina.global_transform.basis * configuracion.direccion_aire
 	aire.construir(cabina.luces(), interior, pieza.centro_global(), calidad, aire_global, configuracion.velocidad_aire_m_s)
 
-	entorno = crear_entorno(calidad, _glow_del_preset())
+	entorno = crear_entorno(calidad, _glow_del_preset(), _reflejos_del_preset())
 
 
 func _montar_rig() -> void:
@@ -349,15 +349,16 @@ func _montar_menu() -> void:
 
 ## Entorno visual de la portada: el de la cabina con algo más de ambiente (niebla suave y,
 ## en el PC, brillo de los paneles y de los reflejos). Se pone en las cámaras de la
-## portada, así no se toca el de booth/.
-static func crear_entorno(calidad_portada: CalidadPortada, glow: bool) -> Environment:
+## portada, así no se toca el de booth/. Con reflejos = true, la pieza refleja la cabina
+## (la panorámica de booth/, ReflejosCabina), como en la práctica.
+static func crear_entorno(calidad_portada: CalidadPortada, glow: bool, reflejos: bool = false) -> Environment:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.03, 0.032, 0.036)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.82, 0.85, 0.9)
 	e.ambient_light_energy = 0.22
-	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	ReflejosCabina.aplicar(e, reflejos)
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.glow_enabled = glow
 	e.glow_intensity = 0.55
@@ -500,6 +501,13 @@ func _al_cambiar_modo(es_vr: bool) -> void:
 		_anclaje().add_child(nodo)
 		nodo.global_transform = transformacion
 	_colocar_todo()
+
+
+func _reflejos_del_preset() -> bool:
+	var calidad_global := get_node_or_null(^"/root/Calidad")
+	if calidad_global != null and calidad_global.get("preset_actual") != null:
+		return (calidad_global.get("preset_actual") as PresetCalidad).reflejos_panoramica
+	return false
 
 
 func _glow_del_preset() -> bool:

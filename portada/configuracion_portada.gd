@@ -64,8 +64,8 @@ const RUTA_POR_DEFECTO := "res://data/portada/por_defecto.tres"
 ## Con gafas: distancia del alumno a la pieza (m). La cabeza no se mueve nunca sola:
 ## lo que se mueve es la pieza (mover la cámara en VR marea).
 @export var distancia_vr_m: float = 0.0
-## Dirección del aire en la cabina (en ejes de la cabina): de los filtros de admisión
-## a los de extracción. La bruma de pulverizado deriva hacia allí.
+## Dirección del aire en la cabina (en ejes de la cabina): de la admisión a la extracción
+## (en la cabina de tiro descendente, del techo al suelo). La bruma de pulverizado deriva hacia allí.
 @export var direccion_aire: Vector3 = Vector3.RIGHT
 @export var velocidad_aire_m_s: float = 0.0
 ## Presets de data/calidad/ que usan la portada reducida (los demás, la alta).

@@ -51,8 +51,8 @@ func test_preset_pico_tiene_los_recortes_de_la_primera_prueba_con_gafas() -> voi
 	assert_false(pico.sombras_activadas, "sin sombras dinámicas")
 	assert_eq(pico.tamano_atlas_sombras, 0)
 	assert_true(pico.iluminacion_simple, "una sola luz en vez de los focos del techo")
-	assert_false(pico.sonda_reflejos_activada, "sin sonda de reflejos")
-	assert_true(pico.materiales_cabina_simples, "materiales simples en la cabina")
+	assert_false(pico.reflejos_panoramica, "sin reflejos de la panorámica (pendiente de medir con gafas)")
+	assert_eq(pico.ruta_modelo_cabina, "res://assets/cabina/cabina_pico.glb", "cabina ligera")
 	assert_lte(pico.msaa_3d, 1, "MSAA bajo (2× como mucho)")
 	# Primera prueba con gafas (5 nov 2026): con 0,8 iba a 72 FPS y GPU 4,5 ms en el
 	# menú, así que se subió a 1,0. No debe pasar de la recomendada por las gafas.
@@ -60,8 +60,8 @@ func test_preset_pico_tiene_los_recortes_de_la_primera_prueba_con_gafas() -> voi
 	assert_gte(pico.escala_resolucion, 0.5)
 	var pc := _preset(SCRIPT_CALIDAD.PRESET_PC)
 	assert_false(pc.iluminacion_simple, "en el PC, los focos del techo")
-	assert_true(pc.sonda_reflejos_activada, "en el PC, con reflejos")
-	assert_false(pc.materiales_cabina_simples)
+	assert_true(pc.reflejos_panoramica, "en el PC, con reflejos")
+	assert_eq(pc.ruta_modelo_cabina, "res://assets/cabina/cabina_pc.glb")
 	assert_almost_eq(pc.escala_resolucion, 1.0, 0.001)
 
 

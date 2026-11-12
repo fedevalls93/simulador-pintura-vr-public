@@ -1,7 +1,8 @@
 class_name AireCabina
 extends Node3D
 ## El aire de la cabina en la portada: gotitas de pulverizado que flotan y derivan hacia
-## los filtros de extracción, nubes de bruma y haces de luz bajo los paneles del techo.
+## la extracción (en la cabina de tiro descendente, hacia la rejilla del suelo), nubes de
+## bruma y haces de luz bajo las luminarias del techo.
 ##
 ## Todo en GPU y sin luces extra: las partículas "se iluminan" solas cuando pasan bajo un
 ## panel (ver neblina_pulverizado.gdshader). Lo que se pone depende de CalidadPortada:

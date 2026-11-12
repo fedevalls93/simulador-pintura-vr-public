@@ -165,9 +165,10 @@ tests (`tests/xr/test_ciclo_sesion_xr.gd`).
 ## Avisos conocidos sin importancia
 
 - Al cerrar el simulador, Godot 4.7.2 puede escribir
-  `WARNING: 7 RIDs of type "Texture" were leaked.` Viene del atlas de reflejos que Godot
-  crea para la sonda de reflejos de la cabina y solo pasa al salir del programa: no gasta
-  memoria mientras se usa. Se ha comprobado que no viene del sistema de pintura (que
+  `WARNING: 7 RIDs of type "Texture" were leaked.` Venía del atlas de reflejos que Godot
+  creaba para la sonda de reflejos de la cabina (ya no hay sonda desde el 12 nov 2026: si no
+  vuelve a salir, borrar este aviso) y solo pasaba al salir del programa: no gastaba
+  memoria mientras se usaba. Se ha comprobado que no viene del sistema de pintura (que
   libera sus texturas al cambiar de pieza o terminar).
 
 ## Evaluadas y descartadas
@@ -193,3 +194,14 @@ tests (`tests/xr/test_ciclo_sesion_xr.gd`).
   regenerar los `.glb`: para jugar o exportar basta con los `.glb` ya generados. Cómo lanzarlo:
   `gun/README.md`, «Cambiar el modelo de la pistola». (Sustituye a la versión anterior en Python con
   trimesh y fast-simplification, que no horneaba el detalle y dejaba facetas.)
+
+## Modelo 3D de la cabina (obra propia)
+
+- **Para qué:** la cabina del simulador (`assets/cabina/`: `cabina_pc.glb`, `cabina_pico.glb` y la panorámica
+  `panoramica_pieza.exr`). Sustituye a la cabina provisional generada por código.
+- **Origen y licencia:** modelada por código en Blender (`tools/blender/crear_cabina.py`, a partir de
+  `data/cabina/por_defecto.tres`). Obra propia del proyecto, sin modelos ni texturas de terceros. Las capturas
+  de SketchUp que se usaron de referencia no se copian.
+- **Para regenerarla:** **Blender 5.2** (el mismo que la pistola; Cycles para hornear y el exportador de glTF,
+  que vienen con Blender). Solo hace falta para volver a generar los ficheros: para jugar o exportar basta con
+  los ya generados. Cómo lanzarlo: `booth/README.md`, «Cambiar la cabina».
