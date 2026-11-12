@@ -263,7 +263,7 @@ func _refrescar_colores() -> void:
 	for k in indices:
 		var color := producto.color if k < 0 and producto != null else (paleta.colores[k] if k >= 0 else Color.WHITE)
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(64.0, 64.0)
+		b.custom_minimum_size = Vector2(TemaIndustrial.ALTO_MIN_BOTON, TemaIndustrial.ALTO_MIN_BOTON)
 		b.focus_mode = Control.FOCUS_NONE
 		b.tooltip_text = "Del producto" if k < 0 else paleta.nombres[k]
 		var elegido := k == GestorSesion.color_indice

@@ -112,9 +112,9 @@ func _ready() -> void:
 	var margen := MarginContainer.new()
 	margen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for lado in ["left", "right", "top", "bottom"]:
-		margen.add_theme_constant_override("margin_" + lado, 12)
+		margen.add_theme_constant_override("margin_" + lado, 34)
 	add_child(margen)
-	marco = MarcoMenu.new("", 56.0)
+	marco = MarcoMenu.new("", TemaIndustrial.ALTO_MIN_BOTON)
 	marco.add_theme_constant_override("separation", 6)
 	margen.add_child(marco)
 	marco.poner_atras(func() -> void: cerrar_pedido.emit(), "Cerrar")
@@ -133,7 +133,7 @@ func _ready() -> void:
 	# El panel es pequeño: Atrás (Cerrar) va arriba, junto a «PISTOLA», y no hay fila de pie.
 	var cerrar := marco.boton_atras
 	cerrar.get_parent().remove_child(cerrar)
-	cerrar.custom_minimum_size = Vector2(150.0, 56.0)
+	cerrar.custom_minimum_size = Vector2(170.0, TemaIndustrial.ALTO_MIN_BOTON)
 	cerrar.add_theme_font_size_override("font_size", TemaIndustrial.TAM_PEQUENO + 1)
 	_cabecera_pomos.add_child(cerrar)
 	marco.pie.visible = false
@@ -457,7 +457,7 @@ func _resaltar() -> void:
 		var elegida := id == seleccion
 		panel.add_theme_stylebox_override("panel", TemaIndustrial.caja(
 				TemaIndustrial.SUPERFICIE_ALTA if elegida else Color.TRANSPARENT,
-				TemaIndustrial.ACENTO if elegida else Color.TRANSPARENT, 3 if elegida else 0, 6, 6.0, 4.0))
+				TemaIndustrial.ACENTO if elegida else Color.TRANSPARENT, 3 if elegida else 0, 6, 16.0, 12.0))
 
 
 func _refrescar_pomos() -> void:
@@ -517,7 +517,7 @@ func _refrescar_colores() -> void:
 		return
 	for k in paleta.indices_para(GestorSesion.producto):
 		var boton := Button.new()
-		boton.custom_minimum_size = Vector2(40.0, 40.0)
+		boton.custom_minimum_size = Vector2(56.0, 56.0)
 		boton.focus_mode = Control.FOCUS_NONE
 		boton.tooltip_text = paleta.nombres[k]
 		var elegido := k == GestorSesion.color_indice

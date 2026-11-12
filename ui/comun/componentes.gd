@@ -62,12 +62,12 @@ static func etiqueta(texto: String, variacion: String = "", ajustar: bool = fals
 	return label
 
 
-static func boton(texto: String, variacion: String = "", alto_minimo: float = 76.0) -> Button:
+static func boton(texto: String, variacion: String = "", alto_minimo: float = 84.0) -> Button:
 	var b := Button.new()
 	b.text = texto.to_upper()
 	if not variacion.is_empty():
 		b.theme_type_variation = variacion
-	b.custom_minimum_size = Vector2(0.0, alto_minimo)
+	b.custom_minimum_size = Vector2(0.0, maxf(alto_minimo, TemaIndustrial.ALTO_MIN_BOTON))
 	b.focus_mode = Control.FOCUS_NONE
 	avisar_al_pulsar(b)
 	return b
@@ -85,22 +85,22 @@ static func opcion(titulo: String, detalle: String, grupo: ButtonGroup = null) -
 	var caja := VBoxContainer.new()
 	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caja.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	caja.offset_left = 24
-	caja.offset_right = -24
-	caja.offset_top = 14
-	caja.offset_bottom = -14
+	caja.offset_left = 30
+	caja.offset_right = -30
+	caja.offset_top = 18
+	caja.offset_bottom = -18
 	caja.add_theme_constant_override("separation", 4)
-	var t := etiqueta(titulo, "Subtitulo")
+	var t := etiqueta(titulo, "Subtitulo", true)
 	t.name = "Titulo"
 	caja.add_child(t)
 	var d := etiqueta(detalle, "Secundario", true)
 	d.name = "Detalle"
 	caja.add_child(d)
 	b.add_child(caja)
-	b.custom_minimum_size = Vector2(0.0, 110.0)
+	b.custom_minimum_size = Vector2(0.0, 124.0)
 	# El botón no mide a sus hijos: crece si el texto ocupa más líneas.
 	caja.minimum_size_changed.connect(func() -> void:
-		b.custom_minimum_size.y = maxf(110.0, caja.get_combined_minimum_size().y + 28.0))
+		b.custom_minimum_size.y = maxf(124.0, caja.get_combined_minimum_size().y + 36.0))
 	return b
 
 
@@ -158,7 +158,8 @@ class Indicador:
 	var detalle: Label
 	var _barra: ColorRect
 
-	## compacto: menos márgenes; rótulo y detalle se recortan con "…" si no caben.
+	## compacto: menos márgenes. El rótulo y el detalle se parten en dos líneas si no caben
+	## (nunca se recortan con «…»: lo comprueba tools/comprobar_menus.sh).
 	func _init(texto_rotulo: String, tamano_valor: int = TemaIndustrial.TAM_DATO, compacto: bool = false) -> void:
 		theme_type_variation = "TarjetaCompacta" if compacto else "Tarjeta"
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -180,8 +181,7 @@ class Indicador:
 		detalle = ComponentesUI.etiqueta("", "Secundario")
 		if compacto:
 			for texto in [rotulo, detalle]:
-				texto.clip_text = true
-				texto.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		columna.add_child(rotulo)
 		columna.add_child(valor)
 		columna.add_child(detalle)

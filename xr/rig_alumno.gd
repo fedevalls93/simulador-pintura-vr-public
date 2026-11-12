@@ -38,6 +38,10 @@ signal anclaje_herramienta_cambiado(anclaje: Node3D)
 ## Con gafas: el alumno las lleva puestas y el simulador tiene el foco (true), o se
 ## las ha quitado, ha abierto el menú del sistema o se han desconectado (false).
 signal gafas_en_uso_cambiado(en_uso: bool)
+## Con gafas: el sistema ha recentrado el espacio de referencia (las gafas vuelven a
+## ponerse o el alumno mantiene el botón de recentrado). Lo que se colocó delante de los
+## ojos con la pose anterior (el menú de pausa) hay que volver a ponerlo.
+signal pose_recentrada
 ## Con gafas: un mando se ha quedado sin señal (batería, fuera de la vista de las
 ## cámaras) más de segundos_gracia_mando, o ha vuelto.
 signal mando_disponible_cambiado(mano: String, disponible: bool)
@@ -460,3 +464,4 @@ func _avisar_mando(mano: String, disponible: bool) -> void:
 
 func _al_recentrar() -> void:
 	XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT, true)
+	pose_recentrada.emit()

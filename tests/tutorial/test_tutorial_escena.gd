@@ -171,6 +171,15 @@ func _entrar_en_el_tutorial() -> PantallaTutorialPasos:
 	return _pantalla() as PantallaTutorialPasos
 
 
+func _en_lista_desplazable(control: Control) -> bool:
+	var padre := control.get_parent()
+	while padre != null:
+		if padre is ScrollContainer:
+			return true
+		padre = padre.get_parent()
+	return false
+
+
 func _cabe_en_el_panel(botones: Array) -> void:
 	await wait_process_frames(3)
 	var tamano := Vector2(_interfaz().panel.viewport.size)
@@ -178,7 +187,14 @@ func _cabe_en_el_panel(botones: Array) -> void:
 		if boton == null or not boton.visible:
 			continue
 		var caja := boton.get_global_rect()
-		assert_true(Rect2(Vector2.ZERO, tamano).encloses(caja), "el botón '%s' cabe en el panel (%s en %s)" % [boton.text, caja, tamano])
+		var panel := Rect2(Vector2.ZERO, tamano)
+		if _en_lista_desplazable(boton):
+			# Dentro de una lista se llega desplazando: en vertical no hace falta que se vea ya,
+			# en horizontal tiene que caber (los menús no se desplazan de lado).
+			assert_true(caja.position.x >= panel.position.x and caja.end.x <= panel.end.x,
+					"el botón '%s' cabe a lo ancho del panel (%s en %s)" % [boton.text, caja, tamano])
+		else:
+			assert_true(panel.encloses(caja), "el botón '%s' cabe en el panel (%s en %s)" % [boton.text, caja, tamano])
 
 
 # --- Tests ---------------------------------------------------------------------

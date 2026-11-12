@@ -216,7 +216,12 @@ func tamano_maqueta() -> Vector2i:
 	return resolucion_logica_px if resolucion_logica_px != Vector2i.ZERO else resolucion_px
 
 
+## Los enviar_*() reciben el píxel DIBUJADO (el que devuelve interseccion_rayo(), de
+## resolucion_px) y lo pasan a la maqueta: el SubViewport reparte los eventos en las
+## coordenadas de los controles (resolucion_logica_px). Si no se convierte, con la
+## resolución reducida de las Pico (pausa y menú de mano) el clic cae al 75 % del sitio.
 func enviar_movimiento(pixel: Vector2, boton_pulsado: bool) -> void:
+	pixel = pixel_a_maqueta(pixel)
 	var evento := InputEventMouseMotion.new()
 	evento.position = pixel
 	evento.global_position = pixel
@@ -227,6 +232,7 @@ func enviar_movimiento(pixel: Vector2, boton_pulsado: bool) -> void:
 
 
 func enviar_boton(pixel: Vector2, pulsado: bool, boton: MouseButton = MOUSE_BUTTON_LEFT) -> void:
+	pixel = pixel_a_maqueta(pixel)
 	var evento := InputEventMouseButton.new()
 	evento.position = pixel
 	evento.global_position = pixel

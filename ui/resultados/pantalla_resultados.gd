@@ -194,9 +194,9 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 func _construir_cifras(derecha: VBoxContainer, r: ResultadoEvaluacion, criterios: CriteriosEvaluacion,
 		pieza: FichaPieza, producto: FichaProducto) -> void:
 	var rejilla := GridContainer.new()
-	rejilla.columns = 4
-	rejilla.add_theme_constant_override("h_separation", 10)
-	rejilla.add_theme_constant_override("v_separation", 8)
+	rejilla.columns = 2
+	rejilla.add_theme_constant_override("h_separation", 12)
+	rejilla.add_theme_constant_override("v_separation", 10)
 	for indicador in _indicadores(r, criterios, pieza, producto):
 		indicador.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rejilla.add_child(indicador)

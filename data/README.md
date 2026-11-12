@@ -27,6 +27,7 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | `jugador/` | `ConfiguracionJugador` (core/) | `por_defecto`: límites de volumen y estatura y dónde se guardan los ajustes del jugador |
 | `dificultad/` | `PerfilDificultad` (core/) | `facil`, `medio`, `dificil`: tolerancias de la nota en cada nivel |
 | `ahorro/` | `ParametrosAhorro` (core/) | `por_defecto`: lo que cuesta una práctica real (resumen de ahorro) |
+| `legibilidad/` | `ConfiguracionLegibilidad` (ui/estilo/) | `por_defecto`: mínimos de legibilidad de los menús en las gafas (ángulo visual del texto, títulos y botones, aire hasta el borde, distancia del menú de mano); los comprueba `tools/comprobar_menus.sh` |
 | `portada/` | `ConfiguracionPortada` (portada/) | `por_defecto`: nombre, destinos, tiempos, práctica rápida y calidad de la portada |
 
 Cómo añadir una pieza nueva solo con una ficha: ver `pieces/README.md`.

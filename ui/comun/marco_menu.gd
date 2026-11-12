@@ -25,7 +25,7 @@ extends VBoxContainer
 
 const GRUPO := &"marcos_menu"
 ## Alto por defecto de los botones del pie (px de la maqueta; ≥ 64 para el rayo).
-const ALTO_PIE := 76.0
+const ALTO_PIE := 84.0
 ## Cuánto baja la lista con cada paso del joystick (px de la maqueta).
 const PASO_DESPLAZAMIENTO_PX := 90.0
 const TEXTO_ATRAS := "‹  Atrás"
@@ -63,7 +63,7 @@ var _zona: Control = null
 ## texto_titulo: "" = sin fila de título. alto_pie: alto de los botones Atrás y Aceptar.
 func _init(texto_titulo: String = "", alto_pie: float = ALTO_PIE) -> void:
 	add_to_group(GRUPO)
-	add_theme_constant_override("separation", 12)
+	add_theme_constant_override("separation", 16)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 

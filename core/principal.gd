@@ -93,6 +93,7 @@ func _ready() -> void:
 	rig.establecer_apertura_solo_aire(pistola.ajustes.umbral_apertura_pintura * 0.5)
 	rig.modo_cambiado.connect(_al_cambiar_modo)
 	rig.gafas_en_uso_cambiado.connect(_al_cambiar_uso_gafas)
+	rig.pose_recentrada.connect(_al_recentrar_pose)
 	rig.mando_disponible_cambiado.connect(_al_cambiar_mando)
 	rig.accion_pedida.connect(_al_pedir_accion)
 	rig.accion_soltada.connect(_al_soltar_accion)
@@ -345,11 +346,20 @@ func _al_cambiar_modo(es_vr: bool) -> void:
 				interfaz.abrir_pausa(texto)
 
 
+## El sistema ha recentrado el espacio: la cámara tarda un frame en tener la pose nueva.
+func _al_recentrar_pose() -> void:
+	await get_tree().process_frame
+	interfaz.recolocar_pausa()
+
+
 func _al_cambiar_uso_gafas(en_uso: bool) -> void:
 	if en_uso:
-		# Las gafas vuelven: el menú de pausa (si se abrió solo) espera a Continuar.
+		# Las gafas vuelven: el menú de pausa (si se abrió solo) espera a Continuar. Se abrió
+		# con la pose de las gafas en el momento de perder el foco (en la mesa, o antes de
+		# recentrar el espacio): se vuelve a poner delante de los ojos de ahora.
 		GestorSesion.reanudar(PAUSA_GAFAS)
 		interfaz.soltar_panel()
+		interfaz.recolocar_pausa()
 	else:
 		var texto := "Te has quitado las gafas o has abierto el menú del sistema."
 		GestorSesion.pausar(PAUSA_GAFAS, texto)

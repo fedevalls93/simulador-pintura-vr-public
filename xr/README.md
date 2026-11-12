@@ -60,7 +60,7 @@ Señales locales:
 - `accion_pedida(accion)` / `accion_soltada(accion)` — botón o tecla de una acción
   (`MapaControles.ACCION_*`: pausa, menu_mano, ayudas, coger_panel…).
 - `anclaje_herramienta_cambiado(anclaje: Node3D)`
-- `gafas_en_uso_cambiado(en_uso)`, `mando_disponible_cambiado(mano, disponible)`
+- `gafas_en_uso_cambiado(en_uso)`, `pose_recentrada` (el sistema ha recentrado el espacio: core/principal vuelve a poner la pausa delante de los ojos), `mando_disponible_cambiado(mano, disponible)`
 
 El rig cumple el contrato de "fuente de entrada" que espera `Pistola.establecer_fuente_entrada()`.
 

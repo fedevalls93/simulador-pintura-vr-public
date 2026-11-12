@@ -43,8 +43,8 @@ portada) heredan de `MarcoMenu` o lo llevan dentro: título, `contenido` en un S
 aceptar. Los mandos llegan por `InterfazSesion.hay_menu_abierto() / atras() / aceptar() /
 desplazar(paso_x, paso_y, mando, mando_alternativo)` (y en la portada, por `Portada`), con los
 botones de `data/controles/` de contexto `"menu"`. Auditoría y botones: `docs/menus.md`.
-Comprobación de que nada se corta: `tools/comprobar_menus.sh`; tests:
-`tests/ui/test_navegacion_menus.gd`.
+Comprobación de que nada se corta y de que se lee (mínimos de legibilidad): `tools/comprobar_menus.sh`;
+tests: `tests/ui/test_navegacion_menus.gd`, `tests/ui/test_legibilidad_menus.gd`.
 
 ## Cómo se maneja el panel 3D
 
@@ -66,6 +66,16 @@ escena y dejaba el simulador bloqueado. En VR se escribe con `TecladoVirtual`. A
 `tests/test_teclado_sistema.gd` falla si algún fichero crea un campo de otra manera.
 
 Los dos usan la misma lógica (`PunteroMenu`), así que lo que funciona con el ratón funciona con el mando.
+
+**Dos tamaños por panel:** `resolucion_logica_px` (la maqueta: las coordenadas de los controles) y
+`resolucion_px` (los píxeles con que se dibuja; en las Pico, la pausa y el menú de mano al 75 %).
+`interseccion_rayo()` devuelve el píxel **dibujado** y `enviar_movimiento()` / `enviar_boton()` lo pasan
+a la maqueta (`pixel_a_maqueta()`) antes de empujar el evento al SubViewport; el SubViewport reparte los
+eventos en coordenadas de maqueta. Sin esa conversión el clic cae al 75 % del sitio (fallo visto con las
+gafas en la pausa). `tests/ui/test_puntero_paneles.gd` lo vigila: el rayo al centro de cada botón de
+cada menú pulsa ese botón y no otro. La pausa se coloca delante de los ojos al abrirla, al ponerse las
+gafas y al recentrar (`InterfazSesion.recolocar_pausa()`, `RigAlumno.pose_recentrada`); el botón de menú
+del mando y Atrás la cierran sin apuntar.
 
 **Sonido de los botones:** todos los botones se crean con `ComponentesUI.boton()` u
 `opcion()` (o, si se crean a mano, pasan por `ComponentesUI.avisar_al_pulsar()`), y al
@@ -114,7 +124,8 @@ Explicación para Fede: [`docs/controles.md`](../docs/controles.md). Capturas: `
 - **Repetir sesiones** (`menu/pantalla_repeticiones.gd`): lista de intentos del historial con
   grabación; al elegir uno se abre en `Repeticion` y se enseñan sus controles.
 
-Tests: `tests/ui/test_menus_flotantes.gd`, `tests/test_panel_menu_3d.gd`.
+Tests: `tests/ui/test_menus_flotantes.gd`, `tests/test_panel_menu_3d.gd`, `tests/ui/test_puntero_paneles.gd`,
+`tests/ui/test_pausa_gafas_puntero.gd`.
 
 ## Panel del profesor (`PanelProfesor`)
 
@@ -136,9 +147,12 @@ frame (`comun/precalentador_texto.gd`): al cambiar de pantalla no hay que dibuja
 Panel de mando de cabina profesional: fondo grafito, texto casi blanco (contraste > 12:1),
 un único acento amarillo de seguridad para la acción principal, colores de semáforo solo para
 estados y franja de seguridad amarilla y negra como seña. Tipografía **Barlow / Barlow Condensed**
-(OFL, ver `docs/dependencias.md`), cifras tabulares, cuerpo de 28 px en un panel de 0,8 m
-(≈ 1,7 cm de altura de letra) y botones de 76–96 px de alto para apuntar con el rayo.
-Todo en `estilo/tema_industrial.gd`.
+(OFL, ver `docs/dependencias.md`), cifras tabulares, cuerpo de 30 px (pequeño 26) en un panel de
+1,0 m (≈ 2,3 cm de altura de letra) y botones de 64–96 px de alto para apuntar con el rayo.
+Todo en `estilo/tema_industrial.gd`. **Legibilidad:** mínimos medidos con la distancia real de cada
+panel a los ojos (texto ≥ 1°, títulos ≥ 1,5°, botones ≥ 2,5°, 5 % de aire hasta el borde) en
+`data/legibilidad/por_defecto.tres` (`estilo/configuracion_legibilidad.gd`); los comprueba
+`tools/comprobar_menus.sh` en todos los menús. Detalle y cifras: `docs/menus.md`.
 
 ## Interfaz pública
 
@@ -167,7 +181,7 @@ principal con gun/, paint/ y evaluation/ de verdad.
 
 | Carpeta | Qué hay |
 |---|---|
-| `estilo/` | Tema (colores, letras, botones) y fuentes Barlow. |
+| `estilo/` | Tema (colores, letras, botones), mínimos de legibilidad (`ConfiguracionLegibilidad`) y fuentes Barlow. |
 | `comun/` | Componentes reutilizables, formato de números en español, `MonitorEnVivo`, `Recomendaciones`. |
 | `panel_3d/` | `PanelMenu3D`. |
 | `puntero/` | `PunteroMenu`, `PunteroMando` (VR), `PunteroRaton` (escritorio). |

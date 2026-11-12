@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ConfiguracionLegibilidad" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/estilo/configuracion_legibilidad.gd" id="1_config"]
+
+; Mínimos de legibilidad de los menús en las gafas (ver ui/estilo/configuracion_legibilidad.gd).
+; Se miden con la distancia real de cada panel a los ojos. Si un menú no los cumple,
+; tools/comprobar_menus.sh y tools/check.sh fallan y dicen cuál.
+
+[resource]
+script = ExtResource("1_config")
+id = "por_defecto"
+; Altura de letra (tamaño de la fuente) vista desde el alumno.
+texto_min_grados = 1.0
+titulo_min_grados = 1.5
+; Alto de los botones.
+boton_alto_min_grados = 2.5
+; Aire entre el texto y el borde de su cuadro: 5 % del lado menor del cuadro.
+margen_texto_min_fraccion = 0.05
+; PENDIENTE VALIDAR (gafas): distancia de los ojos al menú de mano (brazo flexionado).
+distancia_menu_mano_vr_m = 0.4

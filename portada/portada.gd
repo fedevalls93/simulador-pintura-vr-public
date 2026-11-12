@@ -32,7 +32,7 @@ const FASE_SALIENDO := &"saliendo"
 ## Opciones que salen de la portada (las demás se quedan en el menú).
 const OPCIONES_QUE_SALEN: Array[StringName] = [&"practica", &"practica_rapida", &"tutorial", &"repeticion", &"salir"]
 
-const PANEL_TAMANO_M := Vector2(0.8, 0.5)
+const PANEL_TAMANO_M := Vector2(1.0, 0.625)
 const PANEL_RESOLUCION := Vector2i(1280, 800)
 ## Con gafas: dónde va el título (delante y por encima de los ojos) y el panel.
 const VR_DISTANCIA_TITULO_M := 2.0
@@ -40,7 +40,7 @@ const VR_ANCHO_TITULO_M := 1.3
 const VR_ALTURA_TITULO_INTRO_M := 0.12
 const VR_ALTURA_TITULO_MENU_M := 0.5
 const VR_DISTANCIA_PANEL_M := 1.05
-const VR_BAJADA_PANEL_M := 0.34
+const VR_BAJADA_PANEL_M := 0.40
 const VR_INCLINACION_PANEL_GRADOS := 16.0
 const VR_GIRO_MAXIMO_PANEL_GRADOS := 35.0
 ## Sin gafas: a qué distancia de la cámara van el título y el panel.
