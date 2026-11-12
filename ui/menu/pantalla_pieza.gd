@@ -6,7 +6,10 @@ extends MarcoMenu
 var boton_siguiente: Button = null
 var botones_pieza: Dictionary = {}
 ## Lista de piezas (se desplaza con los dos joysticks y la rueda).
-var lista_piezas: ScrollContainer = null
+## Las piezas se enseñan en esta cantidad de columnas (todas a la vez).
+const COLUMNAS_PIEZAS := 2
+
+var lista_piezas: ListaCompleta = null
 var _menu: MenuSesion = null
 var _detalle: VBoxContainer = null
 var _altura: Label = null
@@ -22,15 +25,12 @@ func _init(menu: MenuSesion) -> void:
 	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	contenido.add_child(cuerpo)
 
-	lista_piezas = ScrollContainer.new()
+	lista_piezas = ListaCompleta.new()
 	lista_piezas.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	lista_piezas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lista_piezas.size_flags_stretch_ratio = 1.15
-	# Nunca se encoge del todo: al menos dos piezas a la vista.
-	lista_piezas.custom_minimum_size.y = 250.0
-	var lista := VBoxContainer.new()
-	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lista.add_theme_constant_override("separation", 12)
+	lista_piezas.size_flags_stretch_ratio = 3.0
+	# En dos columnas: todas las piezas a la vez, sin desplazar.
+	var lista := ComponentesUI.rejilla(COLUMNAS_PIEZAS, 8)
 	lista_piezas.add_child(lista)
 	cuerpo.add_child(lista_piezas)
 	for id in Fichas.listar(Fichas.CARPETA_PIEZAS):
@@ -46,7 +46,7 @@ func _init(menu: MenuSesion) -> void:
 	_detalle = VBoxContainer.new()
 	_detalle.add_theme_constant_override("separation", 6)
 	# Con desplazamiento por si una ficha trae una descripción muy larga.
-	var desplazable_detalle := ScrollContainer.new()
+	var desplazable_detalle := ListaCompleta.new()
 	desplazable_detalle.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_detalle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	desplazable_detalle.add_child(_detalle)

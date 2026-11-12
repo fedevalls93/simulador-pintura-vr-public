@@ -5,8 +5,9 @@
 
 ; El origen coincide con el del caballete (pieces/puesto_pieza.tscn): suelo, bajo
 ; la pieza, con el alumno hacia +Z. Mover los marcadores para recolocar el panel.
-; PosicionPintando lleva la escala 0,496 (= 0,62 × 0,8): al agrandar el panel a 1,0 m de ancho
-; (12 nov 2026) sigue ocupando lo mismo que antes mientras se pinta.
+; PosicionPintando solo se usa si no hay cámara (tests): con cámara, el panel de la práctica se
+; coloca según data/panel_practica/ (a un lado, por debajo de la vista, girado hacia el alumno).
+; Lleva la escala 0,496 que tenía el panel de 1,0 m antes de agrandarlo.
 
 [node name="InterfazSesion" type="Node3D"]
 script = ExtResource("1_interfaz")
@@ -14,8 +15,8 @@ script = ExtResource("1_interfaz")
 [node name="PanelMenu" type="Node3D" parent="."]
 transform = Transform3D(0.76604444, 0, 0.6427876, 0, 1, 0, -0.6427876, 0, 0.76604444, -0.8, 1.32, 0.45)
 script = ExtResource("2_panel")
-tamano_m = Vector2(1.0, 0.625)
-resolucion_px = Vector2i(1280, 800)
+tamano_m = Vector2(1.1, 0.795)
+resolucion_px = Vector2i(1408, 1017)
 
 [node name="PosicionMenu" type="Marker3D" parent="."]
 transform = Transform3D(0.76604444, 0, 0.6427876, 0, 1, 0, -0.6427876, 0, 0.76604444, -0.8, 1.32, 0.45)

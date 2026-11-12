@@ -36,17 +36,26 @@ extends Node3D
 ## Duración del movimiento del panel entre posiciones (s).
 @export var duracion_movimiento_s: float = 0.35
 
+@export_group("Panel de la práctica")
+## Dónde, de qué tamaño y con qué inclinación va el panel mientras se pinta (a un lado, el de la
+## mano que no lleva la pistola, algo por debajo de la vista y girado hacia el alumno):
+## data/panel_practica/por_defecto.tres. Sin cámara (tests) se usa el marcador PosicionPintando.
+@export var configuracion_panel_practica: ConfiguracionPanelPractica = null
+
 @export_group("Menú de pausa")
-@export var tamano_pausa_m: Vector2 = Vector2(0.72, 0.54)
-@export var resolucion_pausa_px: Vector2i = Vector2i(1024, 768)
+## 0,78 × 0,60 m: a 0,75 m de los ojos, unos 55° × 44° (máximo 60° × 45°).
+@export var tamano_pausa_m: Vector2 = Vector2(0.78, 0.60)
+@export var resolucion_pausa_px: Vector2i = Vector2i(1138, 853)
 ## Distancia a los ojos (m) y cuánto por debajo de ellos aparece.
 @export var distancia_pausa_vr_m: float = 0.75
 @export var distancia_pausa_escritorio_m: float = 0.9
 @export var bajada_pausa_m: float = 0.08
 
 @export_group("Menú de mano")
-@export var tamano_menu_mano_m: Vector2 = Vector2(0.34, 0.204)
-@export var resolucion_menu_mano_px: Vector2i = Vector2i(1000, 600)
+## 0,34 × 0,316 m a 0,40 m de los ojos: unos 46° × 43° (máximo 60° × 45°). Misma densidad de
+## píxeles que antes: solo crece el alto, para que todas las filas se vean a la vez.
+@export var tamano_menu_mano_m: Vector2 = Vector2(0.34, 0.316)
+@export var resolucion_menu_mano_px: Vector2i = Vector2i(1000, 930)
 ## Con gafas: dónde va respecto al mando libre (pose "aim": −Z hacia delante): sobre la
 ## muñeca, inclinado hacia los ojos. PENDIENTE VALIDAR (gafas): comodidad.
 @export var transform_menu_mano_vr: Transform3D = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-40.0)), Vector3(0.0, 0.07, 0.11))
@@ -91,6 +100,8 @@ func _ready() -> void:
 	# Los menús funcionan aunque alguien pause el árbol (get_tree().paused).
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	panel = $PanelMenu as PanelMenu3D
+	if configuracion_panel_practica == null:
+		configuracion_panel_practica = ConfiguracionPanelPractica.por_defecto()
 	menu = MenuSesion.new()
 	menu.name = "MenuSesion"
 	panel.establecer_contenido(menu)
@@ -404,6 +415,10 @@ func _colocar_panel(estado: StringName, animar: bool) -> void:
 	if destino == null:
 		return
 	var final: Transform3D = _posiciones_propias.get(_clave_posicion(estado), destino.transform)
+	if estado == GestorSesion.ESTADO_PINTANDO and not _posiciones_propias.has("pintando"):
+		var camara := _camara()
+		if camara != null and camara.is_inside_tree():
+			final = global_transform.affine_inverse() * transformacion_panel_practica(camara.global_position, es_vr())
 	if _movimiento != null:
 		_movimiento.kill()
 	if not animar or duracion_movimiento_s <= 0.0:
@@ -411,6 +426,29 @@ func _colocar_panel(estado: StringName, animar: bool) -> void:
 		return
 	_movimiento = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_movimiento.tween_property(panel, ^"transform", final, duracion_movimiento_s)
+
+
+## Dónde queda (en coordenadas del mundo) el panel de la práctica para unos ojos en `ojos`: a un
+## lado, el de la mano que no lleva la pistola, algo por debajo y girado hacia el alumno. Es lo
+## que usan la práctica y la comprobación de legibilidad (tools/comprobar_menus.sh).
+func transformacion_panel_practica(ojos: Vector3, vr: bool) -> Transform3D:
+	var ajustes := AjustesJugador.compartidos()
+	var pistola_a_la_derecha := ajustes == null or ajustes.mano_dominante == AjustesJugador.MANO_DERECHA
+	return configuracion_panel_practica.transformacion(ojos, global_position, vr, pistola_a_la_derecha, panel.tamano_m.x)
+
+
+## Pone el panel de la práctica (si se está pintando y el alumno no lo ha movido) donde toca
+## para unos ojos de ahora. Se llama al recentrar el espacio de referencia, como la pausa.
+func recolocar_panel_practica() -> void:
+	if GestorSesion.estado != GestorSesion.ESTADO_PINTANDO or agarre.panel == panel \
+			or _posiciones_propias.has("pintando"):
+		return
+	var camara := _camara()
+	if camara == null or not camara.is_inside_tree():
+		return
+	if _movimiento != null:
+		_movimiento.kill()
+	panel.global_transform = transformacion_panel_practica(camara.global_position, es_vr())
 
 
 static func _clave_posicion(estado: StringName) -> String:

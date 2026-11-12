@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Comprueba que ningún menú se corta: carga cada menú del simulador con el tamaño de
-# panel del preset de las Pico y mira que todos sus controles queden dentro del panel o
-# dentro de una lista que se desplaza. No necesita pantalla ni gafas (headless).
-# Escribe una tabla por menú y termina con código 1 si algo se corta.
+# Comprueba que ningún menú se corta ni necesita desplazarse: carga cada pantalla del simulador
+# (menús, pausa, menú de mano, portada, editor y el panel de la práctica pintando) con el tamaño de
+# panel del preset de las Pico, mira que todos sus controles queden dentro del panel y que se vea
+# TODO a la vez, sin desplazar, con los mínimos de data/legibilidad/. Las pocas pantallas que no caben
+# ni a 60° × 45° (NO_CABEN en tests/ui/encaje_menus.gd) se listan con su contenido.
+# No necesita pantalla ni gafas (headless).
+# Escribe una tabla por pantalla y termina con código 1 si algo se corta o necesita desplazarse.
 # Lo mismo lo comprueba tools/check.sh (tests/ui/test_navegacion_menus.gd).
 #
 # Uso:  tools/comprobar_menus.sh

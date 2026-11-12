@@ -49,6 +49,8 @@ intervalo_muestreo_errores_s = 30.0
 ; Tirón = frame de más de 1,5 × 11,1 ms = 16,7 ms. PENDIENTE VALIDAR (gafas).
 factor_tiron = 1.5
 presupuesto_tarea_ms = 2.0
+; Mapa de calor en directo del panel de la práctica. PC: mapa fino (192 × 192): cada lectura son 39 ms en un hilo aparte (docs/rendimiento.md).
+lado_mapa_panel_cobertura = 192
 ; El panel de menú se redibuja en cada frame (la RTX 5070 va sobrada).
 frecuencia_panel_menu_hz = 0.0
 ; La vista en directo del profesor es una tercera cámara: a 30 imágenes/s basta.

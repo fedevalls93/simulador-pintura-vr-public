@@ -59,7 +59,7 @@ func _init(menu: MenuSesion, tutorial: ControladorTutorial) -> void:
 		columna.add_child(etiqueta)
 	if lineas.is_empty():
 		columna.add_child(ComponentesUI.etiqueta("Sin datos de este intento.", "Secundario", true))
-	var lista_lineas := ScrollContainer.new()
+	var lista_lineas := ListaCompleta.new()
 	lista_lineas.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	lista_lineas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lista_lineas.custom_minimum_size.y = 160.0

@@ -96,17 +96,17 @@ func refrescar() -> void:
 func _columna_boquilla() -> Control:
 	var columna := VBoxContainer.new()
 	columna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columna.size_flags_stretch_ratio = 1.8
 	columna.add_theme_constant_override("separation", 8)
 	columna.add_child(ComponentesUI.etiqueta("BOQUILLA", "Rotulo"))
 	var producto := GestorSesion.producto
 	if producto != null and not producto.texto_boquillas().is_empty():
 		columna.add_child(ComponentesUI.etiqueta("%s: %s" % [producto.nombre, producto.texto_boquillas()], "Secundario", true))
-	var lista := VBoxContainer.new()
-	lista.add_theme_constant_override("separation", 6)
+	var lista := ComponentesUI.rejilla(2, 8)
 	var boquillas: PackedFloat32Array = _pistola.call(&"boquillas_disponibles") if _pistola != null else PackedFloat32Array()
 	for diametro in boquillas:
 		var adecuada := producto == null or producto.boquilla_adecuada(diametro)
-		var detalle := "Adecuada para el producto" if adecuada else "No es la del producto: chorrea antes"
+		var detalle := "Del producto" if adecuada else "Chorrea antes"
 		var b := ComponentesUI.opcion("%s mm" % FormatoUI.decimal(diametro, 1), detalle, _grupo_boquilla)
 		b.custom_minimum_size.y = 76.0
 		b.name = "Boquilla_%s" % String.num(diametro, 1).replace(".", "_")
@@ -115,11 +115,9 @@ func _columna_boquilla() -> Control:
 		lista.add_child(b)
 	if boquillas.is_empty():
 		lista.add_child(ComponentesUI.etiqueta("Sin pistola: se usa la boquilla de su ficha.", "Secundario", true))
-	var lista_boquillas := ScrollContainer.new()
+	var lista_boquillas := ListaCompleta.new()
 	lista_boquillas.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	lista_boquillas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# Nunca se encoge del todo: al menos dos boquillas a la vista.
-	lista_boquillas.custom_minimum_size.y = 170.0
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lista_boquillas.add_child(lista)
 	columna.add_child(lista_boquillas)

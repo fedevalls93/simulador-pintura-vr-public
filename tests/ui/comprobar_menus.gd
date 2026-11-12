@@ -35,6 +35,7 @@ func _hacer() -> void:
 		var marco: MarcoMenu = m["marco"]
 		var tamano := Vector2(panel.tamano_maqueta())
 		var problemas := Encaje.problemas(raiz, tamano)
+		problemas.append_array(Encaje.problemas_de_desplazamiento(raiz, m["id"]))
 		var distancia := Legibilidad.distancia_ojos_m(m["id"], panel, recorrido.principal, criterios)
 		problemas.append_array(Legibilidad.problemas(raiz, panel, distancia, criterios))
 		var menores := Legibilidad.resumen(raiz, panel, distancia, criterios)
@@ -46,13 +47,19 @@ func _hacer() -> void:
 				"sí" if marco != null and marco.boton_atras.visible else "no",
 				"sí" if marco != null and marco.boton_aceptar.visible else "no", distancia,
 				"%s / %s / %s" % [_grados(menores[&"texto"]), _grados(menores[&"titulo"]), _grados(menores[&"boton"])],
-				"CABE Y SE LEE" if problemas.is_empty() else "NO CUMPLE"])
+				("NO CABE (documentado: le faltan %d px de alto)" % ceili(Encaje.exceso_px(raiz)) if Encaje.NO_CABEN.has(m["id"]) and problemas.is_empty()
+				else "CABE Y SE LEE" if problemas.is_empty() else "NO CUMPLE")])
 		for p in problemas:
 			print("    - " + p)
 	recorrido.desmontar()
 	print("")
+	if not Encaje.NO_CABEN.is_empty():
+		print("Pantallas que no caben ni a 60° × 45° (se quedan con desplazamiento; se dicen en el PR):")
+		for id: StringName in Encaje.NO_CABEN:
+			print("  - %s: %s" % [Recorrido.MENUS.get(id, id), Encaje.NO_CABEN[id]])
+		print("")
 	if fallos == 0:
-		print("[comprobar_menus] Todo cabe y se lee: nada se corta y se cumplen los mínimos de data/legibilidad.")
+		print("[comprobar_menus] Ninguna pantalla se corta, y todas se ven enteras sin desplazar salvo las documentadas arriba; se cumplen los mínimos de data/legibilidad.")
 	else:
 		print("[comprobar_menus] FALLO: %d problemas (se corta algo o no se cumple un mínimo de legibilidad)." % fallos)
 	get_tree().quit(0 if fallos == 0 else 1)

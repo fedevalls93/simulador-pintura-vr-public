@@ -22,8 +22,8 @@ var _grupo_producto := ButtonGroup.new()
 var _grupo_modo := ButtonGroup.new()
 var _grupo_dificultad := ButtonGroup.new()
 var _grupo_tipo := ButtonGroup.new()
-var _lista_productos: VBoxContainer = null
-var _lista_sistemas: VBoxContainer = null
+var _lista_productos: GridContainer = null
+var _lista_sistemas: GridContainer = null
 
 
 func _init(menu: MenuSesion) -> void:
@@ -37,6 +37,7 @@ func _init(menu: MenuSesion) -> void:
 
 	var productos := VBoxContainer.new()
 	productos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	productos.size_flags_stretch_ratio = 1.5
 	productos.add_theme_constant_override("separation", 12)
 	var tipo := HBoxContainer.new()
 	tipo.add_theme_constant_override("separation", 8)
@@ -47,8 +48,8 @@ func _init(menu: MenuSesion) -> void:
 	tipo.add_child(boton_ver_productos)
 	tipo.add_child(boton_ver_sistemas)
 	productos.add_child(tipo)
-	_lista_productos = VBoxContainer.new()
-	_lista_productos.add_theme_constant_override("separation", 12)
+	# Productos y sistemas en dos columnas: todos a la vez, sin desplazar.
+	_lista_productos = ComponentesUI.rejilla(2)
 	productos.add_child(_lista_productos)
 	var pieza := GestorSesion.pieza
 	for id in Fichas.listar(Fichas.CARPETA_PRODUCTOS):
@@ -61,8 +62,7 @@ func _init(menu: MenuSesion) -> void:
 		b.pressed.connect(_elegir_producto.bind(id))
 		botones_producto[id] = b
 		_lista_productos.add_child(b)
-	_lista_sistemas = VBoxContainer.new()
-	_lista_sistemas.add_theme_constant_override("separation", 12)
+	_lista_sistemas = ComponentesUI.rejilla(2)
 	productos.add_child(_lista_sistemas)
 	for sistema in Fichas.sistemas():
 		var b := ComponentesUI.opcion(sistema.nombre, _detalle_sistema(sistema), _grupo_producto)
@@ -73,6 +73,7 @@ func _init(menu: MenuSesion) -> void:
 
 	var modos := VBoxContainer.new()
 	modos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	modos.size_flags_stretch_ratio = 1.0
 	modos.add_theme_constant_override("separation", 12)
 	modos.add_child(ComponentesUI.etiqueta("MODO", "Rotulo"))
 	var aprendizaje := ComponentesUI.opcion("Aprendizaje",
@@ -89,6 +90,7 @@ func _init(menu: MenuSesion) -> void:
 
 	var niveles := VBoxContainer.new()
 	niveles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	niveles.size_flags_stretch_ratio = 1.25
 	niveles.add_theme_constant_override("separation", 8)
 	niveles.add_child(ComponentesUI.etiqueta("DIFICULTAD", "Rotulo"))
 	for perfil in Fichas.dificultades():

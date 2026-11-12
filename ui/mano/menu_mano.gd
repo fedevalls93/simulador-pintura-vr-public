@@ -112,7 +112,7 @@ func _ready() -> void:
 	var margen := MarginContainer.new()
 	margen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for lado in ["left", "right", "top", "bottom"]:
-		margen.add_theme_constant_override("margin_" + lado, 34)
+		margen.add_theme_constant_override("margin_" + lado, 48)
 	add_child(margen)
 	marco = MarcoMenu.new("", TemaIndustrial.ALTO_MIN_BOTON)
 	marco.add_theme_constant_override("separation", 6)

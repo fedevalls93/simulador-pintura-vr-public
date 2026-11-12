@@ -20,7 +20,7 @@ extends Resource
 ## Cada cuántos segundos se lee el mapa (lectura pequeña, sin parar la imagen).
 @export var intervalo_panel_cobertura_s: float = 1.5
 ## Lado del mapa reducido que se lee para el panel (texels).
-@export var lado_mapa_panel_cobertura: int = 48
+@export var lado_mapa_panel_cobertura: int = 96
 
 @export_group("Tiempos (s)")
 ## Cuenta atrás antes de empezar a pintar. 0 = sin cuenta atrás.

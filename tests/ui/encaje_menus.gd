@@ -6,6 +6,8 @@ extends RefCounted
 
 ## Margen que se tolera (px de la maqueta) por redondeos de los contenedores.
 const TOLERANCIA_PX := 1.5
+## Lo que se tolera de contenido fuera de una lista antes de decir que necesita desplazarse (px).
+const UMBRAL_DESPLAZAMIENTO_PX := 1.0
 
 
 ## Problemas del menú cuya raíz es `raiz` (un Control a tamaño completo del panel) en un
@@ -50,6 +52,56 @@ static func desplazables(raiz: Control) -> Array[ScrollContainer]:
 		if lista != null and lista.is_visible_in_tree():
 			salida.append(lista)
 	return salida
+
+
+## Cuánto se queda fuera de la vista, en px de la maqueta, de cada lista desplazable visible de
+## `raiz` (la del marco y las de dentro). Vacío = todo se ve a la vez, sin desplazar. Una lista
+## «necesita desplazarse» si su contenido es más alto que ella. Son las líneas que hace falta
+## agrandar el panel: «Se corta» (problemas()) es otra cosa, y esto es más estricto.
+static func desbordes(raiz: Control) -> Array[Dictionary]:
+	var salida: Array[Dictionary] = []
+	for lista in desplazables(raiz):
+		var barra := lista.get_v_scroll_bar()
+		var exceso := barra.max_value - barra.page
+		if exceso > UMBRAL_DESPLAZAMIENTO_PX:
+			salida.append({"lista": lista, "nombre": _nombre(lista, raiz), "exceso_px": exceso})
+	return salida
+
+
+## Pantallas que NO caben en su panel ni ocupando unos 60° × 45° a su distancia (es el máximo que
+## se puede pedir sin que el alumno tenga que girar la cabeza) con la letra en los mínimos de
+## data/legibilidad/. Se quedan con desplazamiento como red de seguridad (nunca se inventan
+## pestañas ni páginas) y se dicen en el PR con su contenido. id del recorrido -> por qué.
+## Si una de ellas pasa a caber, el comprobador falla hasta que se quite de aquí.
+const NO_CABEN := {
+	&"resultados": "nota con 5 apartados, 8 cifras con semáforo, los 3 consejos con su motivo, los descuentos de la nota (hasta 5), los defectos (hasta 4) con su causa y el resumen de ahorro: unos 1.500 px de alto de letra legible donde el panel da unos 620.",
+	&"editor_fichas": "17 campos de un producto, cada uno con su nombre, su valor, − / + y el valor original de data/, más la lista de productos.",
+	&"editor_pistolas": "campos de una pistola (caudal, abanico, sigma…) con su valor y − / +, más la lista de pistolas.",
+	&"editor_sistemas": "4 campos del sistema y 5 por cada capa (el aeronáutico lleva varias), cada uno con su valor y − / +.",
+}
+
+
+## Problemas de «necesita desplazarse» del menú `id` en texto (vacío = no hace falta desplazar nada,
+## o es una de NO_CABEN). Una de NO_CABEN que ya cabe es un problema: hay que quitarla de la lista.
+static func problemas_de_desplazamiento(raiz: Control, id: StringName = &"") -> PackedStringArray:
+	var salida := PackedStringArray()
+	var faltas := desbordes(raiz)
+	if NO_CABEN.has(id):
+		if faltas.is_empty():
+			salida.append("«%s» está en NO_CABEN pero ya se ve entera: quítala de la lista de pantallas que no caben." % id)
+		return salida
+	for d in faltas:
+		salida.append("%s necesita desplazarse: le faltan %d px de alto para verse entera." % [
+				d["nombre"], ceili(float(d["exceso_px"]))])
+	return salida
+
+
+## Px de alto que le faltan al menú para verse entero sin desplazar (0 = se ve entero).
+static func exceso_px(raiz: Control) -> float:
+	var mayor := 0.0
+	for d in desbordes(raiz):
+		mayor = maxf(mayor, float(d["exceso_px"]))
+	return mayor
 
 
 static func _desplazable_que_lo_contiene(control: Control, raiz: Control) -> ScrollContainer:

@@ -350,6 +350,7 @@ func _al_cambiar_modo(es_vr: bool) -> void:
 func _al_recentrar_pose() -> void:
 	await get_tree().process_frame
 	interfaz.recolocar_pausa()
+	interfaz.recolocar_panel_practica()
 
 
 func _al_cambiar_uso_gafas(en_uso: bool) -> void:
@@ -360,6 +361,7 @@ func _al_cambiar_uso_gafas(en_uso: bool) -> void:
 		GestorSesion.reanudar(PAUSA_GAFAS)
 		interfaz.soltar_panel()
 		interfaz.recolocar_pausa()
+		interfaz.recolocar_panel_practica()
 	else:
 		var texto := "Te has quitado las gafas o has abierto el menú del sistema."
 		GestorSesion.pausar(PAUSA_GAFAS, texto)

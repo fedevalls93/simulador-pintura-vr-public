@@ -63,7 +63,7 @@ var _zona: Control = null
 ## texto_titulo: "" = sin fila de título. alto_pie: alto de los botones Atrás y Aceptar.
 func _init(texto_titulo: String = "", alto_pie: float = ALTO_PIE) -> void:
 	add_to_group(GRUPO)
-	add_theme_constant_override("separation", 16)
+	add_theme_constant_override("separation", 10)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
