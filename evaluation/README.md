@@ -111,8 +111,9 @@ recomendaciones, resolución del mapa de evaluación (256) y carpeta de informes
 
 - `evaluador_sistema.gd` (`EvaluadorSistema.evaluar(practica, contexto)`): nota de un sistema completo con
   los resultados normales de cada capa (cada una contra su espesor), el conjunto (espesor seco total = suma
-  de los mapas secos de las capas, en RAM) frente al total del sistema y los errores de orden y tiempos
-  (`PracticaSistema.errores`) × el factor del nivel. Devuelve un `ResultadoSistema` (core/) con un
+  de los mapas secos de las capas, en RAM) frente al total del sistema y los errores de orden y de secado
+  (`PracticaSistema.errores`: lo dejado secar fuera de la ventana de repintado de cada producto) × el factor del
+  nivel. Devuelve un `ResultadoSistema` (core/) con un
   `resultado_conjunto` con forma de resultado normal (pantalla, historial y mapa de calor sobre la pieza).
 - `exportador_informe_sistema.gd`: JSON + CSV + PNG del conjunto y un PNG por capa, junto a los informes
   normales del alumno.

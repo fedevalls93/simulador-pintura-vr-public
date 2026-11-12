@@ -305,5 +305,6 @@ queda mate y deja ver el metal; recién pintado brilla (húmedo) y se apaga en ~
   como **fondo** del material con su color (`AjustesPintura.fondo` lee el metadato `META_COLOR_FONDO` que pone
   GestorSesion en el producto de la capa). No hay texturas nuevas: el espesor de cada capa terminada lo
   guarda evaluation/ en RAM (ver docs/rendimiento.md, «Sistemas de pintado»).
-- `EventBus.secado_adelantado(s)` → `SuperficiePintable.adelantar_secado(s)`: el reloj acelerado de la
-  espera (modo aprendizaje) adelanta el reloj de la película: orea y deja de descolgar igual de rápido.
+- `EventBus.secado_adelantado(s)` → `SuperficiePintable.adelantar_secado(s)`: «Dejar secar» (no hay esperas
+  reales: el tiempo salta) adelanta el reloj de la película: orea y deja de descolgar lo que toca. La repetición
+  (replay/) graba cada salto y lo vuelve a dar al repintar.

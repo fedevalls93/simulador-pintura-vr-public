@@ -214,30 +214,38 @@ pasa a la evaluación una copia de la ficha del producto con esos valores). Al t
 |---|---|---|
 | Capas | Media de la nota de cada capa (ponderada por su `peso`). Una capa sin aplicar, 0. | 70 % |
 | Conjunto | El **espesor total** (en cada punto, la suma del espesor seco de todas las capas) frente al del sistema (la suma de las capas, o `espesor_total_*`): 70 % superficie en tolerancia, 30 % uniformidad (0 cuando desviación / media = 0,5). La tolerancia se ensancha con el nivel igual que en cada capa. | 30 % |
-| Orden y tiempos | Resta puntos por error: orden 1,5, espera entre capas 1, oreo entre manos 0,5, capa sin aplicar 2, manos de menos 0, × `factor_penalizacion_orden_tiempos` del nivel (Fácil 0 = solo avisa, Medio 0,5, Difícil 1). | — |
+| Orden y secado | Resta puntos por error: orden 1,5, secado fuera de la ventana antes de la capa siguiente 1, entre manos 0,5, capa sin aplicar 2, manos de menos 0, × `factor_penalizacion_orden_tiempos` del nivel (Fácil 0 = solo avisa, Medio 0,5, Difícil 1). | — |
 
-**Nota del sistema = 10 × (0,7 × capas + 0,3 × conjunto) − errores** (mínimo 0). Los descuentos
+**Nota del sistema = 10 × (0,7 × capas + 0,3 × conjunto) − errores de orden y secado** (mínimo 0). Los descuentos
 explican cada punto (capas, conjunto y cada error con su causa). Todo está en
 `data/evaluacion_sistemas/por_defecto.tres` (marcado PENDIENTE VALIDAR (Fede)).
 
-**Cómo se detectan los errores** (`core/practica_sistema.gd`, con el reloj de secado, que se puede
-acelerar en aprendizaje y va a tiempo real en examen):
+**Cómo se detectan los errores** (`core/practica_sistema.gd`). No hay esperas reales ni reloj: el tiempo de
+secado solo avanza con **«Dejar secar»**, una lista de tiempos fijos (`data/secado/`) que el alumno elige al
+terminar una mano o una capa (el tiempo salta de golpe y la pintura seca lo que toca). Lo dejado secar se juzga
+contra la **ventana de repintado del producto** que se seca (`data/productos/`; `core/ventana_repintado.gd`):
 
-- **Orden:** al elegir una capa, si queda alguna de debajo sin aplicar. El informe dice cuál y por qué va
-  antes (`motivo_orden` de la capa saltada).
-- **Espera entre capas:** la primera pintura de una capa que llega a la pieza, si desde la última pintura
-  de la capa de debajo ha pasado menos de su `tiempo_espera_siguiente_s` (con un 5 % de margen). El
-  informe da lo esperado, lo exigido y el riesgo (`riesgo_espera_insuficiente`, p. ej. «riesgo de
-  levantado»).
-- **Oreo entre manos:** tras **Mano terminada**, la primera pintura que llega a la pieza empieza la mano
-  siguiente; si no ha pasado el oreo de la capa, error con su riesgo. Además, la física de la película
-  (Fase 2) hace que descuelgue de verdad si seguía fluida.
+- **Entre manos:** de `tiempo_oreo_s` a `tiempo_repintado_max_s`. Tras «Dejar secar», la primera pintura que
+  llega a la pieza empieza la mano siguiente y se juzga lo dejado secar.
+- **Antes de la capa siguiente:** de `tiempo_repintado_min_s` a `tiempo_repintado_max_s` del producto de la capa
+  de debajo. Se juzga con la primera pintura de la capa nueva.
+- **Secado corto** (menos del mínimo): error con la causa `causa_secado_corto` (disolvente atrapado, riesgo de
+  levantado). **Secado largo** (más del máximo, si el producto lo tiene): error con `causa_secado_largo` (mala
+  adherencia, hay que lijar). Dentro de la ventana, nada. Sin máximo (`tiempo_repintado_max_s` = 0), solo el mínimo.
+  El informe da los números: «dejaste secar 10 min; la ficha de «Imprimación epoxi 2K» pide entre 5 h y 48 h».
+- **Orden:** al elegir una capa, si queda alguna de debajo sin aplicar (con el `motivo_orden` de la saltada).
 - **Capa sin aplicar** (se terminó el sistema sin ella) y **manos de menos** (aviso).
 
+Además, una mano sobre película aún fluida descuelga de verdad (la física de la Fase 2): «Dejar secar» adelanta
+el reloj de la pintura (`EventBus.secado_adelantado`), así que lo que se ve en la pieza y lo que se evalúa cuadran.
+
+**Ayuda al dejar secar** (`data/secado/`: `ayuda_por_dificultad`, `ayuda_examen`): Fácil, la ventana
+recomendada; Medio, la hoja técnica del producto (sin decir qué elegir); Difícil y examen, nada.
+
 **Informe del sistema** (`ExportadorInformeSistema`): en la carpeta del alumno,
-`sistema_<sistema>_<pieza>_<fecha>.json` (todo: nota, capas, conjunto, errores con `puntos` y
-`solo_aviso`, descuentos), `.csv` (una sección por capa, el conjunto y cada error con «qué pasó» y
-«causa / riesgo»), `.png` (mapa de calor del espesor total con su leyenda) y `…_capa1.png`,
+`sistema_<sistema>_<pieza>_<fecha>.json` (todo: nota, capas, conjunto, errores con `puntos`,
+`solo_aviso`, `secado_s`, `minimo_s` y `maximo_s`, cada «Dejar secar» y descuentos), `.csv` (una sección por
+capa, el conjunto y cada error con «qué pasó», «causa / riesgo», «dejado secar» y «ventana de la ficha»), `.png` (mapa de calor del espesor total con su leyenda) y `…_capa1.png`,
 `…_capa2.png`… (el de cada capa). Cada capa tiene además su informe de intento normal (las rutas van
 en el JSON del sistema, `capas[k].informe`).
 

@@ -336,15 +336,15 @@ las gafas se echa de menos ver los huecos de la capa de debajo, la opción es un
 del mapa de evaluación (64 KB, una lectura más por píxel); está anotado en
 `docs/pruebas-pendientes-gafas.md`.
 
-**Por frame (hilo principal).** Lo único que añade un sistema mientras se pinta es el reloj de secado (una
-suma) y, con cada muestra de la pistola, unas comparaciones para contar las manos y comprobar el oreo y la
-espera (`PracticaSistema.registrar_pulverizado`). Medido: **0,004 ms por frame** (reloj + muestra;
-`tests/rendimiento/test_sistemas_sin_coste.gd`, que además comprueba que el motor de GPU sigue con sus 11
-texturas). Los textos del reloj se refrescan 4 veces por segundo, no cada frame.
+**Por frame (hilo principal).** Lo único que añade un sistema mientras se pinta son, con cada muestra de la
+pistola, unas comparaciones para contar las manos y juzgar lo dejado secar
+(`PracticaSistema.registrar_pulverizado`). No hay reloj de espera. Medido: **0,004 ms por frame**
+(`tests/rendimiento/test_sistemas_sin_coste.gd`, que además comprueba que el motor de GPU sigue con sus 11
+texturas).
 
-**Reloj acelerado (aprendizaje).** `EventBus.secado_adelantado` suma segundos al reloj de la pintura
-(`SuperficiePintable.adelantar_secado`): no recalcula nada. Si quedaba película húmeda pide **una**
-actualización más del acabado, a la frecuencia de siempre (`frecuencia_acabado_hz` del preset).
+**«Dejar secar».** Solo cuesta cuando el alumno lo pide: `EventBus.secado_adelantado` suma los segundos al reloj
+de la pintura (`SuperficiePintable.adelantar_secado`), sin recalcular nada. Si quedaba película húmeda pide
+**una** actualización más del acabado, a la frecuencia de siempre (`frecuencia_acabado_hz` del preset).
 
 **Al terminar cada capa** se evalúa como una práctica normal (otro hilo; ver «Medidas»). Al terminar el
 sistema, además, la suma de las capas, sus métricas y el informe del sistema (JSON + CSV + PNG del conjunto

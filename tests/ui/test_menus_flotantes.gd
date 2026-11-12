@@ -314,7 +314,11 @@ func test_joystick_recorre_y_ajusta_el_menu_de_mano() -> void:
 func test_en_examen_solo_presion_caudal_y_abanico() -> void:
 	await _empezar(GestorSesion.MODO_EXAMEN)
 	_interfaz().abrir_menu_mano()
-	assert_eq(_mano().filas_disponibles(), MenuMano.FILAS_EXAMEN)
+	# Pintando, además, «Dejar secar» (es parte del trabajo, no una ayuda; sin ayuda del nivel en examen).
+	var esperadas: Array[StringName] = [MenuMano.FILA_SECADO, MenuMano.FILA_SECAR]
+	esperadas.append_array(MenuMano.FILAS_EXAMEN)
+	assert_eq(_mano().filas_disponibles(), esperadas)
+	assert_false(_mano().boton_hoja.visible, "en examen, sin hoja técnica")
 	assert_false(_mano().columna_derecha.visible, "ni lectura, ni color, ni ayudas, ni pausa")
 	for k in 10:
 		_interfaz().desplazar(0, -1)
