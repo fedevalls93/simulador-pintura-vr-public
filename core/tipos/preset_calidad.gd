@@ -12,7 +12,7 @@ extends Resource
 
 @export_group("Pistola")
 ## Modelo 3D de la pistola que se usa con este preset (.glb de assets/pistola/, generado con
-## tools/convertir_pistola.sh): PC con muchos triángulos, Pico con pocos. Vacío = el de PC.
+## tools/blender/convertir_pistola.py): PC con muchos triángulos, Pico con pocos. Vacío = el de PC.
 @export_file("*.glb") var ruta_modelo_pistola: String = ""
 
 @export_group("Mapa de pintura")

@@ -10,10 +10,11 @@ const CARPETA_RECUPERACION := "user://tests/recuperacion_coste_escena"
 ## Medido el 5 nov 2026: 77 mallas y ~2900 triángulos en el menú. Si se pasa mucho
 ## de aquí, algo nuevo se está dibujando en el menú de las Pico: mirarlo antes de subirlo.
 const MAX_MALLAS := 110
-## 12 nov 2026: 6000 → 12000 al poner la pistola definitiva (≤ 10.000 triángulos en la versión
-## Pico, gun/README.md); sin ella el menú sigue en ~1500. PENDIENTE VALIDAR (gafas): que con
-## la pistola a la vista se mantengan los 72 FPS (docs/pruebas-pendientes-gafas.md).
-const MAX_TRIANGULOS := 12000
+## 12 nov 2026: 6000 → 10000 al poner la pistola definitiva (≤ 7.000 triángulos en la versión
+## Pico, con el detalle horneado en un mapa de normales; gun/README.md); sin ella el menú sigue en
+## ~1500. PENDIENTE VALIDAR (gafas): que con la pistola a la vista se mantengan los 72 FPS
+## (docs/pruebas-pendientes-gafas.md).
+const MAX_TRIANGULOS := 10000
 
 var _preset_original: PresetCalidad
 

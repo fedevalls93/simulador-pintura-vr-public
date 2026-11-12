@@ -25,42 +25,61 @@ No calcula la pintura depositada (eso es paint/) ni usa partículas físicas.
 
 Es una pistola de gravedad comprada en Cults3D (licencia de uso personal: **no se redistribuye**,
 ver `docs/dependencias.md`). El STL original (`assets/pistola/fuente/pistola_cults3d.stl`, 748.572
-triángulos) no se carga en el juego: `tools/convertir_pistola.sh` lo convierte en dos `.glb`.
+triángulos) no se carga en el juego: `tools/blender/convertir_pistola.py` lo convierte, **con Blender**,
+en dos `.glb`.
 
-| Fichero | Para qué | Triángulos |
-|---|---|---|
-| `assets/pistola/pistola_pc.glb` | PC (preset `pc_alta`) | ≤ 50.000 |
-| `assets/pistola/pistola_pico.glb` | APK de las Pico (preset `pico_standalone`) | ≤ 10.000 |
+| Fichero | Para qué | Triángulos | Texturas horneadas |
+|---|---|---|---|
+| `assets/pistola/pistola_pc.glb` | PC (preset `pc_alta`) | ~39.000 (máx. 40.000) | 2048 px |
+| `assets/pistola/pistola_pico.glb` | APK de las Pico (preset `pico_standalone`) | ~6.800 (máx. 7.000) | 1024 px |
+
+**Por qué se ve con todo el detalle con tan pocos triángulos:** el relieve fino del STL (estrías del pomo,
+roscas, nervios del mango) se **hornea** en un mapa de normales y otro de oclusión ambiental, y el modelo
+ligero los lleva como texturas. Así no hay facetas y la versión Pico gasta menos que la anterior (9.600).
 
 **Convención:** metros, **−Z hacia delante** (hacia la boquilla), **+Y arriba**, **origen = donde la mano
-agarra el mango**. Dos materiales sencillos, sin texturas ni marcas: `Cuerpo` (grafito metálico) y
-`Taza` (aluminio claro). Es una pistola fija: sin gatillo ni pomos que se muevan.
+agarra el mango**. Dos materiales PBR sin texturas de color ni marcas: `Cuerpo` (grafito metálico) y
+`Taza` (aluminio claro), los dos con el mapa de normales y la oclusión. Es una pistola fija: sin gatillo
+ni pomos que se muevan.
+
+**Proporciones.** El modelo comprado tiene el cuerpo corto y la taza enorme: con una sola escala, o el
+cuerpo queda a la mitad (se veía así en las gafas) o la taza sale gigante. Por eso la herramienta escala
+el cuerpo a tamaño real, la taza aparte (alrededor de su unión con el cuello) y acorta el racor de aire y
+el mango. Resultado: **~17 cm de largo sin taza, ~37 cm de alto con taza y racor, taza de ~8,5 cm**.
 
 Lo que cuelga de la pistola y no se cambia a mano en la escena está en
 `data/modelo_pistola/por_defecto.tres` (todo `PENDIENTE VALIDAR (Fede)`):
 
 | Valor | Qué es |
 |---|---|
-| `factor_escala_m_por_unidad` | Metros por unidad del STL. Ahora 0,0162: la pistola mide **25 cm con taza**. |
+| `factor_escala_m_por_unidad` | Metros por unidad del STL para el cuerpo (0,03 → 17 cm de largo sin taza). |
+| `taza_escala_relativa` | Escala de la taza respecto al cuerpo (0,72). |
+| `racor_hasta_z_stl` / `compresion_racor` | Por debajo de esa Z del STL (racor de aire) se acorta en vertical (×0,55). |
+| `mango_hasta_z_stl` / `compresion_mango` | Entre el racor y esa Z (el mango) se acorta en vertical (×0,9). |
 | `agarre_stl` | Punto del STL donde se agarra el mango (pasa a ser el origen del `.glb`). |
 | `punta_boquilla_m` | Punta de la boquilla respecto al agarre. La calcula la herramienta (ver `punta_manual`). |
 | `triangulos_max_pc` / `triangulos_max_pico` | Presupuesto de triángulos de cada versión. |
+| `textura_px_pc` / `textura_px_pico` | Lado de las texturas horneadas. |
 | `angulo_suavizado_grados` | Hasta qué ángulo entre caras se suaviza el sombreado (35°). |
-| `taza_plano_*` | Plano que separa la taza del cuerpo para darle otro material. |
+| `taza_plano_*` | Plano que separa la taza del cuerpo (material y escala propios). |
 
 ## Cambiar el modelo de la pistola
 
-**Corregir el tamaño** (cuando Fede mida una pistola real): cambiar `factor_escala_m_por_unidad` en
-`data/modelo_pistola/por_defecto.tres` (nuevo factor = factor actual × medida real / medida actual) y ejecutar
+Se hace **en el Mac, con Blender 5.2** (no hace falta abrirlo: se lanza desde el Terminal). Después de
+cambiar la ficha, desde la carpeta del proyecto:
 
 ```bash
-tools/convertir_pistola.sh
+/Applications/Blender.app/Contents/MacOS/Blender --background --python tools/blender/convertir_pistola.py
 ```
 
-La primera vez instala por sí solo las librerías de Python que necesita (ver `docs/dependencias.md`).
-Regenera los dos `.glb`, la punta de la boquilla (en la ficha y en `pistola.tscn`) y la imagen
-`docs/capturas/pistola-perfil.png`, con la boquilla marcada para comprobarla. Los tests
-(`tests/test_modelo_pistola.gd`) comprueban que todo cuadra.
+Tarda menos de un minuto. Regenera los dos `.glb`, la punta de la boquilla (en la ficha y en
+`pistola.tscn`) y la imagen `docs/capturas/pistola-perfil.png` (render de perfil con la boquilla marcada en
+rojo). Al final imprime las medidas en cm y los triángulos de cada versión. Los tests
+(`tests/test_modelo_pistola.gd`) comprueban que todo cuadra. También se puede lanzar desde una sesión de
+Claude enlazada al Mac, con Blender abierto y su complemento MCP conectado.
+
+**Corregir el tamaño** (cuando Fede mida una pistola real): `factor_escala_m_por_unidad` cambia todo el
+cuerpo (nuevo factor = factor actual × medida real / medida actual); `taza_escala_relativa`, solo la taza.
 
 **Mover el agarre:** cambiar `agarre_stl` (en unidades del STL: X a un lado, Y hacia atrás, Z arriba) y
 ejecutar la herramienta. La punta de la boquilla se recalcula sola.
@@ -74,8 +93,9 @@ escritorio) el abanico gira con ella; paint/ y evaluation/ usan siempre el eje r
 La herramienta solo cambia la posición del marcador, no su giro.
 
 **Cambiar por otro modelo:** cambiar `ruta_stl` en la ficha (o poner `.glb` propios en `ruta_glb_pc` y
-`ruta_glb_pico` con la convención de arriba y pasar `punta_manual = true`). Si el STL nuevo tiene otros ejes,
-hay que adaptar `EJES` en `tools/convertir_pistola.py` (los de este STL: Z arriba, boquilla hacia −Y).
+`ruta_glb_pico` con la convención de arriba y pasar `punta_manual = true`). Si el STL nuevo tiene otros ejes
+(este: Z arriba, boquilla hacia −Y), hay que adaptar `a_blender()` en `tools/blender/convertir_pistola.py`;
+y las proporciones (`racor_*`, `mango_*`, `taza_*`) son de este modelo.
 
 **Gatillo animable (más adelante):** si el modelo tiene un nodo llamado `Gatillo`, `Pistola` lo gira
 alrededor de su eje X (`giro_gatillo_grados` de `data/ajustes_pistola/` con el gatillo a fondo). El modelo

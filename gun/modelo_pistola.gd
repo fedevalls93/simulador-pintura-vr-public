@@ -2,7 +2,7 @@ class_name ModeloPistola
 extends Node3D
 ## Geometría de la pistola: carga el .glb que toca según el preset de calidad (PC: ≤ 50.000
 ## triángulos; Pico: ≤ 10.000) y lo cuelga como hijo. El .glb ya viene en metros, con el
-## origen en el agarre, −Z hacia delante y +Y hacia arriba (lo genera tools/convertir_pistola.sh).
+## origen en el agarre, −Z hacia delante y +Y hacia arriba (lo genera tools/blender/convertir_pistola.py).
 ##
 ## Si el modelo tiene un nodo llamado "Gatillo", Pistola lo puede mover (ver Pistola.NODO_GATILLO).
 

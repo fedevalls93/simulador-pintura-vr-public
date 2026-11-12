@@ -12,24 +12,25 @@ calidad y exportación*).
 ## Pistola nueva (modelo STL de Cults3D, 12 nov 2026) — probar primero, 5 minutos
 
 Lo nuevo: la pistola ya no es la provisional de cajas, sino el modelo STL definitivo (taza arriba, gatillo,
-dos pomos atrás, racor de aire), **fijo** (gatillo y pomos no se mueven). Mide unos 25 cm con taza. En el PC
-se carga la versión de ≤ 50.000 triángulos y en el APK la de ≤ 10.000. Imagen de perfil con la boquilla
-marcada: `docs/capturas/pistola-perfil.png`. **Cambia la posición de la boquilla**: ahora está a unos 7 cm por
-delante del agarre y 7 cm por encima (antes 14,5 y 2 cm).
+dos pomos atrás, racor de aire), **fijo** (gatillo y pomos no se mueven). **12 nov 2026, segunda versión:**
+proporciones corregidas (**~17 cm de largo sin taza, ~37 cm de alto con taza y racor**; antes se veía a la mitad)
+y el detalle del STL horneado en un mapa de normales (antes se veían triángulos). En el PC se carga la versión de
+~39.000 triángulos y en el APK la de ~6.800. Imagen de perfil con la boquilla marcada:
+`docs/capturas/pistola-perfil.png`. La boquilla queda a unos 13 cm por delante del agarre y 12 cm por encima.
 
 1. **Tamaño y proporciones.** Con la pistola en la mano, en las gafas:
-   - [ ] ¿Tiene el tamaño de una pistola real? El modelo es alto y estrecho (**25 cm de alto con taza, solo unos
-     9 cm de largo sin taza, 6 cm de ancho**; una pistola de gravedad real mide unos 17–18 cm de largo). Si se ve
-     demasiado pequeña o delgada, medir una pistola real y corregir `factor_escala_m_por_unidad` en
-     `data/modelo_pistola/por_defecto.tres` (ver `gun/README.md`).
+   - [ ] ¿Tiene el tamaño de una pistola real? ¿La taza es proporcionada? Si no, medir una pistola real y
+     corregir `factor_escala_m_por_unidad` (todo el cuerpo) o `taza_escala_relativa` (solo la taza) en
+     `data/modelo_pistola/por_defecto.tres` y regenerar (ver `gun/README.md`).
 2. **Agarre.** [ ] ¿La mano del mando queda donde se agarraría el mango (parte recta, a media altura)? Si no,
-   mover `agarre_stl` (Z del STL = arriba) y volver a ejecutar `tools/convertir_pistola.sh`.
+   mover `agarre_stl` (Z del STL = arriba) y regenerar con Blender (`gun/README.md`).
 3. **Boquilla y cono.** [ ] El cono de pulverización sale de la punta de la boquilla (el casquillo delantero), sin
    atravesar la pistola. [ ] Con la pistola derecha, el abanico sale vertical, como antes.
 4. **Comodidad.** [ ] La taza no tapa la vista del trabajo (está encima y algo hacia atrás). [ ] Se ve bien de
-   cerca (sin facetas ni «granulado» en la taza ni en el mango) y no hay parpadeo de bordes.
-5. **Pico.** [ ] En el APK, la versión de 10.000 triángulos conserva la silueta (taza, gatillo, pomos y racor) y los
-   72 FPS del menú y de pintar no bajan respecto a antes (líneas `[rendimiento]` de `adb logcat -s godot`).
+   cerca: sin facetas, con las estrías del pomo y los nervios del mango; sin manchas raras ni parpadeo de bordes.
+5. **Pico.** [ ] En el APK, la versión de ~6.800 triángulos se ve igual de bien que la de PC (salvo el contorno de
+   la taza, algo más poligonal) y los 72 FPS del menú y de pintar no bajan respecto a antes (líneas `[rendimiento]`
+   de `adb logcat -s godot`).
 6. **Material.** [ ] Cuerpo grafito metálico y taza aluminio claro: ¿se distinguen bien con la luz de la cabina?
 
 ## Sistemas de pintado por capas (Fase 3, 12 nov 2026) — probar en este orden

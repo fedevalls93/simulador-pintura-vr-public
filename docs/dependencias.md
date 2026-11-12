@@ -187,15 +187,9 @@ tests (`tests/xr/test_ciclo_sesion_xr.gd`).
   Los APK y la versión Windows exportados con el modelo dentro tampoco se publican: son para uso en el instituto.
 - **Si algún día hace falta publicar o repartir el simulador:** quitar `assets/pistola/` y pedir al
   autor una licencia que lo permita, o sustituir el modelo (`gun/README.md`, «Cambiar el modelo»).
-- **Conversión STL → `.glb`:** `tools/convertir_pistola.sh`. En la primera ejecución crea un entorno de Python
-  en `tools/bin/entorno-pistola/` (no se sube al repositorio) con estas librerías, todas de PyPI y de uso libre:
-
-| Librería | Licencia | Para qué |
-|---|---|---|
-| numpy, scipy | BSD | Cálculo con la malla y búsqueda del vértice más cercano |
-| trimesh | MIT | Leer el STL, soldar vértices y escribir el `.glb` |
-| fast-simplification | MIT | Decimar la malla (simplificación por cuádricas) conservando la silueta |
-| matplotlib | PSF/BSD | Dibujar la imagen de perfil con la boquilla marcada |
-
-  Necesita `python3` (3.10 o posterior). Solo hace falta para regenerar los `.glb`: para jugar o
-  exportar basta con los `.glb` ya generados.
+- **Conversión STL → `.glb`:** `tools/blender/convertir_pistola.py`, con **Blender 5.2** (gratuito, licencia
+  GPL; blender.org → Download, versión para Mac con Apple Silicon). Usa solo lo que trae Blender (su Python con
+  numpy, Cycles para hornear y el exportador de glTF): no hay que instalar nada más. Solo hace falta para
+  regenerar los `.glb`: para jugar o exportar basta con los `.glb` ya generados. Cómo lanzarlo:
+  `gun/README.md`, «Cambiar el modelo de la pistola». (Sustituye a la versión anterior en Python con
+  trimesh y fast-simplification, que no horneaba el detalle y dejaba facetas.)
