@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="FichaModeloPistola" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gun/ficha_modelo_pistola.gd" id="1_ficha"]
+
+; Modelo 3D de la pistola (Cults3D, licencia de uso personal: NO se redistribuye; ver
+; docs/dependencias.md). Si se cambia algo de aquí, ejecutar tools/convertir_pistola.sh.
+
+[resource]
+script = ExtResource("1_ficha")
+ruta_stl = "res://assets/pistola/fuente/pistola_cults3d.stl"
+ruta_glb_pc = "res://assets/pistola/pistola_pc.glb"
+ruta_glb_pico = "res://assets/pistola/pistola_pico.glb"
+; PENDIENTE VALIDAR (Fede): la altura total con taza (15,42 unidades del STL) se ha puesto en
+; unos 25 cm: 15,42 × 0,0162 = 24,98 cm. Medir una pistola real y corregir este factor.
+factor_escala_m_por_unidad = 0.0162
+; PENDIENTE VALIDAR (Fede): centro del mango (parte recta, entre la garganta y el racor de aire),
+; mitad de grosor. Probar con las gafas si la mano coincide con el mango.
+agarre_stl = Vector3(0, 0.76, 3.8)
+; PENDIENTE VALIDAR (Fede): sin mover a mano; la herramienta la calcula (ver punta_manual).
+punta_manual = false
+punta_boquilla_m = Vector3(-0.00023, 0.0678, -0.07201)
+; Presupuesto de triángulos (CLAUDE.md: PC con calidad alta; Pico con el chip XR2 Gen 1).
+triangulos_max_pc = 50000
+triangulos_max_pico = 10000
+angulo_suavizado_grados = 35.0
+; PENDIENTE VALIDAR (Fede): plano de corte de la taza (el fondo de la taza es oblicuo).
+taza_plano_punto_stl = Vector3(0, 0.4, 8.88)
+taza_plano_normal_stl = Vector3(0, 0.21, 1)

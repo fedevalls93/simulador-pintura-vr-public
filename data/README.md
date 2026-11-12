@@ -16,6 +16,7 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | `evaluacion/` | `CriteriosEvaluacion` | `por_defecto`: **todos** los criterios de la nota en un solo fichero |
 | `sesion/` | `ConfiguracionSesion` | `por_defecto` (cuenta atrás, caballete, historial) |
 | `calidad/` | `PresetCalidad` | `pc_alta`, `pico_standalone` |
+| `modelo_pistola/` | `FichaModeloPistola` (gun/) | `por_defecto` (modelo 3D de la pistola: escala, agarre, punta de la boquilla, presupuesto de triángulos; lo usa `tools/convertir_pistola.sh`) |
 | `ajustes_pistola/` | `AjustesPistola` (gun/) | `por_defecto` (carrera del gatillo, reguladores, vibración) |
 | `ajustes_pintura/` | `AjustesPintura` (paint/) | `por_defecto` (modelo de depósito, descuelgues, aspecto del acabado) |
 | `audio/` | `AjustesAudio` (audio/) | `por_defecto` (volúmenes, cómo suena la pistola con el gatillo y el caudal, compresor, extracción) |

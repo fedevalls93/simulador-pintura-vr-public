@@ -16,6 +16,10 @@ const RUTA_POR_DEFECTO := "res://data/ajustes_pistola/por_defecto.tres"
 @export_range(0.0, 0.95) var umbral_apertura_pintura: float = 0.0
 ## Forma de la curva gatillo → caudal: 1 = lineal; > 1 = más fino al principio.
 @export var exponente_curva_caudal: float = 1.0
+## Giro (grados, alrededor del eje X del modelo) del nodo "Gatillo" del modelo con el gatillo
+## a fondo. Solo se usa si el modelo tiene ese nodo (el modelo actual es fijo). El signo
+## depende de hacia dónde mire el eje del nodo.
+@export_range(-90.0, 90.0) var giro_gatillo_grados: float = 0.0
 
 @export_group("Regulador de caudal (aguja)")
 ## Fracción del caudal máximo de la ficha con la que empieza la práctica (0–1].

@@ -276,8 +276,9 @@ func test_rayo_mide_distancia_y_angulo_a_la_pieza() -> void:
 	await get_tree().physics_frame
 	var m := _pistola.procesar_muestra(DT)
 	assert_true(m.apunta_a_pieza)
-	# Punta en z = -0,145; cara del panel en z = -0,49.
-	assert_almost_eq(m.distancia_superficie_m, 0.345, 0.001)
+	# Cara del panel en z = -0,49; la punta está donde la pone el modelo (data/modelo_pistola/).
+	var punta_z := _pistola.posicion_boquilla_local().z
+	assert_almost_eq(m.distancia_superficie_m, 0.49 + punta_z, 0.001)
 	assert_almost_eq(m.angulo_normal_grados, 0.0, 0.01)
 	assert_almost_eq(m.normal_superficie.distance_to(Vector3.BACK), 0.0, 0.001)
 	assert_almost_eq(m.punto_impacto_m.z, -0.49, 0.001)

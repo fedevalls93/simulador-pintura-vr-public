@@ -7,6 +7,7 @@ extends Node3D
 ##
 ## La geometría (nodo "Modelo") va aparte: para cambiar el modelo basta con
 ## sustituir ese nodo y colocar el marcador "PuntaBoquilla" en la punta.
+## Si el modelo tiene un nodo "Gatillo" se mueve con el gatillo; si no, no pasa nada.
 ## Convención del marcador: -Z = eje de pulverización, +X = eje mayor del abanico.
 ##
 ## Interfaz pública: ver gun/README.md.
@@ -28,6 +29,9 @@ const AJUSTE_ABANICO := &"abanico"
 const AJUSTE_PRESION := &"presion"
 const AJUSTE_BOQUILLA := &"boquilla"
 
+## Nombre del nodo opcional del modelo que se mueve con el gatillo.
+const NODO_GATILLO := "Gatillo"
+
 ## Ficha técnica de la pistola. Al empezar una sesión se usa la que llega en
 ## EventBus.sesion_iniciada.
 @export var ficha_pistola: FichaPistola
@@ -43,6 +47,8 @@ const AJUSTE_BOQUILLA := &"boquilla"
 @export var ventana_velocidad_s: float = 0.05
 
 @onready var _punta: Marker3D = $PuntaBoquilla
+## null si el modelo no tiene gatillo animable (el actual es fijo).
+@onready var _gatillo: Node3D = find_child(NODO_GATILLO, true, false) as Node3D
 @onready var _cono: ConoPulverizacion = $PuntaBoquilla/Cono
 
 var _fuente: Object = null
@@ -320,6 +326,7 @@ func procesar_muestra(delta: float) -> TelemetriaPistola:
 	if not _bloqueada:
 		_tiempo_s += delta
 	var apertura := _leer_apertura()
+	_mover_gatillo(apertura)
 	var base := _punta.global_transform.basis.orthonormalized()
 
 	var m := TelemetriaPistola.new()
@@ -445,6 +452,12 @@ func _medir_superficie(m: TelemetriaPistola) -> void:
 	m.normal_superficie = impacto["normal"]
 	m.distancia_superficie_m = m.posicion_boquilla_m.distance_to(m.punto_impacto_m)
 	m.angulo_normal_grados = CalculosPistola.angulo_con_normal_grados(m.direccion, m.normal_superficie)
+
+
+## Gira el nodo "Gatillo" del modelo, si lo hay, según la apertura (0–1).
+func _mover_gatillo(apertura: float) -> void:
+	if _gatillo != null:
+		_gatillo.rotation.x = deg_to_rad(ajustes.giro_gatillo_grados) * apertura
 
 
 func _vibrar(apertura: float) -> void:

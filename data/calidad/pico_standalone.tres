@@ -10,6 +10,8 @@
 script = ExtResource("1_calidad")
 id = "pico_standalone"
 nombre = "Pico standalone"
+; Modelo de la pistola: el ligero (≤ 10.000 triángulos), por el presupuesto de las Pico.
+ruta_modelo_pistola = "res://assets/pistola/pistola_pico.glb"
 ; Lado máximo del mapa de espesor (texels). Cada pieza pide el suyo en su ficha.
 ; En las Pico, la mitad de lado (la cuarta parte de texels) que las piezas actuales
 ; piden en PC: el depósito en GPU es un hilo por texel. PENDIENTE VALIDAR (gafas).

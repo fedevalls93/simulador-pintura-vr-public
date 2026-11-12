@@ -176,3 +176,26 @@ tests (`tests/xr/test_ciclo_sesion_xr.gd`).
   base del sistema de pintura y **descartado**: mezcla color, no acumula espesor, y la
   cantidad pintada depende de la resolución de su cámara. Detalles en `paint/README.md`.
   El sistema de pintura es propio y no añade dependencias.
+
+## Modelo 3D de la pistola (Cults3D)
+
+- **Para qué:** la pistola del simulador (`assets/pistola/`). Sustituye a la geometría provisional.
+- **Origen:** Cults3D, pistola de pintura de gravedad en STL (`assets/pistola/fuente/pistola_cults3d.stl`).
+- **Licencia:** **de uso personal**, comprada por Fede. **No se redistribuye**: ni el STL ni los `.glb`
+  que salen de él (`pistola_pc.glb`, `pistola_pico.glb`) pueden salir del repositorio, que es **privado**.
+  No hacer público el repositorio, no subir el modelo a otro sitio y no incluirlo en descargas públicas.
+  Los APK y la versión Windows exportados con el modelo dentro tampoco se publican: son para uso en el instituto.
+- **Si algún día hace falta publicar o repartir el simulador:** quitar `assets/pistola/` y pedir al
+  autor una licencia que lo permita, o sustituir el modelo (`gun/README.md`, «Cambiar el modelo»).
+- **Conversión STL → `.glb`:** `tools/convertir_pistola.sh`. En la primera ejecución crea un entorno de Python
+  en `tools/bin/entorno-pistola/` (no se sube al repositorio) con estas librerías, todas de PyPI y de uso libre:
+
+| Librería | Licencia | Para qué |
+|---|---|---|
+| numpy, scipy | BSD | Cálculo con la malla y búsqueda del vértice más cercano |
+| trimesh | MIT | Leer el STL, soldar vértices y escribir el `.glb` |
+| fast-simplification | MIT | Decimar la malla (simplificación por cuádricas) conservando la silueta |
+| matplotlib | PSF/BSD | Dibujar la imagen de perfil con la boquilla marcada |
+
+  Necesita `python3` (3.10 o posterior). Solo hace falta para regenerar los `.glb`: para jugar o
+  exportar basta con los `.glb` ya generados.
