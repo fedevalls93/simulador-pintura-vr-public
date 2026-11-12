@@ -2,7 +2,7 @@ class_name ResultadoSistema
 extends RefCounted
 ## Resultado de una práctica de un sistema de pintado (todas las capas): nota global, nota de
 ## cada capa contra su espesor, el conjunto (espesor total frente al del sistema) y los errores
-## de orden y de tiempos con su causa.
+## de orden y de secado con su causa.
 ##
 ## Lo rellena evaluation/ (EvaluadorSistema) y lo publica con EventBus.evaluacion_sistema_lista.
 ## ui/ lo muestra y evaluation/ lo exporta (JSON + CSV + PNG del conjunto; cada capa tiene
@@ -21,7 +21,7 @@ var sistema_id: String = ""
 var sistema_nombre: String = ""
 var dificultad_id: String = ""
 var dificultad_nombre: String = ""
-## Factor del nivel con que restan los errores de orden y tiempos (0 = solo avisos).
+## Factor del nivel con que restan los errores de orden y de secado (0 = solo avisos).
 var factor_orden_tiempos: float = 1.0
 
 var nota: float = 0.0
@@ -30,7 +30,7 @@ var nivel: String = ""
 ## Nota de las capas (media ponderada) y del conjunto, sobre nota_maxima, antes de los errores.
 var nota_capas: float = 0.0
 var nota_conjunto: float = 0.0
-## Puntos que han restado los errores de orden y de tiempos (ya con el factor del nivel).
+## Puntos que han restado los errores de orden y de secado (ya con el factor del nivel).
 var puntos_errores: float = 0.0
 
 ## Una entrada por capa del sistema, en el orden del sistema:
@@ -43,8 +43,11 @@ var capas: Array[Dictionary] = []
 ## "medio_um", "desviacion_um", "minimo_medido_um", "maximo_medido_um", "en_tolerancia_pct",
 ## "sin_cubrir_pct", "bajo_pct", "sobrecargado_pct", "uniformidad" (0–1), "zonas" (por zona de la pieza)
 var conjunto: Dictionary = {}
-## Errores de orden y de tiempos (PracticaSistema.errores) con "puntos" (lo que han restado).
+## Errores de orden y de secado (PracticaSistema.errores) con "puntos" (lo que han restado).
 var errores: Array[Dictionary] = []
+## Cada «Dejar secar» del sistema (PracticaSistema.secados) y el total dejado secar (s).
+var secados: Array[Dictionary] = []
+var secado_total_s: float = 0.0
 ## Cada punto perdido con su motivo: {"apartado", "puntos", "motivo"}. Suman nota_maxima − nota
 ## (salvo si la nota se queda en 0).
 var descuentos: Array[Dictionary] = []
@@ -104,5 +107,7 @@ func a_diccionario() -> Dictionary:
 		"capas": lista_capas,
 		"conjunto": conjunto.duplicate(true),
 		"errores": lista_errores,
+		"secados": secados.duplicate(true),
+		"secado_total_s": secado_total_s,
 		"descuentos": descuentos.duplicate(true),
 	}

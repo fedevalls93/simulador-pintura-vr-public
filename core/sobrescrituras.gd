@@ -1,6 +1,6 @@
 class_name Sobrescrituras
 extends RefCounted
-## Cambios del profesor a las fichas de data/ (productos, pistolas y sistemas), hechos con el
+## Cambios del profesor a las fichas de data/ (productos, pistolas, sistemas y el secado), hechos con el
 ## editor de fichas (ui/editor/). NO se escriben en data/: se guardan en un JSON en user://
 ## (ConfiguracionEditorFichas.ruta_sobrescrituras) y Fichas los aplica al cargar cada ficha
 ## (una copia: el recurso de data/ no se toca). Se pueden exportar e importar como JSON y
@@ -10,14 +10,15 @@ extends RefCounted
 ##   {"version": 1,
 ##    "productos": {"base_bicapa": {"tiempo_oreo_s": 240.0}},
 ##    "pistolas":  {"hvlp_gravedad_1_3": {"caudal_maximo_ml_min": 210.0}},
-##    "sistemas":  {"bicapa": {"espesor_total_max_um": 85.0, "capas": {"1": {"manos": 3}}}}}
+##    "sistemas":  {"bicapa": {"espesor_total_max_um": 85.0, "capas": {"1": {"manos": 3}}}},
+##    "secado":    {"por_defecto": {"tiempos_s": [300, 900, 3600], "ayuda_por_dificultad": {"facil": "ventana"}}}}
 ## (las capas de un sistema, por su posición: "0" es la primera).
 ##
 ## Todo cambio se valida antes de guardarse (rango razonable del campo y la validación de la
 ## propia ficha). Se puede usar desde otros hilos (cerrojo).
 
 const VERSION_FORMATO := 1
-const CARPETAS: PackedStringArray = ["productos", "pistolas", "sistemas"]
+const CARPETAS: PackedStringArray = ["productos", "pistolas", "sistemas", "secado"]
 const CLAVE_CAPAS := "capas"
 
 ## Cambia cada vez que cambian las sobrescrituras (para rehacer copias guardadas).
@@ -286,6 +287,10 @@ static func _poner(recurso: Resource, campo: String, valor: Variant) -> void:
 			recurso.set(campo, str(valor))
 		TYPE_BOOL:
 			recurso.set(campo, bool(valor))
+		TYPE_PACKED_FLOAT32_ARRAY:
+			recurso.set(campo, PackedFloat32Array(valor) if valor is Array or valor is PackedFloat32Array else actual)
+		TYPE_DICTIONARY:
+			recurso.set(campo, (valor as Dictionary).duplicate(true) if valor is Dictionary else actual)
 		TYPE_NIL:
 			pass
 		_:

@@ -1,23 +1,23 @@
 class_name PracticaSistema
 extends RefCounted
 ## Una práctica de un sistema de pintado en marcha: qué capas se han aplicado, en qué orden,
-## cuántas manos y cuándo, el reloj de secado y los errores de orden y de tiempos.
+## cuántas manos, cuánto se ha dejado secar y los errores de orden y de secado.
 ##
 ## Es lógica pura (sin nodos): GestorSesion la alimenta y los tests la prueban sola.
 ##
 ##   empezar_capa(k)        el alumno elige la capa k para pintar (orden: ¿quedaban capas de
 ##                          debajo sin aplicar?)
-##   registrar_pulverizado()  cada muestra en la que sale pintura hacia la pieza: la primera
-##                          de la capa comprueba la espera tras la capa anterior; la primera
-##                          tras terminar_mano(), el oreo entre manos
-##   terminar_mano()        el alumno da la mano por terminada (empieza el oreo)
+##   dejar_secar(s)         «Dejar secar»: el tiempo salta s segundos de golpe. Pintando, da la
+##                          mano por terminada; entre capas, seca la última capa.
+##   registrar_pulverizado()  cada muestra en la que sale pintura hacia la pieza: la primera de
+##                          la capa juzga lo que se dejó secar la capa de debajo; la primera tras
+##                          dejar secar, lo que se dejó secar la mano anterior
 ##   terminar_capa()        el alumno da la capa por terminada
 ##   guardar_resultado()    llega la evaluación de la capa (con su mapa de espesor seco)
-##   avanzar(delta)         el reloj de secado (reloj_s), que se puede acelerar
 ##
-## El reloj (reloj_s) cuenta segundos de secado de la pintura: corre siempre, también entre
-## capas, en la cuenta atrás y mientras se evalúa (la pintura sigue secando), y en aprendizaje
-## se puede acelerar (factor). Los errores se guardan con su causa en palabras para el informe.
+## No hay esperas reales: el reloj de secado (reloj_s) solo avanza con dejar_secar(). Lo dejado
+## secar se juzga contra la ventana de repintado del producto (VentanaRepintado): menos del
+## mínimo o más del máximo es un error con su causa y sus números para el informe.
 
 ## La capa todavía no se ha aplicado.
 const CAPA_PENDIENTE := &"pendiente"
@@ -27,22 +27,25 @@ const CAPA_EN_CURSO := &"en_curso"
 const CAPA_TERMINADA := &"terminada"
 
 var sistema: SistemaPintado = null
-## Criterios del sistema (margen de espera). Puede ser null (margen 0).
+## Criterios del sistema (causas de los errores de secado). Puede ser null.
 var criterios: CriteriosSistema = null
-## Reloj de secado (s desde que empezó la práctica, acelerado si se ha pedido).
+## Reloj de secado (s): la suma de lo que se ha dejado secar.
 var reloj_s: float = 0.0
 ## Capa que se está pintando o la última pintada (-1 = ninguna todavía).
 var indice_actual: int = -1
-## Errores de orden y de tiempos, en el orden en que ocurrieron. Cada uno:
-##   {"tipo": CriteriosSistema.ERROR_*, "capa": int, "texto": String (qué pasó, con números),
-##    "causa": String (qué riesgo tiene), "momento_s": float, "exigido_s": float, "real_s": float}
+## Errores de orden y de secado, en el orden en que ocurrieron. Cada uno:
+##   {"tipo": CriteriosSistema.ERROR_*, "capa": int, "entre": "manos"/"capas"/"", "texto": String
+##    (qué pasó, con números), "causa": String, "momento_s": float, "secado_s", "minimo_s", "maximo_s"}
 var errores: Array[Dictionary] = []
 ## Orden real en que se aplicaron las capas (índices).
 var orden_aplicado: PackedInt32Array = PackedInt32Array()
+## Cada «Dejar secar»: {"capa": int (la que se secaba), "entre": "manos"/"capas", "segundos": float}.
+var secados: Array[Dictionary] = []
 
 ## Estado de cada capa: {"estado", "manos": int (manos con pintura), "mano_actual": int,
-## "primer_pulverizado_s", "ultimo_pulverizado_s", "fin_mano_s" (-1 = mano en curso),
-## "resultado": ResultadoEvaluacion (o null), "debajo": int (capa sobre la que se aplicó, -1 = sustrato)}
+## "primer_pulverizado_s", "ultimo_pulverizado_s", "mano_terminada": bool,
+## "resultado": ResultadoEvaluacion (o null), "debajo": int (capa sobre la que se aplicó, -1 = sustrato),
+## "producto": FichaProducto (el de la capa, con su espesor y manos)}
 var _capas: Array[Dictionary] = []
 
 
@@ -56,16 +59,11 @@ func _init(sistema_: SistemaPintado = null, criterios_: CriteriosSistema = null)
 
 static func _capa_vacia() -> Dictionary:
 	return {"estado": CAPA_PENDIENTE, "manos": 0, "mano_actual": 1, "primer_pulverizado_s": -1.0,
-		"ultimo_pulverizado_s": -1.0, "fin_mano_s": -1.0, "resultado": null, "debajo": -1}
+		"ultimo_pulverizado_s": -1.0, "mano_terminada": false, "resultado": null, "debajo": -1, "producto": null}
 
 
 func numero_capas() -> int:
 	return _capas.size()
-
-
-## Avanza el reloj de secado "delta" segundos reales × factor (≥ 1).
-func avanzar(delta: float, factor: float = 1.0) -> void:
-	reloj_s += maxf(delta, 0.0) * maxf(factor, 1.0)
 
 
 # --- Capas ----------------------------------------------------------------------------
@@ -110,6 +108,15 @@ func ultima_aplicada() -> int:
 	return orden_aplicado[orden_aplicado.size() - 1] if not orden_aplicado.is_empty() else -1
 
 
+## Producto de una capa con su espesor y sus manos (el mismo objeto durante toda la práctica).
+func producto_de(indice: int) -> FichaProducto:
+	if not _valida(indice):
+		return null
+	if _capas[indice]["producto"] == null:
+		_capas[indice]["producto"] = sistema.capa(indice).producto_efectivo()
+	return _capas[indice]["producto"]
+
+
 ## El alumno empieza a pintar la capa "indice". Devuelve false si no existe o ya se aplicó.
 ## Si quedan capas de debajo sin aplicar, anota el error de orden (con el motivo de la
 ## primera de ellas).
@@ -122,10 +129,10 @@ func empezar_capa(indice: int) -> bool:
 		if _capas[j]["estado"] == CAPA_PENDIENTE:
 			var saltada := sistema.capa(j)
 			var aplicada := sistema.capa(indice)
-			_anadir_error(CriteriosSistema.ERROR_ORDEN, indice,
+			_anadir_error(CriteriosSistema.ERROR_ORDEN, indice, "",
 				"Aplicaste «%s» antes que «%s» (capa %d de %d, que va debajo)." % [
 					aplicada.nombre_mostrado(), saltada.nombre_mostrado(), j + 1, numero_capas()],
-				saltada.motivo_orden, 0.0, 0.0)
+				saltada.motivo_orden, {})
 			break
 	_capas[indice]["estado"] = CAPA_EN_CURSO
 	_capas[indice]["debajo"] = ultima_aplicada()
@@ -135,47 +142,49 @@ func empezar_capa(indice: int) -> bool:
 
 
 ## Sale pintura hacia la pieza en la capa en curso (una muestra de telemetría).
-## La primera muestra de la capa comprueba la espera de la capa de debajo; la primera
-## después de terminar_mano() empieza la mano siguiente y comprueba el oreo.
+## La primera muestra de la capa juzga lo que se dejó secar la capa de debajo; la primera
+## después de dejar secar empieza la mano siguiente y juzga lo que se dejó secar la anterior.
 func registrar_pulverizado() -> void:
 	if not _valida(indice_actual) or _capas[indice_actual]["estado"] != CAPA_EN_CURSO:
 		return
 	var c: Dictionary = _capas[indice_actual]
-	var capa := sistema.capa(indice_actual)
 	if float(c["primer_pulverizado_s"]) < 0.0:
 		c["primer_pulverizado_s"] = reloj_s
 		c["manos"] = 1
-		_comprobar_espera(indice_actual)
-	elif float(c["fin_mano_s"]) >= 0.0:
-		# Primera pintura después de dar la mano por terminada: empieza la siguiente.
-		var real := reloj_s - float(c["ultimo_pulverizado_s"])
-		var exigido := capa.tiempo_oreo_entre_manos_s
+		var debajo := int(c["debajo"])
+		if debajo >= 0 and float(_capas[debajo]["ultimo_pulverizado_s"]) >= 0.0:
+			_juzgar_secado(indice_actual, debajo, VentanaRepintado.ENTRE_CAPAS)
+	elif c["mano_terminada"]:
+		# Primera pintura después de dejar secar: empieza la mano siguiente.
 		c["mano_actual"] = int(c["mano_actual"]) + 1
 		c["manos"] = int(c["mano_actual"])
-		c["fin_mano_s"] = -1.0
-		if real < exigido * (1.0 - _margen()):
-			_anadir_error(CriteriosSistema.ERROR_OREO_MANOS, indice_actual,
-				"Diste la %d.ª mano de «%s» a los %s de la anterior (oreo entre manos: %s)." % [
-					int(c["mano_actual"]), capa.nombre_mostrado(), texto_tiempo(real), texto_tiempo(exigido)],
-				capa.riesgo_oreo_insuficiente, exigido, real)
+		c["mano_terminada"] = false
+		_juzgar_secado(indice_actual, indice_actual, VentanaRepintado.ENTRE_MANOS)
 	c["ultimo_pulverizado_s"] = reloj_s
 
 
-## El alumno da por terminada la mano en curso: empieza el oreo. false si no hay mano con pintura.
-func terminar_mano() -> bool:
-	if not _valida(indice_actual) or _capas[indice_actual]["estado"] != CAPA_EN_CURSO:
+## «Dejar secar»: el tiempo salta "segundos" de golpe. Pintando una capa con pintura, da la
+## mano por terminada; entre capas (o con la capa siguiente elegida pero aún sin pintura), seca
+## la capa de debajo. Devuelve false si no hay nada que secar.
+func dejar_secar(segundos: float) -> bool:
+	if segundos <= 0.0:
 		return false
-	var c: Dictionary = _capas[indice_actual]
-	if float(c["primer_pulverizado_s"]) < 0.0 or float(c["fin_mano_s"]) >= 0.0:
+	var que := _que_se_seca()
+	var k: int = que[0]
+	var entre: String = que[1]
+	if k < 0:
 		return false
-	c["fin_mano_s"] = reloj_s
+	if entre == VentanaRepintado.ENTRE_MANOS:
+		_capas[k]["mano_terminada"] = true
+	reloj_s += segundos
+	secados.append({"capa": k, "entre": entre, "segundos": segundos})
 	return true
 
 
-## true si la mano en curso está terminada y oreando (aún no ha empezado la siguiente).
-func oreando() -> bool:
+## true si la mano en curso está terminada (se ha dejado secar) y aún no ha empezado la siguiente.
+func mano_terminada() -> bool:
 	return _valida(indice_actual) and _capas[indice_actual]["estado"] == CAPA_EN_CURSO \
-			and float(_capas[indice_actual]["fin_mano_s"]) >= 0.0
+			and bool(_capas[indice_actual]["mano_terminada"])
 
 
 ## Mano que se está dando (1, 2…) en la capa en curso; 0 si no hay capa.
@@ -195,13 +204,13 @@ func terminar_capa() -> bool:
 		return false
 	var c: Dictionary = _capas[indice_actual]
 	c["estado"] = CAPA_TERMINADA
-	c["fin_mano_s"] = -1.0
+	c["mano_terminada"] = false
 	var capa := sistema.capa(indice_actual)
 	if int(c["manos"]) < capa.manos:
-		_anadir_error(CriteriosSistema.ERROR_MANOS_INCOMPLETAS, indice_actual,
+		_anadir_error(CriteriosSistema.ERROR_MANOS_INCOMPLETAS, indice_actual, "",
 			"Terminaste «%s» con %d mano%s de %d." % [capa.nombre_mostrado(), int(c["manos"]),
 				"" if int(c["manos"]) == 1 else "s", capa.manos],
-			"la capa queda con menos espesor del que pide el sistema", 0.0, 0.0)
+			"la capa queda con menos espesor del que pide el sistema", {})
 	return true
 
 
@@ -221,37 +230,27 @@ func cerrar() -> void:
 		terminar_capa()
 	for k in capas_pendientes():
 		var capa := sistema.capa(k)
-		_anadir_error(CriteriosSistema.ERROR_CAPA_SIN_APLICAR, k,
+		_anadir_error(CriteriosSistema.ERROR_CAPA_SIN_APLICAR, k, "",
 			"No aplicaste «%s» (capa %d de %d)." % [capa.nombre_mostrado(), k + 1, numero_capas()],
-			capa.motivo_orden, 0.0, 0.0)
+			capa.motivo_orden, {})
 
 
-# --- Reloj de espera ---------------------------------------------------------------------
+# --- Secado ------------------------------------------------------------------------------
 
-## Lo que falta de espera ahora (s): el oreo de la mano terminada (si se está pintando una
-## capa) o la espera de la última capa terminada (entre capas). 0 = ya se puede seguir.
-func espera_restante_s() -> float:
-	var info := espera_actual()
-	return maxf(float(info["exigido_s"]) - float(info["transcurrido_s"]), 0.0)
-
-
-## Qué se está esperando ahora: {"tipo": "oreo" / "capa" / "", "capa": int,
-## "exigido_s", "transcurrido_s"}. tipo vacío = nada que esperar.
-func espera_actual() -> Dictionary:
-	if oreando():
-		var c: Dictionary = _capas[indice_actual]
-		return {"tipo": "oreo", "capa": indice_actual, "exigido_s": sistema.capa(indice_actual).tiempo_oreo_entre_manos_s,
-			"transcurrido_s": reloj_s - float(c["ultimo_pulverizado_s"])}
-	var ultima := ultima_aplicada()
-	if ultima >= 0 and _capas[ultima]["estado"] == CAPA_EN_CURSO:
-		# Capa empezada: si aún no ha salido pintura, lo que cuenta es la espera de la de debajo.
-		if float(_capas[ultima]["primer_pulverizado_s"]) >= 0.0:
-			return {"tipo": "", "capa": -1, "exigido_s": 0.0, "transcurrido_s": 0.0}
-		ultima = int(_capas[ultima]["debajo"])
-	if ultima >= 0 and _capas[ultima]["estado"] == CAPA_TERMINADA and float(_capas[ultima]["ultimo_pulverizado_s"]) >= 0.0:
-		return {"tipo": "capa", "capa": ultima, "exigido_s": sistema.capa(ultima).tiempo_espera_siguiente_s,
-			"transcurrido_s": reloj_s - float(_capas[ultima]["ultimo_pulverizado_s"])}
-	return {"tipo": "", "capa": -1, "exigido_s": 0.0, "transcurrido_s": 0.0}
+## Qué se está secando ahora (para «Dejar secar» y su ayuda):
+## {"entre": "manos" / "capas" / "", "capa": int (la que seca), "producto": FichaProducto,
+##  "secado_s": lo dejado secar hasta ahora, "ventana": Vector2 (mínimo, máximo; 0 = sin máximo)}.
+## entre vacío = no hay nada que secar (capa sin pintura todavía o ninguna capa).
+func secado_actual() -> Dictionary:
+	var que := _que_se_seca()
+	var k: int = que[0]
+	var entre: String = que[1]
+	if k < 0:
+		return {"entre": "", "capa": -1, "producto": null, "secado_s": 0.0, "ventana": Vector2.ZERO}
+	var producto := producto_de(k)
+	return {"entre": entre, "capa": k, "producto": producto,
+		"secado_s": reloj_s - float(_capas[k]["ultimo_pulverizado_s"]),
+		"ventana": VentanaRepintado.de(producto, entre)}
 
 
 ## Errores de un tipo.
@@ -263,49 +262,55 @@ func errores_de(tipo: String) -> Array[Dictionary]:
 	return lista
 
 
-## "45 s", "3 min", "1 h 20 min".
-static func texto_tiempo(segundos: float) -> String:
-	var s := maxf(segundos, 0.0)
-	if s < 60.0:
-		return "%d s" % roundi(s)
-	if s < 3600.0:
-		var minutos := s / 60.0
-		if minutos < 10.0 and absf(minutos - roundf(minutos)) > 0.05:
-			return "%s min" % String.num(minutos, 1).replace(".", ",")
-		return "%d min" % roundi(minutos)
-	var horas := floori(s / 3600.0)
-	var resto := roundi((s - horas * 3600.0) / 60.0)
-	return "%d h" % horas if resto == 0 else "%d h %d min" % [horas, resto]
-
-
 # --- Interno -----------------------------------------------------------------------------
 
 func _valida(indice: int) -> bool:
 	return indice >= 0 and indice < _capas.size()
 
 
-func _margen() -> float:
-	return criterios.margen_espera if criterios != null else 0.0
+## [capa que se seca, ENTRE_MANOS / ENTRE_CAPAS]; [−1, ""] si no hay nada que secar.
+func _que_se_seca() -> Array:
+	var k := indice_actual
+	if not _valida(k):
+		return [-1, ""]
+	if _capas[k]["estado"] == CAPA_EN_CURSO:
+		if float(_capas[k]["primer_pulverizado_s"]) >= 0.0:
+			return [k, VentanaRepintado.ENTRE_MANOS]
+		# Capa elegida pero aún sin pintura: se sigue secando la de debajo.
+		k = int(_capas[k]["debajo"])
+		if not _valida(k):
+			return [-1, ""]
+	if float(_capas[k]["ultimo_pulverizado_s"]) < 0.0:
+		return [-1, ""]
+	return [k, VentanaRepintado.ENTRE_CAPAS]
 
 
-## Primera pintura de una capa: ¿ha esperado lo que pide la capa de debajo?
-func _comprobar_espera(indice: int) -> void:
-	var debajo := int(_capas[indice]["debajo"])
-	if debajo < 0:
+## Juzga lo que se ha dejado secar la capa "seca" antes de pintar la capa "pinta" (la misma
+## si es otra mano) contra la ventana de repintado del producto de "seca".
+func _juzgar_secado(pinta: int, seca: int, entre: String) -> void:
+	var producto := producto_de(seca)
+	var ventana := VentanaRepintado.de(producto, entre)
+	var secado := reloj_s - float(_capas[seca]["ultimo_pulverizado_s"])
+	var juicio := VentanaRepintado.juzgar(secado, ventana)
+	if juicio == VentanaRepintado.BIEN:
 		return
-	var fin_debajo := float(_capas[debajo]["ultimo_pulverizado_s"])
-	if fin_debajo < 0.0:
-		return
-	var capa_debajo_ := sistema.capa(debajo)
-	var exigido := capa_debajo_.tiempo_espera_siguiente_s
-	var real := reloj_s - fin_debajo
-	if real < exigido * (1.0 - _margen()):
-		_anadir_error(CriteriosSistema.ERROR_ESPERA, indice,
-			"Aplicaste «%s» con «%s» aún sin secar: esperaste %s de %s." % [
-				sistema.capa(indice).nombre_mostrado(), capa_debajo_.nombre_mostrado(), texto_tiempo(real), texto_tiempo(exigido)],
-			capa_debajo_.riesgo_espera_insuficiente, exigido, real)
+	var que := ""
+	if entre == VentanaRepintado.ENTRE_MANOS:
+		que = "%d.ª mano de «%s»" % [mano_actual(), sistema.capa(pinta).nombre_mostrado()]
+	else:
+		que = "«%s» sobre «%s»" % [sistema.capa(pinta).nombre_mostrado(), sistema.capa(seca).nombre_mostrado()]
+	var texto := "%s: dejaste secar %s; la ficha de «%s» pide %s." % [que, VentanaRepintado.texto_tiempo(secado),
+		producto.nombre, VentanaRepintado.texto(ventana)]
+	var corto := juicio == VentanaRepintado.CORTO
+	var causa := ""
+	if criterios != null:
+		causa = criterios.causa_secado_corto if corto else criterios.causa_secado_largo
+	_anadir_error(CriteriosSistema.ERROR_SECADO_CORTO if corto else CriteriosSistema.ERROR_SECADO_LARGO, pinta, entre,
+		texto, causa, {"secado_s": secado, "minimo_s": ventana.x, "maximo_s": ventana.y})
 
 
-func _anadir_error(tipo: String, capa: int, texto: String, causa: String, exigido_s: float, real_s: float) -> void:
-	errores.append({"tipo": tipo, "capa": capa, "texto": texto, "causa": causa, "momento_s": reloj_s,
-		"exigido_s": exigido_s, "real_s": real_s})
+func _anadir_error(tipo: String, capa: int, entre: String, texto: String, causa: String, numeros: Dictionary) -> void:
+	var e := {"tipo": tipo, "capa": capa, "entre": entre, "texto": texto, "causa": causa, "momento_s": reloj_s,
+		"secado_s": 0.0, "minimo_s": 0.0, "maximo_s": 0.0}
+	e.merge(numeros, true)
+	errores.append(e)

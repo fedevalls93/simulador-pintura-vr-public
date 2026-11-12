@@ -6,6 +6,7 @@ extends RefCounted
 ##
 ##   iniciar()    al empezar la práctica (EventBus.sesion_iniciada)
 ##   anadir()     cada muestra de la pistola (EventBus.telemetria_pistola_actualizada)
+##   anadir_secado()  cada «Dejar secar» (EventBus.secado_adelantado)
 ##   terminar()   al acabar (EventBus.sesion_terminada). Si se completa, pasa a ser
 ##                la `ultima`; si se cancela, se descarta (no habrá informe).
 ##   al_evaluar() cuando llega la nota (EventBus.evaluacion_lista): le añade los
@@ -47,6 +48,13 @@ func anadir(muestra: TelemetriaPistola) -> void:
 		push_warning("GrabadorRepeticion: muestra fuera de orden (%.3f s); no se graba." % muestra.tiempo_s)
 		return
 	actual.telemetria.anadir(muestra)
+
+
+## «Dejar secar» (EventBus.secado_adelantado): se apunta tras la última muestra grabada.
+func anadir_secado(segundos: float) -> void:
+	if not _grabando or segundos <= 0.0:
+		return
+	actual.secados.append(Vector2(actual.tamano(), segundos))
 
 
 ## Dónde está la malla pintable de la pieza (coordenadas globales).

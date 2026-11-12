@@ -86,6 +86,7 @@ func _ready() -> void:
 	if _bus != null:
 		_bus.connect(&"sesion_iniciada", _al_iniciar_sesion)
 		_bus.connect(&"telemetria_pistola_actualizada", _al_recibir_telemetria)
+		_bus.connect(&"secado_adelantado", grabador.anadir_secado)
 		_bus.connect(&"sesion_terminada", _al_terminar_sesion)
 		_bus.connect(&"evaluacion_lista", _al_recibir_evaluacion)
 		_bus.connect(&"pieza_seleccionada", _al_seleccionar_pieza)
@@ -405,6 +406,9 @@ func _pintar_pendientes(presupuesto_ms: float) -> void:
 		var rango := reproductor.tomar_pendientes(BLOQUE_PINTURA)
 		for i in range(rango.x, rango.y):
 			_superficie.depositar(grabacion.telemetria.muestra(i))
+			var secado := grabacion.secado_tras(i + 1)
+			if secado > 0.0:
+				_superficie.adelantar_secado(secado)
 		if not sin_tope and Time.get_ticks_usec() >= limite_us:
 			break
 

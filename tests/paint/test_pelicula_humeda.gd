@@ -188,10 +188,10 @@ func test_segunda_mano_prematura_descuelga() -> void:
 	assert_eq(paciente["descuelgue_m"][centro], 0.0, "con la espera correcta, no")
 
 
-func test_reloj_acelerado_la_pelicula_orea_igual_de_rapido() -> void:
-	# Sistemas de pintado (modo aprendizaje): con el reloj de espera acelerado, paint/ adelanta
-	# su reloj (EventBus.secado_adelantado). Tres manos a 25 s reales, pero con el oreo de la
-	# ficha adelantado entre manos: es como haber esperado y no descuelga (sin texturas nuevas).
+func test_dejar_secar_la_pelicula_orea_sin_esperar() -> void:
+	# «Dejar secar»: el tiempo salta de golpe y paint/ adelanta su reloj (EventBus.secado_adelantado).
+	# Tres manos a 25 s reales, pero dejando secar el oreo de la ficha entre manos: es como haber
+	# esperado y no descuelga (sin esperas reales ni texturas nuevas).
 	var espera := Ayudas.producto().tiempo_oreo_s
 	var centro := Ayudas.texel_de(0, 0, LADO)
 	_crear()

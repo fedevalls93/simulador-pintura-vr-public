@@ -12,8 +12,8 @@ extends RefCounted
 
 const NOMBRES_TIPO_ERROR := {
 	CriteriosSistema.ERROR_ORDEN: "orden de capas",
-	CriteriosSistema.ERROR_ESPERA: "espera entre capas",
-	CriteriosSistema.ERROR_OREO_MANOS: "oreo entre manos",
+	CriteriosSistema.ERROR_SECADO_CORTO: "secado corto",
+	CriteriosSistema.ERROR_SECADO_LARGO: "secado largo",
 	CriteriosSistema.ERROR_CAPA_SIN_APLICAR: "capa sin aplicar",
 	CriteriosSistema.ERROR_MANOS_INCOMPLETAS: "manos incompletas",
 }
@@ -79,8 +79,8 @@ static func a_csv(r: ResultadoSistema) -> String:
 	_fila(filas, "nota", "nivel", r.nivel)
 	_fila(filas, "nota", "nota de las capas (media ponderada)", r.nota_capas, "sobre %s" % FormatoEs.num(r.nota_maxima, 0))
 	_fila(filas, "nota", "nota del conjunto (espesor total)", r.nota_conjunto, "sobre %s" % FormatoEs.num(r.nota_maxima, 0))
-	_fila(filas, "nota", "puntos restados por orden y tiempos", r.puntos_errores, "puntos")
-	_fila(filas, "nota", "factor del nivel para orden y tiempos", r.factor_orden_tiempos,
+	_fila(filas, "nota", "puntos restados por orden y secado", r.puntos_errores, "puntos")
+	_fila(filas, "nota", "factor del nivel para orden y secado", r.factor_orden_tiempos,
 			"(0 = solo avisa)" if r.factor_orden_tiempos <= 0.0 else "")
 	for k in r.descuentos.size():
 		var d: Dictionary = r.descuentos[k]
@@ -122,9 +122,10 @@ static func a_csv(r: ResultadoSistema) -> String:
 		_fila(filas, apartado, "causa / riesgo", str(e.get("causa", "")))
 		_fila(filas, apartado, "puntos restados", float(e.get("puntos", 0.0)),
 				"(solo aviso en este nivel)" if bool(e.get("solo_aviso", false)) else "puntos")
-		if float(e.get("exigido_s", 0.0)) > 0.0:
-			_fila(filas, apartado, "tiempo exigido", float(e["exigido_s"]) / 60.0, "min")
-			_fila(filas, apartado, "tiempo esperado", float(e["real_s"]) / 60.0, "min")
+		if str(e.get("entre", "")) != "":
+			_fila(filas, apartado, "entre", "manos" if e["entre"] == VentanaRepintado.ENTRE_MANOS else "capas")
+			_fila(filas, apartado, "dejado secar", VentanaRepintado.texto_tiempo(float(e["secado_s"])))
+			_fila(filas, apartado, "ventana de la ficha", VentanaRepintado.texto(Vector2(float(e["minimo_s"]), float(e["maximo_s"]))))
 	var lineas := PackedStringArray()
 	for campos: Array in filas:
 		lineas.append(ExportadorInforme._linea_csv(campos))

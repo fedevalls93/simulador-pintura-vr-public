@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://core/tipos/criterios_sistema.gd" id="1_criterios"]
 
-; Cómo se evalúa un sistema de pintado completo (data/sistemas/) y cómo va el reloj de espera.
+; Cómo se evalúa un sistema de pintado completo (data/sistemas/).
 ; Cada capa se evalúa además con los criterios normales (data/evaluacion/por_defecto.tres) contra
 ; el espesor de su capa: la nota de cada capa es la de siempre. Aquí van los pesos que juntan esas
-; notas con la del conjunto (espesor total) y lo que restan los errores de orden y de tiempos.
+; notas con la del conjunto (espesor total) y lo que restan los errores de orden y de secado.
 ; Lo que restan de verdad depende del nivel (factor_penalizacion_orden_tiempos en data/dificultad/):
 ; Fácil 0 (solo avisa), Medio 0,5, Difícil 1.
 ; Explicación para Fede: docs/evaluacion.md («Sistemas de pintado»).
@@ -31,17 +31,16 @@ fraccion_sin_cubrir = 0.1
 ; PENDIENTE VALIDAR (Fede): puntos (sobre 10) que resta cada error en Difícil (× 0,5 en Medio, 0 en Fácil):
 ; aplicar una capa antes que otra que va debajo…
 puntos_error_orden = 1.5
-; …aplicar una capa encima de otra antes de que acabe su espera (secado para repintar)…
-puntos_error_espera = 1.0
-; …dar otra mano antes de que acabe el oreo entre manos…
-puntos_error_oreo_manos = 0.5
+; …pintar la capa siguiente fuera de la ventana de repintado de la de debajo (dejar secar de menos o de más)…
+puntos_secado_capas = 1.0
+; …dar otra mano fuera de la ventana (menos que el oreo entre manos o más que el máximo de repintado)…
+puntos_secado_manos = 0.5
 ; …terminar el sistema sin aplicar una capa (además, esa capa tiene un 0)…
 puntos_capa_sin_aplicar = 2.0
 ; …y terminar una capa con menos manos de las que pide (0: el espesor ya lo cuenta en la nota de la capa).
 puntos_manos_incompletas = 0.0
-; PENDIENTE VALIDAR (Fede): margen: una espera de al menos el 95 % de la exigida se da por buena.
-margen_espera = 0.05
-; PENDIENTE VALIDAR (Fede): velocidades del reloj de espera que se pueden elegir en aprendizaje
-; (× tiempo real). En examen va siempre a tiempo real. ×600: 5 h de espera pasan en 30 s.
-factores_aceleracion = PackedFloat32Array(1, 10, 60, 600)
+; PENDIENTE VALIDAR (Fede): causa que sale en el informe al dejar secar menos del mínimo de la ficha…
+causa_secado_corto = "disolvente atrapado: riesgo de levantado, hervido y descuelgue"
+; …y al dejar secar más del máximo.
+causa_secado_largo = "mala adherencia: pasado el máximo de repintado hay que lijar antes de pintar encima"
 carpeta_informes = "user://informes"

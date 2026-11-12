@@ -34,6 +34,10 @@ manos_recomendadas = 2
 ; PENDIENTE VALIDAR (Fede): oreo entre manos 5 min. Fuente: 35 Basecoat: «2–10 min, hasta que quede mate» (5 min).
 ; La película pasa de húmeda a seca (húmedo × sólidos) con este tiempo; decide el descuelgue y el brillo húmedo.
 tiempo_oreo_s = 300.0
+; PENDIENTE VALIDAR (Fede): ventana de repintado: mínimo 15 min, sin máximo. Fuente: como la base bicapa («antes del barniz:
+; 15–20 min»); estimado, no hay hoja propia.
+tiempo_repintado_min_s = 900.0
+tiempo_repintado_max_s = 0.0
 ; PENDIENTE VALIDAR (Fede): viscosidad de pulverización 20 s en copa Ford 4. Fuente: 35 Basecoat, «Ford 4: 18–22 s». Centro: 20 s.
 ; Menos viscoso = descuelga antes (ver data/ajustes_pintura/, viscosidad de referencia).
 viscosidad_ford4_s = 20.0

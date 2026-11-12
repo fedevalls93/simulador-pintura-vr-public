@@ -4,8 +4,9 @@ extends GutTest
 ##     mientras se pinta (la misma textura de siempre, que se vacía al empezar la capa
 ##     siguiente) y el espesor seco de cada capa terminada se guarda en memoria normal, al
 ##     tamaño del mapa de evaluación;
-##   - lo que el sistema añade por frame (reloj de secado y comprobar manos y esperas con cada
-##     muestra de la pistola) es una suma y unas comparaciones: se mide aquí.
+##   - lo que el sistema añade por frame (comprobar manos y lo dejado secar con cada muestra de la
+##     pistola) son unas comparaciones: se mide aquí. «Dejar secar» no cuesta nada por frame: es un
+##     salto de tiempo cuando el alumno lo pide (no hay reloj de espera).
 
 const RUTA_HISTORIAL := "user://tests/historial_sistemas_rendimiento.json"
 ## Texturas que crea el motor de GPU por pieza (antes y después de la Fase 3): 11.
@@ -60,9 +61,9 @@ func test_coste_por_frame_del_sistema() -> void:
 	var frames := 20000
 	var inicio := Time.get_ticks_usec()
 	for k in frames:
-		_gestor._avanzar_reloj_sistema(1.0 / 72.0)
+		_gestor.avanzar(1.0 / 72.0)
 		_gestor._al_recibir_telemetria(muestra)
 	var ms_por_frame := (Time.get_ticks_usec() - inicio) / 1000.0 / frames
-	gut.p("Sistema de pintado: %.4f ms por frame (reloj + muestra de la pistola)" % ms_por_frame)
+	gut.p("Sistema de pintado: %.4f ms por frame (avanzar + muestra de la pistola)" % ms_por_frame)
 	assert_lt(ms_por_frame, MS_POR_FRAME_MAXIMO)
 	_gestor.terminar_sesion(GestorSesion.MOTIVO_CANCELADA)

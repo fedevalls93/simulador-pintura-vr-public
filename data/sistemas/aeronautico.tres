@@ -5,11 +5,12 @@
 
 ; Sistema aeronáutico completo: anclaje (wash primer) + imprimación epoxi + aparejo 2K + esmalte de poliuretano.
 ; Capas en orden, de abajo (la primera que se aplica) arriba. Cada capa: producto (data/productos/),
-; manos, espesor seco objetivo y tolerancia (µm), oreo entre manos (s) y espera antes de la capa
-; siguiente (s). Los valores de partida son los de la ficha de cada producto (hoja técnica); la fuente
-; va en el comentario de cada capa. Explicación para Fede: docs/docente/manual-profesor.md
-; («Sistemas de pintado»). Se edita con un editor de texto o con el editor de fichas del simulador
-; (los cambios del editor se guardan aparte, en user://, sin tocar este fichero).
+; manos y espesor seco objetivo y tolerancia (µm). Los valores de partida son los de la ficha de cada
+; producto (hoja técnica); la fuente va en el comentario de cada capa. Cuánto hay que dejar secar entre
+; manos y antes de la capa siguiente es del producto: su ventana de repintado (data/productos/).
+; Explicación para Fede: docs/docente/manual-profesor.md («Sistemas de pintado»). Se edita con un
+; editor de texto o con el editor de fichas del simulador (los cambios del editor se guardan aparte,
+; en user://, sin tocar este fichero).
 
 [sub_resource type="Resource" id="capa_1"]
 script = ExtResource("2_capa")
@@ -20,16 +21,10 @@ manos = 1
 espesor_seco_objetivo_um = 8.0
 espesor_seco_min_um = 6.0
 espesor_seco_max_um = 10.0
-; PENDIENTE VALIDAR (Fede): oreo entre manos 5 min. Fuente: ficha del producto (5 min; hoja: 5–10 min).
-tiempo_oreo_entre_manos_s = 300.0
-; PENDIENTE VALIDAR (Fede): espera antes de la capa siguiente 30 min. Fuente: hoja técnica de contraste del wash primer: «repintable a los 30–60 min» (se toma el mínimo, 30 min).
-tiempo_espera_siguiente_s = 1800.0
 ; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
 peso = 1.0
-; Textos del informe: por qué va antes que las de encima y qué riesgo tiene no esperar.
+; Texto del informe: por qué va antes que las de encima.
 motivo_orden = "el anclaje graba el aluminio y da la adherencia: va directamente sobre el metal, antes que ninguna otra capa"
-riesgo_espera_insuficiente = "riesgo de mala adherencia de la imprimación (el anclaje aún no ha reaccionado) y de levantado"
-riesgo_oreo_insuficiente = "riesgo de exceso de espesor del anclaje (pierde adherencia) y de descuelgue"
 
 [sub_resource type="Resource" id="capa_2"]
 script = ExtResource("2_capa")
@@ -40,16 +35,10 @@ manos = 1
 espesor_seco_objetivo_um = 20.0
 espesor_seco_min_um = 15.0
 espesor_seco_max_um = 23.0
-; PENDIENTE VALIDAR (Fede): oreo entre manos 10 min. Fuente: ficha del producto (10 min).
-tiempo_oreo_entre_manos_s = 600.0
-; PENDIENTE VALIDAR (Fede): espera antes de la capa siguiente 5 h. Fuente: hoja técnica de la epoxi: «recoatable min. 5 h, max. 48 h» (5 h).
-tiempo_espera_siguiente_s = 18000.0
 ; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
 peso = 1.0
-; Textos del informe: por qué va antes que las de encima y qué riesgo tiene no esperar.
+; Texto del informe: por qué va antes que las de encima.
 motivo_orden = "la imprimación epoxi protege contra la corrosión y es la base de adherencia del aparejo"
-riesgo_espera_insuficiente = "riesgo de levantado y de mala adherencia del aparejo (la epoxi aún no ha curado)"
-riesgo_oreo_insuficiente = "riesgo de descuelgue y de disolvente atrapado (hervido)"
 
 [sub_resource type="Resource" id="capa_3"]
 script = ExtResource("2_capa")
@@ -60,16 +49,10 @@ manos = 2
 espesor_seco_objetivo_um = 57.0
 espesor_seco_min_um = 38.0
 espesor_seco_max_um = 76.0
-; PENDIENTE VALIDAR (Fede): oreo entre manos 15 min. Fuente: ficha del producto (15 min).
-tiempo_oreo_entre_manos_s = 900.0
-; PENDIENTE VALIDAR (Fede): espera antes de la capa siguiente 2 h. Fuente: hoja técnica del aparejo: «repintable a las 2 h (máx. 24 h)».
-tiempo_espera_siguiente_s = 7200.0
 ; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
 peso = 1.0
-; Textos del informe: por qué va antes que las de encima y qué riesgo tiene no esperar.
+; Texto del informe: por qué va antes que las de encima.
 motivo_orden = "el aparejo rellena y nivela la superficie antes del acabado"
-riesgo_espera_insuficiente = "riesgo de rechupado (el acabado se hunde cuando el aparejo termina de secar) y de mala adherencia"
-riesgo_oreo_insuficiente = "riesgo de descuelgue y de poros (disolvente atrapado)"
 
 [sub_resource type="Resource" id="capa_4"]
 script = ExtResource("2_capa")
@@ -80,16 +63,10 @@ manos = 2
 espesor_seco_objetivo_um = 60.0
 espesor_seco_min_um = 51.0
 espesor_seco_max_um = 76.0
-; PENDIENTE VALIDAR (Fede): oreo entre manos 15 min. Fuente: ficha del producto (15 min).
-tiempo_oreo_entre_manos_s = 900.0
-; PENDIENTE VALIDAR (Fede): espera antes de la capa siguiente 0 (última capa). Fuente: es la última capa: no hay espera antes de otra.
-tiempo_espera_siguiente_s = 0.0
 ; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
 peso = 1.0
-; Textos del informe: por qué va antes que las de encima y qué riesgo tiene no esperar.
+; Texto del informe: por qué va antes que las de encima.
 motivo_orden = "el acabado da el color y protege todo el sistema de la intemperie: va siempre el último"
-riesgo_espera_insuficiente = ""
-riesgo_oreo_insuficiente = "riesgo de descuelgue y de hervido (burbujas)"
 
 [resource]
 script = ExtResource("1_sistema")

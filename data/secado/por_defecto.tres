@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ConfiguracionSecado" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/configuracion_secado.gd" id="1_secado"]
+
+; «Dejar secar»: no hay esperas reales. Al terminar una mano o una capa el alumno abre «Dejar secar»
+; (menú de mano o panel) y elige uno de estos tiempos; el tiempo salta de golpe y la pintura seca lo
+; que toca. Lo que ha dejado secar se compara con la ventana de repintado de la ficha de cada producto
+; (data/productos/: tiempo_oreo_s, tiempo_repintado_min_s y tiempo_repintado_max_s).
+; Se edita con un editor de texto o con el editor de fichas del simulador (pestaña «Secado»).
+
+[resource]
+script = ExtResource("1_secado")
+id = "por_defecto"
+; PENDIENTE VALIDAR (Fede): tiempos que se pueden elegir (s), de menor a mayor:
+; 5 min, 10 min, 15 min, 30 min, 1 h, 2 h, 5 h, 8 h, 24 h y 7 días.
+tiempos_s = PackedFloat32Array(300, 600, 900, 1800, 3600, 7200, 18000, 28800, 86400, 604800)
+; PENDIENTE VALIDAR (Fede): ayuda de cada nivel: Fácil enseña la ventana recomendada del producto («ventana»),
+; Medio deja abrir la hoja técnica sin decir qué elegir («hoja_tecnica») y Difícil no ayuda («ninguna»).
+ayuda_por_dificultad = {
+"dificil": "ninguna",
+"facil": "ventana",
+"medio": "hoja_tecnica"
+}
+; En examen no hay ayuda, sea cual sea el nivel.
+ayuda_examen = "ninguna"

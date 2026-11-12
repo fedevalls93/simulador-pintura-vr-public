@@ -1,7 +1,8 @@
 extends GutTest
 ## Flujo capa a capa de un sistema de pintado en GestorSesion: elegirlo, ENTRE CAPAS, pintar
-## cada capa (manos y oreo), evaluarla, la espera antes de la siguiente, orden incorrecto,
-## reloj acelerado (aprendizaje) o a tiempo real (examen), y el resultado del sistema.
+## cada capa (manos), evaluarla, «Dejar secar» entre manos y entre capas (sin esperas reales:
+## el tiempo salta), orden incorrecto, la ayuda de cada nivel y el resultado del sistema. Y
+## «Dejar secar» con un producto suelto.
 ## Usa una instancia propia del gestor (no el autoload) y evaluaciones fabricadas.
 
 const RUTA_HISTORIAL := "user://tests/historial_sistemas.json"
@@ -122,24 +123,24 @@ func test_sistema_completo_en_orden_y_con_tiempos_sin_errores() -> void:
 	assert_string_contains(_gestor.texto_capa_y_mano(), "Capa 1 de 2 · Base bicapa (color) · mano 1 de 2")
 	assert_eq(_gestor.producto_de_sesion().capa_anterior_id, "", "la primera capa va sobre el aluminio")
 	_pintar(5.0)
-	assert_true(_gestor.terminar_mano())
-	assert_eq(_gestor.espera_sistema()["tipo"], "oreo")
-	_gestor.avanzar(300.0)
+	assert_true(_gestor.dejar_secar(300.0))
+	assert_eq(_gestor.secado_actual()["entre"], VentanaRepintado.ENTRE_MANOS)
+	assert_almost_eq(_adelantado_s, 300.0, 1e-3, "la pintura de la pieza seca lo dejado secar")
 	_pintar(5.0)
 	assert_string_contains(_gestor.texto_capa_y_mano(), "mano 2 de 2")
 	_terminar_capa()
 	assert_eq(_gestor.estado, GestorSesion.ESTADO_ENTRE_CAPAS, "evaluada la capa, a elegir la siguiente")
 	assert_eq(_gestor.historial.size(), 0, "las capas no van solas al historial")
-	assert_eq(_gestor.espera_sistema()["tipo"], "capa")
-	_gestor.avanzar(901.0)
+	assert_eq(_gestor.secado_actual()["entre"], VentanaRepintado.ENTRE_CAPAS)
+	assert_true(_gestor.puede_dejar_secar())
+	assert_true(_gestor.dejar_secar(900.0))
 	_empezar(1)
 	var barniz: FichaProducto = _gestor.producto_de_sesion()
 	assert_eq(barniz.id, "barniz_2k")
 	assert_eq(barniz.capa_anterior_id, "base_bicapa", "se ve la base debajo del barniz")
 	assert_true(barniz.has_meta(AjustesPintura.META_COLOR_FONDO))
 	_pintar(5.0)
-	_gestor.terminar_mano()
-	_gestor.avanzar(181.0)
+	_gestor.dejar_secar(300.0)
 	_pintar(5.0)
 	_terminar_capa()
 	assert_eq(_gestor.estado, GestorSesion.ESTADO_EVALUANDO, "última capa: se evalúa el sistema")
@@ -157,6 +158,7 @@ func test_sistema_completo_en_orden_y_con_tiempos_sin_errores() -> void:
 	assert_false(_gestor.sistema_en_marcha())
 	assert_eq(_gestor.historial.size(), 1)
 	assert_eq(str(_gestor.historial[0]["sistema_id"]), "bicapa")
+	assert_almost_eq(float(_gestor.historial[0]["secado_s"]), 1500.0, 1e-3, "lo dejado secar, en el historial")
 
 
 func test_barniz_antes_que_la_base_es_error_de_orden() -> void:
@@ -171,57 +173,124 @@ func test_barniz_antes_que_la_base_es_error_de_orden() -> void:
 	assert_string_contains(str(errores[0]["causa"]), "el barniz va siempre encima de la base")
 
 
-func test_barniz_con_la_base_humeda_es_error_de_espera() -> void:
+func test_barniz_sin_dejar_secar_la_base_es_secado_corto() -> void:
 	_gestor.seleccionar_sistema("bicapa")
 	_gestor.iniciar_sesion()
 	_empezar(0)
 	_pintar(3.0)
 	_terminar_capa()
-	_gestor.avanzar(120.0)
+	_gestor.dejar_secar(300.0)
 	_empezar(1)
 	_pintar(1.0)
-	var errores: Array[Dictionary] = _gestor.practica_sistema.errores_de(CriteriosSistema.ERROR_ESPERA)
+	var errores: Array[Dictionary] = _gestor.practica_sistema.errores_de(CriteriosSistema.ERROR_SECADO_CORTO)
 	assert_eq(errores.size(), 1)
-	assert_string_contains(str(errores[0]["texto"]), "Aplicaste «Barniz 2K» con «Base bicapa (color)» aún sin secar")
-	assert_string_contains(str(errores[0]["causa"]), "riesgo de levantado")
+	assert_eq(str(errores[0]["texto"]), "«Barniz 2K» sobre «Base bicapa (color)»: dejaste secar 5 min; la ficha de «Base bicapa (color)» pide al menos 15 min.")
+	assert_string_contains(str(errores[0]["causa"]), "disolvente atrapado")
 
 
-func test_mano_sin_oreo_es_error() -> void:
+func test_mano_sin_dejar_secar_el_oreo_es_secado_corto() -> void:
 	_gestor.seleccionar_sistema("bicapa")
 	_gestor.iniciar_sesion()
 	_empezar(0)
 	_pintar(3.0)
-	_gestor.terminar_mano()
-	_gestor.avanzar(30.0)
+	assert_true(_gestor.dejar_secar(60.0))
 	_pintar(1.0)
-	assert_eq(_gestor.practica_sistema.errores_de(CriteriosSistema.ERROR_OREO_MANOS).size(), 1)
+	var errores: Array[Dictionary] = _gestor.practica_sistema.errores_de(CriteriosSistema.ERROR_SECADO_CORTO)
+	assert_eq(errores.size(), 1)
+	assert_eq(str(errores[0]["entre"]), VentanaRepintado.ENTRE_MANOS)
 
 
-func test_reloj_acelerado_en_aprendizaje_y_a_tiempo_real_en_examen() -> void:
-	_gestor.establecer_modo(GestorSesion.MODO_APRENDIZAJE)
+func test_no_hay_esperas_reales_el_tiempo_solo_salta() -> void:
 	_gestor.seleccionar_sistema("bicapa")
-	assert_true(_gestor.puede_acelerar_reloj())
-	var factores: PackedFloat32Array = _gestor.criterios_sistema.factores_aceleracion
-	assert_almost_eq(_gestor.factor_reloj(), 1.0, 1e-6, "empieza a tiempo real")
 	_gestor.iniciar_sesion()
 	_empezar(0)
 	_pintar(3.0)
 	_terminar_capa()
-	while _gestor.factor_reloj() < factores[factores.size() - 1]:
-		_gestor.cambiar_aceleracion()
-	var factor: float = _gestor.factor_reloj()
-	assert_gt(factor, 1.0)
-	var antes: float = _gestor.espera_sistema()["restante_s"]
-	_gestor.avanzar(1.0)
-	assert_almost_eq(_gestor.espera_sistema()["restante_s"], maxf(antes - factor, 0.0), 0.01)
-	assert_almost_eq(_adelantado_s, factor - 1.0, 0.01, "paint/ adelanta el secado lo mismo")
-	# En examen no se puede acelerar.
+	# Diez horas de tiempo real (en cualquier modo) no secan nada: solo cuenta «Dejar secar».
+	_gestor.avanzar(36000.0)
+	assert_almost_eq(float(_gestor.secado_actual()["secado_s"]), 0.0, 1e-6)
+	assert_almost_eq(_adelantado_s, 0.0, 1e-6, "paint/ no adelanta nada")
+	_empezar(1)
+	_pintar(1.0)
+	assert_eq(_gestor.practica_sistema.errores_de(CriteriosSistema.ERROR_SECADO_CORTO).size(), 1)
+	# En examen, igual: no hay reloj ni aceleración; se deja secar con la lista.
+	assert_false(_gestor.has_method("factor_reloj"))
+	assert_false(_gestor.has_method("cambiar_aceleracion"))
+	assert_eq(_gestor.tiempos_secado(), Fichas.ficha(Fichas.CARPETA_SECADO, "por_defecto").tiempos_s)
+
+
+func test_dejar_secar_solo_cuando_hay_algo_que_secar() -> void:
+	_gestor.seleccionar_sistema("bicapa")
+	_gestor.iniciar_sesion()
+	assert_false(_gestor.dejar_secar(300.0), "entre capas sin ninguna capa todavía")
+	_empezar(0)
+	assert_false(_gestor.puede_dejar_secar(), "capa sin pintura")
+	assert_false(_gestor.dejar_secar(300.0))
+	_pintar(1.0)
+	assert_true(_gestor.puede_dejar_secar())
+	_gestor.pausar(&"prueba", "Pausa de prueba")
+	assert_false(_gestor.dejar_secar(300.0), "en pausa, no")
+	_gestor.reanudar(&"prueba")
+	assert_true(_gestor.dejar_secar(300.0))
+
+
+func test_ayuda_segun_la_dificultad() -> void:
+	_gestor.seleccionar_sistema("monocapa")
+	_gestor.establecer_modo(GestorSesion.MODO_APRENDIZAJE)
+	_gestor.establecer_dificultad("facil")
+	_gestor.iniciar_sesion()
+	_empezar(0)
+	_pintar(1.0)
+	_terminar_capa()
+	# Fácil: la ventana recomendada del producto que se seca (la epoxi antes del esmalte).
+	assert_eq(_gestor.ayuda_secado(), ConfiguracionSecado.AYUDA_VENTANA)
+	assert_eq(_gestor.texto_ayuda_secado(),
+		"Recomendado: deja secar entre 5 h y 48 h (antes de pintar encima de «Imprimación epoxi 2K»).")
 	_gestor.volver_al_menu()
-	assert_true(_gestor.establecer_modo(GestorSesion.MODO_EXAMEN))
-	assert_false(_gestor.puede_acelerar_reloj())
-	assert_almost_eq(_gestor.factor_reloj(), 1.0, 1e-6)
-	_gestor.cambiar_aceleracion()
-	assert_almost_eq(_gestor.factor_reloj(), 1.0, 1e-6)
+	# Medio: la hoja técnica, sin decir qué elegir.
+	_gestor.establecer_dificultad("medio")
+	_gestor.iniciar_sesion()
+	_empezar(0)
+	_pintar(1.0)
+	_terminar_capa()
+	assert_eq(_gestor.ayuda_secado(), ConfiguracionSecado.AYUDA_HOJA_TECNICA)
+	var hoja: String = _gestor.hoja_tecnica_secado()
+	assert_string_contains(hoja, "HOJA TÉCNICA · IMPRIMACIÓN EPOXI 2K")
+	assert_string_contains(hoja, "Repintado: 5 h mínimo, 48 h máximo")
+	assert_string_contains(hoja, "Oreo entre manos: 10 min")
+	assert_false(_gestor.texto_ayuda_secado().contains("Recomendado"), "no se le indica la respuesta")
+	_gestor.volver_al_menu()
+	# Difícil y examen: nada.
+	_gestor.establecer_dificultad("dificil")
+	assert_eq(_gestor.ayuda_secado(), ConfiguracionSecado.AYUDA_NINGUNA)
+	_gestor.establecer_dificultad("facil")
+	_gestor.establecer_modo(GestorSesion.MODO_EXAMEN)
+	assert_eq(_gestor.ayuda_secado(), ConfiguracionSecado.AYUDA_NINGUNA, "en examen, ni en Fácil")
+	_gestor.iniciar_sesion()
+	_empezar(0)
+	_pintar(1.0)
+	_terminar_capa()
+	assert_eq(_gestor.texto_ayuda_secado(), "")
+	assert_eq(_gestor.hoja_tecnica_secado(), "")
+
+
+func test_dejar_secar_con_un_producto_suelto() -> void:
+	assert_true(_gestor.seleccionar_producto("acabado_poliuretano"))
+	_gestor.establecer_dificultad("facil")
+	assert_true(_gestor.iniciar_sesion())
+	_gestor.avanzar(_config.segundos_cuenta_atras + 0.01)
+	assert_eq(_gestor.estado, GestorSesion.ESTADO_PINTANDO)
+	assert_false(_gestor.puede_dejar_secar(), "sin pintura todavía")
+	_pintar(2.0)
+	assert_eq(_gestor.secado_actual()["entre"], VentanaRepintado.ENTRE_MANOS)
+	assert_string_contains(_gestor.texto_ayuda_secado(), "al menos 15 min")
+	assert_true(_gestor.dejar_secar(900.0))
+	assert_almost_eq(_adelantado_s, 900.0, 1e-3)
+	assert_almost_eq(float(_gestor.secado_actual()["secado_s"]), 900.0, 1e-3)
+	_pintar(1.0)
+	assert_almost_eq(float(_gestor.secado_actual()["secado_s"]), 0.0, 1e-6, "al volver a pintar empieza otra mano")
+	assert_true(_gestor.terminar_sesion(GestorSesion.MOTIVO_CANCELADA))
+	assert_almost_eq(float(_gestor.historial[0]["secado_s"]), 900.0, 1e-3)
 
 
 func test_terminar_sistema_con_capas_pendientes() -> void:

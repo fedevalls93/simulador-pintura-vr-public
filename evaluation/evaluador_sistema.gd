@@ -1,12 +1,12 @@
 class_name EvaluadorSistema
 extends RefCounted
 ## Evalúa un sistema de pintado completo a partir de la práctica (PracticaSistema: el resultado
-## normal de cada capa, el orden y los errores de tiempos). Función pura, sin escena: es lo que
+## normal de cada capa, el orden y los errores de secado). Función pura, sin escena: es lo que
 ## se prueba en headless.
 ##
 ##   nota del sistema = peso_capas × media de las notas de las capas (cada una contra su espesor)
 ##                    + peso_conjunto × nota del conjunto (espesor total frente al del sistema)
-##                    − puntos de los errores de orden y de tiempos × factor del nivel
+##                    − puntos de los errores de orden y de secado × factor del nivel
 ## (pesos y puntos en data/evaluacion_sistemas/; el factor, en data/dificultad/: Fácil 0 = solo
 ## avisa). El espesor total de cada texel es la suma del espesor seco de cada capa: sale de los
 ## mapas de espesor de las capas, que se guardan en memoria normal (no en la tarjeta gráfica).
@@ -88,18 +88,20 @@ static func evaluar(practica: PracticaSistema, contexto: Dictionary) -> Resultad
 	# 2. El conjunto: espesor seco total por texel frente al del sistema.
 	_evaluar_conjunto(r, sistema, pieza, criterios, cs)
 
-	# 3. Errores de orden y de tiempos (con lo que restan en este nivel).
+	# 3. Errores de orden y de secado (con lo que restan en este nivel).
 	var pesos := cs.pesos_normalizados()
 	var base := float(pesos["capas"]) * r.nota_capas + float(pesos["conjunto"]) * r.nota_conjunto
 	r.puntos_errores = 0.0
 	for e: Dictionary in practica.errores:
 		var copia := e.duplicate()
-		var puntos := cs.puntos_error(str(e["tipo"])) * r.factor_orden_tiempos
+		var puntos := cs.puntos_error(str(e["tipo"]), str(e.get("entre", ""))) * r.factor_orden_tiempos
 		copia["puntos"] = puntos
 		copia["solo_aviso"] = puntos <= 0.0
 		copia["nombre_capa"] = sistema.capa(int(e["capa"])).nombre_mostrado() if sistema.capa(int(e["capa"])) != null else ""
 		r.errores.append(copia)
 		r.puntos_errores += puntos
+	r.secados = practica.secados.duplicate(true)
+	r.secado_total_s = practica.reloj_s
 	r.nota = clampf(base - r.puntos_errores, 0.0, cs.nota_maxima)
 	r.nivel = Calificador.nivel(r.nota / cs.nota_maxima * criterios.nota_maxima, criterios) if criterios != null else ""
 
@@ -222,7 +224,7 @@ static func _descuentos(r: ResultadoSistema, pesos: Dictionary, cs: CriteriosSis
 	return lista
 
 
-## «Aplicaste el barniz … esperaste 3 min de 15: riesgo de levantado.»
+## «Barniz 2K sobre Base bicapa: dejaste secar 10 min; la ficha … pide al menos 15 min: disolvente atrapado…»
 static func texto_error(e: Dictionary) -> String:
 	var texto := str(e.get("texto", ""))
 	var causa := str(e.get("causa", ""))

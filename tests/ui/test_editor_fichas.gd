@@ -50,10 +50,11 @@ func test_la_configuracion_del_editor_de_data_es_valida() -> void:
 	var config := ConfiguracionEditorFichas.por_defecto()
 	assert_eq(config.validar(), PackedStringArray())
 	assert_true(config.ruta_sobrescrituras.begins_with("user://"), "los cambios nunca van a data/")
-	for carpeta in ["productos", "pistolas", "sistemas", "capas"]:
+	for carpeta in ["productos", "pistolas", "sistemas", "capas", "secado"]:
 		assert_false(config.campos(carpeta).is_empty(), carpeta)
 	# Cada campo existe en su ficha y el valor de data/ está dentro del rango razonable.
-	for par in [["productos", Fichas.CARPETA_PRODUCTOS], ["pistolas", Fichas.CARPETA_PISTOLAS], ["sistemas", Fichas.CARPETA_SISTEMAS]]:
+	for par in [["productos", Fichas.CARPETA_PRODUCTOS], ["pistolas", Fichas.CARPETA_PISTOLAS], ["sistemas", Fichas.CARPETA_SISTEMAS],
+			["secado", Fichas.CARPETA_SECADO]]:
 		for id in Fichas.listar(par[1]):
 			var ficha: Resource = load(Fichas.ruta(par[1], id))
 			for d: Dictionary in config.campos(par[0]):
@@ -86,7 +87,7 @@ func test_un_cambio_se_guarda_aparte_y_fichas_lo_aplica_sin_tocar_data() -> void
 
 
 func test_capas_de_un_sistema() -> void:
-	var errores := Sobrescrituras.guardar_ficha("sistemas", "bicapa", {"capas": {"1": {"manos": 3, "tiempo_espera_siguiente_s": 0.0}}})
+	var errores := Sobrescrituras.guardar_ficha("sistemas", "bicapa", {"capas": {"1": {"manos": 3, "peso": 2.0}}})
 	assert_eq(errores, PackedStringArray())
 	var sistema := Fichas.sistema("bicapa")
 	assert_eq(sistema.capa(1).manos, 3)
@@ -104,12 +105,87 @@ func test_validacion_con_mensajes_claros() -> void:
 	assert_string_contains(" ".join(vacio), "«Nombre» es obligatorio")
 	var no_editable := Sobrescrituras.guardar_ficha("productos", "base_bicapa", {"color": "rojo"})
 	assert_string_contains(" ".join(no_editable), "«color» no se puede editar")
-	var capa := Sobrescrituras.guardar_ficha("sistemas", "bicapa", {"capas": {"0": {"tiempo_oreo_entre_manos_s": 5.0}}})
-	assert_string_contains(" ".join(capa), "Capa 1 (Base bicapa (color)): «Oreo entre manos» debe estar entre 0,5 y 120 min")
+	var capa := Sobrescrituras.guardar_ficha("sistemas", "bicapa", {"capas": {"0": {"manos": 9}}})
+	assert_string_contains(" ".join(capa), "Capa 1 (Base bicapa (color)): «Manos» debe estar entre 1 y 6")
 	var minutos := Sobrescrituras.guardar_ficha("pistolas", "hvlp_gravedad_1_3", {"anchura_abanico_m": 0.9})
 	assert_string_contains(" ".join(minutos), "entre 5 y 45 cm", "en la unidad que ve el profesor")
 	assert_false(Sobrescrituras.tiene("productos", "base_bicapa"), "nada de lo incorrecto se ha guardado")
 	assert_false(FileAccess.file_exists(RUTA))
+
+
+func test_ventana_de_repintado_editable_con_validacion() -> void:
+	# Una ventana correcta se guarda y la usa todo (Fichas, VentanaRepintado).
+	assert_eq(Sobrescrituras.guardar_ficha("productos", "imprimacion_epoxi",
+		{"tiempo_repintado_min_s": 8 * 3600.0, "tiempo_repintado_max_s": 24 * 3600.0}), PackedStringArray())
+	assert_eq(VentanaRepintado.de(Fichas.producto("imprimacion_epoxi"), VentanaRepintado.ENTRE_CAPAS), Vector2(8 * 3600.0, 24 * 3600.0))
+	# Sin máximo (0).
+	assert_eq(Sobrescrituras.guardar_ficha("productos", "imprimacion_epoxi", {"tiempo_repintado_max_s": 0.0}), PackedStringArray())
+	assert_eq(VentanaRepintado.de(Fichas.producto("imprimacion_epoxi"), VentanaRepintado.ENTRE_CAPAS).y, 0.0)
+	# El mínimo no puede ser mayor que el máximo.
+	var al_reves := Sobrescrituras.guardar_ficha("productos", "imprimacion_epoxi",
+		{"tiempo_repintado_min_s": 24 * 3600.0, "tiempo_repintado_max_s": 8 * 3600.0})
+	assert_string_contains(" ".join(al_reves), "el máximo no puede ser menor que el mínimo")
+	# Valores positivos: fuera del rango razonable, en horas (la unidad del editor).
+	var negativo := Sobrescrituras.guardar_ficha("productos", "imprimacion_epoxi", {"tiempo_repintado_max_s": -3600.0})
+	assert_string_contains(" ".join(negativo), "«Repintado: tiempo máximo (0 = sin máximo)» debe estar entre 0 y 720 h")
+	var cero := Sobrescrituras.guardar_ficha("productos", "imprimacion_epoxi", {"tiempo_repintado_min_s": 0.0})
+	assert_string_contains(" ".join(cero), "«Repintado: tiempo mínimo antes de pintar encima» debe estar entre")
+	assert_eq(Sobrescrituras.cambios("productos", "imprimacion_epoxi"), {"tiempo_repintado_max_s": 0.0},
+		"lo incorrecto no se ha guardado")
+
+
+func test_lista_de_tiempos_y_ayuda_editables_con_validacion() -> void:
+	var desordenada := Sobrescrituras.guardar_ficha("secado", "por_defecto", {"tiempos_s": [3600.0, 600.0]})
+	assert_string_contains(" ".join(desordenada), "de menor a mayor")
+	var no_positiva := Sobrescrituras.guardar_ficha("secado", "por_defecto", {"tiempos_s": [0.0, 600.0]})
+	assert_string_contains(" ".join(no_positiva), "mayores que 0")
+	var vacia := Sobrescrituras.guardar_ficha("secado", "por_defecto", {"tiempos_s": []})
+	assert_string_contains(" ".join(vacia), "no puede estar vacía")
+	var ayuda_mala := Sobrescrituras.guardar_ficha("secado", "por_defecto", {"ayuda_por_dificultad": {"facil": "toda"}})
+	assert_string_contains(" ".join(ayuda_mala), "debe ser una de: ventana, hoja_tecnica, ninguna")
+	assert_eq(Sobrescrituras.guardar_ficha("secado", "por_defecto", {"tiempos_s": [600.0, 7200.0, 172800.0],
+		"ayuda_por_dificultad": {"facil": "hoja_tecnica", "medio": "ninguna", "dificil": "ninguna"}}), PackedStringArray())
+	var secado := Fichas.ficha(Fichas.CARPETA_SECADO, "por_defecto") as ConfiguracionSecado
+	assert_eq(secado.tiempos_s, PackedFloat32Array([600.0, 7200.0, 172800.0]))
+	GestorSesion.recargar_secado()
+	assert_eq(GestorSesion.tiempos_secado(), PackedFloat32Array([600.0, 7200.0, 172800.0]), "el menú usa la lista nueva")
+	GestorSesion.establecer_dificultad("facil")
+	assert_eq(GestorSesion.ayuda_secado(), ConfiguracionSecado.AYUDA_HOJA_TECNICA)
+	Sobrescrituras.restaurar_todo()
+	GestorSesion.recargar_secado()
+
+
+func test_pantalla_del_editor_secado() -> void:
+	var editor := PantallaEditorFichas.new(Callable(), true, true)
+	add_child_autofree(editor)
+	editor.elegir_carpeta("secado")
+	assert_eq(editor.id_ficha, "por_defecto")
+	var lista: LineEdit = editor.campos["tiempos_s"]
+	assert_eq(lista.text, "5 min; 10 min; 15 min; 30 min; 1 h; 2 h; 5 h; 8 h; 24 h; 7 días")
+	assert_true(lista.editable, "en el PC se escribe")
+	lista.text = "5 min; 1,5 h; 3 d"
+	editor._leer_texto("tiempos_s", -1, lista)
+	assert_eq(editor.pendientes["tiempos_s"], [300.0, 5400.0, 259200.0])
+	lista.text = "5 min; mucho"
+	editor._leer_texto("tiempos_s", -1, lista)
+	assert_string_contains(editor.etiqueta_mensaje.text, "no entiendo «mucho»")
+	# Ayuda de cada nivel con − / + (sale una fila por nivel de data/dificultad/).
+	assert_true(editor.campos.has("ayuda_por_dificultad:dificil"))
+	assert_eq((editor.campos["ayuda_por_dificultad:dificil"] as LineEdit).text, "sin ayuda")
+	editor._pasar_ayuda("ayuda_por_dificultad", "dificil", 1)
+	assert_eq(str(editor.pendientes["ayuda_por_dificultad"]["dificil"]), "ventana", "da la vuelta: ninguna → ventana")
+	assert_eq(editor.guardar(), PackedStringArray())
+	var secado := Fichas.ficha(Fichas.CARPETA_SECADO, "por_defecto") as ConfiguracionSecado
+	assert_eq(secado.tiempos_s, PackedFloat32Array([300.0, 5400.0, 259200.0]))
+	assert_eq(str(secado.ayuda_por_dificultad["dificil"]), "ventana")
+	assert_eq(str(secado.ayuda_por_dificultad["facil"]), "ventana", "los otros niveles no cambian")
+	# En las gafas la lista solo se ve.
+	var gafas := PantallaEditorFichas.new(Callable(), false, false)
+	add_child_autofree(gafas)
+	gafas.elegir_carpeta("secado")
+	assert_false((gafas.campos["tiempos_s"] as LineEdit).editable)
+	Sobrescrituras.restaurar_todo()
+	GestorSesion.recargar_secado()
 
 
 func test_exportar_importar_y_restaurar_todo() -> void:

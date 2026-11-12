@@ -5,11 +5,12 @@
 
 ; Sistema bicapa: base de color + barniz 2K.
 ; Capas en orden, de abajo (la primera que se aplica) arriba. Cada capa: producto (data/productos/),
-; manos, espesor seco objetivo y tolerancia (µm), oreo entre manos (s) y espera antes de la capa
-; siguiente (s). Los valores de partida son los de la ficha de cada producto (hoja técnica); la fuente
-; va en el comentario de cada capa. Explicación para Fede: docs/docente/manual-profesor.md
-; («Sistemas de pintado»). Se edita con un editor de texto o con el editor de fichas del simulador
-; (los cambios del editor se guardan aparte, en user://, sin tocar este fichero).
+; manos y espesor seco objetivo y tolerancia (µm). Los valores de partida son los de la ficha de cada
+; producto (hoja técnica); la fuente va en el comentario de cada capa. Cuánto hay que dejar secar entre
+; manos y antes de la capa siguiente es del producto: su ventana de repintado (data/productos/).
+; Explicación para Fede: docs/docente/manual-profesor.md («Sistemas de pintado»). Se edita con un
+; editor de texto o con el editor de fichas del simulador (los cambios del editor se guardan aparte,
+; en user://, sin tocar este fichero).
 
 [sub_resource type="Resource" id="capa_1"]
 script = ExtResource("2_capa")
@@ -20,16 +21,10 @@ manos = 2
 espesor_seco_objetivo_um = 17.5
 espesor_seco_min_um = 15.0
 espesor_seco_max_um = 20.0
-; PENDIENTE VALIDAR (Fede): oreo entre manos 5 min. Fuente: ficha del producto (5 min; hoja: 2–10 min, hasta que quede mate).
-tiempo_oreo_entre_manos_s = 300.0
-; PENDIENTE VALIDAR (Fede): espera antes de la capa siguiente 15 min. Fuente: hoja técnica de la base: «antes del barniz: 15–20 min» (se toma el mínimo, 15 min).
-tiempo_espera_siguiente_s = 900.0
 ; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
 peso = 1.0
-; Textos del informe: por qué va antes que las de encima y qué riesgo tiene no esperar.
+; Texto del informe: por qué va antes que las de encima.
 motivo_orden = "la base da el color y el barniz la protege y le da el brillo: el barniz va siempre encima de la base"
-riesgo_espera_insuficiente = "riesgo de levantado (el disolvente del barniz ablanda la base aún húmeda), de nubes en el color y de pérdida de brillo"
-riesgo_oreo_insuficiente = "riesgo de descuelgue y de nubes (manchas) en el color"
 
 [sub_resource type="Resource" id="capa_2"]
 script = ExtResource("2_capa")
@@ -40,16 +35,10 @@ manos = 2
 espesor_seco_objetivo_um = 55.0
 espesor_seco_min_um = 50.0
 espesor_seco_max_um = 60.0
-; PENDIENTE VALIDAR (Fede): oreo entre manos 3 min. Fuente: ficha del producto (3 min; hoja: 1–3 min entre manos).
-tiempo_oreo_entre_manos_s = 180.0
-; PENDIENTE VALIDAR (Fede): espera antes de la capa siguiente 0 (última capa). Fuente: es la última capa: no hay espera antes de otra.
-tiempo_espera_siguiente_s = 0.0
 ; PENDIENTE VALIDAR (Fede): peso en la nota de las capas (1 = como las demás).
 peso = 1.0
-; Textos del informe: por qué va antes que las de encima y qué riesgo tiene no esperar.
+; Texto del informe: por qué va antes que las de encima.
 motivo_orden = "el barniz protege la base de los rayos UV y de los arañazos y le da el brillo"
-riesgo_espera_insuficiente = ""
-riesgo_oreo_insuficiente = "riesgo de descuelgue y de hervido (burbujas) en el barniz"
 
 [resource]
 script = ExtResource("1_sistema")

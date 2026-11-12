@@ -5,7 +5,7 @@ extends RefCounted
 ## Uso: var producto := Fichas.producto("imprimacion_epoxi")
 ## Devuelve null (y avisa por consola) si la ficha no existe o es de otro tipo.
 ##
-## Productos, pistolas y sistemas llevan puestos los cambios del profesor hechos con el
+## Productos, pistolas, sistemas y el secado llevan puestos los cambios del profesor hechos con el
 ## editor de fichas (Sobrescrituras, guardados en user://): una copia, data/ no se toca.
 
 const RUTA_DATOS := "res://data"
@@ -16,6 +16,7 @@ const CARPETA_EVALUACION := "evaluacion"
 const CARPETA_DIFICULTAD := "dificultad"
 const CARPETA_SISTEMAS := "sistemas"
 const CARPETA_EVALUACION_SISTEMAS := "evaluacion_sistemas"
+const CARPETA_SECADO := "secado"
 
 
 static func producto(id: String) -> FichaProducto:

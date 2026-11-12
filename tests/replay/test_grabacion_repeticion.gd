@@ -100,6 +100,7 @@ func test_guardar_y_cargar() -> void:
 	var g := Ayudas.grabacion(muestras, "panel_plano", Transform3D(Basis.IDENTITY, Vector3(1, 1.2, -2)))
 	g.anadir_resultado(Ayudas.resultado("sesion_prueba", 2.0))
 	g.marcas[0]["posicion_m"] = Vector3(0.1, 1.1, -2.0)
+	g.secados = PackedVector2Array([Vector2(10, 600.0)])
 	var ruta := CARPETA.path_join("ana/intento_002.repeticion")
 	assert_eq(g.guardar(ruta), OK, "crea la carpeta y guarda")
 	var leida := GrabacionRepeticion.cargar(ruta)
@@ -112,6 +113,7 @@ func test_guardar_y_cargar() -> void:
 	for campo in ["id_sesion", "alumno", "intento", "pieza_id", "producto_id", "pistola_id", "nota", "nota_maxima",
 			"transformacion_pieza", "tiene_transformacion_pieza", "fecha_iso"]:
 		assert_eq(leida.get(campo), g.get(campo), "campo %s igual" % campo)
+	assert_eq(leida.secados, g.secados, "los «Dejar secar» también")
 	assert_eq(leida.marcas.size(), 2)
 	assert_eq(leida.marcas[0]["posicion_m"], Vector3(0.1, 1.1, -2.0))
 	assert_eq(leida.momento_marca(0), 2.0)
@@ -142,8 +144,10 @@ func test_grabador_completa_cancela_y_evalua() -> void:
 	grabador.iniciar("s1", pieza, producto, _pistola, "Ana", "examen")
 	assert_true(grabador.esta_grabando())
 	var muestras := Ayudas.recorrido_tipico(Transform3D.IDENTITY, _pistola)
-	for m in muestras:
-		grabador.anadir(m)
+	for k in muestras.size():
+		grabador.anadir(muestras[k])
+		if k == 5:
+			grabador.anadir_secado(600.0)
 	grabador.anadir(muestras[0])  # fuera de orden: no se graba
 	grabador.fijar_transformacion_pieza(Transform3D(Basis.IDENTITY, Vector3(0, 1, 0)))
 	assert_null(grabador.terminar("otra", &"completada"), "el fin de otra sesión no cuenta")
@@ -152,9 +156,14 @@ func test_grabador_completa_cancela_y_evalua() -> void:
 	assert_false(grabador.esta_grabando())
 	assert_eq(grabador.ultima, g)
 	assert_eq(g.tamano(), muestras.size())
+	assert_eq(g.secados, PackedVector2Array([Vector2(6, 600.0)]), "«Dejar secar» tras la sexta muestra")
+	assert_almost_eq(g.secado_tras(6), 600.0, 1e-3)
+	assert_eq(g.secado_tras(5), 0.0)
 	assert_eq([g.pieza_id, g.producto_id, g.pistola_id, g.alumno, g.modo],
 			["panel_plano", "imprimacion_epoxi", "hvlp_gravedad_1_3", "Ana", "examen"])
 	assert_true(g.tiene_transformacion_pieza)
+	grabador.anadir_secado(900.0)
+	assert_eq(g.secados.size(), 1, "después de terminar no se graba el secado")
 	grabador.anadir(muestras[0])
 	assert_eq(g.tamano(), muestras.size(), "después de terminar no se graba")
 	assert_null(grabador.al_evaluar(Ayudas.resultado("otra", 1.0)), "resultado de otra práctica")

@@ -13,7 +13,13 @@ extends Node
 ## con el producto y el espesor de la capa, y al evaluarse vuelve a ENTRE CAPAS. Al terminar la
 ## última (o terminar_sistema()), EventBus.sistema_terminado: evaluation/ evalúa el conjunto y
 ## contesta con evaluacion_sistema_lista -> RESULTADOS. PracticaSistema lleva el orden, las
-## manos, el reloj de secado (acelerable en aprendizaje) y los errores de orden y de tiempos.
+## manos, lo que se deja secar y los errores de orden y de secado.
+##
+## «Dejar secar» (dejar_secar()): no hay esperas reales. Al terminar una mano o una capa el
+## alumno elige un tiempo de la lista de data/secado/ y el tiempo salta de golpe: paint/ seca la
+## pintura lo que toca (EventBus.secado_adelantado). En un sistema, lo dejado secar se juzga
+## contra la ventana de repintado de cada producto (VentanaRepintado). La ayuda que ve el alumno
+## depende del nivel (ConfiguracionSecado: ventana recomendada, hoja técnica o nada).
 ##
 ##   MENÚ ──iniciar_sesion()──> ENTRE CAPAS ──empezar_capa(k)──> CUENTA ATRÁS ──> PINTANDO
 ##     ──terminar_sesion()──> EVALUANDO ──> ENTRE CAPAS … ──(última capa / terminar_sistema())──>
@@ -84,7 +90,7 @@ const ESTADO_PINTANDO := &"pintando"
 const ESTADO_EVALUANDO := &"evaluando"
 const ESTADO_RESULTADOS := &"resultados"
 const ESTADO_RECUPERANDO := &"recuperando"
-## Sistema de pintado: entre una capa y la siguiente (reloj de espera y elección de capa).
+## Sistema de pintado: entre una capa y la siguiente («Dejar secar» y elección de capa).
 const ESTADO_ENTRE_CAPAS := &"entre_capas"
 
 ## Aprendizaje: con ayudas visuales. Examen: sin ayudas.
@@ -145,8 +151,10 @@ var practica_sistema: PracticaSistema = null
 var criterios_sistema: CriteriosSistema = null
 ## Último resultado de un sistema completo (null si la última práctica no era de un sistema).
 var ultimo_resultado_sistema: ResultadoSistema = null
-## Velocidad del reloj de espera elegida (índice en criterios_sistema.factores_aceleracion).
-var indice_aceleracion: int = 0
+## «Dejar secar»: tiempos que se pueden elegir y ayuda por nivel (data/secado/).
+var configuracion_secado: ConfiguracionSecado = null
+## Producto suelto: segundos dejados secar en el intento (salen en el historial).
+var secado_total_s: float = 0.0
 
 var _restante_s: float = 0.0
 var _ultimo_segundo_anunciado: int = -1
@@ -174,7 +182,9 @@ var _clave_velocidad: String = ""
 var _id_sistema: String = ""
 ## Se está evaluando el sistema completo (no una capa).
 var _evaluando_sistema: bool = false
-var _gatillo_pulsado: bool = false
+## Producto suelto: ya ha salido pintura en el intento y lo dejado secar desde la última.
+var _hay_pintura: bool = false
+var _secado_desde_pintura_s: float = 0.0
 ## Color con que se pintó cada capa (índice -> Color): el fondo que deja ver la de encima.
 var _colores_capas: Dictionary = {}
 
@@ -208,6 +218,7 @@ func inicializar(config: ConfiguracionSesion) -> void:
 		criterios_sistema = CriteriosSistema.new()
 	for error in criterios_sistema.validar():
 		push_error("GestorSesion: data/evaluacion_sistemas incorrecto: %s" % error)
+	recargar_secado()
 	_cargar_historial()
 	_recordar_ultima_practica()
 	if not EventBus.pieza_seleccionada.is_connected(_al_seleccionar_pieza):
@@ -223,11 +234,9 @@ func inicializar(config: ConfiguracionSesion) -> void:
 		EventBus.presion_aire_cambiada.connect(_al_cambiar_presion)
 	if not EventBus.reguladores_cambiados.is_connected(_al_cambiar_reguladores):
 		EventBus.reguladores_cambiados.connect(_al_cambiar_reguladores)
-	# Sistemas de pintado: cuándo sale pintura (manos y esperas) y la evaluación del conjunto.
+	# Cuándo sale pintura (manos y secado) y la evaluación del conjunto de un sistema.
 	if not EventBus.telemetria_pistola_actualizada.is_connected(_al_recibir_telemetria):
 		EventBus.telemetria_pistola_actualizada.connect(_al_recibir_telemetria)
-	if not EventBus.gatillo_cambiado.is_connected(_al_cambiar_gatillo):
-		EventBus.gatillo_cambiado.connect(_al_cambiar_gatillo)
 	if not EventBus.evaluacion_sistema_lista.is_connected(_al_recibir_evaluacion_sistema):
 		EventBus.evaluacion_sistema_lista.connect(_al_recibir_evaluacion_sistema)
 	_actualizar_velocidad_correcta()
@@ -521,6 +530,7 @@ func puede_editar_fichas(profesor: bool = false) -> bool:
 ## Vuelve a leer la pistola, el producto y el sistema elegidos (con los cambios del editor de
 ## fichas, Sobrescrituras). Se hace al empezar cada práctica y al guardar en el editor.
 func recargar_fichas() -> void:
+	recargar_secado()
 	if not configuracion.pistola_id.is_empty():
 		pistola = Fichas.pistola(configuracion.pistola_id)
 	if practica_sistema != null:
@@ -536,6 +546,7 @@ func recargar_fichas() -> void:
 
 ## Cuenta atrás (o a pintar ya) con el id_sesion, la pieza y el producto puestos.
 func _arrancar_intento() -> void:
+	_reiniciar_secado()
 	ultimo_resultado = null
 	tiempo_pintando_s = 0.0
 	_espera_preparacion_s = 0.0
@@ -662,7 +673,6 @@ func esperando_preparacion() -> bool:
 ## Avanza el reloj de la sesión. Lo llama _process(); los tests lo llaman a mano.
 ## En pausa no avanzan ni la cuenta atrás ni el tiempo pintando.
 func avanzar(delta: float) -> void:
-	_avanzar_reloj_sistema(delta)
 	match estado:
 		ESTADO_CUENTA_ATRAS:
 			if en_pausa():
@@ -728,9 +738,8 @@ func restablecer() -> void:
 	sistema = null
 	practica_sistema = null
 	ultimo_resultado_sistema = null
-	indice_aceleracion = 0
 	_evaluando_sistema = false
-	_gatillo_pulsado = false
+	_reiniciar_secado()
 	_colores_capas.clear()
 	_terminar_tras_recuperar = false
 	_motivos_pausa.clear()
@@ -820,15 +829,99 @@ func empezar_capa(indice: int) -> bool:
 	return true
 
 
-## Pintando una capa: el alumno da por terminada la mano (empieza el reloj de oreo). La
-## siguiente pintura que llegue a la pieza es la mano siguiente.
-func terminar_mano() -> bool:
-	if estado != ESTADO_PINTANDO or practica_sistema == null:
+## «Dejar secar»: el tiempo salta "segundos" de golpe y la pintura seca lo que toca (paint/,
+## EventBus.secado_adelantado). Pintando, da la mano por terminada (la siguiente pintura que
+## llegue a la pieza es la mano siguiente); entre capas, seca la última capa. En un sistema queda
+## anotado y se juzga contra la ventana de repintado al volver a pintar. Devuelve false si ahora
+## no hay nada que secar.
+func dejar_secar(segundos: float) -> bool:
+	if not puede_dejar_secar() or segundos <= 0.0:
 		return false
-	if not practica_sistema.terminar_mano():
-		return false
+	if practica_sistema != null:
+		if not practica_sistema.dejar_secar(segundos):
+			return false
+	else:
+		_secado_desde_pintura_s += segundos
+		secado_total_s += segundos
+	EventBus.secado_adelantado.emit(segundos)
 	sistema_cambiado.emit()
 	return true
+
+
+## true si ahora se puede dejar secar: pintando (sin pausa) con pintura en la pieza, o entre capas
+## con alguna capa pintada.
+func puede_dejar_secar() -> bool:
+	if estado == ESTADO_ENTRE_CAPAS:
+		return practica_sistema != null and str(practica_sistema.secado_actual()["entre"]) != ""
+	if estado != ESTADO_PINTANDO or en_pausa():
+		return false
+	if practica_sistema != null:
+		return str(practica_sistema.secado_actual()["entre"]) != ""
+	return _hay_pintura
+
+
+## Tiempos que se pueden elegir en «Dejar secar» (s), de menor a mayor.
+func tiempos_secado() -> PackedFloat32Array:
+	return configuracion_secado.tiempos_s if configuracion_secado != null else PackedFloat32Array()
+
+
+## Qué se seca ahora: {"entre": "manos" / "capas" / "", "producto", "secado_s", "ventana"} (ver
+## PracticaSistema.secado_actual()). Con un producto suelto, entre manos de ese producto.
+func secado_actual() -> Dictionary:
+	if practica_sistema != null:
+		return practica_sistema.secado_actual()
+	if not _hay_pintura or producto == null:
+		return {"entre": "", "capa": -1, "producto": null, "secado_s": 0.0, "ventana": Vector2.ZERO}
+	return {"entre": VentanaRepintado.ENTRE_MANOS, "capa": -1, "producto": producto, "secado_s": _secado_desde_pintura_s,
+		"ventana": VentanaRepintado.de(producto, VentanaRepintado.ENTRE_MANOS)}
+
+
+## Ayuda que ve el alumno al dejar secar (ConfiguracionSecado.AYUDA_*): en examen, la de examen;
+## si no, la del nivel con que se juzga la práctica (el tutorial, el de Fácil).
+func ayuda_secado() -> String:
+	if configuracion_secado == null:
+		return ConfiguracionSecado.AYUDA_NINGUNA
+	return configuracion_secado.ayuda(nivel_dificultad_efectivo(), modo == MODO_EXAMEN)
+
+
+## Texto de la ayuda de «Dejar secar» según el nivel: la ventana recomendada (Fácil), un aviso de
+## que puede abrir la hoja técnica (Medio) o nada (Difícil y examen).
+func texto_ayuda_secado() -> String:
+	var info := secado_actual()
+	var producto_: FichaProducto = info["producto"]
+	if producto_ == null:
+		return ""
+	match ayuda_secado():
+		ConfiguracionSecado.AYUDA_VENTANA:
+			return "Recomendado: deja secar %s (%s de «%s»)." % [VentanaRepintado.texto(info["ventana"]),
+				"entre manos" if info["entre"] == VentanaRepintado.ENTRE_MANOS else "antes de pintar encima", producto_.nombre]
+		ConfiguracionSecado.AYUDA_HOJA_TECNICA:
+			return "Consulta la hoja técnica de «%s»." % producto_.nombre
+	return ""
+
+
+## Hoja técnica del producto que se seca (ayuda del nivel Medio y del Fácil); vacío si el nivel
+## no la da o no hay nada que secar.
+func hoja_tecnica_secado() -> String:
+	var ayuda := ayuda_secado()
+	if ayuda == ConfiguracionSecado.AYUDA_NINGUNA:
+		return ""
+	return VentanaRepintado.hoja_tecnica(secado_actual()["producto"])
+
+
+## Vuelve a leer la configuración de «Dejar secar» (con los cambios del editor de fichas).
+func recargar_secado() -> void:
+	configuracion_secado = ConfiguracionSecado.por_defecto()
+	if configuracion_secado == null:
+		configuracion_secado = ConfiguracionSecado.new()
+	for error in configuracion_secado.validar():
+		push_error("GestorSesion: data/secado incorrecto: %s" % error)
+
+
+func _reiniciar_secado() -> void:
+	_hay_pintura = false
+	_secado_desde_pintura_s = 0.0
+	secado_total_s = 0.0
 
 
 ## Desde ENTRE CAPAS: termina el sistema sin aplicar las capas que falten (cuentan como no
@@ -840,38 +933,6 @@ func terminar_sistema() -> bool:
 	return true
 
 
-## Velocidad del reloj de espera (× tiempo real). En examen, siempre 1.
-func factor_reloj() -> float:
-	if modo == MODO_EXAMEN or criterios_sistema == null or criterios_sistema.factores_aceleracion.is_empty():
-		return 1.0
-	return criterios_sistema.factores_aceleracion[clampi(indice_aceleracion, 0, criterios_sistema.factores_aceleracion.size() - 1)]
-
-
-## true si se puede acelerar el reloj (aprendizaje, con más de una velocidad en data/).
-func puede_acelerar_reloj() -> bool:
-	return modo != MODO_EXAMEN and criterios_sistema != null and criterios_sistema.factores_aceleracion.size() > 1
-
-
-## Pasa a la velocidad siguiente del reloj (vuelve a tiempo real tras la última). Devuelve el factor.
-func cambiar_aceleracion() -> float:
-	if not puede_acelerar_reloj():
-		indice_aceleracion = 0
-		return 1.0
-	indice_aceleracion = (indice_aceleracion + 1) % criterios_sistema.factores_aceleracion.size()
-	sistema_cambiado.emit()
-	return factor_reloj()
-
-
-## Lo que pide el reloj ahora: {"tipo": "oreo" / "capa" / "", "capa", "exigido_s",
-## "transcurrido_s", "restante_s"} (ver PracticaSistema.espera_actual()).
-func espera_sistema() -> Dictionary:
-	if practica_sistema == null:
-		return {"tipo": "", "capa": -1, "exigido_s": 0.0, "transcurrido_s": 0.0, "restante_s": 0.0}
-	var info := practica_sistema.espera_actual()
-	info["restante_s"] = practica_sistema.espera_restante_s()
-	return info
-
-
 func _iniciar_sistema() -> bool:
 	practica_sistema = PracticaSistema.new(sistema, criterios_sistema)
 	_id_sistema = _nuevo_id_sesion()
@@ -880,8 +941,6 @@ func _iniciar_sistema() -> bool:
 	tiempo_pintando_s = 0.0
 	_colores_capas.clear()
 	_evaluando_sistema = false
-	if not puede_acelerar_reloj():
-		indice_aceleracion = 0
 	establecer_vista_pieza(VISTA_ACABADO)
 	_cambiar_estado(ESTADO_ENTRE_CAPAS)
 	sistema_cambiado.emit()
@@ -974,37 +1033,28 @@ func _cancelar_sistema() -> void:
 	_evaluando_sistema = false
 
 
-## El reloj de secado del sistema corre siempre (también en pausa: la pintura sigue secando).
-## Acelerado, paint/ adelanta su reloj lo mismo (solo con el gatillo suelto).
-func _avanzar_reloj_sistema(delta: float) -> void:
-	if practica_sistema == null or _evaluando_sistema:
-		return
-	var factor := factor_reloj()
-	if factor > 1.0 and _gatillo_pulsado:
-		factor = 1.0
-	practica_sistema.avanzar(delta, factor)
-	if factor > 1.0:
-		EventBus.secado_adelantado.emit(delta * (factor - 1.0))
-
-
-## Cada muestra de la pistola: si sale pintura hacia la pieza mientras se pinta una capa,
-## PracticaSistema cuenta la mano y comprueba el oreo y la espera.
+## Cada muestra de la pistola: si sale pintura hacia la pieza mientras se pinta, en un sistema
+## PracticaSistema cuenta la mano y juzga lo dejado secar; con un producto suelto se apunta que ya
+## hay pintura (se puede dejar secar) y se vuelve a contar el secado desde aquí.
 func _al_recibir_telemetria(telemetria: TelemetriaPistola) -> void:
-	if practica_sistema == null or estado != ESTADO_PINTANDO or telemetria == null:
+	if estado != ESTADO_PINTANDO or telemetria == null:
 		return
 	if not telemetria.gatillo_pulsado or not telemetria.apunta_a_pieza or telemetria.caudal_ml_min <= 0.0 or en_pausa():
 		return
+	if practica_sistema == null:
+		var primera := not _hay_pintura
+		_hay_pintura = true
+		_secado_desde_pintura_s = 0.0
+		if primera:
+			sistema_cambiado.emit()
+		return
 	var manos := practica_sistema.manos_dadas(practica_sistema.indice_actual)
 	var errores := practica_sistema.errores.size()
-	var oreando := practica_sistema.oreando()
+	var mano_terminada := practica_sistema.mano_terminada()
 	practica_sistema.registrar_pulverizado()
 	if practica_sistema.manos_dadas(practica_sistema.indice_actual) != manos or practica_sistema.errores.size() != errores \
-			or oreando:
+			or mano_terminada:
 		sistema_cambiado.emit()
-
-
-func _al_cambiar_gatillo(pulsado: bool, _telemetria: TelemetriaPistola) -> void:
-	_gatillo_pulsado = pulsado
 
 
 # --- Pausa (menú de pausa, gafas quitadas, mando sin señal) ------------------------------
@@ -1084,6 +1134,12 @@ func recuperar_intento(continuar: bool = true) -> bool:
 	ultimo_resultado = null
 	tiempo_pintando_s = maxf(float(datos.get("tiempo_pintando_s", 0.0)), 0.0)
 	_terminar_tras_recuperar = not continuar or str(datos.get("fase", "")) == "evaluando"
+	# Lo dejado secar antes del cierre (GuardadoIntento lo repite con la telemetría).
+	_reiniciar_secado()
+	for secado: Variant in datos.get("secados", []):
+		if secado is Array and secado.size() == 2:
+			secado_total_s += float(secado[1])
+	_hay_pintura = int(datos.get("muestras", 0)) > 0
 	establecer_vista_pieza(VISTA_ACABADO)
 	_cambiar_estado(ESTADO_RECUPERANDO)
 	EventBus.sesion_iniciada.emit(id_sesion, pieza, producto_de_sesion(), pistola)
@@ -1367,6 +1423,8 @@ func _resumen_intento(resultado: ResultadoEvaluacion, estado_intento: String) ->
 		"estado": estado_intento,
 		"duracion_s": snappedf(tiempo_pintando_s, 0.1),
 	}
+	# Lo dejado secar («Dejar secar»): en un sistema, todo lo del sistema.
+	resumen["secado_s"] = practica_sistema.reloj_s if practica_sistema != null else secado_total_s
 	if practica_sistema != null or ultimo_resultado_sistema != null:
 		resumen["sistema_id"] = sistema.id if sistema != null else ""
 		resumen["sistema_nombre"] = sistema.nombre if sistema != null else ""

@@ -34,6 +34,9 @@ manos_recomendadas = 2
 ; PENDIENTE VALIDAR (Fede): oreo entre manos 15 min. Fuente: 20P20-3, «15 min de inicio de mano a inicio de la siguiente».
 ; La película pasa de húmeda a seca (húmedo × sólidos) con este tiempo; decide el descuelgue y el brillo húmedo.
 tiempo_oreo_s = 900.0
+; PENDIENTE VALIDAR (Fede): ventana de repintado: mínimo 2 h, máximo 24 h. Fuente: 20P20-3, «repintable a las 2 h (máx. 24 h)».
+tiempo_repintado_min_s = 7200.0
+tiempo_repintado_max_s = 86400.0
 ; PENDIENTE VALIDAR (Fede): viscosidad de pulverización 18 s en copa Ford 4. Fuente: 20P20-3, «Ford 4: 18 ± 4 s».
 ; Menos viscoso = descuelga antes (ver data/ajustes_pintura/, viscosidad de referencia).
 viscosidad_ford4_s = 18.0

@@ -1,10 +1,10 @@
 extends GutTest
 ## Menús de los sistemas de pintado con los menús reales (MenuSesion + GestorSesion): elegir
-## un sistema en «Producto y modo», la pantalla entre capas (reloj de espera, capa elegida,
-## acelerar en aprendizaje y no en examen), pintando (capa, mano, «Mano terminada», oreo), el
-## menú de mano con la capa y la mano, y los resultados del sistema (capas, conjunto, errores
-## con su causa y el mapa de calor de cada capa). Y el botón «Fichas» (editor), que no sale en
-## examen.
+## un sistema en «Producto y modo», la pantalla entre capas (capa elegida y «Dejar secar»),
+## pintando (capa, mano y «Dejar secar»), el menú de mano con la capa, la mano y «Dejar secar»
+## (con el joystick), la ayuda de cada nivel (Fácil: ventana; Medio: hoja técnica; Difícil y
+## examen: nada) y los resultados del sistema (capas, conjunto, errores con su causa y el mapa de
+## calor de cada capa). Y el botón «Fichas» (editor), que no sale en examen.
 
 const RUTA_HISTORIAL := "user://tests/historial_menus_sistemas.json"
 
@@ -107,8 +107,8 @@ func test_sistema_en_aprendizaje_de_principio_a_fin() -> void:
 	assert_not_null(entre, "entre capas: elegir la primera")
 	assert_eq(entre.botones_capa.size(), 2)
 	assert_eq(entre.capa_elegida, 0, "en aprendizaje viene marcada la que toca")
-	assert_eq(entre.etiqueta_reloj.text, "LISTO", "pieza limpia: nada que esperar")
-	assert_true(entre.boton_acelerar.visible and not entre.boton_acelerar.disabled, "se puede acelerar")
+	assert_true(entre.panel_secado.boton_secar.disabled, "pieza limpia: nada que secar")
+	assert_string_contains(entre.panel_secado.etiqueta_estado.text, "no hay nada que secar")
 	entre.boton_empezar.pressed.emit()
 	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_PINTANDO)
 
@@ -116,38 +116,49 @@ func test_sistema_en_aprendizaje_de_principio_a_fin() -> void:
 	assert_not_null(pintando.etiqueta_capa)
 	assert_string_contains(pintando.etiqueta_capa.text, "Capa 1 de 2 · Base bicapa (color) · mano 1 de 2")
 	assert_eq(pintando.boton_terminar.text, "TERMINAR CAPA")
-	assert_true(pintando.boton_mano.disabled, "sin pintura todavía no hay mano que terminar")
+	assert_true(pintando.boton_secar.disabled, "sin pintura todavía no hay nada que secar")
 	EventBus.telemetria_pistola_actualizada.emit(_muestra_pintando())
-	assert_false(pintando.boton_mano.disabled)
-	pintando.boton_mano.pressed.emit()
-	pintando._refrescar_oreo()
-	assert_string_contains(pintando.etiqueta_oreo.text, "Oreo: faltan")
-	# Menú de mano: la capa y la mano, también aquí.
+	assert_false(pintando.boton_secar.disabled)
+	pintando.boton_secar.toggled.emit(true)
+	assert_true(pintando.panel_secado.is_visible_in_tree(), "«Dejar secar» sale en el panel")
+	var panel := pintando.panel_secado
+	var tiempos := GestorSesion.tiempos_secado()
+	assert_eq(panel.botones_tiempo.size(), tiempos.size(), "un botón por tiempo de data/secado/")
+	assert_eq(panel.botones_tiempo[0].text, "5 MIN")
+	assert_eq(panel.botones_tiempo[tiempos.size() - 1].text, "7 DÍAS")
+	assert_string_contains(panel.etiqueta_ayuda.text, "Recomendado: deja secar al menos 5 min (entre manos", "Fácil: la ventana")
+	assert_false(panel.boton_hoja.visible, "en Fácil no hace falta la hoja")
+	assert_true(panel.boton_secar.disabled, "hay que elegir un tiempo")
+	# Menú de mano: la capa, la mano y «Dejar secar» con el joystick.
 	var mano := MenuMano.new()
 	add_child_autofree(mano)
 	mano.refrescar()
-	assert_true(mano.filas_disponibles().has(MenuMano.FILA_MANO))
-	assert_true((mano.filas[MenuMano.FILA_MANO] as Control).visible)
+	assert_true(mano.filas_disponibles().has(MenuMano.FILA_SECADO))
+	assert_true(mano.filas_disponibles().has(MenuMano.FILA_SECAR))
 	assert_string_contains(mano.etiqueta_capa.text, "CAPA 1 DE 2")
-	assert_string_contains(mano.etiqueta_oreo.text, "OREO")
-	# Segunda mano sin esperar el oreo: error (se ve entre capas, en aprendizaje).
+	assert_eq(mano.etiqueta_tiempo_secado.text, "5 min")
+	mano.seleccion = MenuMano.FILA_SECADO
+	mano.ajustar_seleccion(1)
+	assert_eq(mano.etiqueta_tiempo_secado.text, "10 min", "derecha: el tiempo siguiente de la lista")
+	mano.ajustar_seleccion(-1)
+	mano.seleccion = MenuMano.FILA_SECAR
+	mano.ajustar_seleccion(1)
+	assert_true(GestorSesion.practica_sistema.mano_terminada(), "dejado secar 5 min desde el menú de mano")
+	# Segunda mano a los 5 min: el oreo de la base es 5 min: bien.
 	EventBus.telemetria_pistola_actualizada.emit(_muestra_pintando())
 	assert_string_contains(mano.etiqueta_capa.text, "MANO 2 DE 2")
+	assert_eq(GestorSesion.practica_sistema.errores, [] as Array[Dictionary])
 	_terminar_capa_con_nota(8.0)
 
 	entre = _pantalla() as PantallaEntreCapas
 	assert_not_null(entre, "capa evaluada: a elegir la siguiente")
 	assert_eq(entre.botones_capa.size(), 1)
-	assert_ne(entre.etiqueta_reloj.text, "LISTO", "la base aún no se puede barnizar")
-	assert_string_contains(entre.etiqueta_espera.text, "necesita 15 min")
-	assert_string_contains(entre.etiqueta_avisos.text, "Diste la 2.ª mano")
-	# Acelerar el reloj al máximo y esperar un poco: ya se puede.
-	var factores := GestorSesion.criterios_sistema.factores_aceleracion
-	while GestorSesion.factor_reloj() < factores[factores.size() - 1]:
-		entre.boton_acelerar.pressed.emit()
-	GestorSesion.avanzar(2.0)
-	entre._refrescar_reloj()
-	assert_eq(entre.etiqueta_reloj.text, "LISTO")
+	assert_string_contains(entre.panel_secado.etiqueta_ayuda.text, "al menos 15 min (antes de pintar encima de «Base bicapa (color)»)")
+	# Se deja secar 10 min: menos de lo que pide la base (15 min).
+	entre.panel_secado.elegir(1)
+	assert_eq(entre.panel_secado.boton_secar.text, "DEJAR SECAR 10 MIN")
+	assert_true(entre.panel_secado.confirmar())
+	assert_string_contains(entre.panel_secado.etiqueta_estado.text, "llevas 10 min")
 	entre.boton_empezar.pressed.emit()
 	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_PINTANDO)
 	EventBus.telemetria_pistola_actualizada.emit(_muestra_pintando())
@@ -161,10 +172,10 @@ func test_sistema_en_aprendizaje_de_principio_a_fin() -> void:
 	assert_not_null(resultados)
 	assert_eq(resultados.nota.text, FormatoUI.decimal(r.nota, 1))
 	assert_eq(resultados.botones_ver.size(), 3, "dos capas y el conjunto")
-	assert_eq(resultados.lineas_errores.size(), 2, "el oreo de la base y el barniz con una sola mano")
+	assert_eq(resultados.lineas_errores.size(), 2, "la base secada de menos y el barniz con una sola mano")
 	assert_string_contains(resultados.lineas_errores[0], "Aviso:", "en Fácil solo avisa")
-	assert_string_contains(resultados.lineas_errores[0], "Diste la 2.ª mano de «Base bicapa (color)»")
-	assert_string_contains(resultados.lineas_errores[0], "riesgo de descuelgue")
+	assert_string_contains(resultados.lineas_errores[0], "dejaste secar 10 min; la ficha de «Base bicapa (color)» pide al menos 15 min")
+	assert_string_contains(resultados.lineas_errores[0], "disolvente atrapado")
 	assert_string_contains(resultados.lineas_errores[1], "Terminaste «Barniz 2K» con 1 mano de 2")
 	(resultados.botones_ver[0] as Button).pressed.emit()
 	assert_eq(_mapas[_mapas.size() - 1], r.mapa_calor_de(0), "el mapa de calor de la capa 1 sobre la pieza")
@@ -177,9 +188,10 @@ func test_sistema_en_aprendizaje_de_principio_a_fin() -> void:
 	assert_is(_pantalla(), PantallaEntreCapas, "repetir el sistema")
 
 
-func test_en_examen_el_reloj_no_se_acelera_y_no_hay_pistas() -> void:
+func test_en_examen_no_hay_pistas_ni_ayuda_al_dejar_secar() -> void:
 	var paso := _llegar_a_producto("Eva Ruiz")
 	(paso.botones_modo[GestorSesion.MODO_EXAMEN] as Button).pressed.emit()
+	(paso.botones_dificultad["facil"] as Button).pressed.emit()
 	paso.boton_ver_sistemas.pressed.emit()
 	(paso.botones_sistema["monocapa"] as Button).pressed.emit()
 	assert_false(_menu.boton_editor.visible, "en examen no se ve el botón «Fichas»")
@@ -187,16 +199,54 @@ func test_en_examen_el_reloj_no_se_acelera_y_no_hay_pistas() -> void:
 	var entre := _pantalla() as PantallaEntreCapas
 	assert_eq(entre.capa_elegida, -1, "en examen no se marca la que toca")
 	assert_true(entre.boton_empezar.disabled)
-	assert_true(entre.boton_acelerar.disabled, "a tiempo real")
-	assert_string_contains(entre.boton_acelerar.text, "tiempo real")
-	entre.elegir(1)
-	assert_false(entre.boton_empezar.disabled)
+	entre.elegir(0)
+	entre.boton_empezar.pressed.emit()
+	EventBus.telemetria_pistola_actualizada.emit(_muestra_pintando())
+	_terminar_capa_con_nota(7.0)
+	entre = _pantalla() as PantallaEntreCapas
+	assert_true(GestorSesion.puede_dejar_secar(), "en examen también se deja secar (con la lista)")
+	assert_false(entre.panel_secado.botones_tiempo[0].disabled)
+	assert_false(entre.panel_secado.etiqueta_ayuda.visible, "examen (aunque sea Fácil): sin ventana recomendada")
+	assert_false(entre.panel_secado.boton_hoja.visible, "ni hoja técnica")
 	# Atrás pide confirmación y la segunda vez abandona.
 	entre.atras()
 	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_ENTRE_CAPAS)
 	entre.atras()
 	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_MENU)
 	assert_false(GestorSesion.sistema_en_marcha())
+
+
+func test_en_medio_la_hoja_tecnica_sin_la_respuesta() -> void:
+	var paso := _llegar_a_producto("Eva Ruiz")
+	(paso.botones_modo[GestorSesion.MODO_APRENDIZAJE] as Button).pressed.emit()
+	(paso.botones_dificultad["medio"] as Button).pressed.emit()
+	paso.boton_ver_sistemas.pressed.emit()
+	(paso.botones_sistema["monocapa"] as Button).pressed.emit()
+	assert_true(GestorSesion.iniciar_sesion())
+	var entre := _pantalla() as PantallaEntreCapas
+	entre.boton_empezar.pressed.emit()
+	EventBus.telemetria_pistola_actualizada.emit(_muestra_pintando())
+	_terminar_capa_con_nota(7.0)
+	entre = _pantalla() as PantallaEntreCapas
+	var panel := entre.panel_secado
+	assert_false(panel.etiqueta_ayuda.visible, "no se le dice qué elegir")
+	assert_true(panel.boton_hoja.visible, "puede abrir la hoja técnica")
+	assert_false(panel.etiqueta_hoja.visible)
+	panel.boton_hoja.toggled.emit(true)
+	assert_true(panel.etiqueta_hoja.visible)
+	assert_string_contains(panel.etiqueta_hoja.text, "Repintado: 5 h mínimo, 48 h máximo")
+	assert_string_contains(panel.etiqueta_hoja.text, "Espesor seco: 15–23 µm")
+	# En Difícil, nada.
+	GestorSesion.volver_al_menu()
+	GestorSesion.establecer_dificultad("dificil")
+	assert_true(GestorSesion.iniciar_sesion())
+	entre = _pantalla() as PantallaEntreCapas
+	entre.boton_empezar.pressed.emit()
+	EventBus.telemetria_pistola_actualizada.emit(_muestra_pintando())
+	_terminar_capa_con_nota(7.0)
+	entre = _pantalla() as PantallaEntreCapas
+	assert_false(entre.panel_secado.boton_hoja.visible)
+	assert_false(entre.panel_secado.etiqueta_ayuda.visible)
 
 
 func test_boton_fichas_abre_el_editor_fuera_de_examen() -> void:

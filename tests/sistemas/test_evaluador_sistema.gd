@@ -45,21 +45,21 @@ func _contexto(dificultad: String) -> Dictionary:
 		"perfil_dificultad": Fichas.dificultad(dificultad)}
 
 
-## Las tres capas del sistema de prueba (20 µm cada una) aplicadas con su espesor y nota 8.
+## Las tres capas del sistema de prueba (epoxi, base y barniz; 20 µm cada una) con nota 8.
+## Bien: en orden, 15 min entre manos y 8 h entre capas (dentro de cada ventana de repintado).
+## Con errores: orden 0, 2, 1; la epoxi se deja secar 7 días antes del barniz (más del máximo,
+## 48 h) y entre manos solo 1 min (menos del oreo de cada producto).
 func _practica_completa(con_errores: bool) -> PracticaSistema:
 	var p := PracticaSistema.new(Practica.sistema_prueba(), Fichas.criterios_sistema())
 	var orden := [0, 2, 1] if con_errores else [0, 1, 2]
 	for k: int in orden:
 		p.empezar_capa(k)
 		p.registrar_pulverizado()
-		p.avanzar(10.0)
-		p.registrar_pulverizado()
-		p.terminar_mano()
-		p.avanzar(10.0 if con_errores else 400.0)
+		p.dejar_secar(60.0 if con_errores else 900.0)
 		p.registrar_pulverizado()
 		p.terminar_capa()
 		p.guardar_resultado(k, _resultado_capa(20.0, 8.0))
-		p.avanzar(10.0 if con_errores else 1000.0)
+		p.dejar_secar((7 * 86400.0 if k == 0 else 600.0) if con_errores else 8 * 3600.0)
 	return p
 
 
@@ -104,7 +104,7 @@ func test_capa_fuera_de_tolerancia_baja_el_conjunto() -> void:
 	assert_almost_eq(r.nota_capas, (8.0 + 1.0 + 8.0) / 3.0, 1e-3)
 
 
-func test_errores_de_orden_y_tiempos_solo_avisan_en_facil_y_restan_en_dificil() -> void:
+func test_errores_de_orden_y_secado_solo_avisan_en_facil_y_restan_en_dificil() -> void:
 	var facil := EvaluadorSistema.evaluar(_practica_completa(true), _contexto("facil"))
 	var dificil := EvaluadorSistema.evaluar(_practica_completa(true), _contexto("dificil"))
 	var bien := EvaluadorSistema.evaluar(_practica_completa(false), _contexto("dificil"))
@@ -112,18 +112,30 @@ func test_errores_de_orden_y_tiempos_solo_avisan_en_facil_y_restan_en_dificil() 
 	for e in dificil.errores:
 		tipos[e["tipo"]] = true
 	assert_true(tipos.has(CriteriosSistema.ERROR_ORDEN), "orden")
-	assert_true(tipos.has(CriteriosSistema.ERROR_ESPERA), "espera")
-	assert_true(tipos.has(CriteriosSistema.ERROR_OREO_MANOS), "oreo")
+	assert_true(tipos.has(CriteriosSistema.ERROR_SECADO_CORTO), "secado corto")
+	assert_true(tipos.has(CriteriosSistema.ERROR_SECADO_LARGO), "secado largo")
+	assert_eq(bien.errores, [] as Array[Dictionary], "dentro de las ventanas, nada")
 	assert_eq(facil.errores.size(), dificil.errores.size(), "en Fácil también salen en el informe…")
 	assert_almost_eq(facil.puntos_errores, 0.0, 1e-6, "…pero no restan")
 	for e in facil.errores:
 		assert_true(bool(e["solo_aviso"]))
 	assert_gt(dificil.puntos_errores, 0.0, "en Difícil restan")
 	assert_almost_eq(dificil.nota, bien.nota - dificil.puntos_errores, 1e-3)
+	# Los mismos pesos que antes: entre capas 1, entre manos 0,5 (× 1 en Difícil, × 0,5 en Medio).
+	var cs := Fichas.criterios_sistema()
+	var medio := EvaluadorSistema.evaluar(_practica_completa(true), _contexto("medio"))
+	for e in dificil.errores:
+		if e["tipo"] == CriteriosSistema.ERROR_SECADO_LARGO:
+			assert_almost_eq(float(e["puntos"]), cs.puntos_secado_capas, 1e-6, "largo entre capas")
+		if e["tipo"] == CriteriosSistema.ERROR_SECADO_CORTO and e["entre"] == VentanaRepintado.ENTRE_MANOS:
+			assert_almost_eq(float(e["puntos"]), cs.puntos_secado_manos, 1e-6, "corto entre manos")
+	assert_almost_eq(medio.puntos_errores, 0.5 * dificil.puntos_errores, 1e-6, "Medio resta la mitad")
 	var motivos := PackedStringArray()
 	for d in dificil.descuentos:
 		motivos.append(str(d["motivo"]))
-	assert_string_contains(" | ".join(motivos), "riesgo de levantado", "la causa sale en los descuentos")
+	assert_string_contains(" | ".join(motivos), "dejaste secar 7 días; la ficha de «Imprimación epoxi 2K» pide entre 5 h y 48 h",
+		"con los números")
+	assert_string_contains(" | ".join(motivos), "hay que lijar", "y la causa")
 
 
 func test_informe_json_csv_y_png_por_capa_y_global() -> void:
@@ -141,8 +153,11 @@ func test_informe_json_csv_y_png_por_capa_y_global() -> void:
 	assert_eq((datos["errores"] as Array).size(), r.errores.size())
 	assert_true(datos["conjunto"].has("medio_um"))
 	var csv := FileAccess.get_file_as_string(rutas["csv"])
-	assert_string_contains(csv, "capa 1: Base bicapa (color)")
+	assert_string_contains(csv, "capa 1: Imprimación epoxi 2K")
 	assert_string_contains(csv, ": orden de capas;qué pasó;Aplicaste «Barniz 2K» antes que")
-	assert_string_contains(csv, ": oreo entre manos;")
-	assert_string_contains(csv, "riesgo de levantado")
+	assert_string_contains(csv, ": secado corto;")
+	assert_string_contains(csv, ": secado largo;ventana de la ficha;entre 5 h y 48 h")
+	assert_string_contains(csv, ";dejado secar;7 días")
+	assert_string_contains(csv, "disolvente atrapado")
+	assert_eq((datos["secados"] as Array).size(), 6, "cada «Dejar secar» en el JSON")
 	assert_string_contains(csv, "conjunto;espesor total medio")

@@ -79,8 +79,8 @@ var _transform_horneado := Transform3D.IDENTITY
 var _anterior: TelemetriaPistola
 var _reloj_s := 0.0
 var _ultimo_deposito_s := -INF
-## Segundos de secado adelantados (EventBus.secado_adelantado: reloj acelerado de los sistemas de
-## pintado). Se suman al instante de cada muestra: la película orea igual de rápido que el reloj.
+## Segundos de secado adelantados (EventBus.secado_adelantado: «Dejar secar», el tiempo salta de
+## golpe). Se suman al instante de cada muestra: la película ha oreado ese tiempo de más.
 var _adelanto_s := 0.0
 var _desde_acabado_s := 0.0
 var _acabado_pendiente := false
@@ -514,7 +514,7 @@ func cargar_estado(ruta: String) -> Error:
 	return OK
 
 
-## La pintura ha secado "segundos" de más (reloj de espera acelerado en un sistema de pintado):
+## La pintura ha secado "segundos" de más («Dejar secar»: el tiempo salta de golpe, sin esperas reales):
 ## el oreo y los descuelgues avanzan lo mismo. Sin coste por frame: solo suma al reloj.
 func adelantar_secado(segundos: float) -> void:
 	if _motor == null or segundos <= 0.0:

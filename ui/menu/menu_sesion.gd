@@ -9,7 +9,7 @@ extends Control
 ## solo el nombre; o, si hay un intento interrumpido,
 ## la pantalla para recuperarlo); después cuenta atrás, pintando, evaluando,
 ## resultados y, al recuperar un intento, recuperando. Con un sistema de pintado, entre capa
-## y capa, la pantalla del reloj de espera y la elección de capa (PantallaEntreCapas), y al
+## y capa, «Dejar secar» y la elección de capa (PantallaEntreCapas), y al
 ## final los resultados del sistema (PantallaResultadosSistema).
 ##
 ## Las pantallas que son menús (todas menos cuenta atrás, pintando, evaluando y

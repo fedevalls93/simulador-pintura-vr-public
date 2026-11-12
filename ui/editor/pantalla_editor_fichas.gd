@@ -1,13 +1,16 @@
 class_name PantallaEditorFichas
 extends MarcoMenu
-## Editor de fichas para el profesor: ver y cambiar los valores de los productos, las pistolas
-## (el equipo) y los sistemas de pintado SIN tocar los ficheros de data/. Es un MarcoMenu (el
+## Editor de fichas para el profesor: ver y cambiar los valores de los productos (también su
+## ventana de repintado), las pistolas (el equipo), los sistemas de pintado y «Dejar secar» (la
+## lista de tiempos y la ayuda de cada nivel) SIN tocar los ficheros de data/. Es un MarcoMenu (el
 ## componente común de todos los menús): igual en las gafas que en la ventana del profesor.
 ##
-##   arriba:    Productos · Pistolas · Sistemas
+##   arriba:    Productos · Pistolas · Sistemas · Secado
 ##   izquierda: las fichas de esa carpeta (★ = con cambios guardados)
 ##   derecha:   los campos que se pueden editar (data/editor/por_defecto.tres), cada uno con
-##              su unidad, − / + (y escritura directa en el PC) y el valor de data/ si se ha cambiado
+##              su unidad, − / + (y escritura directa en el PC) y el valor de data/ si se ha cambiado.
+##              La lista de tiempos de «Dejar secar» se escribe en el PC («5 min; 1 h; 7 d»); en las
+##              gafas solo se ve. La ayuda de cada nivel se cambia con − / + en los dos.
 ##   pie:       Restaurar ficha · Restaurar todo · Exportar · Importar; Aceptar = Guardar
 ##
 ## Al guardar se valida (rango razonable de cada campo y la coherencia de la ficha: p. ej.
@@ -16,7 +19,7 @@ extends MarcoMenu
 ## No se puede abrir con una práctica en marcha, ni desde las gafas en modo examen
 ## (GestorSesion.puede_editar_fichas).
 
-const CARPETAS := [["productos", "Productos"], ["pistolas", "Pistolas"], ["sistemas", "Sistemas"]]
+const CARPETAS := [["productos", "Productos"], ["pistolas", "Pistolas"], ["sistemas", "Sistemas"], ["secado", "Secado"]]
 
 ## Carpeta y ficha que se están viendo.
 var carpeta: String = Fichas.CARPETA_PRODUCTOS
@@ -166,6 +169,8 @@ func poner_valor(campo: String, nuevo: Variant, capa: int = -1) -> String:
 		pendientes[campo] = nuevo
 	var error := ConfiguracionEditorFichas.error_valor(definicion, nuevo)
 	_refrescar_campo(campo, capa)
+	if str(definicion.get("tipo", "")) == "ayudas":
+		_refrescar_ayudas(campo)
 	_mostrar_mensaje(error, not error.is_empty())
 	return error
 
@@ -253,8 +258,13 @@ func _ficha_original() -> Resource:
 
 
 func _texto_ficha(id: String, ficha: Resource) -> String:
-	var nombre := str(ficha.get("nombre")) if ficha.get("nombre") != null else id
-	return ("★ " if Sobrescrituras.tiene(carpeta, id) else "") + nombre
+	return ("★ " if Sobrescrituras.tiene(carpeta, id) else "") + _nombre_ficha(id, ficha)
+
+
+static func _nombre_ficha(id: String, ficha: Resource) -> String:
+	if ficha is ConfiguracionSecado:
+		return "Dejar secar"
+	return str(ficha.get("nombre")) if ficha.get("nombre") != null else id
 
 
 func _refrescar_lista() -> void:
@@ -272,8 +282,12 @@ func _construir_formulario() -> void:
 	var ficha := _ficha_actual()
 	if ficha == null:
 		return
-	_formulario.add_child(ComponentesUI.etiqueta("%s · %s" % [str(ficha.get("nombre")), id_ficha], "Subtitulo", true))
+	_formulario.add_child(ComponentesUI.etiqueta("%s · %s" % [_nombre_ficha(id_ficha, ficha), id_ficha], "Subtitulo", true))
 	for d: Dictionary in _config.campos(carpeta):
+		if str(d.get("tipo", "")) == "ayudas":
+			for perfil in Fichas.dificultades():
+				_formulario.add_child(_fila_ayuda(d, perfil.id, perfil.nombre))
+			continue
 		_formulario.add_child(_fila_campo(d, -1))
 	if ficha is SistemaPintado:
 		var sistema := ficha as SistemaPintado
@@ -299,16 +313,22 @@ func _fila_campo(d: Dictionary, capa: int) -> Control:
 	original.name = "Original"
 	textos.add_child(original)
 	fila.add_child(textos)
+	var tipo := str(d.get("tipo", "numero"))
 	var texto := ComponentesUI.campo_texto()
 	texto.custom_minimum_size.x = 170.0
-	texto.editable = escritura_libre
+	texto.editable = escritura_libre and tipo != "opcion"
+	if tipo == "lista_tiempos":
+		# Se ve entera (fila propia, más ancha): «5 min; 10 min; …; 7 días».
+		texto.custom_minimum_size.x = 520.0
+		if not escritura_libre:
+			textos.add_child(ComponentesUI.etiqueta("(se cambia desde el editor del PC)", "Rotulo"))
 	texto.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	texto.text_submitted.connect(func(_t: String) -> void: _leer_texto(campo, capa, texto))
 	texto.focus_exited.connect(func() -> void: _leer_texto(campo, capa, texto))
 	fila.add_child(texto)
 	var clave := _clave(campo, capa)
 	campos[clave] = texto
-	if str(d.get("tipo", "numero")) != "texto":
+	if tipo != "texto" and tipo != "lista_tiempos":
 		var menos := ComponentesUI.boton("−", "", 52.0)
 		menos.custom_minimum_size.x = 58.0
 		menos.pressed.connect(_pasar.bind(campo, capa, -1))
@@ -322,8 +342,59 @@ func _fila_campo(d: Dictionary, capa: int) -> Control:
 	return fila
 
 
+## Fila de la ayuda de un nivel de dificultad (campo de tipo "ayudas"): − / + cambian la ayuda.
+func _fila_ayuda(d: Dictionary, nivel: String, nombre_nivel: String) -> Control:
+	var campo := str(d["campo"])
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 8)
+	var rotulo := ComponentesUI.etiqueta("%s en %s" % [d["etiqueta"], nombre_nivel], "Secundario", true)
+	rotulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fila.add_child(rotulo)
+	var texto := ComponentesUI.campo_texto()
+	texto.custom_minimum_size.x = 220.0
+	texto.editable = false
+	texto.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	fila.add_child(texto)
+	campos["%s:%s" % [campo, nivel]] = texto
+	for pasos in [-1, 1]:
+		var b := ComponentesUI.boton("−" if pasos < 0 else "+", "", 52.0)
+		b.custom_minimum_size.x = 58.0
+		b.pressed.connect(_pasar_ayuda.bind(campo, nivel, pasos))
+		fila.add_child(b)
+	_refrescar_ayudas(campo)
+	return fila
+
+
+func _pasar_ayuda(campo: String, nivel: String, pasos: int) -> void:
+	var d := _config.definicion(carpeta, campo)
+	var opciones: Array = d.get("opciones", [])
+	var actual: Dictionary = (valor(campo) as Dictionary).duplicate()
+	var k := maxi(opciones.find(str(actual.get(nivel, ""))), 0)
+	actual[nivel] = opciones[posmod(k + pasos, opciones.size())]
+	poner_valor(campo, actual)
+
+
+func _refrescar_ayudas(campo: String) -> void:
+	var actual: Variant = valor(campo)
+	var original: Variant = _valor_original(campo, -1)
+	for clave: String in campos:
+		if not clave.begins_with(campo + ":"):
+			continue
+		var nivel := clave.trim_prefix(campo + ":")
+		var texto: LineEdit = campos[clave]
+		var ayuda := str((actual as Dictionary).get(nivel, ConfiguracionSecado.AYUDA_NINGUNA)) if actual is Dictionary else ""
+		texto.text = ConfiguracionSecado.nombre_ayuda(ayuda)
+		var cambiado := original is Dictionary and str((original as Dictionary).get(nivel, ConfiguracionSecado.AYUDA_NINGUNA)) != ayuda
+		texto.add_theme_color_override("font_color", TemaIndustrial.ACENTO if cambiado else TemaIndustrial.TEXTO)
+
+
 func _pasar(campo: String, capa: int, pasos: int) -> void:
 	var d := _config.definicion("capas" if capa >= 0 else carpeta, campo)
+	if str(d.get("tipo", "")) == "opcion":
+		var opciones: Array = d.get("opciones", [])
+		var k := maxi(opciones.find(str(valor(campo, capa))), 0)
+		poner_valor(campo, opciones[posmod(k + pasos, opciones.size())], capa)
+		return
 	var actual := float(valor(campo, capa))
 	var nuevo := clampf(actual + pasos * float(d.get("paso", 1.0)), float(d.get("minimo", -INF)), float(d.get("maximo", INF)))
 	poner_valor(campo, nuevo, capa)
@@ -331,7 +402,24 @@ func _pasar(campo: String, capa: int, pasos: int) -> void:
 
 func _leer_texto(campo: String, capa: int, texto: LineEdit) -> void:
 	var d := _config.definicion("capas" if capa >= 0 else carpeta, campo)
-	if str(d.get("tipo", "numero")) == "texto":
+	var tipo := str(d.get("tipo", "numero"))
+	if tipo == "opcion":
+		return
+	if tipo == "lista_tiempos":
+		if texto.text == _formatear(valor(campo, capa), d):
+			return
+		var tiempos: Array = []
+		for parte in texto.text.split(";", false):
+			var segundos := VentanaRepintado.leer_tiempo(parte)
+			if segundos <= 0.0:
+				_mostrar_mensaje("«%s»: no entiendo «%s». Escribe los tiempos separados por «;», p. ej. «5 min; 1 h; 7 d»." % [
+					d.get("etiqueta", campo), parte.strip_edges()], true)
+				_refrescar_campo(campo, capa)
+				return
+			tiempos.append(segundos)
+		poner_valor(campo, tiempos, capa)
+		return
+	if tipo == "texto":
 		if texto.text != str(valor(campo, capa)):
 			poner_valor(campo, texto.text.strip_edges(), capa)
 		return
@@ -375,8 +463,16 @@ func _valor_original(campo: String, capa: int) -> Variant:
 static func _formatear(v: Variant, d: Dictionary) -> String:
 	if v == null:
 		return "—"
-	if str(d.get("tipo", "numero")) == "texto":
-		return str(v)
+	match str(d.get("tipo", "numero")):
+		"texto":
+			return str(v)
+		"opcion":
+			return ConfiguracionSecado.nombre_ayuda(str(v))
+		"lista_tiempos":
+			var partes := PackedStringArray()
+			for segundos: Variant in v:
+				partes.append(VentanaRepintado.texto_tiempo(float(segundos)))
+			return "; ".join(partes)
 	var x := float(v) * float(d.get("escala", 1.0))
 	if str(d.get("tipo", "numero")) == "entero" or is_equal_approx(x, roundf(x)):
 		return str(int(roundf(x)))
