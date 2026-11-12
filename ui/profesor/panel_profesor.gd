@@ -76,6 +76,8 @@ var _boton_camara: Button = null
 ## Ventana del editor de fichas (productos, pistolas y sistemas). null si no está abierta.
 var ventana_editor: Window = null
 var boton_editor: Button = null
+## «Modo feria» (activa o sale del modo feria: feria/).
+var boton_feria: Button = null
 
 
 func _init() -> void:
@@ -143,6 +145,7 @@ func _process(delta: float) -> void:
 		_refrescar_indicadores()
 		_aviso.text = _texto_aviso()
 	boton_editor.disabled = not GestorSesion.puede_editar_fichas(true)
+	refrescar_boton_feria()
 	if _frecuencia_vista_hz > 0.0:
 		_desde_vista_s += delta
 		if _desde_vista_s >= 1.0 / _frecuencia_vista_hz:
@@ -188,6 +191,10 @@ func _crear_barra() -> Control:
 	_boton_camara.visible = false
 	_boton_camara.pressed.connect(func() -> void: camara_espectador_pedida.emit())
 	fila.add_child(_boton_camara)
+	boton_feria = ComponentesUI.boton("Modo feria", "", 40.0)
+	boton_feria.tooltip_text = "Activa o desactiva el modo feria (público sin experiencia: espera, mini tutorial, reto de 90 s y nota). Se recuerda al reiniciar."
+	boton_feria.pressed.connect(alternar_feria)
+	fila.add_child(boton_feria)
 	boton_editor = ComponentesUI.boton("Editor de fichas", "", 40.0)
 	boton_editor.tooltip_text = "Ver y cambiar los valores de productos, pistolas y sistemas de pintado (sin tocar data/)."
 	boton_editor.pressed.connect(abrir_editor)
@@ -248,6 +255,16 @@ func _preparar_siguiente() -> void:
 
 ## Abre (o trae delante) la ventana del editor de fichas. Solo con el puesto en el menú o en
 ## resultados (GestorSesion.puede_editar_fichas): con una práctica en marcha no se cambian.
+## El botón dice «Modo feria» o, con el modo activo, «Salir del modo feria».
+func refrescar_boton_feria() -> void:
+	boton_feria.text = ("Salir del modo feria" if EstadoFeria.compartido().activo else "Modo feria").to_upper()
+
+
+## Pide activar el modo feria, o salir de él si ya está activo (lo atiende la escena de arranque).
+func alternar_feria() -> void:
+	EventBus.feria_pedida.emit(not EstadoFeria.compartido().activo)
+
+
 func abrir_editor() -> bool:
 	if not GestorSesion.puede_editar_fichas(true):
 		return false

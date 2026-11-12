@@ -376,6 +376,25 @@ máximo 0 (sin máximo)–720 h, caudal 30–600 ml/min, abanico 5–45 cm. **Fe
 | `segundos_plano_para_empezar` | 1 s | Pintando lejos de los bordes, cuándo cuenta como «ha empezado el plano» |
 | `nota_minima` / `porcentaje_sin_cubrir_maximo` / `_bordes_maximo` | 5 / 10 % / 5 % | Lo que hace falta además al terminar |
 
+## 10. Valores nuevos: modo feria — `data/feria/por_defecto.tres`
+
+Ninguno es técnico de pintura (la pieza, el producto y el nivel son fichas de `data/` y la nota es la de
+siempre), pero todos son `PENDIENTE VALIDAR (Fede)`: se afinan con público de verdad. Guía:
+[modo-feria.md](modo-feria.md).
+
+| Valor | Por defecto | Qué hace |
+|---|---|---|
+| `segundos_tutorial` | 45 s | Tiempo máximo del mini tutorial (desde que se puede pintar) |
+| `segundos_reto` | 90 s | Tiempo para pintar (no cuenta la cuenta atrás ni las pausas) |
+| `segundos_gafas_quitadas` | 5 s | Con las gafas quitadas más de esto, vuelve a la pantalla de espera |
+| `segundos_inactividad_mano` / `segundos_resultado_max` | 30 s / 60 s | Sin elegir la mano, o con la nota a la vista, vuelve solo a la espera (0 = nunca, en el resultado) |
+| `pieza_id` / `producto_id` / `dificultad_id` | `panel_plano` / `acabado_poliuretano` / `facil` | El reto: pieza sencilla, esmalte monocapa, nivel Fácil |
+| `pasos_tutorial` | apuntar 1 s · distancia en verde 2 s · gatillo 1 s · velocidad en verde 2 s | Cada paso se da por hecho al cumplir su condición seguida, o a su máximo (12–15 s) |
+| `nota_minima_celebracion` | 40 / 100 | Nota mínima para celebrar «mejor nota del día» (además de superar la mejor) |
+| `consejos_max` / `nota_sin_pintar` | 3 / 5 | Consejos que se enseñan; por debajo de esta nota se considera que casi no ha pintado |
+| `consejos` | un texto por tipo de fallo | «Te acercaste demasiado», «Pasadas muy rápidas», «Quedaron zonas sin cubrir»… (revisar el criterio técnico) |
+| `combinacion_salida_vr` / `tecla_salida_escritorio` / `segundos_salida` | grips izq. + der. + menú izq. / F9 / 5 s | Para salir (y, en la portada, para entrar) |
+
 ## Apéndice A. Otros valores provisionales (sin la marca exacta)
 
 No llevan la marca `PENDIENTE VALIDAR (Fede)`, pero también los puso Claude y conviene

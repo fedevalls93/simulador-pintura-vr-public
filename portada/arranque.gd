@@ -10,6 +10,11 @@ extends Node
 ##           ──Repetir sesiones> core/principal.tscn: lista de prácticas grabadas
 ##           ──Profesor────────> abre la ventana del profesor (PC) sin salir de la portada
 ##           ──Salir───────────> cierra el programa
+##           ──modo feria──────> core/principal.tscn en modo feria (feria/): se entra desde el panel
+##                               del profesor o, con gafas, manteniendo la combinación de botones
+##                               en la portada; el modo se recuerda y, al reiniciar, arranca directo
+##                               en feria (la portada solo se ve un instante). Se sale desde el
+##                               panel del profesor o con la combinación de botones.
 ##   cualquier escena ──EventBus.menu_principal_pedido──> portada
 ##
 ## Mientras se ve la portada, la escena de la práctica se va cargando en segundo plano.
@@ -21,9 +26,14 @@ signal destino_cambiado(destino: StringName)
 
 const ESCENA_PORTADA := "res://portada/portada.tscn"
 const DESTINO_PORTADA := &"portada"
+## Destino especial: la escena de la práctica en modo feria (feria/).
+const DESTINO_FERIA := &"feria"
 
 var configuracion: ConfiguracionPortada = null
 var ajustes: AjustesJugador = null
+## Lo que recuerda el modo feria (activo, visitantes de hoy, mejor nota). Los tests ponen uno propio.
+var estado_feria: EstadoFeria = null
+var configuracion_feria: ConfiguracionFeria = null
 ## Lo que se ve ahora (la portada u otra escena) y su nombre.
 var escena_actual: Node = null
 var destino: StringName = &""
@@ -34,6 +44,9 @@ var ocupado: bool = false
 var fundido: Fundido = null
 
 var _cargando: Dictionary = {}
+## Combinación de botones mantenida, en la portada, para entrar en el modo feria (gafas y PC).
+var _entrada_feria_vr: CombinacionSalida = null
+var _entrada_feria_pc: CombinacionSalida = null
 
 
 func _ready() -> void:
@@ -48,11 +61,41 @@ func _ready() -> void:
 	fundido.name = "Fundido"
 	add_child(fundido)
 	EventBus.menu_principal_pedido.connect(_al_pedir_menu_principal)
+	if estado_feria == null:
+		estado_feria = EstadoFeria.compartido()
+	if configuracion_feria == null:
+		configuracion_feria = ConfiguracionFeria.por_defecto()
+	_entrada_feria_vr = CombinacionSalida.para_gafas(configuracion_feria)
+	_entrada_feria_pc = CombinacionSalida.para_escritorio(configuracion_feria)
+	EventBus.feria_pedida.connect(_al_pedir_feria)
 	_mostrar_portada()
 	ajustes.publicar()
+	# Si el modo feria estaba activo (la app se ha cerrado o colgado), arranca directo en feria.
+	if estado_feria.activo:
+		ir_a.call_deferred(DESTINO_FERIA)
 	if configuracion.duracion_fundido_s > 0.0:
 		fundido.opacidad = 1.0
 		fundido.fundir(0.0, configuracion.duracion_fundido_s * 2.0)
+
+
+## En la portada, mantener la combinación de botones entra en el modo feria (el profesor, con las
+## gafas, sin ir al PC). En el modo feria la combinación la vigila el propio modo.
+func _process(delta: float) -> void:
+	var portada := escena_actual as Portada
+	if portada == null or ocupado or estado_feria.activo:
+		_entrada_feria_vr.reiniciar()
+		_entrada_feria_pc.reiniciar()
+		return
+	var izquierdo: XRController3D = null
+	var derecho: XRController3D = null
+	if portada.rig != null:
+		izquierdo = portada.rig.obtener_mando(MapaControles.MANO_IZQUIERDA)
+		derecho = portada.rig.obtener_mando(MapaControles.MANO_DERECHA)
+	var completada := _entrada_feria_vr.actualizar(LectorBotones.leer(_entrada_feria_vr.botones, izquierdo, derecho), delta)
+	completada = _entrada_feria_pc.actualizar(LectorBotones.leer(_entrada_feria_pc.botones, null, null), delta) or completada
+	if completada:
+		portada.avisar("Entrando en el modo feria…")
+		alternar_feria(true)
 
 
 ## Una carga en segundo plano que se queda sin recoger sigue trabajando en otro hilo
@@ -82,7 +125,7 @@ func ir_a(id: StringName) -> bool:
 			await fundido.fundir(0.0, configuracion.duracion_fundido_s)
 			ocupado = false
 			return true
-	var ruta := OpcionesMenuPrincipal.escena_de(configuracion, id)
+	var ruta := configuracion.escena_practica if id == DESTINO_FERIA else OpcionesMenuPrincipal.escena_de(configuracion, id)
 	if not OpcionesMenuPrincipal.escena_existe(ruta):
 		push_warning("Arranque: la opción '%s' no tiene escena todavía ('%s')." % [id, ruta])
 		_devolver_a_la_portada()
@@ -106,6 +149,24 @@ func ir_a(id: StringName) -> bool:
 	await fundido.fundir(0.0, configuracion.duracion_fundido_s)
 	ocupado = false
 	return true
+
+
+## Activa o desactiva el modo feria: lo deja guardado (para el próximo arranque) y cambia a la
+## práctica en modo feria o a la portada. Devuelve false si no se puede ahora (cambiando de escena).
+func alternar_feria(activar: bool) -> bool:
+	if ocupado:
+		return false
+	estado_feria.establecer_activo(activar)
+	if activar:
+		return await ir_a(DESTINO_FERIA)
+	if destino == DESTINO_PORTADA:
+		return true
+	_preparar_sesion(DESTINO_PORTADA)
+	return await ir_a(DESTINO_PORTADA)
+
+
+func _al_pedir_feria(activar: bool) -> void:
+	alternar_feria(activar)
 
 
 ## Abre (o trae delante) la ventana del profesor en el monitor del PC.

@@ -26,6 +26,7 @@ extends Node
 ##                                           que usan los botones de ui/)
 ##   portada_* / menu_* / ajustes_jugador_cambiados -> portada/ (portada y menú principal)
 ##   menu_principal_pedido                -> ui/ (o cualquier pantalla que quiera volver a la portada)
+##   feria_pedida                         -> ui/ (panel del profesor) y feria/ (activar o salir del modo feria)
 
 ## Empieza una práctica. Con estas tres fichas cada módulo se configura solo.
 signal sesion_iniciada(id_sesion: String, ficha_pieza: FichaPieza, ficha_producto: FichaProducto, ficha_pistola: FichaPistola)
@@ -135,6 +136,11 @@ signal menu_pantalla_cambiada(pantalla: StringName)
 ## Algo pide volver a la portada (p. ej. el botón "Menú principal" del menú de la
 ## práctica). Lo atiende la escena de arranque (portada/arranque.tscn).
 signal menu_principal_pedido
+
+## Se pide activar (true) o desactivar (false) el modo feria (feria/): el botón del panel del
+## profesor o la combinación de botones mantenida. Lo atiende la escena de arranque, que guarda
+## el modo (EstadoFeria) y cambia de escena: la práctica en modo feria o la portada.
+signal feria_pedida(activar: bool)
 
 ## Han cambiado los ajustes del jugador: volumen general (0–1), mano dominante
 ## (&"derecha" o &"izquierda": la que lleva la pistola) y estatura del alumno (m).

@@ -9,6 +9,41 @@ recorrido una práctica completa (ver `docs/como-ejecutar.md`). Con gafas, de mo
 el APK en una Pico 4 Enterprise (5 nov 2026: arranca, 72 FPS en el menú; ver *Cabina,
 calidad y exportación*).
 
+## Modo feria (14 nov 2026) — probar con el APK en una Pico, 20 minutos
+
+Lo nuevo: **modo feria** (`feria/`, guía en `docs/docente/modo-feria.md`). En el Mac está probado en headless
+(flujo completo, reinicio al quitarse las gafas simulado, contador y mejor nota, salida por combinación,
+persistencia, legibilidad medida de cada pantalla). **Nada de lo de abajo se ha visto con las gafas** ni se ha
+visto dibujado (no hay GPU en los tests): hace falta comprobarlo.
+
+1. **Entrar y salir con los mandos** (APK):
+   - [ ] En la **portada**, mantener **los dos grips + botón de menú izquierdo** 5 s entra en modo feria
+     (aviso «Entrando en el modo feria…»). ¿La combinación es cómoda y **no se hace sin querer**? Si no,
+     cambiar `combinacion_salida_vr` / `segundos_salida`. Confirmar que **`menu_button` llega a la app** (en la
+     Pico 4 el botón de menú del mando izquierdo es de la app; el derecho es el botón Pico).
+   - [ ] En feria, la misma combinación sale (barra «Saliendo del modo feria…»). Ningún otro botón sale.
+   - [ ] Con el modo activo, **cerrar la app a la fuerza y abrirla**: arranca directamente en la espera.
+2. **Espera:** [ ] se lee «Ponte las gafas y aprieta el gatillo» desde donde se pone el visitante, con la pieza
+   y la cabina detrás. [ ] **Apretar el gatillo de cualquier mando** pasa a la mano (con o sin apuntar al panel).
+   [ ] El contador y la mejor nota de la esquina se leen **sin molestar**.
+3. **Mano y tutorial:** [ ] los dos botones se aciertan con el rayo sin esfuerzo y la pistola va a la mano
+   elegida (**zurdos**: el panel de la práctica va al otro lado). [ ] El tutorial de ~45 s se entiende **sin
+   explicar** a quien nunca ha usado VR; ¿los umbrales de los pasos (`pasos_tutorial`) son razonables?
+   [ ] «Saltar tutorial» funciona.
+4. **Reto:** [ ] el reloj, los semáforos y el **mapa de calor** se ven bien con el panel a un lado; [ ] 90 s son
+   suficientes para cubrir la pieza (`segundos_reto`); [ ] la cuenta atrás de 3 s antes del tutorial y del reto
+   no desconcierta.
+5. **Resultado:** [ ] la nota grande, el mapa y los 2-3 consejos se leen enteros; [ ] los consejos son **los que
+   tocan** (probar pintando muy cerca, muy deprisa y dejando huecos) y están bien dichos (`consejos`);
+   [ ] el **banner y el confeti** de la mejor nota del día se ven bien y no molestan.
+6. **Relevo y robustez:** [ ] «Siguiente persona» deja todo como al principio **en menos de 5 s** (medir; la pieza
+   nueva se limpia, no se vuelve a generar). [ ] **Quitarse las gafas** 5 s (en la espera, mano, tutorial, reto
+   y resultado) vuelve a la espera; quitárselas 2 s **no**. [ ] Dejar las gafas dormir un minuto y volver: espera.
+   [ ] Ninguna pantalla enseña la pausa ni el menú de mano; A, B, X, Y y los grips **no hacen nada** (salvo
+   la combinación de salida).
+7. **Rendimiento:** [ ] 72 FPS en tutorial, reto y resultado (con confeti). [ ] Batería: ¿cuánto dura una
+   gafa en uso continuo de feria? Anotar el tiempo para planificar los relevos.
+
 ## Menús sin desplazar y panel de la práctica a un lado (13 nov 2026) — probar primero, 15 minutos
 
 Lo nuevo: **los menús ya no se desplazan** (los paneles son más grandes: principal 1,1 × 0,79 m, portada

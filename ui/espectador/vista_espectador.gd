@@ -34,6 +34,13 @@ var camara: Camera3D = null
 var frecuencia_hz: float = 30.0
 var suavizado_s: float = 0.15
 
+## Modo feria (feria/): la nota y el mapa de calor en grande sobre la imagen, al acabar cada visitante.
+var _resultado_feria: Control = null
+var _nota_feria: Label = null
+var _mejor_feria: Label = null
+var _celebracion_feria: Label = null
+var _mapa_feria: TextureRect = null
+
 var _camara_alumno: Node3D = null
 var _rotulo: Label = null
 var _desde_s: float = 0.0
@@ -83,6 +90,7 @@ func _ready() -> void:
 	_rotulo.add_theme_color_override("font_outline_color", Color.BLACK)
 	_rotulo.add_theme_constant_override("outline_size", 6)
 	raiz.add_child(_rotulo)
+	_crear_resultado_feria(raiz)
 	var calidad := get_node_or_null(^"/root/Calidad")
 	if calidad != null:
 		calidad.preset_aplicado.connect(configurar)
@@ -208,6 +216,71 @@ func _input(evento: InputEvent) -> void:
 		TECLA_ABRIR:
 			cerrar()
 			set_input_as_handled()
+
+
+## Modo feria: enseña en grande la nota (0-100), el mapa de calor y, si toca, la celebración.
+func mostrar_resultado_feria(nota: int, mapa: Image, celebrar: bool, texto_celebracion: String, mejor: int) -> void:
+	if _resultado_feria == null:
+		return
+	_nota_feria.text = str(nota)
+	_mejor_feria.text = "Mejor del día: %s" % (str(mejor) if mejor >= 0 else "—")
+	_celebracion_feria.text = texto_celebracion if celebrar else ""
+	_celebracion_feria.visible = celebrar
+	_mapa_feria.texture = ImageTexture.create_from_image(mapa) if mapa != null else null
+	_resultado_feria.visible = true
+
+
+func ocultar_resultado_feria() -> void:
+	if _resultado_feria != null:
+		_resultado_feria.visible = false
+
+
+func resultado_feria_visible() -> bool:
+	return _resultado_feria != null and _resultado_feria.visible
+
+
+func _crear_resultado_feria(raiz: Control) -> void:
+	_resultado_feria = Control.new()
+	_resultado_feria.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_resultado_feria.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_resultado_feria.visible = false
+	var velo := ColorRect.new()
+	velo.color = Color(0.0, 0.0, 0.0, 0.62)
+	velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_resultado_feria.add_child(velo)
+	var centro := HBoxContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centro.alignment = BoxContainer.ALIGNMENT_CENTER
+	centro.add_theme_constant_override("separation", 80)
+	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var columna := VBoxContainer.new()
+	columna.alignment = BoxContainer.ALIGNMENT_CENTER
+	columna.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_celebracion_feria = Label.new()
+	_celebracion_feria.add_theme_font_size_override("font_size", 56)
+	_celebracion_feria.add_theme_color_override("font_color", TemaIndustrial.ACENTO)
+	_celebracion_feria.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	columna.add_child(_celebracion_feria)
+	_nota_feria = Label.new()
+	_nota_feria.add_theme_font_size_override("font_size", 300)
+	_nota_feria.add_theme_color_override("font_color", TemaIndustrial.ACENTO)
+	_nota_feria.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	columna.add_child(_nota_feria)
+	_mejor_feria = Label.new()
+	_mejor_feria.add_theme_font_size_override("font_size", 40)
+	_mejor_feria.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	columna.add_child(_mejor_feria)
+	centro.add_child(columna)
+	_mapa_feria = TextureRect.new()
+	_mapa_feria.custom_minimum_size = Vector2(560.0, 420.0)
+	_mapa_feria.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_mapa_feria.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_mapa_feria.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_mapa_feria.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	centro.add_child(_mapa_feria)
+	_resultado_feria.add_child(centro)
+	raiz.add_child(_resultado_feria)
 
 
 func _actualizar_rotulo() -> void:

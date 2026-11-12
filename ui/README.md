@@ -147,6 +147,11 @@ dibuja nada.
 Las letras de todos los tamaños del tema se dibujan por adelantado en el menú, un tamaño por
 frame (`comun/precalentador_texto.gd`): al cambiar de pantalla no hay que dibujarlas de golpe.
 
+**Modo feria** (`feria/`, `docs/docente/modo-feria.md`): el panel del profesor tiene el botón **Modo feria**
+(activar o salir, `EventBus.feria_pedida`) y la vista de espectador enseña, con el modo activo, la nota y el mapa
+de calor en grande al terminar cada visitante (`mostrar_resultado_feria`). `MenuSesion.suspender(true)` deja el
+menú de la práctica sin dibujar mientras el panel lleva las pantallas de feria (`InterfazFeria`).
+
 ## Dirección visual
 
 Panel de mando de cabina profesional: fondo grafito, texto casi blanco (contraste > 12:1),

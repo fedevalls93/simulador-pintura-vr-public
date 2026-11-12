@@ -35,6 +35,7 @@ los demás.
 | `robustez/escritura_segura.gd` | `EscrituraSegura`: ficheros que no se rompen con un corte de luz. |
 | `robustez/codec_telemetria.gd` | `CodecTelemetria`: telemetría compacta para guardarla y repetirla. |
 | `principal.tscn` / `.gd` | Escena principal: monta cabina, caballete, menús, rig con la pistola, evaluación y tutorial, y los conecta (acciones de los mandos, pausa automática al quitarse las gafas, menú de mano, ayudas visuales, giro de la pieza, ajustes del jugador, destinos de la portada con `abrir_destino()`). |
+| (nodo `Feria` de `principal.tscn`) | `ControladorFeria` (feria/): modo feria. `principal.gd` le pasa el control con `feria.vincular(self)` y, con él activo, ignora las acciones de los mandos que llevan a menús. `GestorSesion.historial_activo = false` en feria (no se anota nada). |
 | `ajustes_jugador.gd` | `AjustesJugador`: volumen, mano dominante y estatura. Una sola instancia, `AjustesJugador.compartidos()`, para la portada y el menú de pausa; se guarda en `user://ajustes_jugador.cfg`. |
 | `tipos/configuracion_jugador.gd` | `ConfiguracionJugador`: límites de esos ajustes (`data/jugador/`). |
 | `tipos/perfil_dificultad.gd` | `PerfilDificultad`: nivel de dificultad (`data/dificultad/`); `aplicar(criterios)` da una copia de los criterios con sus tolerancias (también la anchura **relativa** de la ventana de velocidad y cuánto resta la falta de uniformidad). `GestorSesion.dificultad`, `establecer_dificultad(id)` y `criterios_practica(pieza)` (los que usan la nota, el panel de cobertura y las ayudas; en el tutorial, siempre con `dificultad_tutorial`, Fácil). El menú empieza en `dificultad_por_defecto` (Fácil). |
@@ -62,6 +63,7 @@ los demás.
 | `lectura_mapa_pedida(lado_maximo)` / `lectura_mapa_lista(mapa)` | ui (menú de mano) / paint | paint / ui |
 | `portada_*`, `menu_elemento_*`, `menu_pantalla_cambiada`, `ajustes_jugador_cambiados` | portada | (sonido de la portada) |
 | `menu_principal_pedido` | ui (botón Menú, menú de pausa) | portada (arranque) |
+| `feria_pedida(activar)` | ui (botón del panel del profesor), feria | portada (arranque: guarda el modo y cambia de escena) |
 
 ### Tipos compartidos que viajan por el bus
 

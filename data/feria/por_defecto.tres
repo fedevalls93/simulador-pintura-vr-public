@@ -1,0 +1,136 @@
+[gd_resource type="Resource" script_class="ConfiguracionFeria" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://feria/tipos/configuracion_feria.gd" id="1_config"]
+[ext_resource type="Script" path="res://feria/tipos/paso_feria.gd" id="2_paso"]
+
+; Modo feria (feria/): ferias y exposiciones, público que nunca ha usado VR ni ha pintado.
+; Se edita con un editor de texto (si se guarda desde Godot, se borran los comentarios).
+; Explicación para el profesor: docs/docente/modo-feria.md. Lo comprueba tests/feria/.
+; Ningún valor de aquí es técnico de pintura: la pieza, el producto y el nivel son fichas de data/
+; y la nota es la de la evaluación de siempre. TODO lo de este fichero es PENDIENTE VALIDAR (Fede).
+
+; --- Mini tutorial: 4 pasos cortos. Cada uno se da por hecho al cumplir su condición durante
+; «segundos_condicion» seguidos, o a los «segundos_max» (nadie se queda atascado).
+; condicion: apuntar (a la pieza) · distancia (semáforo de distancia en verde) ·
+; gatillo (gatillo apretado apuntando a la pieza) · velocidad (semáforo de velocidad en verde).
+; PENDIENTE VALIDAR (Fede): textos y tiempos, probados con público de verdad.
+[sub_resource type="Resource" id="P_apuntar"]
+script = ExtResource("2_paso")
+id = "apuntar"
+titulo = "Coge la pistola"
+texto = "Agárrala y apunta a la pieza."
+condicion = &"apuntar"
+segundos_condicion = 1.0
+segundos_max = 12.0
+
+[sub_resource type="Resource" id="P_distancia"]
+script = ExtResource("2_paso")
+id = "distancia"
+titulo = "A buena distancia"
+texto = "Acerca o aleja la pistola hasta que el semáforo de distancia se ponga en verde."
+condicion = &"distancia"
+segundos_condicion = 2.0
+segundos_max = 15.0
+
+[sub_resource type="Resource" id="P_gatillo"]
+script = ExtResource("2_paso")
+id = "gatillo"
+titulo = "Aprieta el gatillo"
+texto = "Con la distancia en verde, aprieta el gatillo: sale pintura."
+condicion = &"gatillo"
+segundos_condicion = 1.0
+segundos_max = 12.0
+
+[sub_resource type="Resource" id="P_velocidad"]
+script = ExtResource("2_paso")
+id = "velocidad"
+titulo = "Mueve a buen paso"
+texto = "Pasa la pistola de lado a lado, ni muy deprisa ni muy despacio, hasta ver verde en velocidad."
+condicion = &"velocidad"
+segundos_condicion = 2.0
+segundos_max = 15.0
+
+[resource]
+script = ExtResource("1_config")
+id = "por_defecto"
+
+; --- Duraciones (s). PENDIENTE VALIDAR (Fede): unos 3 minutos por persona en total.
+; Tutorial: unos 45 s desde que se puede pintar (se salta con un botón).
+segundos_tutorial = 45.0
+; Reto: unos 90 s pintando (no cuenta la cuenta atrás ni las pausas).
+segundos_reto = 90.0
+; Gafas quitadas más de esto, en cualquier momento: vuelve sola a la pantalla de espera.
+segundos_gafas_quitadas = 5.0
+; En la pantalla de la mano, sin elegir: alguien se ha ido, vuelve a la espera.
+segundos_inactividad_mano = 30.0
+; Con la nota a la vista, vuelve sola a la espera pasado este tiempo (0 = nunca).
+segundos_resultado_max = 60.0
+
+; --- Reto: pieza sencilla, un solo producto, nivel Fácil. PENDIENTE VALIDAR (Fede).
+; El esmalte monocapa es acabado_poliuretano (data/productos/).
+alumno = "Feria"
+pieza_id = "panel_plano"
+producto_id = "acabado_poliuretano"
+dificultad_id = "facil"
+
+tutorial_activo = true
+pasos_tutorial = Array[ExtResource("2_paso")]([SubResource("P_apuntar"), SubResource("P_distancia"), SubResource("P_gatillo"), SubResource("P_velocidad")])
+
+; --- Resultado. PENDIENTE VALIDAR (Fede).
+; Nota (0-100) mínima para celebrar «mejor nota del día».
+nota_minima_celebracion = 40
+consejos_max = 3
+; Por debajo de esta nota (0-100) se considera que casi no ha pintado.
+nota_sin_pintar = 5
+consejo_todo_bien = "¡Muy buena técnica! Con práctica llegarás a la nota máxima."
+consejo_sin_pintar = "Casi no has pintado: apunta a la pieza y aprieta el gatillo, moviendo la pistola de lado a lado."
+; Un consejo por clave (ver evaluation: Recomendaciones, campo «clave»). Cortos y en positivo.
+consejos = {
+"distancia_cerca": "Te acercaste demasiado: aleja un poco la pistola y la pintura quedará más pareja.",
+"distancia_lejos": "Pintaste demasiado lejos: acércate un poco o la pintura se pierde en el aire.",
+"distancia_variable": "Cambiaste mucho la distancia: mueve todo el brazo en paralelo a la pieza.",
+"velocidad_rapida": "Pasadas muy rápidas: la capa queda fina. Mueve la pistola más despacio.",
+"velocidad_lenta": "Pasadas demasiado lentas: la pintura se acumula y puede chorrear. Avanza un poco más.",
+"angulo": "Mantén la pistola recta, de cara a la pieza, sin inclinarla.",
+"solape_escaso": "Deja que cada pasada pise un poco la anterior para no dejar franjas.",
+"solape_excesivo": "Cada pasada pisa demasiado la anterior: avanza más entre pasadas.",
+"sin_cubrir": "Quedaron zonas sin cubrir: repasa los bordes y las esquinas.",
+"exceso": "Hay zonas con demasiada pintura: no te pares ni repases lo ya pintado.",
+"gatillo_arranque": "Empieza a apretar el gatillo fuera de la pieza, antes de llegar a ella.",
+"gatillo_parada": "Suelta el gatillo cuando ya hayas salido de la pieza, no encima.",
+"capa_fina": "La capa ha quedado fina: haz las pasadas algo más despacio.",
+"capa_gruesa": "La capa ha quedado gruesa: haz las pasadas más deprisa y no repases.",
+"defecto_descuelgue": "La pintura chorreó: no te quedes parado en un mismo punto.",
+"defecto": "Se ha formado algún defecto en la pintura: pinta con pasadas continuas."
+}
+
+; --- Salida del modo feria. PENDIENTE VALIDAR (Fede): comodidad y que no se haga sin querer.
+; Con gafas: grip izquierdo + grip derecho + botón de menú (izquierdo), los tres a la vez.
+combinacion_salida_vr = PackedStringArray("izquierda:grip_click", "derecha:grip_click", "izquierda:menu_button")
+; En el PC sin gafas: mantener esta tecla.
+tecla_salida_escritorio = "F9"
+; Cuánto hay que mantenerla (s). La misma combinación, en la portada, ENTRA en el modo feria.
+segundos_salida = 5.0
+
+; Único fichero que guarda el modo feria: si está activo, visitantes de hoy y mejor nota de hoy.
+ruta_estado = "user://feria.cfg"
+
+; PC con pantalla: abrir la vista de espectador (proyector) al activar el modo.
+abrir_espectador = true
+
+; --- Textos de las pantallas (lo que lee el visitante).
+textos = {
+"espera_titulo": "Ponte las gafas y aprieta el gatillo",
+"espera_ayuda": "Pinta una pieza de avión en 90 segundos",
+"mano_titulo": "¿Con qué mano vas a pintar?",
+"mano_izquierda": "Izquierda",
+"mano_derecha": "Derecha",
+"tutorial_saltar": "Saltar tutorial",
+"reto_titulo": "¡A pintar!",
+"reto_terminar": "Ya he terminado",
+"evaluando": "Calculando tu nota…",
+"resultado_titulo": "Tu nota",
+"resultado_siguiente": "Siguiente persona",
+"celebracion": "¡Nueva mejor nota del día!",
+"salida": "Saliendo del modo feria…"
+}
