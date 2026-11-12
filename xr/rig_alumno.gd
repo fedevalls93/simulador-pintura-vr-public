@@ -84,6 +84,9 @@ const MANO_IZQUIERDA := &"izquierda"
 
 ## Qué hace cada botón (data/controles/). Público para la ayuda y los menús.
 var mapa_controles: MapaControles = null
+## true en el modo feria (feria/): los botones de caudal, abanico y presión no hacen nada (el público
+## no puede descalibrar la pistola).
+var reguladores_bloqueados: bool = false
 ## Dice si hay un menú abierto (-> bool): los botones y teclas de contexto "menu" mandan
 ## sobre los de "juego" (ver MapaControles). La pone core/principal; sin ella, nunca.
 var consulta_menu_abierto: Callable = Callable()
@@ -410,6 +413,9 @@ func _al_cambiar_boton(nombre: String, mando: XRController3D, pulsado: bool) -> 
 ## Una acción pedida por un botón o una tecla. Los reguladores de la pistola salen
 ## además por ajuste_pedido (gun/ los escucha).
 func _al_pedir_accion(accion: StringName) -> void:
+	if reguladores_bloqueados:
+		accion_pedida.emit(accion)
+		return
 	match accion:
 		MapaControles.ACCION_CAUDAL_MENOS:
 			ajuste_pedido.emit(&"caudal", -1)

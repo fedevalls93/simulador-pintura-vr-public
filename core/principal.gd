@@ -15,6 +15,10 @@ extends Node3D
 ##   Tutorial (tutorial/)          tutorial por pasos y guías visuales (se engancha solo).
 ##   GuardadoIntento (core/robustez/) guarda el intento en curso y lo recupera si el
 ##                                 programa se cerró de golpe.
+##   Feria (feria/)                modo feria para ferias y exposiciones: sus propias pantallas
+##                                 en el panel, sin menús avanzados, sin guardar nada. Si está
+##                                 activo, las acciones de los mandos que llevan a menús no
+##                                 hacen nada y no se abre la pausa al quitarse las gafas.
 ## El flujo de la práctica lo lleva el autoload GestorSesion (core/).
 ##
 ## Conexiones que se hacen aquí:
@@ -64,6 +68,7 @@ var ajustes: AjustesJugador = null
 @onready var pistola: Pistola = $Pistola
 @onready var registro: RegistroSesion = $RegistroSesion
 @onready var guardado: GuardadoIntento = $GuardadoIntento
+@onready var feria: ControladorFeria = $Feria
 
 ## Rayos de menú de cada mano (solo con gafas): mano -> PunteroMando.
 var _punteros_mando: Dictionary = {}
@@ -127,6 +132,8 @@ func _ready() -> void:
 	_anclar_menu_mano()
 	# La pistola como toca en la fase actual (normalmente, el menú).
 	_al_cambiar_estado(GestorSesion.estado)
+	# Si el modo feria está guardado como activo, arranca en feria.
+	feria.vincular(self)
 
 
 func _process(delta: float) -> void:
@@ -141,7 +148,7 @@ func _process(delta: float) -> void:
 	else:
 		for pasos in _pasos_pistola:
 			pasos.reiniciar()
-	if mapa.accion_activa(MapaControles.ACCION_GIRAR_PIEZA, menu_abierto):
+	if mapa.accion_activa(MapaControles.ACCION_GIRAR_PIEZA, menu_abierto) and not feria.activo:
 		var giro := rig.obtener_eje(MapaControles.ACCION_GIRAR_PIEZA).x
 		if not is_zero_approx(giro) and not GestorSesion.en_pausa():
 			puesto.girar_pieza(giro * mapa.configuracion.velocidad_giro_pieza_grados_s * delta)
@@ -176,6 +183,8 @@ func establecer_mano_pistola(mano: String) -> void:
 ## prácticas guardadas para volver a verlas). Otras: el menú normal.
 func abrir_destino(destino: StringName) -> void:
 	match destino:
+		&"feria":
+			feria.activar()
 		&"tutorial":
 			interfaz.menu.preparar_tutorial()
 		&"repeticion":
@@ -185,6 +194,8 @@ func abrir_destino(destino: StringName) -> void:
 ## Enciende o apaga las ayudas visuales (cono e indicador de distancia). Solo en
 ## aprendizaje: en examen y en el tutorial no hace nada (devuelve false).
 func alternar_ayudas() -> bool:
+	if feria.activo:
+		return false
 	if GestorSesion.modo != GestorSesion.MODO_APRENDIZAJE:
 		return false
 	ayudas_visibles = not ayudas_visibles
@@ -238,6 +249,9 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 # --- Acciones de los mandos y del teclado -------------------------------------------
 
 func _al_pedir_accion(accion: StringName) -> void:
+	# En feria, ningún botón lleva a menús (pausa, menú de mano, ayudas, paneles, aceptar/atrás).
+	if feria.activo:
+		return
 	match accion:
 		MapaControles.ACCION_PAUSA:
 			interfaz.alternar_pausa()
@@ -342,7 +356,8 @@ func _al_cambiar_modo(es_vr: bool) -> void:
 		if _hubo_gafas:
 			var texto := "Las gafas se han desconectado. Vuelve a conectarlas o termina el intento con el ratón."
 			GestorSesion.pausar(PAUSA_GAFAS, texto)
-			if GestorSesion.practica_en_marcha():
+			# En feria no hay menú de pausa a la vista del visitante: vuelve solo a la espera.
+			if GestorSesion.practica_en_marcha() and not feria.activo:
 				interfaz.abrir_pausa(texto)
 
 
@@ -365,7 +380,7 @@ func _al_cambiar_uso_gafas(en_uso: bool) -> void:
 	else:
 		var texto := "Te has quitado las gafas o has abierto el menú del sistema."
 		GestorSesion.pausar(PAUSA_GAFAS, texto)
-		if GestorSesion.practica_en_marcha():
+		if GestorSesion.practica_en_marcha() and not feria.activo:
 			interfaz.abrir_pausa(texto)
 
 

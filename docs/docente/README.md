@@ -10,6 +10,7 @@ de [docs/](../README.md).
 | [ficha-1-panel-plano.md](ficha-1-panel-plano.md) | Alumno y profesor | Práctica 1 (iniciación): la pasada correcta en el panel plano, con imprimación. |
 | [ficha-2-panel-carenado.md](ficha-2-panel-carenado.md) | Alumno y profesor | Práctica 2 (intermedio): seguir la curva del carenado y dar varias manos de acabado. |
 | [ficha-3-panel-remachado.md](ficha-3-panel-remachado.md) | Alumno y profesor | Práctica 3 (avanzado): orden de pintado y zonas críticas (pestañas, nervio y remaches). |
+| [modo-feria.md](modo-feria.md) | Profesor | Una página: el modo feria para ferias y exposiciones: cómo activarlo y salir, qué ve el visitante, qué hacer si algo falla y consejos para el stand. |
 | [valores-pendientes-validar.md](valores-pendientes-validar.md) | Fede | Todos los valores marcados `PENDIENTE VALIDAR (Fede)`, con su fichero, valor actual y significado, para revisarlos de una vez. |
 
 Las cifras de estos documentos son las de `data/` en el momento de escribirlos. Si se

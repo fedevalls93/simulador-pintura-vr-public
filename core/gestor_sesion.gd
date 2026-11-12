@@ -136,6 +136,9 @@ var ultimo_resultado: ResultadoEvaluacion = null
 ## Intentos guardados, del más antiguo al más reciente (ver _resumen_intento()).
 ## Cada intento es un diccionario que no se modifica después de añadirlo.
 var historial: Array[Dictionary] = []
+## false en el modo feria (feria/): los intentos no se anotan en el historial ni se guardan nada
+## (no hay datos personales en el stand).
+var historial_activo: bool = true
 ## true: el menú solo pide el nombre (pieza, producto y modo ya elegidos).
 var practica_rapida_activa: bool = false
 ## Intento interrumpido que se puede recuperar (vacío = ninguno). Ver GuardadoIntento.
@@ -1446,6 +1449,8 @@ func _resumen_intento(resultado: ResultadoEvaluacion, estado_intento: String) ->
 
 
 func _anadir_al_historial(intento: Dictionary) -> void:
+	if not historial_activo:
+		return
 	historial.append(intento)
 	var maximo := maxi(1, configuracion.max_intentos_historial)
 	while historial.size() > maximo:

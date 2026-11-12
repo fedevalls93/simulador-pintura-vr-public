@@ -12,6 +12,7 @@ instalar, probar en el Mac y llevar el simulador a las Pico. Lo que queda pendie
 | `primer-arranque.md` | **Primer día:** instalar lo necesario en el Mac, abrir el proyecto, probarlo sin gafas e instalarlo en las Pico, con qué hacer si falla cada paso. |
 | `revision.md` | Revisión final: qué se ha comprobado, lo que no se ha podido arreglar y el trabajo pendiente de cada parte. |
 | [`docente/`](docente/README.md) | **Material para clase:** manual del profesor, guía rápida del alumno, fichas de práctica y tabla de valores a validar. |
+| `docente/modo-feria.md` | Modo feria (ferias y exposiciones): activarlo, salir, qué hacer si falla y consejos para el stand. |
 | `controles.md` | Qué hace cada botón de los mandos y cada tecla, el menú de pausa, el menú de mano, mover paneles y cómo se cambia todo en `data/controles/`. |
 | `menus.md` | Auditoría de todos los menús y la navegación común: Atrás, Aceptar, desplazar con los dos joysticks, mover el panel; `tools/comprobar_menus.sh`. |
 | `como-ejecutar.md` | Abrir y ejecutar el proyecto en el Mac, y pasar los tests. |

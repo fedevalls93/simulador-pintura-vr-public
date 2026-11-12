@@ -29,6 +29,7 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | `ahorro/` | `ParametrosAhorro` (core/) | `por_defecto`: lo que cuesta una práctica real (resumen de ahorro) |
 | `legibilidad/` | `ConfiguracionLegibilidad` (ui/estilo/) | `por_defecto`: mínimos de legibilidad de los menús en las gafas (ángulo visual del texto, títulos y botones, aire hasta el borde, distancia del menú de mano); los comprueba `tools/comprobar_menus.sh` |
 | `panel_practica/` | `ConfiguracionPanelPractica` (ui/estilo/) | `por_defecto`: dónde va, de qué ancho y con qué inclinación el panel de la práctica (reloj, ayudas, mapa de calor en directo) mientras se pinta: a un lado (el de la mano libre), por debajo de la vista y girado hacia el alumno; con gafas y en escritorio; tamaño del mapa de calor. Todo `PENDIENTE VALIDAR (Fede)` con las gafas |
+| `feria/` | `ConfiguracionFeria` (feria/) | `por_defecto`: modo feria (ferias y exposiciones): duraciones (tutorial, reto, gafas quitadas), pieza, producto y nivel del reto, pasos del mini tutorial, consejos por tipo de fallo, umbral de celebración, combinación de botones para salir y textos. Todo `PENDIENTE VALIDAR (Fede)` |
 | `portada/` | `ConfiguracionPortada` (portada/) | `por_defecto`: nombre, destinos, tiempos, práctica rápida y calidad de la portada |
 
 Cómo añadir una pieza nueva solo con una ficha: ver `pieces/README.md`.
@@ -159,6 +160,11 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 | productos/intermedia_perlada | todo (a partir de la base bicapa): 15 µm (12–18) en 2 manos, opacidad 35 % | ver sección 9 | estimado (Fase 3) |
 | evaluacion_sistemas/por_defecto | pesos capas / conjunto; dentro del conjunto, tolerancia / uniformidad | 70 / 30 %; 70 / 30 % | provisional (Fase 3) |
 | evaluacion_sistemas/por_defecto | puntos por error: orden / secado entre capas / secado entre manos / capa sin aplicar / manos de menos; causas | 1,5 / 1 / 0,5 / 2 / 0 | provisional (Fase 3) |
+| feria/por_defecto | duraciones: tutorial / reto / gafas quitadas / sin elegir mano / nota a la vista | 45 / 90 / 5 / 30 / 60 s | provisional (modo feria) |
+| feria/por_defecto | pieza / producto / nivel del reto | panel_plano / acabado_poliuretano (esmalte monocapa) / facil | provisional (modo feria) |
+| feria/por_defecto | pasos del mini tutorial (apuntar, distancia en verde, gatillo, velocidad en verde) y sus tiempos | 1 s / 2 s / 1 s / 2 s seguidos (máx. 12 / 15 / 12 / 15 s) | provisional (modo feria) |
+| feria/por_defecto | nota mínima para celebrar la mejor del día / consejos que se enseñan / nota por debajo de la cual «casi no ha pintado» | 40 / 3 / 5 (de 100) | provisional (modo feria) |
+| feria/por_defecto | combinación para salir (y para entrar desde la portada) / tiempo | grips izq. + der. + botón de menú izq. / tecla F9 en el PC / 5 s | provisional (modo feria) |
 | dificultad/* | cuánto restan los errores de orden y de secado | Fácil 0 (solo avisa) / Medio 0,5 / Difícil 1 | provisional (Fase 3) |
 | editor/por_defecto | rangos razonables de cada campo editable | ver el fichero | provisional (Fase 3) |
 

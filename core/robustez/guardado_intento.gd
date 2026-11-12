@@ -40,6 +40,9 @@ const _Gestor := preload("res://core/gestor_sesion.gd")
 ## Gestor de sesión (por defecto el autoload GestorSesion). Los tests ponen uno propio.
 var gestor: _Gestor = null
 
+## false en el modo feria (feria/): no se guarda nada del intento en curso.
+@export var guardar_intentos: bool = true
+
 ## true mientras se guarda la telemetría del intento actual.
 var _activo: bool = false
 var _meta: Dictionary = {}
@@ -204,6 +207,9 @@ func _al_iniciar_sesion(id_sesion: String, ficha_pieza: FichaPieza, ficha_produc
 		_ficha_pistola: FichaPistola) -> void:
 	if gestor.estado == _Gestor.ESTADO_RECUPERANDO:
 		# Es la sesión del intento que se recupera: sus ficheros ya están en el disco.
+		return
+	if not guardar_intentos:
+		_activo = false
 		return
 	_cancelar_repeticion()
 	_pendiente = PackedFloat32Array()

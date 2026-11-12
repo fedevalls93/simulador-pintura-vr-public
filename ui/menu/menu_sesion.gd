@@ -48,6 +48,10 @@ var en_editor: bool = false
 ## Botón «Fichas» de la cabecera: abre el editor de productos, pistolas y sistemas.
 var boton_editor: Button = null
 
+## El modo feria (feria/) usa el panel para sus propias pantallas: mientras está suspendido, el
+## menú no dibuja nada, no reacciona a la sesión y no tiene marco activo.
+var suspendido: bool = false
+
 var _contenedor: MarginContainer = null
 var _pasos: HBoxContainer = null
 var _barra_cabecera: Control = null
@@ -82,6 +86,21 @@ func _ready() -> void:
 	_al_cambiar_pausa(GestorSesion.en_pausa(), GestorSesion.motivo_pausa())
 	paso = PASO_ALUMNO if GestorSesion.alumno.is_empty() else PASO_PIEZA
 	_al_cambiar_estado(GestorSesion.estado)
+
+
+## Suspende (true) o devuelve (false) el menú. Suspendido se esconde y se quita su pantalla.
+func suspender(si: bool) -> void:
+	if suspendido == si:
+		return
+	suspendido = si
+	visible = not si
+	if si:
+		if pantalla_actual != null:
+			_contenedor.remove_child(pantalla_actual)
+			pantalla_actual.queue_free()
+			pantalla_actual = null
+	elif is_inside_tree():
+		_al_cambiar_estado(GestorSesion.estado)
 
 
 ## Cambia de paso dentro del menú (alumno, pieza, producto y modo).
@@ -151,6 +170,8 @@ func salir_de_repeticiones() -> void:
 
 
 func _al_cambiar_estado(estado: StringName) -> void:
+	if suspendido:
+		return
 	var inicio := Time.get_ticks_usec()
 	if estado != GestorSesion.ESTADO_MENU:
 		en_repeticiones = false
@@ -229,6 +250,8 @@ func salir_de_editor() -> void:
 
 
 func _mostrar_menu() -> void:
+	if suspendido:
+		return
 	if en_editor and not GestorSesion.puede_editar_fichas():
 		en_editor = false
 	if not GestorSesion.intento_recuperable.is_empty():
