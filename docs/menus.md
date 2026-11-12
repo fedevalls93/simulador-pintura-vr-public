@@ -95,7 +95,7 @@ no se ha hecho.
 
 | Panel | Antes | Ahora | Ojos → panel | Ocupa en la vista |
 |---|---|---|---|---|
-| Principal (alumno, pieza, producto, equipo, resultados, tutorial, editor…) | 1,0 × 0,625 m (1280 × 800 px) | **1,1 × 0,795 m** (1408 × 1017 px) | 0,96 m | 54,8° × 45,0° |
+| Principal (alumno, pieza, producto, equipo, resultados, tutorial, editor…) | 1,0 × 0,625 m (1280 × 800 px) | **1,1 × 0,79 m** (1408 × 1011 px) | 0,96 m | 54,8° × 45,0° |
 | Portada | 1,0 × 0,625 m | **1,2 × 0,78 m** (1536 × 998 px) | 1,12 m | 56,6° × 38,2° |
 | Pausa | 0,72 × 0,54 m (1024 × 768 px) | **0,78 × 0,60 m** (1138 × 853 px) | 0,75 m | 54,5° × 43,6° |
 | Menú de mano | 0,34 × 0,204 m (1000 × 600 px) | **0,34 × 0,316 m** (1000 × 930 px) | 0,40 m | 46° × 43° |
@@ -157,8 +157,8 @@ mano) con la **distancia real de cada panel a los ojos** y fallan si alguno no l
 
 Distancia de los ojos al panel (con gafas): panel principal ≈ 0,96 m (alumno de 1,70 m de pie, panel en
 su sitio del menú); portada 1,12 m; pausa 0,75 m; menú de mano 0,40 m (supuesta, con el brazo
-flexionado: `PENDIENTE VALIDAR` con gafas). Paneles (tamaños de 13 nov 2026, ver arriba): principal 1,1 × 0,795 m
-(1408 × 1017 px), portada 1,2 × 0,78 m (1536 × 998), pausa 0,78 × 0,60 m (1138 × 853), menú de mano
+flexionado: `PENDIENTE VALIDAR` con gafas). Paneles (tamaños de 13 nov 2026, ver arriba): principal 1,1 × 0,79 m
+(1408 × 1011 px), portada 1,2 × 0,78 m (1536 × 998), pausa 0,78 × 0,60 m (1138 × 853), menú de mano
 0,34 × 0,316 m (1000 × 930); el panel de la práctica, a 0,79 m.
 
 Resultado del comprobador (el mínimo de cada columna entre todos los controles de ese menú):

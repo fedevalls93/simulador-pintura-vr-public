@@ -91,6 +91,8 @@ var _movimiento: Tween = null
 var _mando_agarre: Node3D = null
 ## Dónde ha dejado el alumno el panel principal: "menu" / "pintando" -> Transform3D local.
 var _posiciones_propias: Dictionary = {}
+## El panel de la práctica está escondido porque la pausa está abierta.
+var _panel_oculto_por_pausa: bool = false
 ## A qué va pegado el menú de mano y cómo.
 var _ancla_mano: Node3D = null
 var _transform_ancla_mano := Transform3D.IDENTITY
@@ -201,6 +203,11 @@ func abrir_pausa(motivo: String = "") -> void:
 		return
 	cerrar_menu_mano()
 	menu_pausa.preparar(motivo)
+	# Mientras se pinta, el panel de la práctica queda a un lado y cerca: con la pausa delante se
+	# solaparían y el rayo podría acertar al que no toca. Se esconde hasta que la pausa se cierre.
+	if GestorSesion.estado == GestorSesion.ESTADO_PINTANDO and panel.visible:
+		panel.visible = false
+		_panel_oculto_por_pausa = true
 	panel_pausa.visible = true
 	recolocar_pausa()
 	GestorSesion.pausar(PAUSA_MENU, "Menú de pausa abierto.")
@@ -226,8 +233,15 @@ func cerrar_pausa() -> void:
 	if agarre.panel == panel_pausa:
 		soltar_panel()
 	panel_pausa.visible = false
+	_volver_a_enseñar_panel()
 	GestorSesion.reanudar(PAUSA_MENU)
 	pausa_cambiada.emit(false)
+
+
+func _volver_a_enseñar_panel() -> void:
+	if _panel_oculto_por_pausa:
+		_panel_oculto_por_pausa = false
+		panel.visible = true
 
 
 func alternar_pausa() -> void:
@@ -402,6 +416,8 @@ func _puntero_con_panel(mandos: Array) -> PunteroMenu:
 
 
 func _al_cambiar_estado(estado: StringName) -> void:
+	if estado != GestorSesion.ESTADO_PINTANDO:
+		_volver_a_enseñar_panel()
 	_colocar_panel(estado, true)
 
 

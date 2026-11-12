@@ -30,7 +30,7 @@ func _init(menu: MenuSesion) -> void:
 	lista_piezas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lista_piezas.size_flags_stretch_ratio = 3.0
 	# En dos columnas: todas las piezas a la vez, sin desplazar.
-	var lista := ComponentesUI.rejilla(COLUMNAS_PIEZAS, 8)
+	var lista := ComponentesUI.rejilla(COLUMNAS_PIEZAS, 6)
 	lista_piezas.add_child(lista)
 	cuerpo.add_child(lista_piezas)
 	for id in Fichas.listar(Fichas.CARPETA_PIEZAS):

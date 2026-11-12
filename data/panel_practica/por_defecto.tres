@@ -23,10 +23,10 @@ ancho_vr_m = 0.8
 ; La ventana ve menos ancho que las gafas: más cerca del centro y más pequeño.
 ; PENDIENTE VALIDAR (Fede): como se ve en la pantalla.
 distancia_escritorio_m = 0.9
-angulo_lateral_escritorio_grados = 24.0
-bajada_escritorio_m = 0.22
+angulo_lateral_escritorio_grados = 48.0
+bajada_escritorio_m = 0.35
 inclinacion_escritorio_grados = 12.0
-ancho_escritorio_m = 0.62
+ancho_escritorio_m = 0.45
 ; --- Mapa de calor en directo ---
 ; PENDIENTE VALIDAR (Fede): tamaño con el que se lee bien el mapa con las gafas (px de la maqueta
 ; del panel; a 0,8 m de ancho son unos 19 cm).

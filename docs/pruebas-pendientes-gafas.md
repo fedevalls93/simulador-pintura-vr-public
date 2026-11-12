@@ -11,7 +11,7 @@ calidad y exportación*).
 
 ## Menús sin desplazar y panel de la práctica a un lado (13 nov 2026) — probar primero, 15 minutos
 
-Lo nuevo: **los menús ya no se desplazan** (los paneles son más grandes: principal 1,1 × 0,795 m, portada
+Lo nuevo: **los menús ya no se desplazan** (los paneles son más grandes: principal 1,1 × 0,79 m, portada
 1,2 × 0,78 m, pausa 0,78 × 0,60 m, menú de mano 0,34 × 0,316 m; las listas largas van en columnas) y el
 **panel de la práctica** (reloj, ayudas, mapa de calor) va **a un lado, por debajo de la vista, más cerca y
 más grande**. Todo lo de abajo solo se valida con las gafas. Tamaños y razones: `docs/menus.md`.
