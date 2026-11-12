@@ -10,6 +10,11 @@ extends Resource
 ## Nombre legible (monitor de rendimiento, informes).
 @export var nombre: String = ""
 
+@export_group("Pistola")
+## Modelo 3D de la pistola que se usa con este preset (.glb de assets/pistola/, generado con
+## tools/convertir_pistola.sh): PC con muchos triángulos, Pico con pocos. Vacío = el de PC.
+@export_file("*.glb") var ruta_modelo_pistola: String = ""
+
 @export_group("Mapa de pintura")
 ## Lado máximo (texels) del mapa de espesor. Cada pieza pide su resolución en su
 ## ficha (resolucion_mapa_espesor); se usa la menor de las dos.

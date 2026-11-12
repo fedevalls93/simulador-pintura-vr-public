@@ -10,6 +10,8 @@
 script = ExtResource("1_calidad")
 id = "pc_alta"
 nombre = "PC alta"
+; Modelo de la pistola: el detallado (≤ 50.000 triángulos).
+ruta_modelo_pistola = "res://assets/pistola/pistola_pc.glb"
 ; Lado máximo del mapa de espesor (texels). Cada pieza pide el suyo en su ficha.
 ; 2048 × 2048 = 16 MB por mapa en GPU; preparar la pieza al empezar tarda unos 3,5 s.
 ; PENDIENTE VALIDAR (gafas).

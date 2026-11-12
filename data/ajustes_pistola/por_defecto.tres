@@ -10,6 +10,9 @@ script = ExtResource("1_ajustes")
 umbral_apertura_pintura = 0.35
 ; PENDIENTE VALIDAR (Fede): caudal proporcional al gatillo (provisional).
 exponente_curva_caudal = 1.0
+; PENDIENTE VALIDAR (Fede): giro del gatillo a fondo, si el modelo tiene un nodo "Gatillo".
+; El modelo actual no lo tiene (gatillo fijo): no hace nada hasta que se anime.
+giro_gatillo_grados = -20.0
 ; PENDIENTE VALIDAR (Fede): aguja abierta del todo al empezar (provisional).
 regulacion_caudal_inicial = 1.0
 ; PENDIENTE VALIDAR (Fede): se puede cerrar hasta el 20 % del caudal máximo (provisional).

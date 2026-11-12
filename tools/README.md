@@ -6,6 +6,7 @@ Godot ignora esta carpeta (fichero `.gdignore`).
 |---|---|
 | `check.sh` | Instala lo que falte, comprueba que Godot es el 4.7, importa el proyecto en headless y pasa todos los tests. Es la comprobación que debe dar "TODO CORRECTO" antes de cada Pull Request. |
 | `instalar_dependencias.sh` | Descarga Godot 4.7.2 (si no hay otro 4.7) en `tools/bin/` y GUT 9.7.1 en `addons/gut/` (cambia otra versión de GUT si la encuentra). |
+| `convertir_pistola.sh` | Convierte el STL de la pistola en los `.glb` de PC y Pico (suelda, decima, suaviza normales, pone los materiales), recoloca `PuntaBoquilla` y dibuja `docs/capturas/pistola-perfil.png`. Lee `data/modelo_pistola/por_defecto.tres`. Ver `gun/README.md`. |
 | `capturas.sh` | Renderiza las capturas de `docs/capturas/` con la escena principal y una práctica pintada con el ratón (`capturas.sh menus`: portada, menú de pausa, menú de mano y "Repetir sesiones"; `capturas.sh navegacion`: un panel por menú en `docs/capturas/menus/`). Necesita pantalla (en Linux sin pantalla usa Xvfb y Vulkan por software). |
 | `comprobar_menus.sh` | Carga cada menú con el tamaño de panel de las Pico y comprueba que ningún control se corta (todo dentro del panel o de una lista que se desplaza). Escribe una tabla por menú; no necesita pantalla. Ver `docs/menus.md`. |
 | `generar_sonidos_portada.py` | Vuelve a generar los sonidos de la portada (`portada/sonido/`). Necesita Python 3 con numpy y ffmpeg. |

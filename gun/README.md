@@ -13,23 +13,73 @@ No calcula la pintura depositada (eso es paint/) ni usa partículas físicas.
 | Fichero | Qué es |
 |---|---|
 | `pistola.tscn` / `pistola.gd` | `Pistola`: la lógica. Contiene `Modelo` (geometría) y el marcador `PuntaBoquilla`. |
-| `modelo_provisional.tscn` | Geometría provisional (cuerpo, empuñadura, gatillo, boquilla, depósito de gravedad). Solo mallas. |
+| `modelo_pistola.tscn` / `modelo_pistola.gd` | `ModeloPistola`: carga el `.glb` de PC o de Pico según el preset de calidad (`ruta_modelo_pistola`). |
+| `ficha_modelo_pistola.gd` | `FichaModeloPistola`: escala, agarre, punta de la boquilla y presupuesto de triángulos. Valores en `data/modelo_pistola/por_defecto.tres`. |
 | `cono_pulverizacion.gd` | `ConoPulverizacion`: cono elíptico semitransparente (modo de aprendizaje). |
 | `ajustes_pistola.gd` | `AjustesPistola`: carrera de solo aire del gatillo, rangos de los reguladores, vibración, alcance del rayo. Valores en `data/ajustes_pistola/por_defecto.tres` (marcados `PENDIENTE VALIDAR (Fede)`). |
 | `calculos_pistola.gd` | `CalculosPistola`: cálculos puros (caudal, abanico, ángulo, vibración, reguladores). |
 | `calculador_velocidad.gd` | `CalculadorVelocidad`: velocidad de la boquilla suavizada en una ventana de tiempo. |
 | `grabacion_telemetria.gd` | `GrabacionTelemetria`: toda la telemetría de una sesión, por columnas; exporta CSV. |
 
+## El modelo 3D
+
+Es una pistola de gravedad comprada en Cults3D (licencia de uso personal: **no se redistribuye**,
+ver `docs/dependencias.md`). El STL original (`assets/pistola/fuente/pistola_cults3d.stl`, 748.572
+triángulos) no se carga en el juego: `tools/convertir_pistola.sh` lo convierte en dos `.glb`.
+
+| Fichero | Para qué | Triángulos |
+|---|---|---|
+| `assets/pistola/pistola_pc.glb` | PC (preset `pc_alta`) | ≤ 50.000 |
+| `assets/pistola/pistola_pico.glb` | APK de las Pico (preset `pico_standalone`) | ≤ 10.000 |
+
+**Convención:** metros, **−Z hacia delante** (hacia la boquilla), **+Y arriba**, **origen = donde la mano
+agarra el mango**. Dos materiales sencillos, sin texturas ni marcas: `Cuerpo` (grafito metálico) y
+`Taza` (aluminio claro). Es una pistola fija: sin gatillo ni pomos que se muevan.
+
+Lo que cuelga de la pistola y no se cambia a mano en la escena está en
+`data/modelo_pistola/por_defecto.tres` (todo `PENDIENTE VALIDAR (Fede)`):
+
+| Valor | Qué es |
+|---|---|
+| `factor_escala_m_por_unidad` | Metros por unidad del STL. Ahora 0,0162: la pistola mide **25 cm con taza**. |
+| `agarre_stl` | Punto del STL donde se agarra el mango (pasa a ser el origen del `.glb`). |
+| `punta_boquilla_m` | Punta de la boquilla respecto al agarre. La calcula la herramienta (ver `punta_manual`). |
+| `triangulos_max_pc` / `triangulos_max_pico` | Presupuesto de triángulos de cada versión. |
+| `angulo_suavizado_grados` | Hasta qué ángulo entre caras se suaviza el sombreado (35°). |
+| `taza_plano_*` | Plano que separa la taza del cuerpo para darle otro material. |
+
 ## Cambiar el modelo de la pistola
 
-1. Sustituir el nodo `Modelo` de `pistola.tscn` por el `.glb` definitivo (origen = donde agarra la mano,
-   −Z hacia delante, +Y hacia arriba).
-2. Mover el marcador `PuntaBoquilla` a la punta de la boquilla. Convención: **−Z = eje de
-   pulverización, +X = eje mayor del abanico**. El marcador está girado 90° sobre su eje
-   (como el casquillo de aire de una pistola real) para que, con la pistola derecha, el
-   abanico salga **vertical**: lo normal para pasadas horizontales. Girando la pistola
-   (o con la tecla R en escritorio) el abanico gira con ella; paint/ y evaluation/ usan
-   siempre el eje real que va en la telemetría.
+**Corregir el tamaño** (cuando Fede mida una pistola real): cambiar `factor_escala_m_por_unidad` en
+`data/modelo_pistola/por_defecto.tres` (nuevo factor = factor actual × medida real / medida actual) y ejecutar
+
+```bash
+tools/convertir_pistola.sh
+```
+
+La primera vez instala por sí solo las librerías de Python que necesita (ver `docs/dependencias.md`).
+Regenera los dos `.glb`, la punta de la boquilla (en la ficha y en `pistola.tscn`) y la imagen
+`docs/capturas/pistola-perfil.png`, con la boquilla marcada para comprobarla. Los tests
+(`tests/test_modelo_pistola.gd`) comprueban que todo cuadra.
+
+**Mover el agarre:** cambiar `agarre_stl` (en unidades del STL: X a un lado, Y hacia atrás, Z arriba) y
+ejecutar la herramienta. La punta de la boquilla se recalcula sola.
+
+**Mover la boquilla a mano:** poner `punta_manual = true` y `punta_boquilla_m` (metros, respecto al agarre,
+−Z delante, +Y arriba) en la ficha, y ejecutar la herramienta: la copia al marcador `PuntaBoquilla` de
+`pistola.tscn`. Convención del marcador: **−Z = eje de pulverización, +X = eje mayor del abanico**. Está
+girado 90° sobre su eje (como el casquillo de aire de una pistola real) para que, con la pistola derecha, el
+abanico salga **vertical**: lo normal para pasadas horizontales. Girando la pistola (o con la tecla R en
+escritorio) el abanico gira con ella; paint/ y evaluation/ usan siempre el eje real que va en la telemetría.
+La herramienta solo cambia la posición del marcador, no su giro.
+
+**Cambiar por otro modelo:** cambiar `ruta_stl` en la ficha (o poner `.glb` propios en `ruta_glb_pc` y
+`ruta_glb_pico` con la convención de arriba y pasar `punta_manual = true`). Si el STL nuevo tiene otros ejes,
+hay que adaptar `EJES` en `tools/convertir_pistola.py` (los de este STL: Z arriba, boquilla hacia −Y).
+
+**Gatillo animable (más adelante):** si el modelo tiene un nodo llamado `Gatillo`, `Pistola` lo gira
+alrededor de su eje X (`giro_gatillo_grados` de `data/ajustes_pistola/` con el gatillo a fondo). El modelo
+actual no lo tiene: la lógica del gatillo (caudal, vibración, telemetría) no depende de ello.
 
 La lógica no depende de nada más del modelo.
 

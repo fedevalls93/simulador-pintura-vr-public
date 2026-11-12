@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gun/modelo_pistola.gd" id="1_modelo"]
+
+; Geometría de la pistola. Elige el .glb de PC o de Pico según el preset de calidad.
+; Origen = donde la mano agarra el mango; −Z hacia delante; +Y hacia arriba.
+
+[node name="Modelo" type="Node3D"]
+script = ExtResource("1_modelo")

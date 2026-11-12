@@ -9,6 +9,29 @@ recorrido una práctica completa (ver `docs/como-ejecutar.md`). Con gafas, de mo
 el APK en una Pico 4 Enterprise (5 nov 2026: arranca, 72 FPS en el menú; ver *Cabina,
 calidad y exportación*).
 
+## Pistola nueva (modelo STL de Cults3D, 12 nov 2026) — probar primero, 5 minutos
+
+Lo nuevo: la pistola ya no es la provisional de cajas, sino el modelo STL definitivo (taza arriba, gatillo,
+dos pomos atrás, racor de aire), **fijo** (gatillo y pomos no se mueven). Mide unos 25 cm con taza. En el PC
+se carga la versión de ≤ 50.000 triángulos y en el APK la de ≤ 10.000. Imagen de perfil con la boquilla
+marcada: `docs/capturas/pistola-perfil.png`. **Cambia la posición de la boquilla**: ahora está a unos 7 cm por
+delante del agarre y 7 cm por encima (antes 14,5 y 2 cm).
+
+1. **Tamaño y proporciones.** Con la pistola en la mano, en las gafas:
+   - [ ] ¿Tiene el tamaño de una pistola real? El modelo es alto y estrecho (**25 cm de alto con taza, solo unos
+     9 cm de largo sin taza, 6 cm de ancho**; una pistola de gravedad real mide unos 17–18 cm de largo). Si se ve
+     demasiado pequeña o delgada, medir una pistola real y corregir `factor_escala_m_por_unidad` en
+     `data/modelo_pistola/por_defecto.tres` (ver `gun/README.md`).
+2. **Agarre.** [ ] ¿La mano del mando queda donde se agarraría el mango (parte recta, a media altura)? Si no,
+   mover `agarre_stl` (Z del STL = arriba) y volver a ejecutar `tools/convertir_pistola.sh`.
+3. **Boquilla y cono.** [ ] El cono de pulverización sale de la punta de la boquilla (el casquillo delantero), sin
+   atravesar la pistola. [ ] Con la pistola derecha, el abanico sale vertical, como antes.
+4. **Comodidad.** [ ] La taza no tapa la vista del trabajo (está encima y algo hacia atrás). [ ] Se ve bien de
+   cerca (sin facetas ni «granulado» en la taza ni en el mango) y no hay parpadeo de bordes.
+5. **Pico.** [ ] En el APK, la versión de 10.000 triángulos conserva la silueta (taza, gatillo, pomos y racor) y los
+   72 FPS del menú y de pintar no bajan respecto a antes (líneas `[rendimiento]` de `adb logcat -s godot`).
+6. **Material.** [ ] Cuerpo grafito metálico y taza aluminio claro: ¿se distinguen bien con la luz de la cabina?
+
 ## Sistemas de pintado por capas (Fase 3, 12 nov 2026) — probar en este orden
 
 Lo nuevo de esta tanda: **sistemas de pintado** (monocapa, bicapa, tricapa y aeronáutico completo) que
