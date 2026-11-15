@@ -94,14 +94,14 @@ defectos y las chorreras. Sale en la pantalla de resultados, en el historial y e
 | | Fácil | Medio | Difícil |
 |---|---|---|---|
 | Distancia óptima / aceptable | 8–17 / 6–23 cm | 10–15 / 8–20 cm | 10–15 / 9–18 cm |
-| Velocidad óptima | velocidad correcta ± 45 % | velocidad correcta ± 30 % | velocidad correcta ± 20 % |
-| Ángulo máximo | 15° | 10° | 7° |
-| Solape: margen por debajo / por encima del 50 % | 25 / 30 puntos | 15 / 20 puntos | 10 / 12 puntos |
-| Tolerancia de espesor | 2 × la de la ficha | 1,5 × la de la ficha | la de la ficha (taller real) |
-| Lo que resta la falta de uniformidad | × 0,4 | × 0,7 | × 1 |
-| Lo que restan defectos y chorreras | × 0,6 | × 1 | × 1,4 |
-| Mancha mínima que cuenta como defecto | 4 cm² | 2 cm² | 1 cm² |
-| Chorrera más corta que cuenta | 10 mm | 5 mm | 3 mm |
+| Velocidad óptima | velocidad correcta ± 45 % | velocidad correcta ± 44 % | velocidad correcta ± 20 % |
+| Ángulo máximo | 15° | 14,5° | 7° |
+| Solape: margen por debajo / por encima del 50 % | 25 / 30 puntos | 25 / 30 puntos | 10 / 12 puntos |
+| Tolerancia de espesor | 2 × la de la ficha | 1,77 × la de la ficha | la de la ficha (taller real) |
+| Lo que resta la falta de uniformidad | × 0,4 | × 0,401 | × 1 |
+| Lo que restan defectos y chorreras | × 0,6 | × 0,6 | × 1,4 |
+| Mancha mínima que cuenta como defecto | 4 cm² | 4 cm² | 1 cm² |
+| Chorrera más corta que cuenta | 10 mm | 10 mm | 3 mm |
 
 Todos son provisionales (**PENDIENTE VALIDAR**) y están en `data/dificultad/facil.tres`,
 `medio.tres` y `dificil.tres`. Propuesta: fácil para el primer día, medio para el curso y
@@ -121,11 +121,11 @@ En el panel del alumno se ve como «buena 0,37 m/s» y en el informe, en la téc
 
 **Cómo puntúa cada nivel a quien sigue la guía y a un principiante** (prácticas simuladas con el
 motor de pintura, `tests/calibracion/test_practicas_guiadas.gd`, con la nota revisada en la Fase 2):
-quien sigue la bola guía y las líneas (buena técnica) saca **9,1–9,7 en Fácil, 8,3–9,6 en Medio y
-7,3–8,8 en Difícil** (antes 8,7–9,4 · 7,8–9,2 · 6,7–8,4); un principiante decente que no las sigue
-(práctica razonable) saca de media **7,2–7,5 en Fácil y 5,2–5,8 en Medio** (antes 5,9–6,7 y 4,6). Las
+quien sigue la bola guía y las líneas (buena técnica) saca **8,3–9,7 en Fácil, 7,9–9,5 en Medio y
+6,0–7,9 en Difícil** (con 15–20 cm: 9,1–9,7 · 8,3–9,6 · 7,3–8,8); un principiante decente que no las sigue
+(práctica razonable) saca de media **5,5–5,9 en Fácil y 5,0–5,5 en Medio** (con 15–20 cm: 7,2–7,5 y 5,2–5,8; en Difícil 1–2 con 10–15 cm). Medio se suavizó el 15 nov 2026 para que el principiante no baje de 5. Las
 prácticas del principiante que dejan un borde sin cubrir se quedan en 4,5 (tope por zona crítica).
-Una mano perfecta con la epoxi saca 9,8; demasiado rápida, 5,6; demasiado cerca y parándose 1,5 s,
+Una mano perfecta con la epoxi saca 9,9; demasiado rápida, 5,6; demasiado cerca y parándose 1,5 s,
 2,3; demasiado lejos, 4,8 (`tests/calibracion/test_casos_nota.gd`). Son simulaciones con
 imperfecciones inventadas por Claude: sirven para comparar niveles, no sustituyen tu criterio con
 alumnos reales.

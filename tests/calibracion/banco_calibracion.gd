@@ -247,8 +247,11 @@ static func _mano_en_zigzag(superficie: SuperficiePintable, muestras: Array[Tele
 		ruido: Ruido, parada: Dictionary = {}) -> float:
 	var t := t0
 	var ida := true
-	# Salen y entran 12 cm fuera (la línea guía del tutorial sigue 8 cm fuera de cada lado).
-	var semi_x := (ANCHO_PIEZA_M * 0.5 + (0.08 if lineas_guia else 0.12)) if completa else (MEDIDA_X_M + 0.1)
+	# Salen y entran fuera de la pieza, como un alumno que aprieta y suelta el gatillo fuera de ella: 12 cm fuera
+	# (la línea guía del tutorial sigue 8 cm fuera de cada lado) y, en la mano rápida, 5 cm (más que la mitad
+	# del abanico a lo largo del avance), para que la vuelta no deje pintura doble dentro de la pieza.
+	var margen := 0.05 if not completa else (0.08 if lineas_guia else 0.12)
+	var semi_x := ANCHO_PIEZA_M * 0.5 + margen
 	var alturas := PackedFloat32Array()
 	if completa and lineas_guia:
 		alturas = PlanificadorPasadasTutorial.alturas_previstas(ALTO_PIEZA_M, franja, 100.0 * (1.0 - separacion / franja), 0.0)

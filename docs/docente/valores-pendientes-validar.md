@@ -93,7 +93,7 @@ Las hojas dan el abanico **máximo** y casi nunca la distancia a la que se mide.
 | PI-06 | `relacion_aspecto_abanico` | `0.25` | Alto / ancho de la mancha del abanico: a 15 cm, 18 × 4,5 cm. | Provisional | B | |
 | PI-07 | `sigma_relativa_abanico` | `0.4` | Cómo se reparte la pintura dentro del abanico: más bajo = más cargada en el centro; más alto = más repartida hasta los bordes. | Provisional | B | |
 | PI-08 | `eficiencia_transferencia_base` | `0.65` (65 %) | Fracción de la pintura que llega a la pieza a 15 cm y perpendicular. También es la eficiencia «perfecta» del apartado *eficiencia* de la nota. | Provisional | A | |
-| PI-09 | `hvlp_gravedad_economica_1_3.tres` (otra pistola) | 115 ml/min (antes 170) · abanico 17 cm a 15 cm · eficiencia 60 % | Pistola económica (JAT-500). Para usarla: `pistola_id` en `data/sesion/por_defecto.tres`. Su caudal se bajó en la misma proporción que PI-03 (el JAT-500 real da 170 cc/min; se aleja de la hoja). Con ella la velocidad correcta baja a 0,34–0,42 m/s. | Provisional (JAT-500, recalibrado) | B | |
+| PI-09 | `hvlp_gravedad_economica_1_3.tres` (otra pistola) | 115 ml/min (**valor ajustado**, no el 170 del JAT-500) · abanico 17 cm a 15 cm · eficiencia 60 % | Pistola económica (basada en la JAT-500, cuya hoja da 170 cc/min). Para usarla: `pistola_id` en `data/sesion/por_defecto.tres`. El caudal se ajustó en la misma proporción que PI-03 (200 → 135) al pasar a 10–15 cm: **no es el dato de la hoja**. Con ella la velocidad correcta baja a 0,34–0,42 m/s. | Ajustado (no es dato de la JAT-500) | B | |
 | PI-10 | `boquillas_disponibles_mm` (las dos pistolas) | 1,2 · 1,3 · 1,4 · 1,5 · 1,7 · 2,0 | Las que se pueden montar. 1,2–1,5 son las de las hojas técnicas; 1,7 y 2,0 quedan grandes para todos los productos (descuelgan antes). Antes: 1,0 · 1,3 · 1,4 · 1,7 · 2,0. | Provisional | B | |
 
 ### Calibración: cómo cuadra el espesor con la velocidad
@@ -222,11 +222,11 @@ Todos llevan la marca `PENDIENTE VALIDAR (Fede)` en su fichero.
 | Id | Fichero | Campo | Valor actual | Qué significa | Prioridad |
 |---|---|---|---|---|---|
 | DI-01 | `dificultad/facil.tres`, `medio.tres`, `dificil.tres` | distancias, ángulo | ver la tabla del manual (2.2 bis). Distancias (óptima / aceptable): Fácil 8–17 / 6–23 cm · Medio 10–15 / 8–20 · Difícil 10–15 / 9–18 (antes 13–22 / 10–28 · 15–20 / 12–25 · 15–20 / 13–23) | Lo que es correcto en cada nivel. *Medio* = los de CLAUDE.md. Fácil y Difícil se movieron igual que Medio. | A |
-| DI-02 | los mismos | `solape_tolerancia_inferior_pct` / `_superior_pct` | 25/30 · 15/20 · 10/12 | Margen del solape (objetivo 50 %) por debajo y por encima sin perder nota. | A |
-| DI-03 | los mismos | `factor_tolerancia_espesor` | 2 · 1,5 · 1 | Anchura de la tolerancia de espesor respecto a la ficha: Fácil permisivo, Medio razonable, Difícil = la hoja técnica. Antes 1,5 · 1 · 0,8. | B |
-| DI-04 | los mismos | `factor_penalizacion_defectos`, `area_minima_defecto_cm2`, `longitud_minima_chorrera_m` | 0,6/4 cm²/10 mm · 1/2/5 · 1,4/1/3 | Lo que restan defectos y chorreras y lo que cuenta como tal. | B |
-| DI-05 | los mismos | `velocidad_tolerancia_pct` | 45 · 30 · 20 | Anchura de la ventana de velocidad óptima: ± este % de la velocidad correcta (en proporción, no en m/s fijos). Sustituye a `velocidad_optima_min_m_s` / `_max_m_s` (0,25–0,70 · 0,30–0,60 · 0,35–0,55). | A |
-| DI-06 | los mismos | `factor_penalizacion_uniformidad` | 0,4 · 0,7 · 1 | Cuánto resta la falta de uniformidad (1 = lo de `coeficiente_variacion_maximo`, EV de la nota): en Fácil y Medio resta menos. | A |
+| DI-02 | los mismos | `solape_tolerancia_inferior_pct` / `_superior_pct` | 25/30 · 25/30 (antes 15/20) · 10/12 | Margen del solape (objetivo 50 %) por debajo y por encima sin perder nota. | A |
+| DI-03 | los mismos | `factor_tolerancia_espesor` | 2 · 1,77 (antes 1,5) · 1 | Anchura de la tolerancia de espesor respecto a la ficha: Fácil permisivo, Medio razonable, Difícil = la hoja técnica. Antes 1,5 · 1 · 0,8. | B |
+| DI-04 | los mismos | `factor_penalizacion_defectos`, `area_minima_defecto_cm2`, `longitud_minima_chorrera_m` | 0,6/4 cm²/10 mm · 0,6/4 cm²/10 mm (antes 1/2/5) · 1,4/1/3 | Lo que restan defectos y chorreras y lo que cuenta como tal. | B |
+| DI-05 | los mismos | `velocidad_tolerancia_pct` | 45 · 44 (antes 30) · 20 | Anchura de la ventana de velocidad óptima: ± este % de la velocidad correcta (en proporción, no en m/s fijos). Sustituye a `velocidad_optima_min_m_s` / `_max_m_s` (0,25–0,70 · 0,30–0,60 · 0,35–0,55). | A |
+| DI-06 | los mismos | `factor_penalizacion_uniformidad` | 0,4 · 0,401 (antes 0,7) · 1 | Cuánto resta la falta de uniformidad (1 = lo de `coeficiente_variacion_maximo`, EV de la nota): en Fácil y Medio resta menos. | A |
 | SE-01 | `sesion/por_defecto.tres` | `dificultad_por_defecto` / `dificultad_tutorial` | `facil` / `facil` | Nivel con el que empieza el menú (antes Medio) y nivel con el que se evalúa **siempre** el tutorial. | A |
 | TU-01 | `tutorial/por_defecto.tres` | paso 4: `nota_minima` / `porcentaje_en_tolerancia_minimo` / `porcentaje_sin_cubrir_maximo` | 5 / 0 (no se mira) / 10 % | La pieza entera se supera con nota 5 o más y como mucho un 10 % sin cubrir. Antes: nota 5, 60 % en tolerancia y 5 % sin cubrir. | A |
 | CH-01 | `evaluacion/por_defecto.tres` | `puntos_chorrera` / `puntos_chorrera_por_cm` / `puntos_chorreras_maximo` | 0,3 / 0,1 / 2 | Cada chorrera resta 0,3 puntos más 0,1 por cm; como mucho 2 entre todas (antes 0,15 por cm y 3 como mucho). | A |
@@ -238,6 +238,10 @@ Todos llevan la marca `PENDIENTE VALIDAR (Fede)` en su fichero.
 | AH-01 | `productos/*.tres` | `precio_eur_litro` / `cov_g_l` | ver sección 1 (epoxi 45 €/l, 340 g/l; monocapa 70 €/l, 420 g/l…) | Precio y COV de la mezcla lista para aplicar. | B |
 | AH-02 | `ahorro/por_defecto.tres` | `minutos_preparacion` / `minutos_limpieza` | 15 / 10 | Tiempo de una práctica real además de pintar. | C |
 | AH-03 | `ahorro/por_defecto.tres` | `volumen_minimo_mezcla_ml`, `disolvente_limpieza_ml`, `precio_disolvente_eur_litro`, `cov_disolvente_g_l`, `consumibles_eur` | 150 ml, 200 ml, 6 €/l, 850 g/l, 4 € | Mezcla mínima, limpieza y consumibles de una práctica real. | C |
+
+## 7 bis. Medio suavizado (15 nov 2026)
+
+Al bajar la distancia óptima a 10–15 cm, un principiante simulado quedaba en Medio con 2,8–3,5 (antes 5,2–5,8). Se suavizaron solo las tolerancias de la nota de `data/dificultad/medio.tres` (DI-02 a DI-06 de arriba, más ángulo 10 → 14,5°): con ello el principiante saca 5,03 (epoxi, justo en el límite) y 5,47 (esmalte). **Medio queda prácticamente igual que Fácil** salvo en la distancia; decide si es lo que quieres. Detalle y motivo en el comentario del fichero.
 
 ## 8. Valores nuevos (11 nov 2026): física de la pintura y nota (Fase 2)
 
@@ -428,7 +432,7 @@ Con los valores actuales, el simulador da estas cifras (medidas con el código r
 | Una pasada a 15 cm y 0,45 m/s | Unas 39 µm húmedas en la línea central (a 12,5 cm: 49 µm) | PI-03, PI-05, PI-08 |
 | Una mano completa con 50 % de solape a 12,5 cm y 0,45 m/s | 45 µm húmedos de media con la boquilla de serie (rayas de ± 7 % entre pasadas) | PI-07, AP-01 |
 | Velocidad correcta (la que da el espesor por mano) a 12,5 cm, 50 % de solape, boquilla de serie 1,3 mm y 2 bar | Wash 0,30 · epoxi 0,60 · aparejo 0,36 · base 0,37 · barniz 0,44 · monocapa 0,37 m/s (con boquilla de 1,5 mm, la epoxi: 0,80 m/s) | PI-03, PI-05, PI-07, sección 1 |
-| Nota de una práctica simulada siguiendo la bola guía / de un principiante decente que no la sigue | Guía: Fácil 8,3–9,7 · Medio 7,1–9,1 · Difícil 6,0–7,9. Principiante (a 8,5–16,5 cm): Fácil unos 6 · Medio unos 3–4 · Difícil 1–2. **Con 10–15 cm el mismo error en cm pesa más** (el abanico es más estrecho y la distancia varía más en proporción); antes de bajar la distancia óptima: guía 8,3–9,6 · 7,3–8,8 y principiante 7,2–7,5 · 5,2–5,8 · unos 4 (antes de la Fase 2: guía 8,7–9,4 · 7,8–9,2 · 6,7–8,4; principiante 5,9–6,7 · 4,6 · 3) | DI-01…DI-06, FA-24 |
+| Nota de una práctica simulada siguiendo la bola guía / de un principiante decente que no la sigue | Guía: Fácil 8,3–9,7 · Medio 7,9–9,5 · Difícil 6,0–7,9. Principiante (a 8,5–16,5 cm; media sin zonas críticas sin cubrir): Fácil 5,5 (epoxi) a 5,9 (esmalte) · Medio 5,0 a 5,5 (**ya suavizado**, sección 7 bis; sin suavizar: 2,8 y 3,5) · Difícil 1–2. Con 15–20 cm: guía 9,1–9,7 · 8,3–9,6 · 7,3–8,8 y principiante 7,2–7,5 · 5,2–5,8 · unos 4 | DI-01…DI-06, FA-24 |
 | Espesor seco de una mano a 0,45 m/s, boquilla de la ficha | Wash 7,2 µm · epoxi 22,6 µm · aparejo 26,6 µm · base 8,4 µm · barniz 27,0 µm · monocapa 28,7 µm | sección 1, PI-03, PI-05 |
 | Manos para llegar al objetivo a 0,45 m/s | Las de cada hoja (wash 1, epoxi 1, aparejo 2, base 2, barniz 2, monocapa 2): quedan dentro de tolerancia | sección 1 |
 | Mancha del abanico a 15 cm | 18 × 4,5 cm | PI-05, PI-06 |
