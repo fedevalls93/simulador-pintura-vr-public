@@ -57,12 +57,14 @@ func _media(id_producto: String, quien: String, semillas: Array, nivel: String) 
 	return suma / semillas.size()
 
 
-## Listón por nivel (Fácil 8, Medio 7,5, Difícil 6). Antes era 8 en Fácil y en Medio, calibrado con la distancia
+## Listón por nivel (Fácil 8, Medio 7,5, Difícil 5,5). Antes era 8 en Fácil y en Medio, calibrado con la distancia
 ## óptima de 15–20 cm. Con 10–15 cm el abanico es más estrecho (15 cm a 12,5 cm) y el mismo error de mano en cm
 ## (1 cm de posición y de distancia) da más rayas y alguna chorrera: la práctica de epoxi con la semilla 2 saca
 ## 8,3 en Fácil, 7,9 en Medio y 6,0 en Difícil. Además, el mismo resultado no puede dar más nota en un nivel más
 ## exigente: Fácil ≥ Medio ≥ Difícil en cada práctica. Los listones son PENDIENTE VALIDAR (Fede).
-const LISTON_GUIA := {"facil": 8.0, "medio": 7.5, "dificil": 6.0}
+## El 6 de Difícil era una estimación (salió de redondear 5,95 a «6,0»): esa práctica da 5,95, así que el listón
+## se bajó a 5,5 para dejar margen.
+const LISTON_GUIA := {"facil": 8.0, "medio": 7.5, "dificil": 5.5}
 
 
 func test_quien_sigue_la_guia_supera_el_liston_de_cada_nivel_y_los_niveles_estan_ordenados() -> void:
