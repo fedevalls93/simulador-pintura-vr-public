@@ -27,7 +27,7 @@ const ALTO_PIEZA_M := 0.4
 static func opciones_buenas() -> Dictionary:
 	return {
 		"velocidad_m_s": 0.45,
-		"distancia_m": 0.175,
+		"distancia_m": 0.125,
 		"solape_pct": 50.0,
 		"boquilla_mm": 0.0,
 		"presion_bar": 0.0,
@@ -52,7 +52,7 @@ static func opciones_buenas() -> Dictionary:
 
 
 ## Un alumno que sigue la bola guía y la línea amarilla: velocidad constante con un 6 % de error por
-## pasada y un 8 % de vaivén dentro de ella, a 17,5 ± 1,5 cm, a ± 1 cm de la línea y un poco inclinado.
+## pasada y un 8 % de vaivén dentro de ella, a 12,5 ± 1,5 cm, a ± 1 cm de la línea y un poco inclinado.
 static func perturbaciones_siguiendo_la_guia(semilla: int = 1) -> Dictionary:
 	return {
 		"semilla": semilla,
@@ -63,7 +63,7 @@ static func perturbaciones_siguiendo_la_guia(semilla: int = 1) -> Dictionary:
 
 
 ## Un principiante decente que no sigue la guía: la velocidad cambia un 22 % de una pasada a otra y se
-## mueve ±25 % dentro de cada una, la distancia va de 13 a 22 cm (± 4 cm), las pasadas se ponen a ojo
+## mueve ±25 % dentro de cada una, la distancia va de 8,5 a 16,5 cm (± 4 cm), las pasadas se ponen a ojo
 ## (± 2,5 cm de donde tocaba) y la pistola va inclinada unos 9°. Es una suposición de cómo pinta quien
 ## empieza: entre alumnos con este perfil, la nota de una práctica varía de 4 a 8,5 en Fácil.
 static func perturbaciones_principiante(semilla: int = 1) -> Dictionary:

@@ -93,7 +93,7 @@ defectos y las chorreras. Sale en la pantalla de resultados, en el historial y e
 
 | | Fácil | Medio | Difícil |
 |---|---|---|---|
-| Distancia óptima / aceptable | 13–22 / 10–28 cm | 15–20 / 12–25 cm | 15–20 / 13–23 cm |
+| Distancia óptima / aceptable | 8–17 / 6–23 cm | 10–15 / 8–20 cm | 10–15 / 9–18 cm |
 | Velocidad óptima | velocidad correcta ± 45 % | velocidad correcta ± 30 % | velocidad correcta ± 20 % |
 | Ángulo máximo | 15° | 10° | 7° |
 | Solape: margen por debajo / por encima del 50 % | 25 / 30 puntos | 15 / 20 puntos | 10 / 12 puntos |
@@ -112,11 +112,11 @@ Fácil**, elijan lo que elijan (`dificultad_por_defecto` y `dificultad_tutorial`
 **La velocidad óptima no es un número fijo.** Es la **velocidad correcta** de esa práctica ± un
 porcentaje del nivel. La velocidad correcta es la que, con el equipo que lleva el alumno
 (producto, boquilla, caudal, abanico y presión), deposita el espesor objetivo del producto en una
-mano. Con la pistola de serie sale entre 0,30 y 0,59 m/s según el producto (el esmalte de dos
-manos, 0,36 m/s; la imprimación epoxi, 0,59 m/s). Si el alumno cambia la boquilla, el caudal, el
+mano. Con la pistola de serie sale entre 0,30 y 0,60 m/s según el producto (el esmalte de dos
+manos, 0,37 m/s; la imprimación epoxi, 0,60 m/s). Si el alumno cambia la boquilla, el caudal, el
 abanico o la presión (menú de mano o paso *Equipo*), se recalcula al momento: la bola guía del
 tutorial y de las ayudas, la ventana de la nota, los textos de ayuda y el informe usan la misma.
-En el panel del alumno se ve como «buena 0,36 m/s» y en el informe, en la técnica
+En el panel del alumno se ve como «buena 0,37 m/s» y en el informe, en la técnica
 («velocidad correcta con este equipo»). Detalle: [evaluación](../evaluacion.md).
 
 **Cómo puntúa cada nivel a quien sigue la guía y a un principiante** (prácticas simuladas con el
@@ -480,8 +480,8 @@ oculta el contador de FPS. Captura: [../capturas/panel-profesor.png](../capturas
   | Eficiencia | Depositada / emitida. El resto es niebla (overspray). |
   | Gatillo sobre pieza | Veces que ha apretado o soltado el gatillo **encima** de la pieza (debe ser 0). |
 
-- **Gráfica de distancia de los últimos 10 s**, con la franja óptima (15–20 cm) y la
-  aceptable (12–25 cm) dibujadas. Una línea plana dentro de la franja es buena técnica; los
+- **Gráfica de distancia de los últimos 10 s**, con la franja óptima (10–15 cm) y la
+  aceptable (8–20 cm) dibujadas. Una línea plana dentro de la franja es buena técnica; los
   "arcos" en cada pasada delatan que el alumno gira la muñeca en vez de mover el brazo.
 
 **Uso en aprendizaje:** puedes corregir en voz alta mientras pinta ("estás a 25", "más

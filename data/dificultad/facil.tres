@@ -14,11 +14,13 @@ id = "facil"
 nombre = "Fácil"
 descripcion = "Tolerancias amplias para empezar: se perdona más la distancia, el ritmo y el solape."
 orden = 1
-; PENDIENTE VALIDAR (Fede): distancia óptima y aceptable (m).
-distancia_optima_min_m = 0.13
-distancia_optima_max_m = 0.22
-distancia_aceptable_min_m = 0.1
-distancia_aceptable_max_m = 0.28
+; PENDIENTE VALIDAR (Fede): distancia óptima 8–17 cm y aceptable 6–23 cm (antes 13–22 y 10–28). Se ha movido
+; igual que el nivel Medio (óptima −2/+2 cm y aceptable −2/+3 cm sobre la suya). Fuente de la base:
+; libro de pintura, ud. 3, pp. 91–92 y ud. 13, p. 379.
+distancia_optima_min_m = 0.08
+distancia_optima_max_m = 0.17
+distancia_aceptable_min_m = 0.06
+distancia_aceptable_max_m = 0.23
 ; PENDIENTE VALIDAR (Fede): anchura de la ventana de velocidad óptima: ± este % de la velocidad correcta
 ; con el equipo de la práctica (no hay velocidades fijas: se calcula con el producto, la boquilla, el caudal,
 ; la presión y el abanico; ver docs/evaluacion.md).

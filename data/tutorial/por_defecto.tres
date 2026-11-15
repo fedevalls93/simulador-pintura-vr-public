@@ -29,7 +29,7 @@ producto_id = ""
 guia_distancia = true
 guia_ritmo = false
 linea_guia = "ninguna"
-; PENDIENTE VALIDAR (Fede): 3 s seguidos a distancia óptima (15–20 cm) y perpendicular.
+; PENDIENTE VALIDAR (Fede): 3 s seguidos a distancia óptima (10–15 cm) y perpendicular.
 segundos_seguidos = 3.0
 ; PENDIENTE VALIDAR (Fede): un temblor de menos de 0,3 s fuera del rango no reinicia la cuenta.
 margen_salida_s = 0.3

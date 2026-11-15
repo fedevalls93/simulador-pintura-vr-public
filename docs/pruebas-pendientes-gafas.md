@@ -808,9 +808,9 @@ evalúa sola). Con gafas falta todo lo que depende de la vista y de la mano:
   ALÉJATE / ACÉRCATE / ENDEREZA) se lee sin forzar la vista. Si es pequeño o tapa la pintura,
   decir cuánto (ahora: anillo de 3 cm de radio, letra de unos 2,5 cm).
 - [ ] **Bola de ritmo:** va a la **velocidad correcta calculada** con el equipo (con la pistola de serie:
-  0,59 m/s con la imprimación epoxi del panel plano, 0,36 m/s con el esmalte; ya no es 0,45 m/s fijo).
+  0,60 m/s con la imprimación epoxi del panel plano, 0,37 m/s con el esmalte; ya no es 0,45 m/s fijo).
   Con la mano real, seguirla es natural, la capa sale con el espesor pedido (comprobar el espesor
-  medio en resultados) y el panel dice «buena 0,59 m/s». Fede: ¿es un ritmo cómodo para enseñar?
+  medio en resultados) y el panel dice «buena 0,60 m/s». Fede: ¿es un ritmo cómodo para enseñar?
 - [ ] **Cambiar el equipo con las gafas puestas:** en el menú de mano, subir la boquilla (1,3 → 1,5 mm),
   bajar el pomo de caudal o cerrar el abanico: la bola cambia de velocidad al momento (más caudal o
   abanico más estrecho → más rápida; más presión → más lenta) y el panel («buena …») también.
@@ -821,7 +821,7 @@ evalúa sola). Con gafas falta todo lo que depende de la vista y de la mano:
   la curva, y la separación entre líneas da de verdad el 50 % de solape a ojo de Fede.
   Fede: ¿la primera pasada debe apuntar al borde de arriba (ahora) o con el abanico entero
   dentro? (`fraccion_abanico_primera_pasada`).
-- [ ] **Paso 1:** 3 s quieto a 15–20 cm con la mano real: ¿demasiado fácil o difícil? Que un
+- [ ] **Paso 1:** 3 s quieto a 10–15 cm con la mano real: ¿demasiado fácil o difícil? Que un
   temblor normal no reinicie la cuenta (margen de 0,3 s).
 - [ ] **Paso 2:** con el pulso real, una pasada que Fede considera buena sale como buena. Si no,
   apuntar el motivo que da el panel y la cifra (variación de velocidad, desviación de la
@@ -913,18 +913,35 @@ Cómo debe verse: `capturas/cabina-alumno.png`, `cabina-puerta.png`, `cabina-lat
 ## Productos y pistolas de hojas técnicas (9 nov 2026)
 
 Valores nuevos de `data/productos/` y `data/pistolas/` (ver `docs/docente/valores-pendientes-validar.md`).
-Los tests (`tests/calibracion/`) dan por buenos el caudal de 200 ml/min y el abanico de 18 cm a 15 cm;
+Los tests (`tests/calibracion/`) dan por buenos el caudal de 135 ml/min y el abanico de 18 cm a 15 cm;
 solo se pueden validar con una pistola real y las gafas puestas.
 
 - [ ] **Paso «Producto» con 3 opciones** (panel plano, carenado, remachado y alerón): los botones
   caben en el panel 3D, sin cortarse ni solaparse con el pie.
 - [ ] **Espesor por mano:** con cada producto, la boquilla de su ficha (la de la tabla de
-  calibración del documento docente) y pasadas de 0,40–0,50 m/s a 17,5 cm con 50 % de solape, el
+  calibración del documento docente) y pasadas de 0,40–0,51 m/s a 12,5 cm con 50 % de solape, el
   espesor medio de la pantalla de resultados es el de la ficha (± 10 %).
-- [ ] **¿0,40–0,50 m/s se siente natural?** Si el alumno prefiere ir más despacio o más deprisa,
+- [ ] **¿0,40–0,51 m/s se siente natural?** Si el alumno prefiere ir más despacio o más deprisa,
   ajustar `caudal_maximo_ml_min` o `anchura_abanico_m` (PI-03, PI-05). Con una pistola real:
-  una pasada a 17,5 cm y 0,45 m/s sobre chapa debería dar unos 48 µm húmedos en la línea central.
+  una pasada a 12,5 cm y 0,45 m/s sobre chapa debería dar unos 49 µm húmedos en la línea central.
 - [ ] **Aparejo** se dibuja brillante aunque la hoja dice satinado/mate (el simulador pinta por tipo
   `acabado`): ¿molesta? Si sí, hace falta un campo de aspecto por producto (código).
 - [ ] **Boquilla recomendada de cada producto** en la pantalla de equipo (wash 1,5; epoxi 1,2; aparejo
   1,4; base 1,4; barniz 1,3; monocapa 1,4): los botones de las adecuadas salen como tales.
+
+## Distancia óptima 10–15 cm (15 nov 2026)
+
+La distancia óptima pasó de 15–20 a **10–15 cm** y la aceptable de 12–25 a **8–20 cm** (libro de pintura, ud. 3,
+pp. 91–92; ud. 13, p. 379). Para que la velocidad correcta siga en 0,3–0,6 m/s se bajó el caudal de la pistola
+de serie de 200 a 135 ml/min (y el de la económica de 170 a 115). Solo se puede juzgar con las gafas y, mejor,
+con una pistola real:
+
+- [ ] **¿10–15 cm se ve y se siente bien?** A 12,5 cm el abanico mide unos 15 cm y la franja entre pasadas 7,5 cm:
+  ¿se aprecian las pasadas y se ve bien la pieza con la pistola tan cerca? El anillo y el texto de distancia
+  (ACÉRCATE / ALÉJATE) se calcularon para 15–20 cm: ¿tapan la pintura ahora?
+- [ ] **Brazo y muñeca a 12,5 cm:** ¿es cómodo mantener el rango de 5 cm (10–15) con el pulso real? Si resulta
+  demasiado estrecho, ensanchar `distancia_optima_*` en `data/evaluacion/` y `data/dificultad/`.
+- [ ] **Espesor por pasada a 12,5 cm:** con 135 ml/min, una pasada a 12,5 cm y 0,45 m/s da unos 49 µm húmedos en
+  la línea central. Compararlo con una pistola real (ver también PI-03 en `valores-pendientes-validar.md`).
+- [ ] **Notas del alumno que se acerca mucho:** a 8–9 cm el simulador ya considera la distancia mala y el
+  descuelgue llega antes (el abanico es más estrecho y llega más pintura). ¿Es lo que ocurre en la pieza real?

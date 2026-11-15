@@ -63,8 +63,8 @@ mezcla, oreo entre manos, distancia de la pistola y la boquilla con la que se ca
 | Barniz 2K | DIN 4: 19–22 s | 2 : 1 (0–5 % de diluyente) | 1–10 min | 1,3 mm |
 | Esmalte monocapa 2K | Ford 4: 15–23 s | 2 : 1 : 1 | 15–120 min según el diluyente | 1,4 mm |
 
-La **distancia de la pistola** no la da ninguna hoja de producto: se usa la del taller (15–20 cm,
-CLAUDE.md). Las hojas de las pistolas HVLP dan 10–21 cm (SATAjet 5000 B, recomendada 10–15 cm).
+La **distancia de la pistola** no la da ninguna hoja de producto: se usa la de las HVLP del libro de pintura
+(10–15 cm; ud. 3, pp. 91–92; ud. 13, p. 379; antes 15–20 cm, la del taller de CLAUDE.md). Las hojas de las pistolas HVLP dan 10–21 cm (SATAjet 5000 B, recomendada 10–15 cm).
 
 **Precios:** solo tienen fuente pública la epoxi (kit de 1,25 gal por 224,58 $) y el barniz (barniz
 UHS de 5 l + endurecedor de 2,5 l, 217 € sin IVA por 7,5 l). El resto son **estimaciones** de lo que
@@ -87,32 +87,33 @@ Las hojas dan el abanico **máximo** y casi nunca la distancia a la que se mide.
 |---|---|---|---|---|---|---|
 | PI-01 | `tipo` | `"HVLP de gravedad"` | Solo el nombre que se muestra; no cambia ningún cálculo. | CLAUDE.md | A | |
 | PI-02 | `diametro_boquilla_mm` | `1.3` (1,3 mm) | Boquilla de serie. Pegado a la pieza, el abanico nunca es más estrecho que la boquilla. | CLAUDE.md | B | |
-| PI-03 | `caudal_maximo_ml_min` | `200.0` (200 ml/min) | Pintura que sale con el gatillo a fondo, la aguja abierta y la boquilla de serie. Es lo que más cambia el espesor: el doble de caudal, el doble de espesor. **Las pistolas reales dan 120–190 ml/min**; con menos de unos 190 no se llega al espesor de las hojas técnicas a velocidades de taller (ver «Calibración» abajo). | Provisional (calibrado) | A | |
+| PI-03 | `caudal_maximo_ml_min` | `135.0` (135 ml/min; antes 200) | Pintura que sale con el gatillo a fondo, la aguja abierta y la boquilla de serie. Es lo que más cambia el espesor: el doble de caudal, el doble de espesor. **Las pistolas reales dan 90–190 ml/min** (Iwata LPH-400 con boquilla de 1,3: 95–120). Se bajó de 200 a 135 al pasar la distancia óptima de 15–20 a 10–15 cm: más cerca el abanico es más estrecho y llega más pintura por pasada, y con 200 la velocidad correcta habría subido un 50 % (epoxi 0,9 m/s). Con 135 se queda donde estaba (ver «Calibración» abajo). | Provisional (calibrado) | A | |
 | PI-04 | `distancia_referencia_m` | `0.15` (15 cm) | Distancia a la que se miden la anchura del abanico (PI-05) y la eficiencia base (PI-08). | Provisional | B | |
 | PI-05 | `anchura_abanico_m` | `0.18` (18 cm; antes 22 cm) | Anchura del abanico a 15 cm (24 cm a 20 cm; el real máximo es de 175–335 mm). Más ancho = franja más ancha y menos espesor por pasada. **Se ha estrechado** de 22 a 18 cm para que el espesor por mano cuadre con las hojas técnicas. | Provisional (calibrado) | A | |
 | PI-06 | `relacion_aspecto_abanico` | `0.25` | Alto / ancho de la mancha del abanico: a 15 cm, 18 × 4,5 cm. | Provisional | B | |
 | PI-07 | `sigma_relativa_abanico` | `0.4` | Cómo se reparte la pintura dentro del abanico: más bajo = más cargada en el centro; más alto = más repartida hasta los bordes. | Provisional | B | |
 | PI-08 | `eficiencia_transferencia_base` | `0.65` (65 %) | Fracción de la pintura que llega a la pieza a 15 cm y perpendicular. También es la eficiencia «perfecta» del apartado *eficiencia* de la nota. | Provisional | A | |
-| PI-09 | `hvlp_gravedad_economica_1_3.tres` (otra pistola) | 170 ml/min · abanico 17 cm a 15 cm · eficiencia 60 % | Pistola económica (JAT-500). Para usarla: `pistola_id` en `data/sesion/por_defecto.tres`. Con ella la velocidad correcta baja a 0,33–0,41 m/s. | Provisional (JAT-500) | B | |
+| PI-09 | `hvlp_gravedad_economica_1_3.tres` (otra pistola) | 115 ml/min (antes 170) · abanico 17 cm a 15 cm · eficiencia 60 % | Pistola económica (JAT-500). Para usarla: `pistola_id` en `data/sesion/por_defecto.tres`. Su caudal se bajó en la misma proporción que PI-03 (el JAT-500 real da 170 cc/min; se aleja de la hoja). Con ella la velocidad correcta baja a 0,34–0,42 m/s. | Provisional (JAT-500, recalibrado) | B | |
 | PI-10 | `boquillas_disponibles_mm` (las dos pistolas) | 1,2 · 1,3 · 1,4 · 1,5 · 1,7 · 2,0 | Las que se pueden montar. 1,2–1,5 son las de las hojas técnicas; 1,7 y 2,0 quedan grandes para todos los productos (descuelgan antes). Antes: 1,0 · 1,3 · 1,4 · 1,7 · 2,0. | Provisional | B | |
 
 ### Calibración: cómo cuadra el espesor con la velocidad
 
-Una mano con 50 % de solape a distancia óptima (17,5 cm) deja `caudal × eficiencia ÷ (velocidad ×
+Una mano con 50 % de solape a distancia óptima (12,5 cm) deja `caudal × eficiencia ÷ (velocidad ×
 separación entre pasadas)` de espesor húmedo. Con la pistola de serie, boquilla de cada producto,
-esa velocidad sale entre **0,40 y 0,50 m/s** (la «correcta» está dentro de los 0,3–0,6 m/s de
+esa velocidad sale entre **0,40 y 0,51 m/s** (la «correcta» está dentro de los 0,3–0,6 m/s de
 CLAUDE.md):
 
 | Producto | Espesor húmedo por mano | Boquilla | Velocidad que da el espesor de la ficha |
 |---|---|---|---|
 | Anclaje wash primer | 67 µm | 1,5 mm | 0,40 m/s |
-| Imprimación epoxi | 34 µm | 1,2 mm | 0,50 m/s |
-| Aparejo 2K | 56 µm | 1,4 mm | 0,41 m/s |
-| Base bicapa | 55 µm | 1,4 mm | 0,42 m/s |
-| Barniz 2K | 46 µm | 1,3 mm | 0,43 m/s |
-| Esmalte monocapa 2K | 55 µm | 1,4 mm | 0,42 m/s |
+| Imprimación epoxi | 34 µm | 1,2 mm | 0,51 m/s |
+| Aparejo 2K | 56 µm | 1,4 mm | 0,42 m/s |
+| Base bicapa | 55 µm | 1,4 mm | 0,43 m/s |
+| Barniz 2K | 46 µm | 1,3 mm | 0,44 m/s |
+| Esmalte monocapa 2K | 55 µm | 1,4 mm | 0,43 m/s |
 
-Con la pistola económica la velocidad correcta es 0,33–0,41 m/s. **Antes** (caudal 200, abanico 22 cm, sólidos
+Con la pistola económica la velocidad correcta es 0,34–0,42 m/s. **Antes de bajar la distancia óptima a 10–15 cm** (15 nov 2026)
+las cifras de esta tabla eran las mismas con caudal 200 y distancia 17,5 cm. **Antes de las hojas técnicas** (caudal 200, abanico 22 cm, sólidos
 35 y 45 %) una mano a 0,45 m/s daba 12,7 µm secas de epoxi (objetivo 20) y 16,4 µm de acabado por mano.
 
 **Lo que no se ha podido calibrar solo con datos** (hace falta código, no se ha tocado):
@@ -146,9 +147,9 @@ Con la pistola económica la velocidad correcta es 0,33–0,41 m/s. **Antes** (c
 
 | ID | Campo | Valor actual | Qué significa | Origen | P | Tu valor |
 |---|---|---|---|---|---|---|
-| EV-01 | `distancia_optima_min_m` / `distancia_optima_max_m` | `0.15` / `0.2` (15–20 cm) | Distancia óptima: puntúa entera y sale en verde. | CLAUDE.md | A | |
-| EV-02 | `distancia_aceptable_min_m` / `distancia_aceptable_max_m` | `0.12` / `0.25` (12–25 cm) | Distancia aceptable: sale en ámbar y puntúa la mitad (EV-16). Fuera de aquí, rojo y 0. | CLAUDE.md | A | |
-| EV-03 | `velocidad_tolerancia_pct` (la velocidad correcta se calcula, no se escribe) | `30.0` (± 30 %) | Anchura de la ventana de velocidad óptima «sin nivel» (tests y herramientas): la velocidad correcta ± 30 %. La velocidad correcta es la que deposita el espesor objetivo por mano con el equipo de la práctica (con el de serie: wash 0,30 · epoxi 0,59 · aparejo 0,36 · base 0,36 · barniz 0,43 · monocapa 0,36 m/s). Antes eran 0,3–0,6 m/s fijos. | Provisional | A | |
+| EV-01 | `distancia_optima_min_m` / `distancia_optima_max_m` | `0.1` / `0.15` (10–15 cm; antes 15–20) | Distancia óptima: puntúa entera y sale en verde. Es también la distancia con la que se calcula la velocidad correcta (`metadata/distancia_pistola_cm` de cada producto, 10–15 cm). | Libro de pintura (ud. 3, pp. 91–92; ud. 13, p. 379) | A | |
+| EV-02 | `distancia_aceptable_min_m` / `distancia_aceptable_max_m` | `0.08` / `0.2` (8–20 cm; antes 12–25) | Distancia aceptable: sale en ámbar y puntúa la mitad (EV-16). Fuera de aquí, rojo y 0. | Libro de pintura (mismas páginas) | A | |
+| EV-03 | `velocidad_tolerancia_pct` (la velocidad correcta se calcula, no se escribe) | `30.0` (± 30 %) | Anchura de la ventana de velocidad óptima «sin nivel» (tests y herramientas): la velocidad correcta ± 30 %. La velocidad correcta es la que deposita el espesor objetivo por mano con el equipo de la práctica (con el de serie: wash 0,30 · epoxi 0,60 · aparejo 0,36 · base 0,37 · barniz 0,44 · monocapa 0,37 m/s). Antes eran 0,3–0,6 m/s fijos. | Provisional | A | |
 | EV-04 | `solape_objetivo_pct` | `50.0` (50 %) | Solape ideal entre una pasada y la anterior. | CLAUDE.md | A | |
 | EV-05 | `solape_tolerancia_pct` | `15.0` (±15 %) | Un solape entre 35 % y 65 % cuenta como correcto. La puntuación baja hasta 0 al llegar a 20 % o a 80 %. | Provisional | A | |
 | EV-06 | `angulo_maximo_grados` | `10.0` (±10°) | Inclinación máxima respecto a la perpendicular de la pieza. | CLAUDE.md | A | |
@@ -220,7 +221,7 @@ Todos llevan la marca `PENDIENTE VALIDAR (Fede)` en su fichero.
 
 | Id | Fichero | Campo | Valor actual | Qué significa | Prioridad |
 |---|---|---|---|---|---|
-| DI-01 | `dificultad/facil.tres`, `medio.tres`, `dificil.tres` | distancias, ángulo | ver la tabla del manual (2.2 bis) | Lo que es correcto en cada nivel. *Medio* = los de CLAUDE.md. | A |
+| DI-01 | `dificultad/facil.tres`, `medio.tres`, `dificil.tres` | distancias, ángulo | ver la tabla del manual (2.2 bis). Distancias (óptima / aceptable): Fácil 8–17 / 6–23 cm · Medio 10–15 / 8–20 · Difícil 10–15 / 9–18 (antes 13–22 / 10–28 · 15–20 / 12–25 · 15–20 / 13–23) | Lo que es correcto en cada nivel. *Medio* = los de CLAUDE.md. Fácil y Difícil se movieron igual que Medio. | A |
 | DI-02 | los mismos | `solape_tolerancia_inferior_pct` / `_superior_pct` | 25/30 · 15/20 · 10/12 | Margen del solape (objetivo 50 %) por debajo y por encima sin perder nota. | A |
 | DI-03 | los mismos | `factor_tolerancia_espesor` | 2 · 1,5 · 1 | Anchura de la tolerancia de espesor respecto a la ficha: Fácil permisivo, Medio razonable, Difícil = la hoja técnica. Antes 1,5 · 1 · 0,8. | B |
 | DI-04 | los mismos | `factor_penalizacion_defectos`, `area_minima_defecto_cm2`, `longitud_minima_chorrera_m` | 0,6/4 cm²/10 mm · 1/2/5 · 1,4/1/3 | Lo que restan defectos y chorreras y lo que cuenta como tal. | B |
@@ -423,12 +424,12 @@ Con los valores actuales, el simulador da estas cifras (medidas con el código r
 
 | Situación | Resultado del simulador | Valores que más influyen |
 |---|---|---|
-| Pistola parada 1 s a 15 cm | Unas 1200 µm húmedas en el centro: descuelgue seguro | PI-03, PI-05, PI-06, PI-07 |
-| Una pasada a 15 cm y 0,45 m/s | Unas 58 µm húmedas en la línea central (a 17,5 cm: 48 µm) | PI-03, PI-05, PI-08 |
-| Una mano completa con 50 % de solape a 17,5 cm y 0,45 m/s | 44 µm húmedos de media con la boquilla de serie (rayas de ± 7 % entre pasadas) | PI-07, AP-01 |
-| Velocidad correcta (la que da el espesor por mano) a 17,5 cm, 50 % de solape, boquilla de serie 1,3 mm y 2 bar | Wash 0,30 · epoxi 0,59 · aparejo 0,36 · base 0,36 · barniz 0,43 · monocapa 0,36 m/s (con boquilla de 1,5 mm, la epoxi: 0,78 m/s) | PI-03, PI-05, PI-07, sección 1 |
-| Nota de una práctica simulada siguiendo la bola guía / de un principiante decente que no la sigue | Guía: Fácil 9,1–9,7 · Medio 8,3–9,6 · Difícil 7,3–8,8. Principiante que no deja bordes sin cubrir: Fácil 7,2 (epoxi) a 7,5 (esmalte) de media · Medio 5,2 a 5,8 · Difícil unos 4 (antes de la Fase 2: guía 8,7–9,4 · 7,8–9,2 · 6,7–8,4; principiante 5,9–6,7 · 4,6 · 3) | DI-01…DI-06, FA-24 |
-| Espesor seco de una mano a 0,45 m/s, boquilla de la ficha | Wash 7,1 µm · epoxi 22,2 µm · aparejo 26,2 µm · base 8,2 µm · barniz 26,5 µm · monocapa 28,2 µm | sección 1, PI-03, PI-05 |
+| Pistola parada 1 s a 15 cm | Unas 800 µm húmedas en el centro: descuelgue seguro | PI-03, PI-05, PI-06, PI-07 |
+| Una pasada a 15 cm y 0,45 m/s | Unas 39 µm húmedas en la línea central (a 12,5 cm: 49 µm) | PI-03, PI-05, PI-08 |
+| Una mano completa con 50 % de solape a 12,5 cm y 0,45 m/s | 45 µm húmedos de media con la boquilla de serie (rayas de ± 7 % entre pasadas) | PI-07, AP-01 |
+| Velocidad correcta (la que da el espesor por mano) a 12,5 cm, 50 % de solape, boquilla de serie 1,3 mm y 2 bar | Wash 0,30 · epoxi 0,60 · aparejo 0,36 · base 0,37 · barniz 0,44 · monocapa 0,37 m/s (con boquilla de 1,5 mm, la epoxi: 0,80 m/s) | PI-03, PI-05, PI-07, sección 1 |
+| Nota de una práctica simulada siguiendo la bola guía / de un principiante decente que no la sigue | Guía: Fácil 8,3–9,7 · Medio 7,1–9,1 · Difícil 6,0–7,9. Principiante (a 8,5–16,5 cm): Fácil unos 6 · Medio unos 3–4 · Difícil 1–2. **Con 10–15 cm el mismo error en cm pesa más** (el abanico es más estrecho y la distancia varía más en proporción); antes de bajar la distancia óptima: guía 8,3–9,6 · 7,3–8,8 y principiante 7,2–7,5 · 5,2–5,8 · unos 4 (antes de la Fase 2: guía 8,7–9,4 · 7,8–9,2 · 6,7–8,4; principiante 5,9–6,7 · 4,6 · 3) | DI-01…DI-06, FA-24 |
+| Espesor seco de una mano a 0,45 m/s, boquilla de la ficha | Wash 7,2 µm · epoxi 22,6 µm · aparejo 26,6 µm · base 8,4 µm · barniz 27,0 µm · monocapa 28,7 µm | sección 1, PI-03, PI-05 |
 | Manos para llegar al objetivo a 0,45 m/s | Las de cada hoja (wash 1, epoxi 1, aparejo 2, base 2, barniz 2, monocapa 2): quedan dentro de tolerancia | sección 1 |
 | Mancha del abanico a 15 cm | 18 × 4,5 cm | PI-05, PI-06 |
 | Eficiencia de transferencia (pistola perpendicular, toda la mancha dentro de la pieza) | 70 % a 10 cm, 65 % a 15 cm, 60 % a 20 cm, 56 % a 25 cm | PI-08, AP-02 |
@@ -437,9 +438,9 @@ Con los valores actuales, el simulador da estas cifras (medidas con el código r
 | Boquilla de 1,7 mm (fuera de la hoja de todos) a la velocidad correcta | El espesor de la mano sube un 70–100 % y descuelga (3–4 cm) | EQ-04, PI-10 |
 | Presión de 1,0 bar (por debajo del rango) | Espesor un 45 % mayor y descuelgue (película más húmeda) | AP-02… (exponentes de presión) |
 | Presión de 3,5 bar (por encima del rango) | Espesor un 26 % menor (más rebote), sin descuelgue | exponentes de presión |
-| Práctica bien hecha (nivel Medio) con cada producto | Nota de «bien» o más (mano perfecta con la epoxi: 9,8); espesor medio en el objetivo; 100 % en tolerancia | todo lo anterior |
-| Cuatro casos con la epoxi en Medio (`test_casos_nota.gd`) | Perfecta 9,8 · demasiado rápida (1,8 ×) 5,6 · a 10 cm parándose 1,5 s 2,3 · a 36 cm 4,8 | FA-20…FA-24 |
+| Práctica bien hecha (nivel Medio) con cada producto | Nota de «bien» o más (mano perfecta con la epoxi: 9,9); espesor medio en el objetivo; 100 % en tolerancia | todo lo anterior |
+| Cuatro casos con la epoxi en Medio (`test_casos_nota.gd`) | Perfecta 9,9 · demasiado rápida (1,8 ×) 5,8 · a 6 cm parándose 1,5 s 3,5 · a 36 cm 4,8 | FA-20…FA-24 |
 
 Una prueba sencilla con una pistola real para validar PI-03, PI-05 y PI-07: una pasada
-sobre papel o chapa a 17,5 cm y 0,45 m/s (1 m en algo más de 2 s), y medir el ancho de la
-banda y el espesor húmedo en el centro con una galga de peine (debería dar unos 48 µm).
+sobre papel o chapa a 12,5 cm y 0,45 m/s (1 m en algo más de 2 s), y medir el ancho de la
+banda y el espesor húmedo en el centro con una galga de peine (debería dar unos 49 µm).

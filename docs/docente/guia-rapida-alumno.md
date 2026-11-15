@@ -3,9 +3,9 @@
 ## 1. Cómo coger la pistola
 
 - Pistola en el **mando derecho**: cógelo como una empuñadura, **índice en el gatillo**.
-- **Perpendicular** a la pieza y a **15–20 cm** (algo menos de un palmo).
+- **Perpendicular** a la pieza y a **10–15 cm** (un palmo, o menos).
 - **Mueve todo el brazo en paralelo a la pieza**, no solo la muñeca. En las curvas, acompaña.
-- **Velocidad constante y la correcta**: la que marca la **bola azul** (y el panel, «buena 0,36 m/s»).
+- **Velocidad constante y la correcta**: la que marca la **bola azul** (y el panel, «buena 0,37 m/s»).
   Depende de la pintura y del equipo: con la pistola de serie es de 0,3 a 0,6 m/s, es decir, un
   metro en 2–3 segundos. Si cambias la boquilla, el caudal, el abanico o la presión, cambia.
 - **Solape del 50 %**: apunta el centro de cada pasada al borde de la anterior.

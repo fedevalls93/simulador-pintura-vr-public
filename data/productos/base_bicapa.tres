@@ -76,5 +76,6 @@ metadata/oreo_entre_manos_min = Vector2(2, 10)
 metadata/viscosidad = "Copa Ford 4: 18–22 s (a 20 °C)"
 ; PENDIENTE VALIDAR (Fede): relación de mezcla. Fuente: Baslac 35 (SB MM 120: 2 : 1 con diluyente).
 metadata/relacion_mezcla = "2 : 1 en volumen (base : diluyente)"
-; PENDIENTE VALIDAR (Fede): distancia de pulverizado. No figura en la hoja técnica: se usa la del taller (CLAUDE.md), en cm (mín., máx.).
-metadata/distancia_pistola_cm = Vector2(15, 20)
+; PENDIENTE VALIDAR (Fede): distancia de pulverizado 10–15 cm (antes 15–20). No figura en la hoja técnica: se usa la de HVLP del
+; libro de pintura (ud. 3, pp. 91–92; ud. 13, p. 379), en cm (mín., máx.). Es la distancia con la que se calcula la velocidad correcta.
+metadata/distancia_pistola_cm = Vector2(10, 15)

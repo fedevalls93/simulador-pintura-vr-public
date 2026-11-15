@@ -51,7 +51,7 @@ Mientras sale pintura y la pistola apunta a la pieza:
 
 | Dato | Cómo se mide |
 |---|---|
-| Distancia | Media, variación y % del tiempo a distancia óptima (15–20 cm) y aceptable (12–25 cm). |
+| Distancia | Media, variación y % del tiempo a distancia óptima (10–15 cm) y aceptable (8–20 cm). |
 | Velocidad de pasada | Media, variación y % del tiempo dentro de la **ventana de velocidad óptima**: la velocidad correcta con el equipo de la práctica ± el % del nivel de dificultad (ver más abajo). |
 | Ángulo | Inclinación media respecto a la perpendicular y % del tiempo dentro de ±10°. |
 | Pasadas | El simulador separa las pasadas solo: cada vez que se suelta el gatillo o se cambia de sentido (zigzag). |
@@ -197,8 +197,8 @@ el precio y los COV de cada producto en `data/productos/`.
 Al final salen **las 3 mejoras que más nota le han costado** al alumno (en la pantalla de
 resultados y en el informe), en frases como:
 
-- "Aléjate un poco: pinta a 15–20 cm de la pieza. De media estuviste a 10 cm."
-- "Mueve la pistola más rápido: tu velocidad media fue 0,15 m/s y la velocidad buena con este equipo es 0,36 m/s (entre 0,25 y 0,47 m/s)."
+- "Aléjate un poco: pinta a 10–15 cm de la pieza. De media estuviste a 22 cm."
+- "Mueve la pistola más rápido: tu velocidad media fue 0,15 m/s y la velocidad buena con este equipo es 0,37 m/s (entre 0,26 y 0,48 m/s)."
 - "Aprieta el gatillo antes de entrar en la pieza y suéltalo después de salir: lo hiciste encima de la pieza 8 veces."
 
 Si todo está bien: "¡Buen trabajo! Mantén la misma técnica…".

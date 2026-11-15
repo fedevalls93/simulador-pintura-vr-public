@@ -194,7 +194,7 @@ func test_exportar_importar_y_restaurar_todo() -> void:
 	assert_eq(Sobrescrituras.exportar(RUTA_INTERCAMBIO), OK)
 	assert_eq(Sobrescrituras.restaurar_todo(), OK)
 	assert_false(Sobrescrituras.tiene("productos", "barniz_2k"))
-	assert_almost_eq(Fichas.pistola("hvlp_gravedad_1_3").caudal_maximo_ml_min, 200.0, 1e-6, "valores de data/")
+	assert_almost_eq(Fichas.pistola("hvlp_gravedad_1_3").caudal_maximo_ml_min, 135.0, 1e-6, "valores de data/")
 	assert_eq(Sobrescrituras.importar(RUTA_INTERCAMBIO), PackedStringArray())
 	assert_almost_eq(Fichas.producto("barniz_2k").tiempo_oreo_s, 240.0, 1e-6)
 	assert_almost_eq(Fichas.pistola("hvlp_gravedad_1_3").caudal_maximo_ml_min, 210.0, 1e-6)

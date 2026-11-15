@@ -22,11 +22,13 @@ nombre = "Pistola HVLP de gravedad 1,3 mm"
 tipo = "HVLP de gravedad"
 ; PENDIENTE VALIDAR (Fede): boquilla de serie 1,3 mm (JAT-500, SATAjet 5000 B HVLP, Wider1: 1,3 mm).
 diametro_boquilla_mm = 1.3
-; PENDIENTE VALIDAR (Fede): caudal con el gatillo y la aguja a fondo y la boquilla de serie: 200 ml/min.
-; Las pistolas reales dan 120–190 ml/min (JAT-500: 170; Iwata LPH-400: 90–190; Wider1: 160), pero con
-; menos de unos 190 el simulador no llega al espesor de las hojas técnicas a velocidades de taller
-; (30–60 cm/s): ver docs/docente/valores-pendientes-validar.md.
-caudal_maximo_ml_min = 200.0
+; PENDIENTE VALIDAR (Fede): caudal con el gatillo y la aguja a fondo y la boquilla de serie: 135 ml/min
+; (antes 200). Las pistolas reales dan 90–190 ml/min (JAT-500: 170; Iwata LPH-400: 90–190, 95–120 con la
+; boquilla de 1,3; Wider1: 160). Al pasar la distancia óptima de 15–20 a 10–15 cm (libro de pintura, ud. 3,
+; pp. 91–92) el abanico a esa distancia es más estrecho y llega más pintura por pasada: con 135 ml/min la
+; velocidad correcta se queda en los 0,3–0,6 m/s de siempre (con 200 saldría un 50 % más rápida).
+; Ver docs/docente/valores-pendientes-validar.md (PI-03).
+caudal_maximo_ml_min = 135.0
 ; PENDIENTE VALIDAR (Fede): distancia a la que se mide la anchura del abanico (15 cm).
 distancia_referencia_m = 0.15
 ; PENDIENTE VALIDAR (Fede): anchura del abanico 18 cm a 15 cm (24 cm a 20 cm). Las pistolas reales dan
