@@ -945,3 +945,4 @@ con una pistola real:
   la línea central. Compararlo con una pistola real (ver también PI-03 en `valores-pendientes-validar.md`).
 - [ ] **Notas del alumno que se acerca mucho:** a 8–9 cm el simulador ya considera la distancia mala y el
   descuelgue llega antes (el abanico es más estrecho y llega más pintura). ¿Es lo que ocurre en la pieza real?
+- [ ] Comprobar con alumnos reales si Medio y Fácil se sienten distintos; si no, volver a separar los tres niveles.

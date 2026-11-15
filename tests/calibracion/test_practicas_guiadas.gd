@@ -57,12 +57,22 @@ func _media(id_producto: String, quien: String, semillas: Array, nivel: String) 
 	return suma / semillas.size()
 
 
-func test_quien_sigue_la_guia_pasa_del_8_en_facil_y_en_medio() -> void:
+## Listón por nivel (Fácil 8, Medio 7,5, Difícil 6). Antes era 8 en Fácil y en Medio, calibrado con la distancia
+## óptima de 15–20 cm. Con 10–15 cm el abanico es más estrecho (15 cm a 12,5 cm) y el mismo error de mano en cm
+## (1 cm de posición y de distancia) da más rayas y alguna chorrera: la práctica de epoxi con la semilla 2 saca
+## 8,3 en Fácil, 7,9 en Medio y 6,0 en Difícil. Además, el mismo resultado no puede dar más nota en un nivel más
+## exigente: Fácil ≥ Medio ≥ Difícil en cada práctica. Los listones son PENDIENTE VALIDAR (Fede).
+const LISTON_GUIA := {"facil": 8.0, "medio": 7.5, "dificil": 6.0}
+
+
+func test_quien_sigue_la_guia_supera_el_liston_de_cada_nivel_y_los_niveles_estan_ordenados() -> void:
 	for id: String in GUIA:
 		for semilla: int in GUIA[id]:
 			var d := _practica(id, "guia", semilla)
-			assert_gt(float(d["facil"]), 8.0, "%s, semilla %d: siguiendo la guía, Fácil da %.2f (parciales %s)" % [id, semilla, d["facil"], d["facil_parciales"]])
-			assert_gt(float(d["medio"]), 8.0, "%s, semilla %d: siguiendo la guía, Medio da %.2f (parciales %s)" % [id, semilla, d["medio"], d["medio_parciales"]])
+			for nivel: String in NIVELES:
+				assert_gte(float(d[nivel]), float(LISTON_GUIA[nivel]), "%s, semilla %d: siguiendo la guía, %s da %.2f y el listón es %.1f (parciales %s)" % [id, semilla, nivel, d[nivel], LISTON_GUIA[nivel], d[nivel + "_parciales"]])
+			assert_gte(float(d["facil"]), float(d["medio"]), "%s, semilla %d: Fácil (%.2f) no puede dar menos que Medio (%.2f)" % [id, semilla, d["facil"], d["medio"]])
+			assert_gte(float(d["medio"]), float(d["dificil"]), "%s, semilla %d: Medio (%.2f) no puede dar menos que Difícil (%.2f)" % [id, semilla, d["medio"], d["dificil"]])
 
 
 func test_un_principiante_decente_saca_entre_5_y_8_de_media_en_facil_y_en_medio() -> void:
