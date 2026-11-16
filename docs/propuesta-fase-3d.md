@@ -1,6 +1,7 @@
 # Propuesta: fase 3d, rutina física de preparación
 
-**Estado:** propuesta para que la revise Fede (16 nov 2026). **No hay código ni cambios en `data/`.**
+**Estado:** propuesta revisada por Fede el 16 nov 2026: decisiones 1–5 y 8 **aprobadas** (apartado 10.1); quedan
+**pendientes** la 6 (motas), la 7 (trapos) y la copa de viscosidad (apartado 10.2). **No hay código ni cambios en `data/`.**
 Desarrolla el apartado 11 de [`propuesta-menus.md`](propuesta-menus.md) (fase 3d) y **lo sustituye en el detalle de
 cada paso** (tablas 11.2 a 11.4). Las reglas de 11.1 siguen valiendo, con un cambio que ya decidió Fede: en **Fácil**
 el defecto sale **a tamaño real** (no en versión «leve») y no resta nota.
@@ -60,7 +61,8 @@ pero su consecuencia necesita una viscosidad que cambie durante la práctica) y 
 (es esperar, no un gesto). Siguen en la lista «Hecho», sin consecuencia, la gamuza atrapapolvo, la pieza a tierra y
 comprobar las juntas (apartado 6).
 
-**Lo que tiene que decidir Fede** está en el apartado 10 (8 preguntas, todas con una recomendación).
+**Decisiones de Fede:** en el apartado 10. Aprobadas la 1–5 y la 8; pendientes la 6 (motas), la 7 (trapos) y la copa
+de viscosidad (Ford 4 o DIN 4), que hace falta antes del PR 3d-1.
 
 ---
 
@@ -230,7 +232,8 @@ despreciable, pero se mide con gafas (GPU pintando hoy: 8–12 ms de 13,9 en las
 
 ### 3.7 Presupuesto de render durante la rutina (Pico)
 
-- **Pintando: 0.** La mesa y sus objetos se ocultan al empezar la cuenta atrás (un nodo oculto no se dibuja). Lo vigila
+- **Pintando: 0.** La mesa y sus objetos se ocultan al empezar la cuenta atrás (un nodo oculto no se dibuja). La única
+  excepción es **«Rellenar»** (decisión 4): la mesa vuelve a verse con la pistola parada y la pieza oreando. Lo vigila
   el test de presupuesto (`tests/rendimiento/test_coste_escena_pico.gd`, ampliado).
 - **Durante la rutina** (fase más holgada; en el menú se midieron 72 FPS y GPU 4,5 ms): **≤ 18 mallas y ≤ 3.000
   triángulos más** que el menú de hoy (19 mallas, ~10.100 triángulos), **material sin sombreado** y el **atlas
@@ -299,9 +302,11 @@ con las fracciones en volumen y `factor_temperatura` del paso 2. Con esa viscosi
 - **poco diluyente** → más segundos → más piel de naranja (término nuevo de la misma forma) **[Libro, ud. 2, p. 47;
   ud. 14, p. 409]**;
 - **endurecedor fuera de la relación** → cambia un poco la viscosidad (`k_end`). Su efecto de verdad (curado, brillo,
-  cuarteado **[Libro, ud. 14, p. 412: exceso de activador → cuarteado]**) **no se dibuja todavía**: sale como aviso en
-  el informe. Ver la decisión 10.1.
-- **Mezcla de menos para la pieza**: ver la decisión 10.4 (depósito que se vacía).
+  cuarteado **[Libro, ud. 14, p. 412: exceso de activador → cuarteado]**) **no se dibuja**: sale como aviso en el
+  informe (decisión 1, aprobada).
+- **Mezcla de menos para la pieza** (decisión 4, aprobada): la pistola se queda sin pintura a mitad de la práctica y
+  solo echa aire → **zonas sin cubrir** (detector de hoy) con la causa «te quedaste sin pintura: mezclaste X ml y la pieza
+  pedía unos Y». Se puede **rellenar con el reloj en marcha**: la mano sigue oreando mientras se mezcla más.
 
 La ley exponencial es **[Taller]**: la viscosidad de una pintura de disolvente baja de forma aproximadamente
 exponencial con el diluyente. `k_dil` y `k_end` van en `data/rutina/` **[Provisional]**: `k_dil = 2` (un 10 % más de
@@ -385,7 +390,8 @@ factor_temperatura = exp(−k_temp · (temperatura − 20 °C))
 Ud. 11, pp. 328 y 337: diluyente según la temperatura]**. El coeficiente es **[Taller / Provisional]**:
 `k_temp = 0,025` (un 2,5 % por grado: a 14 °C la epoxi de 14 s sale a 16,3 s, justo por encima del máximo). Quien mezcla
 justo la relación de la ficha y **no mide**, en un día frío pinta con la viscosidad alta y sale piel de naranja; quien
-mide, lo ve y diluye un poco. Si la temperatura cambia o no por intento es la decisión 10.2.
+mide, lo ve y diluye un poco. **Aprobado (decisión 2):** la temperatura sale al azar entre 15 y 25 °C en cada intento y
+se ve en el termómetro de la pared.
 
 **Mensaje en el informe.**
 
@@ -448,7 +454,7 @@ siguiente.**
 
 **Origen.** Purgar la pistola con disolvente y limpiarla nada más acabar **[Libro, ud. 3, p. 77; apartado 6.2 de
 `base-libro.md`]**. Que una pistola sin purgar o sin limpiar «escupa» motas y restos del color anterior **[Taller]** (el
-libro no tiene un apartado de motas en el resumen de defectos; ver decisión 10.6).
+libro no tiene un apartado de motas en el resumen de defectos; decisión 6, pendiente).
 
 **Mensaje en el informe.**
 
@@ -507,7 +513,8 @@ limpiarla. Pistola y ajustes de pintura (los de hoy).
 pieza. El fallo que enseña es la **boquilla sucia**: el reparto del abanico se **desplaza** hacia un lado y ese lado
 carga más (un parámetro de asimetría *a* de 0 a 1 en el modelo de depósito, igual en CPU y GPU: unas pocas operaciones
 por texel). La boquilla está sucia si el mismo alumno **no la limpió** en el intento anterior (paso 3) o, al azar, con la
-probabilidad de `data/rutina/` (decisión 10.3). Si no se hace la prueba, o se hace y no se limpia, la pieza sale con
+probabilidad de `data/rutina/`: **1 de cada 4 intentos en Medio y Difícil, nunca en Fácil ni en feria** (decisión 3,
+aprobada). Si no se hace la prueba, o se hace y no se limpia, la pieza sale con
 **carga irregular**: lo recogen las métricas que ya existen (uniformidad, % en tolerancia, rayas, exceso y falta), y a sus
 defectos se les **añade la causa**. **No hay tipo de defecto nuevo.** Si la boquilla estaba limpia, saltarse la prueba no
 tiene consecuencia (no había nada que ver); el informe lo dice igual.
@@ -571,8 +578,8 @@ llave abierta, densidad máxima de cráteres. Ficha del producto: rango de presi
   presión** que ya hay (presión baja → más humedad en la película → piel de naranja y descuelgue, con las causas de hoy).
   **[Taller]**.
 - **Siempre hay agua al empezar** (el compresor la acumula): rango **[Taller / Provisional]** 40–80 % del vaso. Por eso
-  saltarse el paso siempre tiene consecuencia. Si el agua vuelve a acumularse entre capas tras un «Dejar secar» largo es
-  la decisión 10.5.
+  saltarse el paso siempre tiene consecuencia. Que el agua vuelva a acumularse entre capas tras un «Dejar secar» largo
+  queda **para más adelante** (decisión 5): en esta fase el filtro se drena una vez por sesión.
 
 **Ojo con el libro.** La tabla 2.4 (ud. 2, p. 54) asocia los cráteres de la membrana con «partículas secas», al revés que
 la ud. 14 (p. 407). Se sigue la ud. 14 (apartado 8 de `base-libro.md`).
@@ -682,7 +689,7 @@ máxima de cráteres. **[Provisional]**: 4–8 huellas por m² de 2–6 cm, frot
 **Consecuencia y cálculo.** **Camino C** (3.6): cráteres y ojos de pez **solo donde queda contaminación** y le llega
 pintura; proporcional a la contaminación que queda. Desengrasar después de pintar no sirve (la contaminación ya está bajo
 la pintura). **[Libro, ud. 14, p. 407: cráteres y ojos de pez por silicona en la superficie; desengrasar con
-antisilicona]**. El trapo húmedo que se seca y la técnica de frotar **[Taller]** (decisión 10.7: uno o dos trapos).
+antisilicona]**. El trapo húmedo que se seca y la técnica de frotar **[Taller]** (decisión 7, pendiente: uno o dos trapos).
 
 **Mensaje en el informe.**
 
@@ -757,7 +764,7 @@ contacto no dejen zonas «imposibles» (pestañas, remaches, curva del carenado)
 | Qué | Por qué se descarta | Qué queda |
 |---|---|---|
 | **Prueba de goteo** con las orejetas en vertical (rociar sin mover hasta que gotee y ver si el goteo es parejo) **[Libro, ud. 13, pp. 379–380]** | Haría falta simular el descuelgue en la probeta (otro cálculo de película húmeda); la pasada horizontal ya enseña la asimetría | La pasada o el disparo corto del paso 4 |
-| **Remover la mezcla** con la varilla **[Taller]** | El gesto es barato (dar vueltas dentro del vaso), pero su consecuencia (viscosidad y curado que cambian a lo largo del depósito) obligaría a una viscosidad que varía durante la práctica, y el umbral de descuelgue se guarda por texel. Decisión 10.8 | Nada; se puede añadir después |
+| **Remover la mezcla** con la varilla **[Taller]** | El gesto es barato (dar vueltas dentro del vaso), pero su consecuencia (viscosidad y curado que cambian a lo largo del depósito) obligaría a una viscosidad que varía durante la práctica, y el umbral de descuelgue se guarda por texel. Decisión 8: **más adelante** | Nada; se puede añadir después |
 | **Reposo / tiempo de inducción** (dejar reposar para que salgan las burbujas **[Libro, ud. 13, p. 371]**; inducción de 30 min de la epoxi, hoja técnica) | Es esperar, no un gesto | Puede ir en la ficha como aviso |
 | **Gamuza atrapapolvo** **[Libro, ud. 13, p. 372]** | Es el mismo gesto que desengrasar; no estaba en la lista de esta fase | En la lista «Hecho», sin consecuencia. Siguiente candidata |
 | **Pieza a tierra** **[Libro, ud. 13, p. 372]** | Su consecuencia (polvo por electricidad estática) no se puede medir con datos | En la lista «Hecho» |
@@ -781,17 +788,32 @@ desengrasar.
   los controles; pistola en el gancho; `EstadoRutina`; `data/rutina/por_defecto.tres`; campos de mezcla y viscosidad en
   `data/productos/`; pasos 1 y 2; guía del panel «Antes de pintar» (marca lo que el simulador **ve** hecho; en examen, nada);
   sección `"rutina"` del informe; ocultar la mesa al pintar y test de presupuesto.
+- **Temperatura del taller** (decisión 2): al azar entre 15 y 25 °C en cada intento, con el termómetro de la pared.
+- **Depósito de la pistola** (decisión 4): al empezar, toda la mezcla del vaso pasa sola al depósito (verterla a mano
+  llega en el PR 3d-3, con el colador). Si se acaba, la pistola echa solo aire → zonas sin cubrir con la causa «te
+  quedaste sin pintura». **«Rellenar»** abre la mesa **con el reloj en marcha**: se mezcla más (pasos 1 y 2) y se añade.
+- **Antes de empezarlo:** la respuesta sobre la copa (decisión 9, Ford 4 o DIN 4): de ella dependen los rangos de
+  viscosidad que se añaden a `data/productos/`.
 - **Reutiliza:** `AjustesPintura.factor_viscosidad_descuelgue` (con la viscosidad de la mezcla), la piel de naranja de hoy,
-  `CalculadorVelocidad`, `RigAlumno.vibrar`, el panel «Antes de pintar» y `RutinaPrevia`.
+  `CalculadorVelocidad`, `RigAlumno.vibrar`, el panel «Antes de pintar», `RutinaPrevia`, la contabilidad de ml de la
+  pistola y el detector de «sin cubrir».
 - **Modelo nuevo:** vertido (inclinación → caudal); ley de dilución y de temperatura; término de piel de naranja por
-  viscosidad (dibujo y detector).
+  viscosidad (dibujo y detector); volumen del depósito.
 - **Sin defectos nuevos** (ni cráteres ni motas todavía).
+- **Medida obligatoria con gafas tras implementarlo:** volver a medir los **FPS en las Pico** (APK, escala 1,0) en la
+  **escena de preparación con la mesa y todos sus objetos a la vista**, vertiendo y con la copa en la mano (objetivo
+  72 FPS sin tirones; anotar el tiempo de GPU como en `docs/rendimiento.md`). Medir también **«Rellenar»**: la mesa a la
+  vista con la pieza recién pintada oreando. Las medidas de hoy (72 FPS, GPU 4,5 ms en el menú) son **sin** la mesa: no
+  valen para la fase 3d. Se apunta en `docs/pruebas-pendientes-gafas.md` en el mismo PR, y si no llega a 72 FPS se
+  recorta la mesa (menos objetos o menos triángulos) antes de seguir con el PR 3d-2.
 
 ### PR 3d-2: purgar, limpiar y probeta + motas
 
 - **Contenido:** pasos 3 y 4; cubo (horneado); residuo de la pistola; sitios de defectos y capa `"motas"`; detector por
   zona afectada; probeta en CPU 64 × 32; asimetría del abanico en el depósito (CPU y GPU); aviso de purga en Medio;
-  pistola sucia con «Repetir» del mismo alumno.
+  pistola sucia con «Repetir» del mismo alumno; boquilla sucia al azar 1 de cada 4 intentos en Medio y Difícil (nunca en
+  Fácil ni en feria; decisión 3).
+- **Antes de empezarlo:** la decisión 6 (motas: causas y cuánto restan).
 - **Reutiliza:** el cono de pulverización (tinte), la contabilidad de ml de la pistola, `ModeloPulverizacion`,
   `CoberturaEnVivo` (subida de textura en otro hilo), las métricas de uniformidad y su causa.
 - **Modelo nuevo:** defectos que salen con el chorro (camino B), **motas**, agrupación por zona afectada, asimetría del
@@ -799,8 +821,10 @@ desengrasar.
 
 ### PR 3d-3: filtro de aire, colar y desengrasar + cráteres
 
-- **Contenido:** pasos 5, 6 y 7; **cráteres** (perfil con reborde) en el depósito y en el detector; contaminación de la
+- **Contenido:** pasos 5, 6 y 7; el depósito se llena **a mano** a través del colador (sustituye al llenado automático
+  del PR 3d-1, también al rellenar); **cráteres** (perfil con reborde) en el depósito y en el detector; contaminación de la
   pieza y su mapa de 64 × 64; capa `"crateres"`; la lista «Hecho» se queda solo con gamuza, tierra y juntas.
+- **Antes de empezarlo:** la decisión 7 (uno o dos trapos).
 - **Reutiliza:** verter (paso 1), sitios, capas y zona afectada (PR 3d-2), modelo de presión (fuga), geometría horneada de
   la pieza (`MapaGeometria`), panel de cobertura (para el mapa del desengrase en Fácil y Medio).
 - **Modelo nuevo:** cráteres (en el chorro y pegados a la superficie), contaminación y frotado.
@@ -830,10 +854,10 @@ Todos van a `data/rutina/por_defecto.tres` salvo los que dicen otro fichero. Se 
 | Agarre: coger / soltar / radio | 0,7 / 0,3 / 8 cm | Provisional (comodidad) |
 | Vertido: θ lleno / θ vacío / Δθ / caudal máximo | 50° / 110° / 40° / 30 ml/s | Provisional |
 | Ley de dilución `k_dil` / `k_end` | 2 / 0,5 | Taller / provisional |
-| Temperatura del taller por intento / `k_temp` | 15–25 °C / 2,5 % por °C | Taller / provisional (decisión 10.2) |
+| Temperatura del taller por intento / `k_temp` | 15–25 °C / 2,5 % por °C | Taller / provisional (rango aprobado: decisión 2) |
 | Copa: llenado / inclinación máx. / error de una medida buena | 1 s / 10° / 0,5 s | Taller |
 | Purga: ml_purga / residuo bueno | 3 ml / 0,05 (≈ 4 s) | Provisional |
-| Boquilla sucia: probabilidad / asimetría | 0,25 / 20–40 % | Provisional (decisión 10.3) |
+| Boquilla sucia: probabilidad por nivel / asimetría | Fácil 0 · Medio 0,25 · Difícil 0,25 / 20–40 % | Decidido (decisión 3) / provisional |
 | Limpiar la boquilla | 2 vueltas (720°) | Taller |
 | Filtro: agua inicial / caída de presión con la llave abierta | 40–80 % / 0,4 bar | Taller / provisional |
 | Colador: capacidad / caudal | 60 ml / 8 ml/s | Provisional |
@@ -842,40 +866,38 @@ Todos van a `data/rutina/por_defecto.tres` salvo los que dicen otro fichero. Se 
 | Cráteres: diámetro / densidad máxima | 2–3 mm / 4 por dm² | Decidido «pequeños» / provisional |
 | Motas: diámetro / densidad máxima | ~1 mm / 3 por dm² | Decidido «pequeñas» / provisional |
 | Zona afectada: radio de agrupación / densidad mínima (`data/evaluacion/`) | 3 cm / 1 por dm² | Provisional |
-| `penalizacion_defectos` de cráter / mota (`data/evaluacion/`) | 0,3 / 0,2 | Provisional (decisión 10.6) |
+| `penalizacion_defectos` de cráter / mota (`data/evaluacion/`) | 0,3 / 0,2 | Provisional (decisión 6, pendiente) |
 | Niveles sin descuento por la rutina | `["facil"]` | Decidido |
 
 ---
 
-## 10. Decisiones que necesito de Fede
+## 10. Decisiones de Fede
 
-Cada una lleva mi recomendación. Con las respuestas, empiezo el PR 3d-1 (que no depende de 10.3 a 10.7).
+### 10.1 Aprobadas el 16 nov 2026
 
-1. **Endurecedor fuera de la relación.** Su efecto real (curado, brillo, cuarteado) no está en el simulador y los defectos
-   nuevos acordados son solo cráteres y motas. (a) De momento, que solo cambie un poco la viscosidad y salga como
-   **aviso** en el informe; (b) añadir **falta de brillo** como tercer defecto nuevo (reutiliza el brillo seco del
-   material: barato en render, pero es otro defecto que validar). **Recomiendo (a)** y dejar (b) para después.
-2. **Temperatura del taller por intento.** Sin ella, quien mezcla justo como la ficha nunca necesita medir. (a) Que cambie
-   al azar entre 15 y 25 °C (se ve en el termómetro); (b) que la escriba el profesor (la del día); (c) siempre 20 °C.
-   **Recomiendo (a)** con el rango que tú digas. ¿Cuánto cambia de verdad una pintura de 14 s con 6 °C menos?
-3. **Boquilla sucia «sembrada».** Sin ella, la probeta solo tiene consecuencia cuando el mismo alumno no limpió la pistola en
-   el intento anterior. ¿Con qué probabilidad sale una boquilla sucia (propongo 1 de cada 4 intentos) y **también en
-   examen**? **Recomiendo sí, también en examen**: es lo que la prueba de abanico tiene que detectar.
-4. **Depósito que se vacía.** Si el alumno mezcla menos de lo que pide la pieza, ¿la pistola se queda sin pintura (sale solo
-   aire y quedan zonas sin cubrir, con la causa «te quedaste sin pintura»)? Y si pasa, ¿se puede ir a la mesa a rellenar
-   con el reloj en marcha (la mano sigue oreando)? **Recomiendo sí a las dos**: es real y reutiliza «sin cubrir».
-5. **Agua del filtro entre capas.** En un sistema, tras un «Dejar secar» de horas, ¿vuelve a haber agua en el filtro y hay
-   que drenarlo otra vez? **Recomiendo sí**, con una cantidad que crece con el tiempo simulado (tope: el vaso lleno).
-6. **Motas.** El resumen del libro no tiene un apartado de motas. ¿Las causas que pongo (pistola sin purgar o sin limpiar,
-   pintura sin colar) son las que explicas en clase? ¿Cuánto resta una zona de motas frente a una de cráteres
-   (propongo 0,2 y 0,3, cuando un descuelgue grave resta 0,5)?
-7. **Desengrase: uno o dos trapos.** (a) Un trapo húmedo (más sencillo); (b) uno húmedo y otro seco para retirar antes de que
-   evapore, como se hace en muchos talleres. **Recomiendo (a)** salvo que en clase exijas (b).
-8. **Remover la mezcla.** ¿Lo dejamos fuera de esta fase (apartado 6)? **Recomiendo dejarlo para después.**
+| # | Pregunta | Decisión | Qué cambia en la propuesta |
+|---|---|---|---|
+| 1 | Endurecedor fuera de la relación | **Aviso en el informe** | Cambia un poco la viscosidad (`k_end`) y sale como aviso («en el taller la pintura quedaría blanda y sin brillo»). **No** hay defecto de falta de brillo |
+| 2 | Temperatura del taller | **Al azar entre 15 y 25 °C en cada intento, con termómetro visible** | El termómetro de la pared (texto 3D) enseña la temperatura del intento; `factor_temperatura` del paso 2. Va en el PR 3d-1 |
+| 3 | Boquilla sucia «sembrada» | **1 de cada 4 intentos en Medio y Difícil; nunca en Fácil ni en el modo feria** | Probabilidad 0,25 **por nivel** en `data/rutina/` (Fácil 0, Medio 0,25, Difícil 0,25). Va con el nivel elegido: en examen con Medio o Difícil sí sale; en examen con Fácil, no. La feria no pide la rutina (el equipo sale limpio). La boquilla sucia por no haber limpiado la pistola en el intento anterior del mismo alumno (paso 3) sale en todos los niveles: es su propio fallo, no uno sembrado. Va en el PR 3d-2 |
+| 4 | Depósito que se vacía | **Sí, y se rellena con el reloj en marcha** | Si se acaba la pintura del depósito, la pistola echa solo aire: quedan zonas sin cubrir con la causa «te quedaste sin pintura: mezclaste X ml y la pieza pedía unos Y». El botón **«Rellenar»** abre la mesa sin parar el reloj (la mano sigue oreando). Va en el PR 3d-1 (ver apartado 7) |
+| 5 | Agua del filtro entre capas | **Más adelante** | En esta fase el filtro se drena **una vez por sesión** (no se vuelve a llenar tras «Dejar secar») |
+| 8 | Remover la mezcla | **Más adelante** | Sigue descartado en esta fase (apartado 6) |
+
+### 10.2 Pendientes (la respuesta llegó sin rellenar)
+
+Estas tres llegaron con el texto de la plantilla («[pon tu respuesta]», «[Ford 4 / DIN 4]»). No he puesto ninguna respuesta
+por ti. Mientras no lleguen, la propuesta se queda con lo que se ve abajo.
+
+6. **Motas.** ¿Las causas (pistola sin purgar o sin limpiar, pintura sin colar) son las que explicas en clase? ¿Cuánto
+   resta una zona de motas frente a una de cráteres? Propuesta: **0,2 las motas y 0,3 los cráteres** (un descuelgue
+   grave resta 0,5). **Hace falta antes del PR 3d-2.**
+7. **Desengrase: uno o dos trapos.** (a) Un trapo húmedo (más sencillo); (b) uno húmedo y otro seco para retirar antes de
+   que evapore. Recomiendo **(a)** salvo que en clase exijas (b). **Hace falta antes del PR 3d-3.**
+9. **Copa de viscosidad: Ford 4 o DIN 4.** Las fichas de `data/productos/` usan la **Ford 4** y el libro habla de la copa
+   **DIN 4 mm** (discrepancia 13 de `base-libro.md`). La copa del simulador es la que digan las fichas: si en el
+   instituto usáis la DIN 4, hay que cambiar las viscosidades de `data/productos/` y el nombre del campo. **Hace falta
+   antes del PR 3d-1**: los rangos de viscosidad que se añaden en ese PR dependen de la copa.
 
 Además, **comprueba el sitio en el aula**: la mesa va en el lado de la mano libre, a un paso del caballete. Hace falta ~1 m²
 libre a ese lado dentro del área de juego de las gafas. La posición se cambia en `data/rutina/` si no cabe.
-
-**Pendiente de antes que afecta a esta fase:** la copa. Las fichas usan **Ford 4** y el libro habla de la copa **DIN 4 mm**
-(discrepancia 13 de `base-libro.md`). La copa del simulador será la que digan las fichas; si en el instituto usáis la DIN 4,
-hay que cambiar las viscosidades de `data/productos/` antes del PR 3d-1.
