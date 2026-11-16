@@ -1,6 +1,73 @@
 # Propuesta: cómo organizar los menús de selección
 
-**Estado:** propuesta para que Fede decida. **No cambia código ni `data/`.** Fecha: 16 nov 2026.
+**Estado:** **aprobada por Fede el 16 nov 2026 (alternativa C)**, con los cambios del apartado
+[«Decisiones aprobadas»](#decisiones-aprobadas-16-nov-2026) y la [fase 3d](#11-fase-3d-rutina-previa-hecha-con-las-manos).
+Este documento **no cambia código ni `data/`**: la implementación va en PR aparte.
+
+## Decisiones aprobadas (16 nov 2026)
+
+Mandan sobre lo que diga el resto del documento (los apartados 2–10 son la propuesta tal como se presentó).
+
+1. **Alternativa C:** 4 pasos. El paso 3 es **«¿Qué trabajo vas a hacer?»** y el 4, **«Antes de pintar»**
+   (rutina previa guiada).
+2. **Trabajos** (nombres definitivos; **sin cuatricapa**):
+
+   | Grupo | Trabajo | Apunta a | Nota |
+   |---|---|---|---|
+   | Fondos | **Anclaje** | producto `anclaje_wash_primer` | |
+   | Fondos | **Imprimación epoxi** | producto `imprimacion_epoxi` | |
+   | Fondos | **Aparejo** | producto `aparejo_2k` | `aparejo_2k.tres` **no se cambia** (su `tipo = "acabado"` se queda; el grupo lo da la ficha del trabajo, no el producto) |
+   | Acabados | **Monocapa** | producto `acabado_poliuretano` (esmalte monocapa 2K, una capa) | **Para revisar:** la otra lectura es el sistema `monocapa` (imprimación + esmalte). Propongo el producto, porque es lo que piden las piezas en su especificación y lo que usa el modo feria. El sistema `monocapa` se queda en `data/sistemas/`, pero ningún trabajo apunta a él |
+   | Acabados | **Bicapa** | sistema `bicapa` (base + barniz) | |
+   | Acabados | **Tricapa** | sistema `tricapa` (base + intermedia perlada + barniz) | |
+   | Acabados | **Sistema aeronáutico completo** | sistema `aeronautico` (anclaje → imprimación → aparejo → acabado) | |
+
+3. **Dónde se guardan:** carpeta nueva **`data/trabajos/`**, una ficha por trabajo con su nombre, su grupo
+   (fondo / acabado), su orden en la lista y a qué producto o sistema apunta. Se crea en el PR que implemente el
+   paso 3.
+4. **Filtrado por pieza:** un trabajo sale en una pieza solo si la pieza lo admite. Regla: el producto (o
+   **todas** las capas del sistema) está en `productos_permitidos` de la pieza. Ver la tabla de abajo.
+5. **La rutina previa no tiene peso propio en la nota.** Si un paso se hace mal o no se hace, la consecuencia
+   sale **sola**, como defecto en el mapa de espesor (descuelgue, cráteres, motas…), con su causa en el informe
+   («cráteres: no drenaste el filtro de aire»). Ese defecto resta lo que ya reste en la evaluación.
+6. **Nombres de pasos:** «**Limpiar la pistola**» y «**Drenar el filtro de aire**».
+7. **Cambio de diseño:** siempre que se pueda, los pasos de la rutina se hacen **con las manos en el
+   simulador**, no con casillas: mezclar con vaso graduado, medir la viscosidad con la copa, purgar la pistola en
+   un cubo, prueba de abanico en una probeta, drenar el filtro de aire, colar la pintura y desengrasar. La lista
+   de «hecho» queda **solo** para lo que no se implemente. Va en una **fase 3d aparte** (apartado 11). Todo debe
+   funcionar también **en modo escritorio** y **sin coste de render nuevo en las Pico**.
+
+### Tabla pieza → trabajos (para que la revise Fede)
+
+Con los `productos_permitidos` de hoy y la regla del punto 4. ✓ = sale; — = no sale; ★ = el que pide la pieza
+(su `producto_id`), que va el primero de la lista.
+
+| Pieza | Anclaje | Imprimación epoxi | Aparejo | Monocapa | Bicapa | Tricapa | Aeronáutico completo |
+|---|---|---|---|---|---|---|---|
+| Alerón | — | ✓ | — | ★ | — (falta barniz) | — | — |
+| Borde de ataque (NACA 2412) | — | ★ | — | ✓ | — | — | — |
+| Capó de motor | — | ✓ | — | ★ | — | — | — |
+| Compuerta de tren | — | ★ | — | ✓ | — | — | — |
+| Panel curvo de carenado | — | ✓ | — | ★ | — (falta base) | — | — |
+| Panel plano de calibración | ✓ | ★ | — | ✓ | — | — | — (falta aparejo) |
+| Panel con pestañas, nervio y remaches | — | ★ | ✓ | ✓ | — | — | — (falta anclaje) |
+| Puerta de inspección | — | ★ | — | ✓ | — | — | — |
+| Sección de fuselaje | — | ✓ | — | ★ | — | — | — |
+
+**Lo que sale de la tabla:** con los datos de hoy, **Bicapa, Tricapa y Sistema aeronáutico completo no salen en
+ninguna pieza**. Ninguna admite a la vez la base y el barniz (ni la intermedia perlada), y ninguna admite las
+cuatro capas del aeronáutico. Hoy se pueden elegir porque los sistemas no se filtran (problema P2). Para que
+salgan hay que **ampliar `productos_permitidos`** en algunas piezas. Es un cambio de `data/`, así que no lo hago
+aquí. Propuesta para el PR del paso 3, si te parece bien:
+
+| Pieza | Añadir a `productos_permitidos` | Trabajos que ganaría |
+|---|---|---|
+| Panel plano de calibración | `aparejo_2k` | Aparejo, **Aeronáutico completo** |
+| Panel con pestañas, nervio y remaches | `anclaje_wash_primer` | Anclaje, **Aeronáutico completo** |
+| Alerón | `barniz_2k`, `intermedia_perlada` | **Bicapa**, **Tricapa** |
+| Panel curvo de carenado | `base_bicapa`, `intermedia_perlada` | **Bicapa**, **Tricapa** |
+
+Además, el PR llevará un test que falle si algún trabajo de `data/trabajos/` no sale en ninguna pieza.
 
 **Objetivo:** que el alumno entienda **qué vamos a pintar** (qué trabajo de taller hace) y **qué equipo usar**
 (y por qué), con el vocabulario del libro, sin perder lo que ya funciona en las gafas.
@@ -303,6 +370,8 @@ añade la probeta pintable (opcional, ver C).
 - **Opcional, ⚠ render:** «prueba en probeta» real (rociar sobre una chapa de prueba antes de la pieza, como
   pide el libro, ud. 13, p. 371). Es otra superficie pintable con su mapa: **cuesta GPU** mientras se pinta en
   ella y no es imprescindible para el objetivo. La dejaría fuera hasta tener la medida de las Pico con escala 1,0.
+  **→ Aprobado de otra forma:** la probeta va en la fase 3d, calculada en la CPU y sin coste de GPU
+  (apartado 11).
 
 | Pros | Contras |
 |---|---|
@@ -400,7 +469,16 @@ la letra.
 
 ---
 
-## 10. Decisiones que necesito de Fede
+**Plan aprobado** (16 nov 2026): (1) paso 3 «trabajo», con `data/trabajos/`, el filtrado por pieza y el
+vocabulario; (2) paso 4 «Antes de pintar» como guía en el panel, con «Preparar el equipo» entre capas; (3) la
+**fase 3d** (apartado 11): los pasos de la rutina hechos con las manos, en varios PR.
+
+## 10. Decisiones que necesitaba de Fede (respondidas)
+
+Respuestas del 16 nov 2026: 1 → **C**. 2 → la lista de «Decisiones aprobadas», sin cuatricapa. 3 → los pasos se
+hacen **con las manos** (fase 3d); la lista de «hecho» queda solo para lo que no se implemente. 4 → **no hay
+peso aparte**: la consecuencia sale como defecto con su causa. 5 → se filtra por lo que admite la pieza (tabla
+pieza → trabajos). 6 → **`data/trabajos/`**. 7 → `aparejo_2k.tres` **no se cambia**. Las preguntas originales:
 
 1. **¿A, B o C?** (Recomiendo C.)
 2. **Lista de trabajos y sus nombres.** Propuesta: Fondos — *Anclar (wash primer)*, *Imprimar (epoxi)*,
@@ -418,3 +496,114 @@ la letra.
 6. **De dónde salen los trabajos:** carpeta `data/trabajos/` (recomendada) o campo nuevo en productos y sistemas.
 7. **Dato a revisar (sin tocarlo aquí):** `data/productos/aparejo_2k.tres` tiene `tipo = "acabado"`. ¿Es
    intencionado?
+
+---
+
+## 11. Fase 3d: rutina previa hecha con las manos
+
+**Qué es:** los pasos de la rutina del libro (apartado 6.2 de `base-libro.md`; ud. 2, 3, 13 y 14) se hacen
+**con los objetos del taller** en una **mesa de preparación** dentro de la cabina, y no marcando casillas. El
+panel «Antes de pintar» (paso 4) sigue existiendo como **guía**: dice qué toca, enseña lo que pide la ficha y
+marca cada paso cuando el simulador **ve** que se ha hecho. Solo los pasos que no se implementen físicamente
+llevan un botón «Hecho».
+
+**Qué no es:** no hay nota aparte por la rutina (decisión 5). Lo que se hace mal **cambia cómo sale la
+pintura**, y eso se ve en el mapa de espesor, en los defectos y en su causa en el informe.
+
+### 11.1 Reglas de la fase (valen para todos los pasos)
+
+1. **Modo escritorio obligatorio.** Cada paso tiene su manejo con ratón y teclado: clic para coger o soltar,
+   arrastrar para mover, rueda para inclinar (verter) o girar (válvula), y la tecla de acción del paso. Con
+   gafas: grip para coger, inclinar la mano para verter y gatillo para la acción. El mismo código decide el
+   resultado con los dos manejos (como `PunteroMenu` con ratón y mando).
+2. **Sin coste de render nuevo en las Pico mientras se pinta.** Los objetos de la mesa se **ocultan al empezar
+   la cuenta atrás** (un nodo oculto no se dibuja), así que **pintando, el coste es el de hoy**. Durante la
+   rutina sí se ven: es la fase más holgada (en el menú se midieron 72 FPS y GPU 4,5 ms; falta repetir la medida
+   con escala 1,0). Para que ahí tampoco suba de forma apreciable:
+   - mallas sencillas (≤ 500 triángulos cada objeto), **material sin sombreado** y **el mismo atlas horneado** de
+     la cabina (cero texturas nuevas, cero luces, cero sombras);
+   - la mesa y lo que no se mueve, **horneados dentro de la malla de la cabina** (Blender): cero llamadas de
+     dibujo nuevas;
+   - **sin partículas ni simulación de fluidos.** Verter, el chorro de la copa o el agua del filtro son un
+     cilindro o un plano que se escala; los niveles son un número;
+   - **sin raycasts por partícula.** Como mucho, un rayo por frame del objeto que está en la mano;
+   - presupuesto vigilado por un test (como `tests/rendimiento/test_coste_escena_pico.gd`): con la mesa
+     visible, **≤ 8 mallas y ≤ 3.000 triángulos más** que el menú de hoy (19 mallas, ~10.100 triángulos), y
+     **0** más pintando.
+3. **Valores técnicos en `data/`**, nunca en el código: una ficha `data/rutina/por_defecto.tres` (qué pasos
+   están activos en cada nivel de dificultad, tolerancias, cuánto defecto genera cada fallo) y los campos nuevos
+   de los productos (relación de mezcla y tolerancia de viscosidad). Todo `# PENDIENTE VALIDAR (Fede)`.
+4. **Los defectos salen del mapa de espesor** (principio 2 de `CLAUDE.md`). Un fallo de la rutina **no pinta
+   una etiqueta**: cambia el depósito. Por ejemplo, un cráter es un punto donde la pintura se retira y deja
+   espesor casi cero en un anillo, y una mota es un punto con espesor de más. Así los detecta
+   `evaluation/detector_defectos.gd` con su causa, igual que el descuelgue. **Cráteres y motas son defectos
+   nuevos** del detector (hoy no existen): entran en esta fase.
+5. **Fuera de la rutina:** el modo feria y el tutorial de principiantes la dan por hecha (no aparece). En
+   práctica rápida, activa por defecto y apagable en `data/sesion/` (decisión pendiente, abajo).
+6. **Con un sistema de capas:** hay pasos **por sesión** (drenar el filtro, desengrasar) y pasos **por capa**
+   (mezclar, colar, viscosidad, purgar, prueba de abanico, limpiar la pistola al cambiar de producto). Entre capas,
+   «Preparar el equipo» lleva a los pasos por capa del producto siguiente.
+
+### 11.2 Los pasos, su consecuencia y su coste
+
+Orden en que los propone la guía (el alumno puede cambiarlo; hacer un paso tarde también tiene consecuencia,
+por ejemplo desengrasar después de pintar ya no sirve). «Coste» = trabajo de Claude (pequeño ≈ una tarde,
+medio ≈ un día, grande ≈ dos o más) y coste de render durante la rutina. **Pintando, el render no sube en
+ninguno.**
+
+| # | Paso | Cómo se hace (gafas / escritorio) | Qué mide el simulador | Consecuencia si se hace mal o no se hace (defecto → causa en el informe) | Libro | Datos nuevos | Coste trabajo | Render en la rutina (Pico) |
+|---|---|---|---|---|---|---|---|---|
+| 0 | **Leer la ficha** | Panel «Antes de pintar», paso 1 (ya en el paso 4 del menú) | — | Ninguna directa; es la referencia de los demás pasos | ud. 13 | — | Incluido en el paso 4 | 0 |
+| 1 | **Drenar el filtro de aire** | Grifo de purga del filtro de la toma de aire. Gafas: coger la llave y girar; escritorio: clic en la llave y rueda. El vaso del filtro tiene un nivel de agua que baja mientras está abierto; se cierra cuando sale aire | Agua que queda en el vaso al empezar (fracción) | **Cráteres** repartidos al azar por la pieza, más cuanta más agua queda → «cráteres: agua en la red de aire (no drenaste el filtro de aire)» | ud. 2, pp. 38–39, 52–54; ud. 14, p. 407 | `agua_inicial`, cráteres por unidad de agua (`data/rutina/`) | Medio | 1 malla (llave) + 1 plano (nivel de agua); filtro horneado en la cabina |
+| 2 | **Desengrasar** | Trapo con antisilicona. Gafas: coger el trapo y pasarlo por la pieza; escritorio: arrastrar el trapo con el ratón sobre la pieza. Un rayo por frame desde el trapo a la pieza marca la zona limpiada en un **mapa pequeño en la CPU** (32 × 32 por la UV de la pieza) | % de la superficie desengrasada y qué zonas no | **Cráteres / ojos de pez** solo en las zonas sin desengrasar → «cráteres: silicona o grasa en la superficie (zona sin desengrasar)» | ud. 14, p. 407; ud. 13, p. 372 | Tamaño del mapa, cráteres por m² sin desengrasar | Medio | 1 malla (trapo); el mapa no se dibuja en la pieza (solo en el panel, aprendizaje) |
+| 3 | **Mezclar con vaso graduado** | Vaso con marcas de la relación de mezcla. Verter de tres latas (pintura, catalizador, diluyente). Gafas: inclinar la lata sobre el vaso; escritorio: clic en la lata y rueda para inclinar. El caudal depende del ángulo; el nivel es un número | Proporción real de cada componente frente a la ficha (± %) | **Mucho diluyente** → la pintura descuelga antes (baja el umbral de descuelgue) → «descuelgue: exceso de dilución en la mezcla». **Poco diluyente** → viscosidad alta (paso 5). **Catalizador fuera de rango** → falta de brillo (de más: cuarteado) en el acabado → «falta de brillo: catalizador de menos» | ud. 8, p. 269; ud. 11, p. 330; ud. 14, pp. 408–412 | `relacion_mezcla` y su tolerancia en cada producto (**hoy no está en `data/`**; los valores están en `valores-pendientes-validar.md`) | Grande (verter es el gesto más delicado de hacer bien con ratón) | 1 vaso + 3 latas (una en la mano a la vez) + 1 cilindro de nivel |
+| 4 | **Colar la pintura** | Colador de cono sobre el depósito de la pistola; verter el vaso a través de él (mismo gesto que el paso 3) | Si la pintura pasó por el colador | **Motas** (grumos y partículas) repartidas por la pieza → «motas: pintura sin colar» | ud. 2, p. 53; ud. 13, p. 371 | Motas por ml sin colar | Pequeño (reutiliza verter) | 1 malla (colador) |
+| 5 | **Medir la viscosidad con la copa** | Copa Ford 4. Gafas: meter la copa en el vaso, sacarla, y apretar el gatillo cuando el chorro se corta; escritorio: clic para sacar y tecla de acción al corte. El chorro es un cilindro que adelgaza; el cronómetro está en el panel | Segundos medidos frente a los de la ficha (`viscosidad_ford4_s`). Si sale fuera, el alumno corrige con diluyente (vuelve al paso 3) | **Viscosidad alta** → **piel de naranja** → «piel de naranja: viscosidad alta (no ajustaste la mezcla)». **Baja** → **descuelgue** antes. **Sin medir:** no hay defecto por no medir; la consecuencia es la de la mezcla que lleve | ud. 2, p. 47; ud. 14, p. 409 | Tolerancia de viscosidad (± s) por producto; ley viscosidad → umbrales de piel de naranja y descuelgue | Medio | 1 malla (copa) + 1 cilindro (chorro) |
+| 6 | **Purgar la pistola** | Cubo de purga. Apuntar la pistola al cubo y apretar el gatillo ~2 s (gafas y escritorio igual que pintar; la pintura que cae en el cubo no se calcula, solo el tiempo con el gatillo dentro del cubo) | Tiempo de purga con el producto nuevo | **Motas** de restos (del producto anterior o del disolvente) en las **primeras pasadas** → «motas: pistola sin purgar» | ud. 3, p. 77; apartado 6.2, paso 2 | Tiempo mínimo de purga, motas por pasada | Pequeño | 1 malla (cubo); ningún chorro nuevo (se reutiliza el cono de pulverización, que ya existe) |
+| 7 | **Prueba de abanico en probeta** | Probeta de papel de enmascarar junto a la mesa. Rociar como en la pieza: (a) una pasada para ver la forma del abanico; (b) con las orejetas en vertical y sin mover, hasta que gotee, para ver si el goteo es parejo | Se hizo o no; el alumno **ve** la forma y corrige abanico o presión | Por sí sola no tiene defecto: es la ocasión de ver un fallo antes de la pieza. Si el profesor activa una **boquilla sucia** (opción de `data/rutina/`), el abanico sale torcido; si no se hizo la prueba ni se cambió, la pieza sale con **carga irregular** → «carga irregular: abanico defectuoso (boquilla sucia, no hiciste la prueba)» | ud. 3, pp. 88–89; ud. 13, pp. 371, 379–380 | Boquilla sucia (sí/no, asimetría) | **Grande.** Para que no cueste GPU, la probeta **no usa el pintor de GPU**: su dibujo se calcula **en la CPU, en otro hilo**, con el mismo modelo de depósito (gaussiana elíptica) a **64 × 64**, como `CoberturaEnVivo`, y se sube como textura cada 0,2 s | 1 plano + **1 textura de 16 KB** (la única textura nueva de la fase); 0 pintando |
+| 8 | **Limpiar la pistola** | Al terminar (y entre capas, al cambiar de producto), en el mismo cubo: disolvente y gatillo, como al purgar | Si se hizo antes de cambiar de producto o de dejar la pistola | Entre capas: **motas** del producto anterior en la capa siguiente → «motas: pistola sin limpiar entre capas». Al terminar: **aviso en el informe**, sin nota («pistola sin limpiar: en el taller, la siguiente pintura saldría con motas»); con «Repetir», el intento siguiente **del mismo alumno** empieza con la pistola sucia. **Nunca pasa al alumno siguiente** | ud. 3, p. 77 | — | Pequeño (reutiliza el cubo) | 0 (reutiliza el cubo) |
+
+**Pasos que quedan en la lista «Hecho»** (no se implementan con las manos en esta fase): **pasar la gamuza
+atrapapolvo**, **pieza a tierra** y **comprobar juntas y piezas de la pistola**. En aprendizaje, la guía los
+recuerda con un botón «Hecho». No tienen consecuencia en la pintura, porque el simulador no puede saber si se
+hicieron de verdad; quedan anotados en el informe. *(Si más adelante se quiere, la gamuza es la siguiente
+candidata: mismo gesto que desengrasar y consecuencia «motas: polvo en la superficie».)*
+
+### 11.3 Orden de trabajo (PR de la fase 3d)
+
+Cada PR deja la rama verde (`tools/check.sh`) y con su prueba en escritorio.
+
+Sigue el orden que dio Fede: primero mezclar, viscosidad, purgar y probeta; **después** drenar el filtro, colar y
+desengrasar.
+
+| PR | Contenido | Por qué en este orden |
+|---|---|---|
+| 3d-1 | Mesa de preparación horneada en la cabina (Blender); objetos sin sombreado; coger y soltar con ratón y con mando; ocultarlos al pintar; test de presupuesto de render | Es la base de todo lo demás, y aquí sale la primera medida de FPS con gafas |
+| 3d-2 | Mezclar con vaso graduado y medir la viscosidad con la copa (+ campos de mezcla y tolerancia de viscosidad en `data/productos/`) | Primeros de la lista de Fede. El descuelgue y la piel de naranja ya existen: solo se mueve su umbral. La **falta de brillo** por el catalizador es un defecto nuevo (sale del espesor y del producto, como el brillo de hoy) y se añade aquí |
+| 3d-3 | Purgar y limpiar la pistola en el cubo + **motas** en el depósito y en `detector_defectos.gd` (defecto nuevo, con su causa y su descuento) | Las motas hacen falta aquí por primera vez |
+| 3d-4 | Prueba de abanico en la probeta (CPU, 64 × 64) y boquilla sucia | Último de la primera tanda; el más caro de hacer |
+| 3d-5 | Drenar el filtro de aire + **cráteres** en el depósito y en el detector (defecto nuevo) | Los cráteres hacen falta aquí por primera vez |
+| 3d-6 | Colar la pintura (reutiliza el gesto de verter del 3d-2 y las motas del 3d-3) | Pequeño |
+| 3d-7 | Desengrasar (mapa de la CPU por la UV de la pieza; reutiliza los cráteres del 3d-5) | Cierra la fase |
+
+### 11.4 Tests y comprobaciones de la fase 3d
+
+- **Lógica de cada paso, en headless** (sin escena): verter con un ángulo dado durante un tiempo da el volumen
+  esperado; una mezcla fuera de tolerancia cambia el umbral de descuelgue; agua sin drenar → N cráteres en el
+  mapa; zona sin desengrasar → cráteres solo en esa zona; pistola sin purgar → motas solo en las primeras
+  pasadas; limpiar al terminar no cambia la pistola del alumno siguiente.
+- **Defectos con su causa:** cada fallo de la tabla 11.2 sale en el informe (JSON, CSV) con el texto de su causa.
+- **Escritorio:** un recorrido automático con el ratón simulado hace la rutina entera (como
+  `tests/test_flujo_menus.gd`).
+- **Render:** el test de presupuesto (≤ 8 mallas y ≤ 3.000 triángulos más con la mesa; 0 más pintando; 1 textura
+  nueva de 16 KB como máximo).
+- **Con gafas** (a `docs/pruebas-pendientes-gafas.md`): 72 FPS con la mesa a la vista; verter, girar la llave y
+  la copa se hacen sin frustrarse; se leen las marcas del vaso graduado y la copa a la distancia de la mesa.
+
+### 11.5 Lo que queda por decidir de la fase 3d (no bloquea los PR del menú)
+
+1. **¿Rutina activa en práctica rápida?** Propuesta: sí por defecto, apagable en `data/sesion/`.
+2. **¿Qué pasos en cada nivel?** Propuesta: Fácil, solo mezclar, purgar y limpiar (los demás, hechos solos);
+   Medio y Difícil, todos.
+3. **Cuánto defecto genera cada fallo** (cráteres por unidad de agua, motas por ml sin colar…): valores iniciales
+   inventados y razonables, marcados `PENDIENTE VALIDAR (Fede)`, para que los ajustes con gafas.
