@@ -240,6 +240,8 @@ func test_en_medio_la_hoja_tecnica_sin_la_respuesta() -> void:
 	assert_string_contains(panel.etiqueta_hoja.text, "Espesor seco: 15–23 µm")
 	# En Difícil, nada.
 	GestorSesion.volver_al_menu()
+	# El paso del trabajo (que ya está en pantalla) no ofrece el sistema de 2 capas y lo cambia por el de la pieza.
+	assert_true(GestorSesion.seleccionar_sistema("monocapa"))
 	GestorSesion.establecer_dificultad("dificil")
 	assert_true(GestorSesion.iniciar_sesion())
 	entre = _pantalla() as PantallaEntreCapas
