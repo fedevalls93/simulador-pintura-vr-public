@@ -39,6 +39,7 @@ los demás.
 | `ajustes_jugador.gd` | `AjustesJugador`: volumen, mano dominante y estatura. Una sola instancia, `AjustesJugador.compartidos()`, para la portada y el menú de pausa; se guarda en `user://ajustes_jugador.cfg`. |
 | `tipos/configuracion_jugador.gd` | `ConfiguracionJugador`: límites de esos ajustes (`data/jugador/`). |
 | `tipos/perfil_dificultad.gd` | `PerfilDificultad`: nivel de dificultad (`data/dificultad/`); `aplicar(criterios)` da una copia de los criterios con sus tolerancias (también la anchura **relativa** de la ventana de velocidad y cuánto resta la falta de uniformidad). `GestorSesion.dificultad`, `establecer_dificultad(id)` y `criterios_practica(pieza)` (los que usan la nota, el panel de cobertura y las ayudas; en el tutorial, siempre con `dificultad_tutorial`, Fácil). El menú empieza en `dificultad_por_defecto` (Fácil). |
+| `tipos/ficha_trabajo.gd` | `FichaTrabajo`: un trabajo de taller del paso «¿Qué trabajo vas a hacer?» (`data/trabajos/`): nombre, grupo (fondo / acabado), orden y a qué producto o sistema apunta; sin valores técnicos. `admite(pieza)` y `es_el_que_pide(pieza)`. |
 | `tipos/parametros_ahorro.gd` | `ParametrosAhorro`: lo que costaría la práctica en la cabina real (`data/ahorro/`), para el resumen de ahorro. |
 | `tipos/paleta_colores.gd` | `PaletaColores`: colores del menú de mano (`data/colores/`). `GestorSesion.establecer_color()` solo deja cambiarlo entre piezas y `producto_de_sesion()` pinta con él (una copia del producto). |
 
@@ -106,6 +107,8 @@ los demás.
 ### Métodos
 
 - `Fichas.producto(id)`, `Fichas.pistola(id)`, `Fichas.pieza(id)`, `Fichas.criterios(id)` → ficha o `null`.
+- `Fichas.trabajo(id)`, `Fichas.trabajos()` (fondos y luego acabados, cada grupo en su orden) y
+  `Fichas.trabajos_de_pieza(pieza)` (solo los que admite la pieza; el que pide la pieza, el primero).
 - `Fichas.dificultad(id)`, `Fichas.dificultades()` (ordenadas) y
   `Fichas.criterios_con_dificultad(criterios_id, dificultad_id)` (copia ajustada, guardada).
 - `Fichas.listar(carpeta)` → identificadores disponibles (`Fichas.CARPETA_PRODUCTOS`, etc.).

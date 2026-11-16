@@ -1,14 +1,15 @@
 extends GutTest
 ## Tabla pieza → trabajos (docs/propuesta-menus.md, «Decisiones aprobadas» del 16 nov 2026).
 ##
-## Un trabajo es un producto suelto o un sistema de capas (data/sistemas/). Un producto encaja
-## con una pieza si está en sus productos_permitidos; un sistema, si están TODAS sus capas.
-## Este test fija la tabla que ha revisado Fede: si alguien cambia productos_permitidos o un
-## sistema, falla y dice qué pieza ha cambiado. También comprueba que cada pieza tiene un
-## espesor objetivo coherente para todo lo que admite (producto suelto y cada capa de cada
+## Un trabajo (data/trabajos/) es un producto suelto o un sistema de capas (data/sistemas/). Un
+## producto encaja con una pieza si está en sus productos_permitidos; un sistema, si están TODAS sus
+## capas. Este test fija la tabla que ha revisado Fede: si alguien cambia productos_permitidos, un
+## sistema o un trabajo, falla y dice qué pieza ha cambiado. También comprueba que cada pieza tiene
+## un espesor objetivo coherente para todo lo que admite (producto suelto y cada capa de cada
 ## sistema) y que el modo feria sigue usando su pieza y su producto.
 
-## Trabajos aprobados: id del trabajo → [producto o sistema, id en data/].
+## Trabajos aprobados: id del trabajo → [producto o sistema, id en data/]. Es la lista que revisó
+## Fede (sin cuatricapa y sin el sistema de 2 capas): data/trabajos/ tiene que ser exactamente esta.
 const TRABAJOS := {
 	"anclaje": ["producto", "anclaje_wash_primer"],
 	"imprimacion_epoxi": ["producto", "imprimacion_epoxi"],
@@ -21,27 +22,15 @@ const TRABAJOS := {
 
 ## La tabla de docs/propuesta-menus.md (en el orden de TRABAJOS).
 const TABLA := {
-	"aleron": ["imprimacion_epoxi", "acabado_monocapa"],
+	"aleron": ["imprimacion_epoxi", "acabado_monocapa", "bicapa", "tricapa"],
 	"borde_ataque": ["imprimacion_epoxi", "acabado_monocapa"],
 	"carenado_motor": ["imprimacion_epoxi", "acabado_monocapa"],
 	"compuerta_tren": ["imprimacion_epoxi", "acabado_monocapa"],
-	"panel_carenado": ["imprimacion_epoxi", "acabado_monocapa"],
+	"panel_carenado": ["imprimacion_epoxi", "acabado_monocapa", "bicapa", "tricapa"],
 	"panel_plano": ["anclaje", "imprimacion_epoxi", "aparejo", "acabado_monocapa", "aeronautico"],
 	"panel_remachado": ["anclaje", "imprimacion_epoxi", "aparejo", "acabado_monocapa", "aeronautico"],
 	"puerta_inspeccion": ["imprimacion_epoxi", "acabado_monocapa"],
 	"seccion_fuselaje": ["imprimacion_epoxi", "acabado_monocapa"],
-}
-
-
-## Trabajos que aún no salen en ninguna pieza, con la pieza que los ganará y cuándo.
-## Bicapa y Tricapa: el alerón y el panel curvo de carenado pasarán a admitirlos en la fase 3a
-## (paso «¿Qué trabajo vas a hacer?»), añadiendo barniz_2k / base_bicapa e intermedia_perlada
-## a sus productos_permitidos. Con 5 productos no caben en el paso «Producto y modo» de hoy
-## sin desplazar (decisión de Fede, 16 nov 2026). Al hacerlo, vaciar esta lista y poner
-## bicapa y tricapa en sus filas de TABLA.
-const PENDIENTES_FASE_3A := {
-	"bicapa": ["aleron", "panel_carenado"],
-	"tricapa": ["aleron", "panel_carenado"],
 }
 
 
@@ -85,23 +74,49 @@ func test_la_tabla_pieza_trabajos_es_la_revisada() -> void:
 			assert_eq(_trabajos_de(Fichas.pieza(id)), TABLA[id], "%s: sus trabajos han cambiado" % id)
 
 
-func test_cada_trabajo_sale_en_alguna_pieza_salvo_los_pendientes_de_la_fase_3a() -> void:
+func test_data_trabajos_es_la_lista_aprobada() -> void:
+	var ids := Fichas.listar(Fichas.CARPETA_TRABAJOS)
+	var aprobados := PackedStringArray(TRABAJOS.keys())
+	aprobados.sort()
+	assert_eq(ids, aprobados, "data/trabajos/ no es la lista aprobada (¿un trabajo de más o de menos?)")
+	for id: String in TRABAJOS:
+		var ficha := Fichas.trabajo(id)
+		assert_not_null(ficha, id)
+		if ficha == null:
+			continue
+		assert_eq(ficha.id, id)
+		assert_eq(ficha.validar(), PackedStringArray(), "%s: ficha incorrecta" % id)
+		if TRABAJOS[id][0] == "producto":
+			assert_eq(ficha.producto_id, TRABAJOS[id][1], "%s apunta a otro producto" % id)
+			assert_eq(ficha.sistema_id, "")
+		else:
+			assert_eq(ficha.sistema_id, TRABAJOS[id][1], "%s apunta a otro sistema" % id)
+			assert_eq(ficha.producto_id, "")
+
+
+func test_el_menu_ofrece_a_cada_pieza_los_trabajos_de_la_tabla() -> void:
+	# Lo que sale en el paso «¿Qué trabajo vas a hacer?» (Fichas.trabajos_de_pieza) es la tabla revisada.
+	for id in Fichas.listar(Fichas.CARPETA_PIEZAS):
+		var pieza := Fichas.pieza(id)
+		var ofrecidos := []
+		for ficha in Fichas.trabajos_de_pieza(pieza):
+			ofrecidos.append(ficha.id)
+		var esperados: Array = (TABLA[id] as Array).duplicate()
+		assert_eq(ofrecidos.size(), esperados.size(), "%s: el menú no ofrece lo de la tabla" % id)
+		for trabajo: String in esperados:
+			assert_true(ofrecidos.has(trabajo), "%s: el menú no ofrece %s" % [id, trabajo])
+		# Y el que pide la pieza va el primero.
+		assert_eq(Fichas.trabajos_de_pieza(pieza)[0].producto_id, pieza.producto_id,
+				"%s: el que pide la pieza debe ir el primero" % id)
+
+
+func test_cada_trabajo_sale_en_alguna_pieza() -> void:
 	for trabajo: String in TRABAJOS:
 		var piezas := PackedStringArray()
 		for id: String in TABLA:
 			if (TABLA[id] as Array).has(trabajo):
 				piezas.append(id)
-		if PENDIENTES_FASE_3A.has(trabajo):
-			assert_true(piezas.is_empty(),
-					"%s ya sale en %s: quitarlo de PENDIENTES_FASE_3A" % [trabajo, ", ".join(piezas)])
-		else:
-			assert_false(piezas.is_empty(), "%s: no sale en ninguna pieza" % trabajo)
-
-
-func test_las_piezas_pendientes_de_la_fase_3a_existen() -> void:
-	for trabajo: String in PENDIENTES_FASE_3A:
-		for id: String in PENDIENTES_FASE_3A[trabajo]:
-			assert_not_null(Fichas.pieza(id), "%s: la pieza %s que lo ganará no existe" % [trabajo, id])
+		assert_false(piezas.is_empty(), "%s: no sale en ninguna pieza" % trabajo)
 
 
 func test_el_espesor_objetivo_de_cada_pieza_cubre_todo_lo_que_admite() -> void:

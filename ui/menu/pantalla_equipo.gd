@@ -12,7 +12,7 @@ extends MarcoMenu
 ##     objetivo (FichaProducto); se evalúa contra el de la elegida.
 ## Son los mismos valores que el menú de mano (los de la pistola de gun/, por su interfaz
 ## pública): lo que se ajusta aquí es lo que hay al empezar y lo que se ve en el menú de mano.
-## Atrás: a producto y modo (o, con práctica rápida, al nombre). Aceptar ("Empezar"):
+## Atrás: al paso del trabajo (o, con práctica rápida, al nombre). Aceptar ("Empezar"):
 ## GestorSesion.iniciar_sesion(). Los cambios se aplican en el momento (no hay nada
 ## pendiente de aceptar al volver).
 
@@ -331,7 +331,7 @@ func _atras() -> void:
 	if GestorSesion.practica_rapida_lista():
 		_menu.salir_de_equipo()
 	else:
-		_menu.ir_a_paso(MenuSesion.PASO_PRODUCTO)
+		_menu.ir_a_paso(MenuSesion.PASO_TRABAJO)
 
 
 func _aridad(senal: StringName) -> int:

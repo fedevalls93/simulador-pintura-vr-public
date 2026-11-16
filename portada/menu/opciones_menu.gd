@@ -33,7 +33,7 @@ const TITULOS := {
 }
 
 const DESCRIPCIONES := {
-	PRACTICA: "La práctica completa: eliges alumno, pieza, producto y modo. Al terminar, nota, mapa de espesor sobre la pieza e informe.",
+	PRACTICA: "La práctica completa: eliges alumno, pieza, trabajo y modo. Al terminar, nota, mapa de espesor sobre la pieza e informe.",
 	PRACTICA_RAPIDA: "Directo a pintar, sin escribir el nombre: %s en modo %s.",
 	TUTORIAL: "Aprende paso a paso a manejar la pistola: distancia, velocidad, ángulo y solape entre pasadas.",
 	REPETICION: "Vuelve a ver una práctica guardada: el recorrido de la pistola y cómo se fue cargando la pintura.",

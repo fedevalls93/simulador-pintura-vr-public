@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="FichaTrabajo" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_trabajo.gd" id="1_trabajo"]
+
+; Trabajo «Aparejo» del paso «¿Qué trabajo vas a hacer?» del menú.
+; Aparejo 2K de alto espesor: rellena y nivela antes del acabado. Una capa. Su ficha de producto
+; (aparejo_2k.tres) dice tipo = "acabado", y NO se cambia: el grupo lo da esta ficha, no el producto.
+; No lleva valores técnicos: espesores y manos salen del producto al que apunta (data/productos/aparejo_2k.tres).
+; Explicación para Fede: data/trabajos/README.md.
+
+[resource]
+script = ExtResource("1_trabajo")
+id = "aparejo"
+nombre = "Aparejo"
+grupo = "fondo"
+orden = 3
+producto_id = "aparejo_2k"

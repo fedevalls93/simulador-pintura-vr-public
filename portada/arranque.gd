@@ -238,7 +238,7 @@ func _preparar_sesion(id: StringName) -> void:
 		GestorSesion.cambiar_alumno()
 
 
-## Con la escena de la práctica ya montada: alumno, pieza, producto y modo, y a pintar.
+## Con la escena de la práctica ya montada: alumno, pieza, trabajo y modo, y a pintar.
 func _empezar_practica_rapida() -> void:
 	GestorSesion.establecer_alumno(configuracion.alumno_practica_rapida)
 	var ficha := Fichas.pieza(configuracion.pieza_practica_rapida)

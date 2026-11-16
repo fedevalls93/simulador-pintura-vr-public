@@ -12,7 +12,7 @@ gafas (rayo del mando) y sin ellas (ratón).
 - **Arranque** (`arranque.tscn` / `arranque.gd`): pone la portada y cambia de escena con un
   fundido. Mientras se ve la portada, carga en segundo plano la escena de la práctica (y la
   recoge al salir, para no dejar un hilo trabajando).
-  - *Práctica* → `core/principal.tscn` (menú de alumno, pieza, producto y modo).
+  - *Práctica* → `core/principal.tscn` (menú de alumno, pieza, trabajo y modo).
   - *Práctica rápida* → la práctica con el alumno "Invitado", la pieza y el modo de
     `data/portada/` y la cuenta atrás ya en marcha.
   - *Tutorial* → la práctica, pidiendo el nombre y entrando en el tutorial (tutorial/).

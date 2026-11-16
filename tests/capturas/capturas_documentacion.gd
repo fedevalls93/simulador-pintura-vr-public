@@ -53,7 +53,7 @@ func _hacer() -> void:
 	root.get_node("Calidad").call(&"mostrar_monitor", false)
 	await _esperar(30)
 
-	# 1. Menú: alumno, pieza, producto y modo aprendizaje; empezar. Con la pieza ya en
+	# 1. Menú: alumno, pieza, trabajo y modo aprendizaje; empezar. Con la pieza ya en
 	#    el caballete, la cabina vista desde la puerta.
 	var interfaz := _principal.get("interfaz") as InterfazSesion
 	var alumno := interfaz.menu.pantalla_actual as PantallaAlumno
@@ -66,8 +66,8 @@ func _hacer() -> void:
 	await _capturar_menu(interfaz, "menu-2-pieza.png")
 	await _capturar_desde(Vector3(-3.1, 2.15, 1.65), Vector3(0.9, 1.05, -0.1), "escena-cabina.png")
 	pantalla_pieza.boton_siguiente.pressed.emit()
-	await _capturar_menu(interfaz, "menu-3-producto-modo.png")
-	(interfaz.menu.pantalla_actual as PantallaProductoModo).boton_siguiente.pressed.emit()
+	await _capturar_menu(interfaz, "menu-3-trabajo.png")
+	(interfaz.menu.pantalla_actual as PantallaTrabajo).boton_siguiente.pressed.emit()
 	(interfaz.menu.pantalla_actual as PantallaEquipo).boton_empezar.pressed.emit()
 	await _esperar(10)
 

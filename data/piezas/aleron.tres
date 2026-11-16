@@ -106,6 +106,9 @@ parametros_generador = {
 }
 ; PENDIENTE VALIDAR (Fede): altura del centro del alerón colgado (cresta a 1,4 m).
 altura_trabajo_m = 1.25
-; Máximo 3 productos por pieza: más no caben en el paso «Producto» del menú (800 px de alto).
-productos_permitidos = PackedStringArray("acabado_poliuretano", "imprimacion_epoxi", "base_bicapa")
+; Trabajos que admite (paso «¿Qué trabajo vas a hacer?», data/trabajos/): Imprimación epoxi, Acabado monocapa
+; (esmalte), Bicapa (base_bicapa + barniz_2k) y Tricapa (base_bicapa + intermedia_perlada + barniz_2k). Un
+; sistema sale si la pieza admite TODAS sus capas; por eso van aquí barniz_2k e intermedia_perlada.
+; La tabla pieza → trabajos la fija tests/piezas/test_piezas_trabajos.gd.
+productos_permitidos = PackedStringArray("acabado_poliuretano", "imprimacion_epoxi", "base_bicapa", "barniz_2k", "intermedia_perlada")
 zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes"), SubResource("zona_morro"), SubResource("zona_borde_salida"), SubResource("zona_remaches")])

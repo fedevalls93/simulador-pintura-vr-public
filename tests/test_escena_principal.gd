@@ -221,7 +221,7 @@ func test_en_examen_no_se_puede_volver_a_encender_ninguna_ayuda() -> void:
 
 
 func test_flujo_completo_en_escritorio() -> void:
-	# 1. Menú: alumno, pieza, producto y modo (con los botones de verdad).
+	# 1. Menú: alumno, pieza, trabajo y modo (con los botones de verdad).
 	var alumno := _pantalla() as PantallaAlumno
 	assert_not_null(alumno, "empieza pidiendo el alumno")
 	alumno.campo.text = "Lucía Prueba"
@@ -230,7 +230,7 @@ func test_flujo_completo_en_escritorio() -> void:
 	var pieza := _pantalla() as PantallaPieza
 	(pieza.botones_pieza["panel_plano"] as Button).pressed.emit()
 	pieza.boton_siguiente.pressed.emit()
-	var producto := _pantalla() as PantallaProductoModo
+	var producto := _pantalla() as PantallaTrabajo
 	assert_not_null(producto)
 	producto.boton_siguiente.pressed.emit()
 	await wait_process_frames(1)

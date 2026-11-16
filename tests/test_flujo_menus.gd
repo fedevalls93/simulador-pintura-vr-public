@@ -1,6 +1,6 @@
 extends GutTest
 ## Recorre el flujo completo con los menús reales (MenuSesion + GestorSesion):
-## nombre → pieza → producto y modo → cuenta atrás → pintar → resultados → repetir.
+## nombre → pieza → trabajo (y modo) → cuenta atrás → pintar → resultados → repetir.
 ## Usa el autoload GestorSesion con un historial de prueba.
 
 const RUTA_HISTORIAL := "user://tests/historial_menus.json"
@@ -66,14 +66,14 @@ func test_flujo_completo() -> void:
 	_llegar_a_producto("Lucía Martí", "panel_remachado")
 	assert_eq(GestorSesion.alumno, "Lucía Martí")
 	assert_eq(GestorSesion.pieza.id, "panel_remachado")
-	assert_is(_pantalla(), PantallaProductoModo)
-	var producto_modo := _pantalla() as PantallaProductoModo
-	assert_true(producto_modo.botones_producto.has("acabado_poliuretano"))
-	(producto_modo.botones_producto["acabado_poliuretano"] as Button).pressed.emit()
-	(producto_modo.botones_modo[GestorSesion.MODO_APRENDIZAJE] as Button).pressed.emit()
+	assert_is(_pantalla(), PantallaTrabajo)
+	var trabajo := _pantalla() as PantallaTrabajo
+	assert_true(trabajo.botones_trabajo.has("acabado_monocapa"))
+	(trabajo.botones_trabajo["acabado_monocapa"] as Button).pressed.emit()
+	(trabajo.botones_modo[GestorSesion.MODO_APRENDIZAJE] as Button).pressed.emit()
 	assert_eq(GestorSesion.producto.id, "acabado_poliuretano")
-	assert_false(producto_modo.boton_siguiente.disabled)
-	producto_modo.boton_siguiente.pressed.emit()
+	assert_false(trabajo.boton_siguiente.disabled)
+	trabajo.boton_siguiente.pressed.emit()
 	assert_is(_pantalla(), PantallaEquipo, "después del producto, el equipo")
 	(_pantalla() as PantallaEquipo).boton_empezar.pressed.emit()
 
@@ -113,9 +113,9 @@ func test_flujo_completo() -> void:
 
 func test_examen_sin_ayudas_y_cambiar_pieza() -> void:
 	_llegar_a_producto("Pau Gil", "panel_plano")
-	var producto_modo := _pantalla() as PantallaProductoModo
-	(producto_modo.botones_modo[GestorSesion.MODO_EXAMEN] as Button).pressed.emit()
-	producto_modo.boton_siguiente.pressed.emit()
+	var trabajo := _pantalla() as PantallaTrabajo
+	(trabajo.botones_modo[GestorSesion.MODO_EXAMEN] as Button).pressed.emit()
+	trabajo.boton_siguiente.pressed.emit()
 	(_pantalla() as PantallaEquipo).boton_empezar.pressed.emit()
 	GestorSesion.avanzar(10.0)
 	assert_null((_pantalla() as PantallaPintando).monitor, "examen: sin ayudas")
@@ -133,7 +133,7 @@ func test_examen_sin_ayudas_y_cambiar_pieza() -> void:
 
 func test_sin_respuesta_de_evaluacion() -> void:
 	_llegar_a_producto("Ona Puig", "panel_carenado")
-	(_pantalla() as PantallaProductoModo).boton_siguiente.pressed.emit()
+	(_pantalla() as PantallaTrabajo).boton_siguiente.pressed.emit()
 	(_pantalla() as PantallaEquipo).boton_empezar.pressed.emit()
 	GestorSesion.avanzar(10.0)
 	GestorSesion.terminar_sesion()

@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://core/tipos/perfil_dificultad.gd" id="1_perfil"]
 
 ; Nivel de dificultad «Difícil»: tolerancias con las que se evalúa la práctica.
-; Se elige en el menú (paso «Producto y modo») y sale en el informe. Solo cambia cómo se
+; Se elige en el menú (paso «¿Qué trabajo vas a hacer?», franja de abajo) y sale en el informe. Solo cambia cómo se
 ; juzga: la pintura se deposita y descuelga igual en los tres niveles.
 ; Explicación para Fede: docs/docente/manual-profesor.md («Niveles de dificultad»).
 ; Se edita con un editor de texto (si se guarda desde Godot, se borran los comentarios).

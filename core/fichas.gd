@@ -17,6 +17,7 @@ const CARPETA_DIFICULTAD := "dificultad"
 const CARPETA_SISTEMAS := "sistemas"
 const CARPETA_EVALUACION_SISTEMAS := "evaluacion_sistemas"
 const CARPETA_SECADO := "secado"
+const CARPETA_TRABAJOS := "trabajos"
 
 
 static func producto(id: String) -> FichaProducto:
@@ -48,6 +49,42 @@ static func sistemas() -> Array[SistemaPintado]:
 		if ficha != null:
 			lista.append(ficha)
 	lista.sort_custom(func(a: SistemaPintado, b: SistemaPintado) -> bool: return a.orden < b.orden)
+	return lista
+
+
+## Trabajo de taller (producto suelto o sistema) de data/trabajos/.
+static func trabajo(id: String) -> FichaTrabajo:
+	return _cargar(CARPETA_TRABAJOS, id) as FichaTrabajo
+
+
+## Todos los trabajos de data/trabajos/: los fondos primero y los acabados después, cada grupo
+## en su orden (campo «orden»).
+static func trabajos() -> Array[FichaTrabajo]:
+	var lista: Array[FichaTrabajo] = []
+	for id in listar(CARPETA_TRABAJOS):
+		var ficha := trabajo(id)
+		if ficha != null:
+			lista.append(ficha)
+	lista.sort_custom(func(a: FichaTrabajo, b: FichaTrabajo) -> bool:
+		var grupo_a := FichaTrabajo.GRUPOS.find(a.grupo)
+		var grupo_b := FichaTrabajo.GRUPOS.find(b.grupo)
+		if grupo_a != grupo_b:
+			return grupo_a < grupo_b
+		return a.orden < b.orden if a.orden != b.orden else a.id < b.id)
+	return lista
+
+
+## Los trabajos que admite la pieza, en el orden del menú: el que pide la pieza (su producto
+## recomendado) va el primero y los demás, fondos y luego acabados, cada grupo en su orden.
+static func trabajos_de_pieza(ficha_pieza: FichaPieza) -> Array[FichaTrabajo]:
+	var lista: Array[FichaTrabajo] = []
+	for ficha in trabajos():
+		if ficha.admite(ficha_pieza):
+			lista.append(ficha)
+	for k in lista.size():
+		if lista[k].es_el_que_pide(ficha_pieza):
+			lista.push_front(lista.pop_at(k))
+			break
 	return lista
 
 

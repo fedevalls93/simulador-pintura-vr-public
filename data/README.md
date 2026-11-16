@@ -7,6 +7,7 @@ lee estas fichas con `Fichas.producto(id)`, `Fichas.pistola(id)`, etc. (core/).
 | Carpeta | Tipo de ficha | Fichas por defecto |
 |---|---|---|
 | `productos/` | `FichaProducto` | `anclaje_wash_primer`, `imprimacion_epoxi`, `aparejo_2k`, `base_bicapa`, `barniz_2k`, `acabado_poliuretano` (esmalte monocapa): hojas técnicas reales con su fuente en cada valor; `intermedia_perlada` (capa intermedia del tricapa, a partir de la base bicapa) |
+| `trabajos/` | `FichaTrabajo` (core/) | `anclaje`, `imprimacion_epoxi`, `aparejo`, `acabado_monocapa`, `bicapa`, `tricapa`, `aeronautico`: los trabajos de taller del paso «¿Qué trabajo vas a hacer?» del menú; cada uno solo dice su nombre, su grupo (fondo o acabado), su orden y a qué producto o sistema apunta (ver `trabajos/README.md`) |
 | `sistemas/` | `SistemaPintado` (capas `CapaSistema`) | `monocapa`, `bicapa`, `tricapa`, `aeronautico`: capas en orden con producto, manos, espesor y por qué va cada una antes |
 | `evaluacion_sistemas/` | `CriteriosSistema` | `por_defecto`: pesos de la nota de un sistema (capas / conjunto), lo que resta cada error de orden y de secado y sus causas |
 | `secado/` | `ConfiguracionSecado` | `por_defecto`: tiempos que se pueden elegir en «Dejar secar» y la ayuda de cada nivel |

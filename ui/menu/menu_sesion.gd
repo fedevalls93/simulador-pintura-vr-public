@@ -3,9 +3,9 @@ extends Control
 ## Interfaz 2D del panel principal: cabecera fija y la pantalla de cada fase.
 ##
 ## Se dibuja dentro de un PanelMenu3D (VR y escritorio). Sigue al autoload
-## GestorSesion: en el menú enseña los pasos alumno → pieza → producto, modo y
-## dificultad (o sistema de pintado de varias capas) → equipo (boquilla, presión, abanico y
-## color) (o, con práctica rápida,
+## GestorSesion: en el menú enseña los pasos alumno → pieza → trabajo (un producto suelto o un
+## sistema de capas, de data/trabajos/; con el modo y la dificultad en una franja) → equipo
+## (boquilla, presión, abanico y color) (o, con práctica rápida,
 ## solo el nombre; o, si hay un intento interrumpido,
 ## la pantalla para recuperarlo); después cuenta atrás, pintando, evaluando,
 ## resultados y, al recuperar un intento, recuperando. Con un sistema de pintado, entre capa
@@ -18,13 +18,13 @@ extends Control
 
 const PASO_ALUMNO := 0
 const PASO_PIEZA := 1
-const PASO_PRODUCTO := 2
+const PASO_TRABAJO := 2
 const PASO_EQUIPO := 3
 ## Aire de arriba del contenido (px de la maqueta): con la barra de la cabina encima basta poco;
 ## sin ella (pintando) es el 5 % del lado menor del panel (data/legibilidad/).
 const MARGEN_ARRIBA := 20
 const MARGEN_ARRIBA_SIN_CABECERA := 44
-const NOMBRES_PASOS := ["Alumno", "Pieza", "Producto y modo", "Equipo"]
+const NOMBRES_PASOS := ["Alumno", "Pieza", "Trabajo", "Equipo"]
 
 var paso: int = PASO_ALUMNO
 var pantalla_actual: Control = null
@@ -103,7 +103,7 @@ func suspender(si: bool) -> void:
 		_al_cambiar_estado(GestorSesion.estado)
 
 
-## Cambia de paso dentro del menú (alumno, pieza, producto y modo).
+## Cambia de paso dentro del menú (alumno, pieza, trabajo y equipo).
 func ir_a_paso(nuevo_paso: int) -> void:
 	paso = clampi(nuevo_paso, PASO_ALUMNO, PASO_EQUIPO)
 	if GestorSesion.estado == GestorSesion.ESTADO_MENU:
@@ -273,8 +273,8 @@ func _mostrar_menu() -> void:
 				_poner(PantallaAlumno.new(self))
 			PASO_PIEZA:
 				_poner(PantallaPieza.new(self))
-			PASO_PRODUCTO:
-				_poner(PantallaProductoModo.new(self))
+			PASO_TRABAJO:
+				_poner(PantallaTrabajo.new(self))
 			_:
 				_poner(PantallaEquipo.new(self))
 		_actualizar_pasos()

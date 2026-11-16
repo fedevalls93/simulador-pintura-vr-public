@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FichaTrabajo" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_trabajo.gd" id="1_trabajo"]
+
+; Trabajo «Acabado monocapa (esmalte)» del paso «¿Qué trabajo vas a hacer?» del menú.
+; Esmalte de poliuretano 2K, solo el esmalte y una capa (decidido el 16 nov 2026: monocapa = esmalte
+; solo). El sistema de 2 capas (imprimación + esmalte, data/sistemas/monocapa.tres) NO se ofrece como
+; trabajo por ahora.
+; No lleva valores técnicos: espesores y manos salen del producto al que apunta (data/productos/acabado_poliuretano.tres).
+; Explicación para Fede: data/trabajos/README.md.
+
+[resource]
+script = ExtResource("1_trabajo")
+id = "acabado_monocapa"
+nombre = "Acabado monocapa (esmalte)"
+grupo = "acabado"
+orden = 1
+producto_id = "acabado_poliuretano"

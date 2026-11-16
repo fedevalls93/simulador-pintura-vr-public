@@ -120,6 +120,24 @@ func test_si_el_modo_estaba_activo_arranca_directamente_en_feria() -> void:
 	assert_eq(GestorSesion.pieza.id, _config.pieza_id, "la pieza del reto, ya montada detrás de la espera")
 
 
+func test_la_feria_arranca_con_el_panel_plano_y_el_esmalte_a_60_um() -> void:
+	# Pase lo que pase con los menús de elegir trabajo (data/trabajos/) o con lo que admite cada pieza,
+	# el reto de la feria es siempre el panel plano con el esmalte monocapa a 60 µm, sin sistema de capas.
+	var feria := await _montar(true)
+	assert_eq(GestorSesion.pieza.id, "panel_plano", "la pieza montada detrás de la espera")
+	_hasta_el_reto(feria)
+	assert_eq(feria.flujo.fase, FlujoFeria.RETO)
+	assert_eq(GestorSesion.pieza.id, "panel_plano")
+	assert_eq(GestorSesion.producto.id, "acabado_poliuretano", "el esmalte")
+	assert_null(GestorSesion.sistema_efectivo(), "una sola capa, sin sistema")
+	assert_eq(GestorSesion.producto_de_sesion().id, "acabado_poliuretano")
+	assert_eq(GestorSesion.pieza.objetivo_seco_um(GestorSesion.producto_de_sesion()), 60.0, "60 µm secos")
+	assert_eq(GestorSesion.pieza.minimo_seco_um(GestorSesion.producto_de_sesion()), 51.0)
+	assert_eq(GestorSesion.pieza.maximo_seco_um(GestorSesion.producto_de_sesion()), 76.0)
+	var interfaz := _principal.get("interfaz") as InterfazSesion
+	assert_true(interfaz.menu.suspendido, "sin el paso del trabajo: la feria no pasa por los menús")
+
+
 func test_el_estado_activo_sobrevive_a_un_reinicio_real() -> void:
 	var feria := await _montar(true)
 	assert_true(feria.activo)
