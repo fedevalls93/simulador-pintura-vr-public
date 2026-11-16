@@ -16,7 +16,7 @@ Todos los menús del simulador se manejan igual, con gafas y sin ellas:
   rayos** (antes solo valía el del mando libre). El menú de mano no se mueve: va en la muñeca.
 
 Capturas de cada menú: [`capturas/menus/`](capturas/menus/) (se rehacen con
-`tools/capturas.sh navegacion`; rehechas el 16 nov 2026, con los paneles ya agrandados).
+`tools/capturas.sh navegacion`; rehechas el 16 nov 2026, con los paneles ya agrandados y «Antes de pintar»).
 
 ## Botones y teclas
 
@@ -64,7 +64,7 @@ paneles flotantes se dibujan al 75 % de píxeles).
 | Alumno (nombre y teclado) | **No** (solo «Menú» arriba) / Siguiente | Atrás (portada; avisa si hay nombre sin aceptar) / Siguiente | Sí → sí | Sí si hiciera falta | Libre con su rayo → los dos | Sí (grip libre) |
 | Selección de pieza | Atrás / Siguiente | Atrás / Siguiente | Sí → sí | Lista de piezas, ficha y pantalla | Libre con su rayo → los dos | Sí |
 | Trabajo (antes «Producto, modo, dificultad») | Atrás / Siguiente | Atrás / Siguiente: equipo | **No: Atrás y «Siguiente: equipo» quedaban fuera del panel, por abajo** → sí (y sigue sí tras el cambio del 16 nov: ver «El paso «¿Qué trabajo vas a hacer?»») | **Sí** (la columna de dificultad; aviso ▼) → no | Ninguno (no había lista) → los dos | Sí |
-| Equipo (boquilla, presión, abanico, colores, tipo de mano) | Atrás / Empezar | Atrás / Empezar | Sí → sí | Lista de boquillas y pantalla | Libre con su rayo → los dos | Sí |
+| Antes de pintar (antes «Equipo»: la rutina en 6 pasos) | Atrás / Empezar | Atrás / Empezar (entre capas: Atrás / Listo) | Sí → sí, en cada uno de los 6 pasos | No hace falta | Libre con su rayo → los dos | Sí |
 | Práctica rápida | **No** / Empezar | Atrás (portada; avisa nombre sin aceptar) / Empezar | Sí → sí | Sí si hiciera falta | — → los dos | Sí |
 | Recuperar intento | **No** / Continuar pintando | Atrás (portada; el intento sigue guardado) / Continuar pintando | Sí → sí | Sí si hiciera falta | — → los dos | Sí |
 | Repetir sesiones (lista) | **No** («Ir a la práctica») / — | Atrás (portada; con una repetición abierta, la cierra) / — (se elige de la lista) | Sí → sí | Lista de prácticas | Libre con su rayo → los dos | Sí |
@@ -106,7 +106,7 @@ lleva el subtítulo «SIMULADOR · FP AERONÁUTICA · IES VALL D'ALBA» (sigue e
 mientras se pinta; los botones de opción son algo más bajos; la lista de **Repetir sesiones** enseña las
 **8 más recientes** en dos columnas (cada una con quién, cuándo, nota y pieza); los resultados enseñan
 hasta **4 defectos** como botón (el resto, con su causa, va en el informe); y en las boquillas el detalle
-dice «Del producto» o «Chorrea antes».
+dice «Del producto» o «Chorrea antes» (desde el 16 nov, «Es la de la ficha» o «Descuelga antes»: ver «Antes de pintar»).
 
 ### El paso «¿Qué trabajo vas a hacer?» (16 nov 2026)
 
@@ -145,6 +145,61 @@ El paso 3 ya no junta producto, modo y dificultad en tres columnas: el alumno el
   sería partir el paso en dos (alternativa B de `docs/propuesta-menus.md`); no se ha reducido la letra.
 - `tools/comprobar_menus.sh` comprueba el paso con la pieza que más fondos y con la que más acabados ofrece
   (ids `trabajo_fondos` y `trabajo_acabados`), y `tests/ui/test_pantalla_trabajo.gd`, con **cada** pieza.
+
+### «Antes de pintar» (16 nov 2026)
+
+El paso 4 ya no es «Prepara el equipo» (tres columnas de ajustes sin orden): es la **rutina previa** del libro
+(apartado 6.2 de `docs/docente/base-libro.md`), en el mismo panel y sin coste de render nuevo.
+
+```
+ ANTES DE PINTAR · Imprimación epoxi 2K
+ [ ·  1 LEE LA FICHA     ]   ┌──────────────────────────────────────────────┐
+ [ ✓  2 BOQUILLA         ]   │ 4  PRESIÓN DE AIRE                           │
+ [ ✓  3 VISCOSIDAD       ]   │ (manómetro)   [ − ]   2,0 bar   [ + ]        │
+ [ ✓  4 PRESIÓN DE AIRE  ]   │               Imprimación epoxi 2K pide …    │
+ [ ·  5 ABANICO          ]   └──────────────────────────────────────────────┘
+ [ ·  6 MANO Y COLOR     ]
+ [   SIGUIENTE PASO ›    ]
+ ANTES DE EMPEZAR  [ ·  LIMPIAR LA PISTOLA ]  [ ·  DRENAR EL FILTRO DE AIRE ]
+ Márcalos cuando los hagas: el simulador no los comprueba y no cuentan para la nota.
+ ‹ ATRÁS                  (aviso en ámbar o «Falta marcar: …»)                EMPEZAR
+```
+
+- **Pasos y marcas** (`RutinaPrevia`, core/; todo sale de la ficha del producto): ✓ en verde si cumple
+  (`boquillas_adecuadas_mm`, rango de presión, viscosidad), ⚠ en ámbar si no (se puede pintar igual), **·** si no hay nada que
+  comparar (leer la ficha, abanico, mano y color). **Viscosidad:** el simulador aún no deja mezclar (fase 3d), así que el
+  producto sale con la viscosidad de su ficha y el paso está bien siempre que la ficha la dé.
+- **«Hecho»:** «Limpiar la pistola» (se vuelve a pedir con cada capa) y «Drenar el filtro de aire» (con cada sesión).
+  No cuentan para la nota ni para nada más; Empezar nunca se bloquea.
+- **Quién la pide:** el paso 4 del menú. La **práctica rápida** no la pide (su botón **Equipo** la abre, sin insistir con
+  «Falta marcar»); el **modo feria** y el **tutorial** no pasan por aquí. En **examen**, sin pistas: se ve la ficha, no las
+  marcas ni los avisos (todos los pasos con «·»; las boquillas no dicen «Descuelga antes»).
+- **Entre capas:** el botón **Preparar el equipo** (bajo la lista de capas de `PantallaEntreCapas`) abre la misma pantalla con
+  el producto de la capa elegida (título «Antes de pintar · … (capa 2 de 4)»); **Listo** y **Atrás** vuelven a las capas con
+  la misma capa elegida, sin abandonar el sistema. En examen hace falta elegir capa antes (no viene elegida ninguna).
+- **Ayuda de oreo** (solo aprendizaje; `AyudaOreo`, core/): pintando, a los 20 s sin pintura (`separacion_manos_s` de
+  `data/ajustes_pintura/`: la mano anterior se da por terminada) y mientras no pase el `tiempo_oreo_s` del producto, el pie
+  del panel de la práctica dice «Mano húmeda: espera 10 min antes de repasar» (entre «Cancelar intento» y «Dejar
+  secar»; no hace crecer el panel). «Dejar secar» cuenta como tiempo.
+- **Vocabulario del libro:** «Es la de la ficha» / «**Descuelga antes**» en las boquillas; «descuelgue (con caída)» y «falta de
+  cubrición» en resultados, cobertura en directo, consejos e informe (el tutorial no se ha tocado).
+
+**Cuánto sitio ocupa** (maqueta de 1408 × 1011 px, letra en los mínimos de `data/legibilidad/`; no se ha reducido ninguna
+letra). Medido con `tools/comprobar_menus.sh` y las comprobaciones de `tests/ui/`:
+
+| Pantalla | Zona | Contenido | Sobran |
+|---|---|---|---|
+| Antes de pintar (los 6 pasos, con la boquilla y la presión fuera de la ficha: el peor texto) | 642 px | 612 px | **30 px** |
+| Página más alta de la derecha (1 «Lee la ficha», 411 px de 481) | 481 px | 411 px | 70 px |
+| Entre capas, elegir la primera capa (aeronáutico, 4 capas, con «Preparar el equipo») | 680 px | 615 px | 65 px |
+| Entre capas, después de la capa 1 (aeronáutico) | 680 px | 654 px | **26 px** |
+| Antes de pintar entre capas | 680 px | 612 px | 68 px |
+
+Para que quepan los 6 pasos a la vez: los botones de la lista y los de «hecho» miden **64 px de alto** (el mínimo para el
+rayo, 2,99°–3,04° a 0,96 m) en lugar de los 87 px de un botón normal del tema (menos aire arriba y abajo, **misma letra**) y
+el manómetro va **a la izquierda** del valor, no encima. «Preparar el equipo» va bajo las capas (en el pie ya no cabía con
+«Empezar: …» y «Terminar y evaluar»). Para dejar sitio a la ayuda de oreo, el ancho mínimo de «Terminar» del panel de la
+práctica pasa de 380 a 330 px (la letra no cambia). Con las gafas queda ver si 30 px de holgura bastan.
 
 ### Pantallas que no caben
 

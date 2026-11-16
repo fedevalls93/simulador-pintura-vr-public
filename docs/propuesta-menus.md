@@ -4,8 +4,12 @@
 [«Decisiones aprobadas»](#decisiones-aprobadas-16-nov-2026) y la [fase 3d](#11-fase-3d-rutina-previa-hecha-con-las-manos).
 El único cambio de `data/` de este PR es el de `productos_permitidos` en 2 piezas (tabla de abajo), con su test.
 **Fase 3a hecha (16 nov 2026):** el paso «¿Qué trabajo vas a hacer?», `data/trabajos/` y Bicapa y Tricapa en el
-alerón y el panel curvo de carenado (ver «Pendiente para la fase 3a», ya cumplido). El paso 4 y la rutina van en
-PR aparte.
+alerón y el panel curvo de carenado (ver «Pendiente para la fase 3a», ya cumplido).
+**Paso 4 «Antes de pintar» hecho (16 nov 2026):** la rutina previa en 6 pasos numerados con los datos de la ficha
+(✓ verde / ⚠), la lista de «hecho» (limpiar la pistola, drenar el filtro de aire; provisional hasta la fase 3d),
+«Preparar el equipo» entre capas, la ayuda de oreo (solo aprendizaje) y el vocabulario del libro. Detalle y lo que
+queda por probar con gafas: `ui/README.md`, `docs/menus.md` y `docs/pruebas-pendientes-gafas.md`. Qué se ha
+decidido al implementarlo: `docs/menus.md`, «Antes de pintar».
 
 ## Decisiones aprobadas (16 nov 2026)
 

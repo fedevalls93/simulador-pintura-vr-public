@@ -26,7 +26,7 @@ static func distancia_ojos_m(id: StringName, panel: PanelMenu3D, escena: Node3D,
 	var cabina: Node = escena.get("cabina")
 	var ojos: Vector3 = cabina.obtener_punto_alumno().origin \
 			+ Vector3.UP * jugador.estatura_defecto_m * jugador.proporcion_ojos_estatura
-	if panel == interfaz.panel and id in [&"pintando", &"pintando_examen", &"pintando_capas", &"tutorial_pintando"]:
+	if panel == interfaz.panel and id in [&"pintando", &"pintando_examen", &"pintando_capas", &"tutorial_pintando", &"pintando_oreo"]:
 		# El panel de la práctica va donde dice data/panel_practica/, no en el sitio del menú.
 		return ojos.distance_to(panel.global_position)
 	var sitio := interfaz.get_node("PosicionMenu") as Node3D

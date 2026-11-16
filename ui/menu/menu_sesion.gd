@@ -33,6 +33,10 @@ var pantalla_actual: Control = null
 var pistola: Object = null
 ## Con práctica rápida, se está viendo la preparación del equipo (botón «Equipo»).
 var en_equipo_rapido: bool = false
+## Entre capas de un sistema, se está preparando el equipo de la capa `capa_equipo` («Preparar el
+## equipo» de PantallaEntreCapas). Atrás y «Listo» vuelven a las capas, con la que se había elegido.
+var en_equipo_entre_capas: bool = false
+var capa_equipo: int = -1
 ## Aviso de pausa (gafas quitadas, mando sin señal…), encima de la pantalla de la
 ## fase. Oculto si no hay pausa.
 var aviso_pausa: Label = null
@@ -124,6 +128,25 @@ func salir_de_equipo() -> void:
 		_mostrar_menu()
 
 
+## Entre capas: enseña «Antes de pintar» para el producto de la capa `capa` del sistema (cambiar de
+## boquilla, la presión, el abanico o el color antes de empezarla). Devuelve false si no se puede.
+func mostrar_equipo_entre_capas(capa: int) -> bool:
+	if GestorSesion.estado != GestorSesion.ESTADO_ENTRE_CAPAS or GestorSesion.sistema == null \
+			or GestorSesion.sistema.capa(capa) == null:
+		return false
+	en_equipo_entre_capas = true
+	capa_equipo = capa
+	_poner(PantallaEquipo.new(self, capa))
+	return true
+
+
+## Vuelve de «Preparar el equipo» a las capas, con la misma capa elegida.
+func salir_de_equipo_entre_capas() -> void:
+	en_equipo_entre_capas = false
+	if GestorSesion.estado == GestorSesion.ESTADO_ENTRE_CAPAS:
+		_poner(PantallaEntreCapas.new(self, capa_equipo))
+
+
 ## true si la escena tiene el tutorial para principiantes (tutorial/).
 func tutorial_disponible() -> bool:
 	return is_inside_tree() and ControladorTutorial.buscar(get_tree()) != null
@@ -177,6 +200,9 @@ func _al_cambiar_estado(estado: StringName) -> void:
 		en_repeticiones = false
 		en_equipo_rapido = false
 		en_editor = false
+	if estado != GestorSesion.ESTADO_ENTRE_CAPAS:
+		en_equipo_entre_capas = false
+		capa_equipo = -1
 	# En el tutorial, sus pantallas sustituyen a las del menú, pintando y resultados
 	# (salvo si hay un intento interrumpido que recuperar: eso va antes).
 	var recuperar := estado == GestorSesion.ESTADO_MENU and not GestorSesion.intento_recuperable.is_empty()
@@ -201,7 +227,7 @@ func _al_cambiar_estado(estado: StringName) -> void:
 			else:
 				_poner(PantallaResultados.new(self))
 		GestorSesion.ESTADO_ENTRE_CAPAS:
-			_poner(PantallaEntreCapas.new(self))
+			_poner(PantallaEquipo.new(self, capa_equipo) if en_equipo_entre_capas else PantallaEntreCapas.new(self))
 		GestorSesion.ESTADO_RECUPERANDO:
 			_poner(PantallaRecuperando.new())
 		_:

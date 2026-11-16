@@ -305,29 +305,38 @@ escritorio, pero las pantallas son las mismas).
 | 1 | **¿Quién va a pintar?** ([captura](../capturas/menu-1-alumno.png)) | Escribir el nombre con el teclado de la pantalla, o tocar uno de la lista **Recientes** (los 6 últimos). **Siguiente**. |
 | 2 | **Elige la pieza** ([captura](../capturas/menu-2-pieza.png)) | Tocar una pieza: aparece montada en el caballete. A la derecha salen su descripción, la especificación de espesor y las zonas críticas. **− / +** suben o bajan la pieza (de 0,8 a 1,7 m, de 5 en 5 cm). **Siguiente**. |
 | 3 | **¿Qué trabajo vas a hacer?** ([captura](../capturas/menu-3-trabajo.png)) | Elegir el trabajo de taller (fondos a la izquierda, acabados a la derecha; solo salen los que admite la pieza y el que pide la pieza va el primero: apartado 2.2 quinquies). Abajo, en una franja, el **modo** y el **nivel de dificultad** (apartado 2.2 bis). **Siguiente: equipo**. |
-| 3 bis | **Prepara el equipo** | Como en el taller, antes de pintar: **boquilla** (las de la pistola; las que pide la hoja técnica del producto salen como *adecuadas*), **presión** con el manómetro (el rango del producto en verde) y **abanico**; y el **color** (de `data/colores/`). Son los mismos valores que el menú de mano. **Empezar**. |
-| 4 | **Cuenta atrás** (3 s) | El alumno se prepara. En aprendizaje, las zonas críticas se ven en color sobre la pieza. **Cancelar** vuelve al menú sin guardar nada. |
-| 5 | **Pintando** ([captura](../capturas/menu-4-pintando.png)) | El panel se aparta a un lado y se hace pequeño. Arriba, el reloj. En aprendizaje, los indicadores de distancia, velocidad y ángulo y el **panel de cobertura** (ver abajo). **Terminar** cuando acabe; **Cancelar intento** lo anula (queda en el historial como *cancelado*, sin nota). |
-| 6 | **Evaluando…** | Unos segundos. Si en 15 s no hay nota, salen los resultados *sin nota* y el intento queda en el historial así. |
-| 7 | **Resultados** ([captura](../capturas/menu-5-resultados.png)) | Nota, apartados, métricas y 3 consejos. Sobre la pieza se alternan el acabado y el mapa de espesor (ver [apartado 6](#6-leer-el-resultado-la-nota-y-el-informe)). |
+| 4 | **Antes de pintar** | La **rutina previa del libro**, en 6 pasos numerados: **1 Lee la ficha** (espesor, manos, oreo, repintado, boquillas, presión y viscosidad del producto) → **2 Boquilla** → **3 Viscosidad** → **4 Presión de aire** (manómetro con el rango del producto en verde) → **5 Abanico** → **6 Mano y color**. Cada paso lleva una marca: **✓ en verde** si cumple la ficha, **⚠** si no (se puede pintar igual: sale el defecto), **·** si no hay nada que comparar. Abajo, **«Limpiar la pistola»** y **«Drenar el filtro de aire»** para marcar a mano (el simulador no puede comprobarlos; **no cuentan para la nota**; son provisionales). Son los mismos valores que el menú de mano. **Empezar** nunca se bloquea. En **examen** se ve la ficha pero no hay marcas ni avisos. La **práctica rápida** no la pide (su botón **Equipo** la abre si se quiere practicar) y el **modo feria** tampoco. |
+| 5 | **Cuenta atrás** (3 s) | El alumno se prepara. En aprendizaje, las zonas críticas se ven en color sobre la pieza. **Cancelar** vuelve al menú sin guardar nada. |
+| 6 | **Pintando** ([captura](../capturas/menu-4-pintando.png)) | El panel se aparta a un lado y se hace pequeño. Arriba, el reloj. En aprendizaje, los indicadores de distancia, velocidad y ángulo y el **panel de cobertura** (ver abajo). **Terminar** cuando acabe; **Cancelar intento** lo anula (queda en el historial como *cancelado*, sin nota). |
+| 7 | **Evaluando…** | Unos segundos. Si en 15 s no hay nota, salen los resultados *sin nota* y el intento queda en el historial así. |
+| 8 | **Resultados** ([captura](../capturas/menu-5-resultados.png)) | Nota, apartados, métricas y 3 consejos. Sobre la pieza se alternan el acabado y el mapa de espesor (ver [apartado 6](#6-leer-el-resultado-la-nota-y-el-informe)). |
 
 **Preparar el equipo, qué pasa con cada cosa** (valores provisionales en `data/`):
 
 - **Boquilla:** más grande = **más caudal** (con 1,7 mm sale un 71 % más que con la de serie
-  de 1,3 mm). Si no es de las que pide la hoja técnica del producto, la película **chorrea
-  antes** (con el 60 % del espesor). El informe dice qué boquilla se usó y si era adecuada.
+  de 1,3 mm). Si no es de las que pide la hoja técnica del producto, la película **descuelga
+  antes** (con el 60 % del espesor); el botón lo dice («Descuelga antes»). El informe dice qué boquilla se usó y si era adecuada.
 - **Presión:** por debajo del rango del producto, mala atomización: **piel de naranja** y la
   pintura llega más húmeda; por encima, **pulverizado seco** (mate, arenoso) y más rebote
   (menos eficiencia). El manómetro marca en verde el rango del producto. El informe dice la
   presión media y si estaba en rango.
 - **Abanico:** cerrarlo estrecha la franja y carga más pintura en ella.
+- **Viscosidad:** el producto sale mezclado con la de su ficha (la mezcla con vaso y copa llegará con la fase 3d de
+  `docs/propuesta-menus.md`).
+- **Entre capas de un sistema**, el botón **Preparar el equipo** abre esta misma pantalla con el producto de la capa
+  elegida: se puede cambiar la boquilla (el aparejo pide 1,4 mm y el acabado, otras), la presión, el abanico y el
+  color antes de empezar la capa siguiente.
+- **Ayuda de oreo** (solo aprendizaje): pintando, mientras la mano anterior sigue húmeda, el panel avisa «Mano húmeda:
+  espera 10 min antes de repasar» (el `tiempo_oreo_s` de la ficha del producto). Con «Dejar secar» o esperando
+  desaparece. Si se repasa en húmedo y descuelga, el informe lo dice: «repasaste sin esperar el oreo (10 min en este
+  producto)».
 - Con **práctica rápida**, el siguiente alumno ve el equipo en un resumen y lo cambia con el
   botón **Equipo**. Al cambiar de alumno los pomos vuelven a los de serie.
 
 **Panel de cobertura en directo** (solo en aprendizaje; nunca en examen): mientras se
 pinta, en el panel apartado sale un **mapa de calor pequeño** de la pieza (los mismos
 colores que el de resultados), el **espesor seco medio frente al objetivo**, el % en
-tolerancia, sin cubrir y con exceso, y los **defectos que van apareciendo** (chorreras,
+tolerancia, falta de cubrición y con exceso, y los **defectos que van apareciendo** (descuelgues con caída,
 riesgo de descuelgue). Se actualiza cada 1,5 s con un mapa reducido (no en cada imagen:
 no frena las gafas). Se apaga con `panel_cobertura = false` en `data/sesion/por_defecto.tres`.
 

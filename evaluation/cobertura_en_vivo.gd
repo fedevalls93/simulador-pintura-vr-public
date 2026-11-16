@@ -49,7 +49,7 @@ static func calcular(mapa: MapaEspesor, pieza: FichaPieza, producto: FichaProduc
 	var avisos := PackedStringArray()
 	if chorreras.x > 0:
 		avisos.append("%d %s (cae hasta %s cm): demasiada pintura" % [int(chorreras.x),
-				"chorrera" if int(chorreras.x) == 1 else "chorreras", FormatoEs.num(chorreras.y * 100.0, 1)])
+				"descuelgue con caída" if int(chorreras.x) == 1 else "descuelgues con caída", FormatoEs.num(chorreras.y * 100.0, 1)])
 	if float(resultado["descuelgue_pct"]) >= 0.5:
 		avisos.append("Riesgo de descuelgue en un %s de la pieza" % FormatoEs.pct(float(resultado["descuelgue_pct"])))
 	elif float(resultado["exceso_pct"]) >= 2.0:

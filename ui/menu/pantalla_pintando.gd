@@ -7,6 +7,12 @@ extends VBoxContainer
 ## «Dejar secar» (también con un producto suelto): abre aquí mismo la lista de tiempos
 ## (PanelDejarSecar) en lugar de las ayudas; al confirmar, el tiempo salta y se vuelve a pintar.
 ## Con un sistema de pintado, además, la capa y la mano actuales y «Terminar capa».
+## Ayuda de oreo (solo en aprendizaje): mientras la mano anterior siga húmeda, una línea avisa «espera X min
+## antes de repasar» con el oreo del producto (GestorSesion.aviso_oreo()), en el pie, entre «Cancelar» y
+## «Dejar secar» (el sitio que sobra: el panel no tiene alto de sobra y la línea no lo hace crecer).
+
+## «10 min», «45 s», «2 h»: el hueco entre el número y su unidad.
+static var _NUMERO_Y_UNIDAD := RegEx.create_from_string("(\\d) (s|min|h|días?) ")
 
 ## Las ayudas se refrescan como mucho estas veces por segundo: el ojo no lee más
 ## deprisa y así el panel no se redibuja entero en cada frame.
@@ -19,6 +25,8 @@ var etiqueta_capa: Label = null
 var boton_secar: Button = null
 var panel_secado: PanelDejarSecar = null
 var boton_terminar: Button = null
+## Ayuda de oreo (null en examen). Solo se ve mientras la mano anterior sigue húmeda.
+var aviso_oreo: Label = null
 ## Lo que se ve mientras no se está eligiendo cuánto dejar secar (ayudas o aviso de examen).
 var _vista_pintar: Array[Control] = []
 var _tarjeta_secado: Control = null
@@ -79,6 +87,13 @@ func _init() -> void:
 			tarjeta.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			add_child(tarjeta)
 			_vista_pintar.append(tarjeta)
+		aviso_oreo = ComponentesUI.etiqueta("", "Secundario", true)
+		aviso_oreo.name = "AvisoOreo"
+		aviso_oreo.add_theme_color_override("font_color", TemaIndustrial.AVISO)
+		aviso_oreo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		aviso_oreo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		aviso_oreo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		aviso_oreo.custom_minimum_size.x = 0.0
 		EventBus.telemetria_pistola_actualizada.connect(monitor.registrar_telemetria)
 		EventBus.gatillo_cambiado.connect(monitor.registrar_gatillo)
 		_refrescar_indicadores()
@@ -101,7 +116,13 @@ func _init() -> void:
 	cancelar.custom_minimum_size.x = 300.0
 	cancelar.pressed.connect(func() -> void: GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA))
 	pie.add_child(cancelar)
-	pie.add_child(ComponentesUI.expansor())
+	var zona_aviso := HBoxContainer.new()
+	zona_aviso.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if aviso_oreo != null:
+		zona_aviso.add_child(aviso_oreo)
+	else:
+		zona_aviso.add_child(ComponentesUI.expansor())
+	pie.add_child(zona_aviso)
 	boton_secar = ComponentesUI.boton("Dejar secar", "", 96.0)
 	boton_secar.custom_minimum_size.x = 280.0
 	boton_secar.toggle_mode = true
@@ -109,13 +130,14 @@ func _init() -> void:
 	pie.add_child(boton_secar)
 	pie.add_child(ComponentesUI.separador_vertical(10.0))
 	var terminar := ComponentesUI.boton("Terminar capa" if GestorSesion.sistema_en_marcha() else "Terminar", "BotonPrimario", 96.0)
-	terminar.custom_minimum_size.x = 380.0
+	terminar.custom_minimum_size.x = 330.0
 	terminar.pressed.connect(func() -> void: GestorSesion.terminar_sesion(GestorSesion.MOTIVO_COMPLETADA))
 	pie.add_child(terminar)
 	boton_terminar = terminar
 	add_child(pie)
 	GestorSesion.sistema_cambiado.connect(_refrescar_capa)
 	_refrescar_capa()
+	_refrescar_aviso_oreo()
 
 
 func _exit_tree() -> void:
@@ -135,6 +157,7 @@ func _process(delta: float) -> void:
 	if monitor != null and _desde_refresco_s >= 1.0 / REFRESCOS_POR_SEGUNDO:
 		_desde_refresco_s = 0.0
 		_refrescar_indicadores()
+		_refrescar_aviso_oreo()
 
 
 
@@ -145,6 +168,15 @@ func mostrar_secado(visible_: bool) -> void:
 	for control in _vista_pintar:
 		control.visible = not visible_
 	panel_secado.refrescar()
+	_refrescar_aviso_oreo()
+
+
+## La línea de la ayuda de oreo: dice algo mientras la mano anterior sigue húmeda.
+func _refrescar_aviso_oreo() -> void:
+	if aviso_oreo == null:
+		return
+	# El número y su unidad («10 min») no se parten en dos líneas.
+	aviso_oreo.text = _NUMERO_Y_UNIDAD.sub(GestorSesion.aviso_oreo(), "$1\u00a0$2 ", true)
 
 
 ## Capa y mano actuales y si se puede dejar secar (cambian con GestorSesion.sistema_cambiado).

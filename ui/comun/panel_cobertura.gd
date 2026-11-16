@@ -151,7 +151,7 @@ func mostrar(nueva: Dictionary) -> void:
 	elif medio > float(nueva["maximo_um"]):
 		color = TemaIndustrial.MAL
 	etiqueta_espesor.add_theme_color_override("font_color", color)
-	etiqueta_reparto.text = "En tolerancia %s · sin cubrir %s · exceso %s" % [
+	etiqueta_reparto.text = "En tolerancia %s · falta de cubrición %s · exceso %s" % [
 		FormatoUI.porcentaje(float(nueva["en_tolerancia_pct"])), FormatoUI.porcentaje(float(nueva["sin_cubrir_pct"])),
 		FormatoUI.porcentaje(float(nueva["exceso_pct"]), 1)]
 	var avisos: PackedStringArray = nueva.get("avisos", PackedStringArray())
