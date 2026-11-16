@@ -280,7 +280,7 @@ No se ha cambiado `data/`. «Actual» = lo que hay hoy.
 
 | # | Parámetro | Valor actual | Valor del libro | Pág. libro |
 |---|---|---|---|---|
-| 1 | Distancia óptima | 15–20 cm óptima; 12–25 cm aceptable | HVLP 10–15 cm (convencional 25 cm) | ud. 3, pp. 91, 92; ud. 13, p. 379 |
+| 1 | Distancia óptima | **Aplicado (15 nov 2026):** 10–15 cm óptima; 8–20 cm aceptable (antes 15–20 y 12–25) | HVLP 10–15 cm (convencional 25 cm) | ud. 3, pp. 91, 92; ud. 13, p. 379 |
 | 2 | Eficiencia de transferencia | 65 % base (pistola de serie) | HVLP hasta 85 %; convencional 30–40 %; altos sólidos 65 % | ud. 8, p. 268; ud. 3, p. 90 |
 | 3 | Presión HVLP | 2,0 recomendada (rangos 1,7–3,0 según producto) | ≈ 2,5 de entrada y 0,68–0,70 en boquilla | ud. 3, pp. 66, 73, 91 |
 | 4 | Base bicapa: espesor seco | 17,5 µm (15–20) | 10–15 µm (base al agua) | ud. 13, p. 376 |

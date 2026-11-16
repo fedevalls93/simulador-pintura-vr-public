@@ -77,5 +77,6 @@ metadata/oreo_entre_manos_min = Vector2(1, 10)
 metadata/viscosidad = "Copa DIN 4: 19–22 s"
 ; PENDIENTE VALIDAR (Fede): relación de mezcla. Fuente: CC 6 (dilución 0–5 %).
 metadata/relacion_mezcla = "2 : 1 en volumen (barniz : endurecedor), 0–5 % de diluyente"
-; PENDIENTE VALIDAR (Fede): distancia de pulverizado. No figura en la hoja técnica: se usa la del taller (CLAUDE.md), en cm (mín., máx.).
-metadata/distancia_pistola_cm = Vector2(15, 20)
+; PENDIENTE VALIDAR (Fede): distancia de pulverizado 10–15 cm (antes 15–20). No figura en la hoja técnica: se usa la de HVLP del
+; libro de pintura (ud. 3, pp. 91–92; ud. 13, p. 379), en cm (mín., máx.). Es la distancia con la que se calcula la velocidad correcta.
+metadata/distancia_pistola_cm = Vector2(10, 15)

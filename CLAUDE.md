@@ -68,7 +68,7 @@ Cada módulo expone una interfaz clara y se comunica por señales. Ningún módu
 ## Valores por defecto (PENDIENTE VALIDAR por Fede)
 
 - Pistola HVLP de gravedad, boquilla 1,3 mm.
-- Distancia óptima 15–20 cm; aceptable 12–25 cm.
+- Distancia óptima 10–15 cm; aceptable 8–20 cm (libro de pintura, ud. 3, pp. 91–92; ud. 13, p. 379).
 - Velocidad de pasada: **no es un valor fijo**. Es la que deposita el espesor objetivo del producto por mano con el
   equipo de la práctica (`core/velocidad_correcta.gd`; con la pistola de serie sale 0,3–0,6 m/s según el producto) y
   la ventana óptima es esa velocidad ± un % según el nivel de dificultad (`data/dificultad/`).

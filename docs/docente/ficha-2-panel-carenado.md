@@ -14,7 +14,7 @@
 
 Al terminar, el alumno es capaz de:
 
-1. **Seguir una superficie curva** con la pistola, manteniendo la distancia (15–20 cm) y
+1. **Seguir una superficie curva** con la pistola, manteniendo la distancia (10–15 cm) y
    el ángulo (±10°) también en los extremos.
 2. **Construir el espesor en varias manos** hasta llegar a la especificación, sin descolgar.
 3. Mantener la **uniformidad** del espesor en toda la pieza.
@@ -57,9 +57,9 @@ mira el mapa de espesor: ¿dónde ha llegado menos pintura?
 4. **Terminar**. Compara el espesor medio con el pedido (51–76 µm).
 
 > **Pista** (con los valores actuales del simulador, todavía provisionales): una mano a
-> 17,5 cm y 0,42 m/s (boquilla de 1,4 mm) con un 50 % de solape deja unas **30 µm** secas de
+> 12,5 cm y 0,43 m/s (boquilla de 1,4 mm) con un 50 % de solape deja unas **30 µm** secas de
 > esmalte: **hacen falta 2 manos** para los 60 µm. Con la boquilla de serie (1,3 mm) la velocidad
-> correcta es de 0,36 m/s (la que marca la bola azul). Si te paras un segundo a 15 cm, en ese
+> correcta es de 0,37 m/s (la que marca la bola azul). Si te paras un segundo a 15 cm, en ese
 > punto aparece un descuelgue seguro.
 
 **Intento 4 — Examen.** Lo mismo, sin ayudas en pantalla.

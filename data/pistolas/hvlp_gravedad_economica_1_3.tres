@@ -16,8 +16,12 @@ nombre = "Pistola HVLP de gravedad económica 1,3 mm"
 tipo = "HVLP de gravedad"
 ; PENDIENTE VALIDAR (Fede): boquilla de serie 1,3 mm.
 diametro_boquilla_mm = 1.3
-; PENDIENTE VALIDAR (Fede): caudal 170 ml/min con la boquilla de serie. Fuente: JAT-500, «170 cc/min».
-caudal_maximo_ml_min = 170.0
+; PENDIENTE VALIDAR (Fede): caudal 115 ml/min con la boquilla de serie. **Es un valor AJUSTADO, no el dato del
+; JAT-500** (cuya hoja da «170 cc/min»; era el valor de esta ficha hasta el 15 nov 2026). Se ajustó en la misma
+; proporción que la pistola de serie (200 → 135) al pasar la distancia óptima a 10–15 cm (libro de pintura, ud. 3,
+; pp. 91–92), para que la velocidad correcta se quede en 0,3–0,6 m/s; sigue siendo la más modesta y cae dentro de
+; lo real (Iwata LPH-400 con la boquilla de 1,3: 95–120 ml/min).
+caudal_maximo_ml_min = 115.0
 ; PENDIENTE VALIDAR (Fede): distancia a la que se mide la anchura del abanico (15 cm).
 distancia_referencia_m = 0.15
 ; PENDIENTE VALIDAR (Fede): abanico de trabajo 17 cm a 15 cm (22,7 cm a 20 cm). La ficha da 280 mm como

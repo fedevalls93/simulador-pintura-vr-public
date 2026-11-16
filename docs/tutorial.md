@@ -27,7 +27,7 @@ uniformidad resta poco. Ver «Niveles de dificultad» en `docs/docente/manual-pr
 
 | Paso | Qué hace el alumno | Se supera cuando… (valores por defecto) |
 |---|---|---|
-| 1. Sujetar la pistola a la distancia correcta | Apunta a la chapa, sin apretar el gatillo, y busca el anillo verde. | Mantiene la boquilla a **15–20 cm** y perpendicular (**±10°**) durante **3 s seguidos**. Un temblor de menos de 0,3 s no reinicia la cuenta. |
+| 1. Sujetar la pistola a la distancia correcta | Apunta a la chapa, sin apretar el gatillo, y busca el anillo verde. | Mantiene la boquilla a **10–15 cm** y perpendicular (**±10°**) durante **3 s seguidos**. Un temblor de menos de 0,3 s no reinicia la cuenta. |
 | 2. Pasada recta a velocidad constante | Cruza la pieza de lado a lado por la línea amarilla, siguiendo la bola azul. | Hace **2 pasadas buenas seguidas**. Buena = recorre al menos el 80 % del ancho, aprieta y suelta el gatillo **fuera** de la pieza, se inclina menos de 10°, no se separa más de 3 cm de la recta, velocidad media **dentro de la ventana de la velocidad buena** (ver abajo) que varía menos de un 25 %, y distancia media **10–28 cm** (nivel Fácil). |
 | 3. Solape entre pasadas | Después de cada pasada la línea amarilla baja a donde va la siguiente. | Consigue **2 solapes buenos seguidos** (3 pasadas): **50 % ± 25 %** con la anterior (nivel Fácil). |
 | 4. Pintar una pieza entera | Pinta toda la chapa de arriba abajo y pulsa **TERMINAR**. | La evaluación (nivel Fácil) da **nota ≥ 5** y **≤ 10 %** de la superficie sin cubrir. (Ya no se exige un mínimo de superficie con el espesor en tolerancia: la nota ya lo tiene en cuenta; si Fede lo quiere, `porcentaje_en_tolerancia_minimo` en la ficha, 0 = no se mira.) |
@@ -100,7 +100,7 @@ calcula con lo mismo que usa la pintura (`core/velocidad_correcta.gd`):
 - el **caudal** de la pistola con el gatillo a fondo: caudal máximo × pomo de caudal × (boquilla ÷ boquilla de serie)²;
 - los **sólidos en volumen** del producto (de espesor seco a húmedo);
 - la **eficiencia de transferencia**, que baja con más presión de aire y con la distancia;
-- la **anchura del abanico** a la distancia óptima (15–20 cm → 17,5 cm) con el pomo de abanico, y el **solape del 50 %**
+- la **anchura del abanico** a la distancia óptima (10–15 cm → 12,5 cm) con el pomo de abanico, y el **solape del 50 %**
   (separación entre pasadas = anchura × (1 − solape)).
 
 Un test pinta con el motor de pintura a esa velocidad y comprueba que sale el espesor, para
@@ -111,11 +111,11 @@ Con la pistola de serie (boquilla 1,3 mm, 2 bar, pomos a fondo) salen estas velo
 | Producto | Manos | Espesor seco por mano | Velocidad correcta |
 |---|---|---|---|
 | Anclaje wash primer 2K | 1 | 8,0 µm | 0,30 m/s |
-| Imprimación epoxi 2K (la del panel plano) | 1 | 20,0 µm | 0,59 m/s |
+| Imprimación epoxi 2K (la del panel plano) | 1 | 20,0 µm | 0,60 m/s |
 | Aparejo 2K de alto espesor | 2 | 28,5 µm | 0,36 m/s |
-| Base bicapa (color) | 2 | 8,8 µm | 0,36 m/s |
-| Barniz 2K | 2 | 27,5 µm | 0,43 m/s |
-| Esmalte monocapa 2K | 2 | 30,0 µm | 0,36 m/s |
+| Base bicapa (color) | 2 | 8,8 µm | 0,37 m/s |
+| Barniz 2K | 2 | 27,5 µm | 0,44 m/s |
+| Esmalte monocapa 2K | 2 | 30,0 µm | 0,37 m/s |
 
 (Antes la bola iba siempre a 0,45 m/s: demasiado despacio para la imprimación epoxi, que quedaba
 gruesa, y demasiado deprisa para los acabados de dos manos, que no llegaban al espesor.)

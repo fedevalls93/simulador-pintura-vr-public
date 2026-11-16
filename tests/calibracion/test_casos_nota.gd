@@ -22,7 +22,7 @@ func _opciones(caso: String, v_correcta: float) -> Dictionary:
 		"demasiado_rapida":
 			o["velocidad_m_s"] = 1.8 * v_correcta
 		"demasiado_cerca_con_parada":
-			o["distancia_m"] = 0.10
+			o["distancia_m"] = 0.06
 			o["parada_s"] = 1.5
 			o["parada_pasada"] = 2
 		"demasiado_lejos":
@@ -97,7 +97,7 @@ func test_demasiado_cerca_con_parada_descuelga_y_dice_que_te_paraste() -> void:
 	assert_true("descuelgue" in tipos, "la película húmeda pasa del umbral: descuelgue (defectos: %s)" % [tipos])
 	assert_true("chorrera" in tipos, "y chorrea (defectos: %s)" % [tipos])
 	var causas := _causas(r, "descuelgue") + " | " + _causas(r, "chorrera")
-	assert_string_contains(causas, "te paraste 1,5 s a 10 cm")
+	assert_string_contains(causas, "te paraste 1,5 s a 6 cm")
 	# Lo que ya ha chorreado resta como chorrera, no además como descuelgue.
 	for d: Dictionary in r.defectos:
 		if d["tipo"] == "descuelgue" and str(d["descripcion"]).contains("ha chorreado"):

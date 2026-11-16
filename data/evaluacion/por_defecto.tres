@@ -10,12 +10,12 @@
 script = ExtResource("1_criterios")
 id = "por_defecto"
 nombre = "Criterios por defecto"
-; PENDIENTE VALIDAR (Fede): distancia óptima 15–20 cm.
-distancia_optima_min_m = 0.15
-distancia_optima_max_m = 0.2
-; PENDIENTE VALIDAR (Fede): distancia aceptable 12–25 cm.
-distancia_aceptable_min_m = 0.12
-distancia_aceptable_max_m = 0.25
+; PENDIENTE VALIDAR (Fede): distancia óptima 10–15 cm (antes 15–20). Fuente: libro de pintura, ud. 3, pp. 91–92 (HVLP 10–15 cm) y ud. 13, p. 379; la ficha de la pistola ya recomienda 10–15 cm.
+distancia_optima_min_m = 0.1
+distancia_optima_max_m = 0.15
+; PENDIENTE VALIDAR (Fede): distancia aceptable 8–20 cm (antes 12–25). Misma fuente.
+distancia_aceptable_min_m = 0.08
+distancia_aceptable_max_m = 0.2
 ; PENDIENTE VALIDAR (Fede): ventana de velocidad óptima = velocidad correcta ± 30 %. La velocidad
 ; correcta (la que deposita el espesor objetivo del producto por mano) no es fija: se calcula con el
 ; producto, la boquilla, el caudal, la presión y el abanico (core/velocidad_correcta.gd). En una

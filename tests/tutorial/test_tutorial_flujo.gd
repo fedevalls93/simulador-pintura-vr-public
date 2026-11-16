@@ -98,8 +98,8 @@ func test_entrar_desde_el_menu_principal() -> void:
 	assert_eq(GestorSesion.producto.id, GestorSesion.pieza.producto_id, "con su producto recomendado")
 	assert_eq(pasos.botones_paso.size(), 4, "los de la ficha de prueba")
 	assert_false(pasos.boton_empezar.disabled)
-	# El objetivo usa los criterios de evaluación con el nivel del tutorial: Fácil (13–22 cm).
-	assert_string_contains(pasos.objetivo.text, "13–22 cm", "el objetivo usa los criterios de evaluación del nivel Fácil")
+	# El objetivo usa los criterios de evaluación con el nivel del tutorial: Fácil (8–17 cm).
+	assert_string_contains(pasos.objetivo.text, "8–17 cm", "el objetivo usa los criterios de evaluación del nivel Fácil")
 	pasos.botones_paso[1].pressed.emit()
 	assert_eq(_tutorial.indice_paso, 1)
 	assert_true(pasos.boton_empezar.disabled, "el paso 2 está bloqueado hasta superar el 1")
@@ -118,9 +118,9 @@ func test_paso_de_distancia_de_principio_a_fin() -> void:
 	assert_is(_tutorial.comprobador, ComprobadorTutorialDistancia)
 	assert_false(pintando.boton_terminar.visible, "el paso 1 termina solo al superarlo")
 
-	# Pistola quieta a 17,5 cm, perpendicular y sin gatillo durante 3,5 s.
+	# Pistola quieta a 12,5 cm, perpendicular y sin gatillo durante 3,5 s.
 	var muestras: Array[TelemetriaPistola] = []
-	F.quieta(muestras, 0.0, 0.5, 0.25, 0.175, 3.5)
+	F.quieta(muestras, 0.0, 0.5, 0.25, 0.125, 3.5)
 	_emitir(muestras)
 	assert_true(_tutorial.comprobador.superado())
 	await wait_process_frames(2)
@@ -243,7 +243,7 @@ func test_guias_segun_el_modo_y_nunca_en_examen() -> void:
 
 func test_las_guias_se_ven_en_aprendizaje_y_no_en_examen() -> void:
 	var muestras: Array[TelemetriaPistola] = []
-	F.quieta(muestras, 0.0, 0.5, 0.25, 0.175, 0.2)
+	F.quieta(muestras, 0.0, 0.5, 0.25, 0.125, 0.2)
 	var aim := muestras[muestras.size() - 1]
 	for modo: StringName in [GestorSesion.MODO_APRENDIZAJE, GestorSesion.MODO_EXAMEN]:
 		GestorSesion.restablecer()
@@ -259,7 +259,7 @@ func test_las_guias_se_ven_en_aprendizaje_y_no_en_examen() -> void:
 			assert_null(_tutorial.analizador, "ni siquiera se analizan las pasadas")
 		else:
 			assert_true(_tutorial.guias.distancia.visible, "aprendizaje: anillo de distancia")
-			assert_eq(_tutorial.guias.distancia.estado, MonitorEnVivo.OPTIMO, "verde a 17,5 cm")
+			assert_eq(_tutorial.guias.distancia.estado, MonitorEnVivo.OPTIMO, "verde a 12,5 cm")
 		assert_null(_tutorial.comprobador, "fuera del tutorial no se comprueba ningún paso")
 		GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA)
 		assert_false(_tutorial.guias.alguna_visible(), "al acabar se apagan")

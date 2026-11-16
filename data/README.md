@@ -109,13 +109,13 @@ Los de CLAUDE.md, y otros que el modelo necesita y que se han puesto provisional
 | imprimacion_epoxi | espesor seco objetivo / mín / máx | 20 / 15 / 23 µm | CLAUDE.md + hoja técnica |
 | acabado_poliuretano | espesor seco objetivo / mín / máx | 60 / 51 / 76 µm | CLAUDE.md + hoja técnica |
 | hvlp_gravedad_1_3 | tipo / boquilla | HVLP de gravedad / 1,3 mm | CLAUDE.md |
-| hvlp_gravedad_1_3 | caudal máximo | 200 ml/min | provisional (calibrado) |
+| hvlp_gravedad_1_3 | caudal máximo | 135 ml/min | provisional (calibrado a 10–15 cm) |
 | hvlp_gravedad_1_3 | anchura de abanico | 18 cm a 15 cm | provisional (calibrado) |
-| hvlp_gravedad_economica_1_3 | caudal / abanico / eficiencia | 170 ml/min / 17 cm a 15 cm / 60 % | JAT-500 + provisional |
+| hvlp_gravedad_economica_1_3 | caudal / abanico / eficiencia | 115 ml/min / 17 cm a 15 cm / 60 % | JAT-500 + provisional (caudal recalibrado a 10–15 cm) |
 | hvlp_gravedad_1_3 | alto/ancho de la elipse | 0,25 | provisional |
 | hvlp_gravedad_1_3 | sigma de la gaussiana (fracción del semieje) | 0,4 | provisional |
 | hvlp_gravedad_1_3 | eficiencia de transferencia base | 65 % | provisional |
-| evaluacion/por_defecto | distancia óptima / aceptable | 15–20 cm / 12–25 cm | CLAUDE.md |
+| evaluacion/por_defecto | distancia óptima / aceptable | 10–15 cm / 8–20 cm | libro de pintura (ud. 3, pp. 91–92; ud. 13, p. 379) |
 | evaluacion/por_defecto | anchura de la ventana de velocidad óptima (sin nivel) | ± 30 % de la velocidad correcta (calculada con el equipo; con el de serie, 0,3–0,6 m/s) | provisional |
 | dificultad/* | anchura de la ventana de velocidad / tolerancia de espesor / uniformidad | ± 45, 30, 20 % / × 2, 1,5, 1 / × 0,4, 0,7, 1 (Fácil, Medio, Difícil) | provisional |
 | sesion/por_defecto | nivel con el que empieza el menú / nivel del tutorial | Fácil / Fácil | provisional |
