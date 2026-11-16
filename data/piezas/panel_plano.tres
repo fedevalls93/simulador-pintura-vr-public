@@ -53,6 +53,11 @@ parametros_generador = {
 }
 ; Provisional: altura cómoda del centro de la pieza (m); el alumno la ajusta en el menú.
 altura_trabajo_m = 1.2
-; Máximo 3 productos por pieza: más no caben en el paso «Producto» del menú (800 px de alto).
-productos_permitidos = PackedStringArray("imprimacion_epoxi", "acabado_poliuretano", "anclaje_wash_primer")
+; Productos que el alumno puede elegir con esta pieza.
+; Un sistema de capas (data/sistemas/) encaja con la pieza cuando TODAS sus capas están aquí
+; (regla del paso «trabajo» de docs/propuesta-menus.md; hoy el menú aún no filtra los sistemas).
+; Añadido el 16 nov 2026: aparejo_2k: con él admite las 4 capas del sistema aeronáutico completo (anclaje → imprimación → aparejo → acabado).
+; Con 4 productos cabe en el paso «Producto y modo» de hoy sin desplazar; con 5 ya no (medido el 16 nov 2026;
+; lo comprueba tests/ui/recorrido_menus.gd con la pieza que más productos ofrece).
+productos_permitidos = PackedStringArray("imprimacion_epoxi", "acabado_poliuretano", "anclaje_wash_primer", "aparejo_2k")
 zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes")])

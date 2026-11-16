@@ -130,11 +130,11 @@ func test_las_fichas_de_pistola_tienen_fuente_y_nombre_sin_marcas() -> void:
 	assert_eq(sesion.pistola_id, PISTOLA_DE_SERIE, "la sesión usa la pistola calibrada")
 
 
-func test_ninguna_pieza_ofrece_mas_productos_de_los_que_caben_en_el_menu() -> void:
-	# El paso «Producto» del menú mide 731 px con 3 productos y 975 px con 6 (el panel tiene 800 px).
+func test_los_productos_de_las_piezas_existen_y_todos_se_ofrecen() -> void:
+	# Que quepan en el paso «Producto» del menú sin desplazar lo comprueba tools/comprobar_menus.sh:
+	# tests/ui/recorrido_menus.gd abre ese paso con la pieza que más productos ofrece.
 	for id in Fichas.listar(Fichas.CARPETA_PIEZAS):
 		var pieza := Fichas.pieza(id)
-		assert_lte(pieza.productos_permitidos.size(), 3, "%s: más de 3 productos no caben en el menú" % id)
 		for producto_id in pieza.productos_permitidos:
 			assert_true(Fichas.listar(Fichas.CARPETA_PRODUCTOS).has(producto_id), "%s: producto «%s» inexistente" % [id, producto_id])
 	var ofrecidos := {}

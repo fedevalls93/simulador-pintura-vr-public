@@ -150,6 +150,9 @@ func mostrar(id: StringName) -> Dictionary:
 			interfaz.menu.ir_a_paso(MenuSesion.PASO_PIEZA)
 		&"producto_modo":
 			await _con_pieza()
+			# El peor caso para que quepa sin desplazar: la pieza que más productos ofrece.
+			EventBus.pieza_seleccionada.emit(_pieza_con_mas_productos())
+			await _frames(1)
 			interfaz.menu.ir_a_paso(MenuSesion.PASO_PRODUCTO)
 		&"equipo":
 			await _con_pieza()
@@ -281,6 +284,16 @@ func _al_menu() -> void:
 	interfaz.menu.destino_tutorial = false
 	GestorSesion.forzar_menu()
 	await _frames(1)
+
+
+## La pieza de data/piezas/ con más productos_permitidos (a igualdad, la primera por nombre).
+static func _pieza_con_mas_productos() -> FichaPieza:
+	var mejor: FichaPieza = null
+	for id in Fichas.listar(Fichas.CARPETA_PIEZAS):
+		var ficha := Fichas.pieza(id)
+		if ficha != null and (mejor == null or ficha.productos_permitidos.size() > mejor.productos_permitidos.size()):
+			mejor = ficha
+	return mejor
 
 
 func _con_pieza() -> void:
