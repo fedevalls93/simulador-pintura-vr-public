@@ -546,6 +546,11 @@ pieza → trabajos). 6 → **`data/trabajos/`**. 7 → `aparejo_2k.tres` **no se
 
 ## 11. Fase 3d: rutina previa hecha con las manos
 
+> **16 nov 2026: el diseño detallado de cada paso (gesto con los mandos, cómo se mide, consecuencia, informe, tests
+> y coste) está en [`propuesta-fase-3d.md`](propuesta-fase-3d.md)** y manda sobre las tablas 11.2–11.4. Las reglas de
+> 11.1 siguen valiendo con un cambio de Fede: en **Fácil** el defecto sale **a tamaño real** (no «leve») y no resta
+> nota. El orden pasa a **3 PR**.
+
 **Qué es:** los pasos de la rutina del libro (apartado 6.2 de `base-libro.md`; ud. 2, 3, 13 y 14) se hacen
 **con los objetos del taller** en una **mesa de preparación** dentro de la cabina, y no marcando casillas. El
 panel «Antes de pintar» (paso 4) sigue existiendo como **guía**: dice qué toca, enseña lo que pide la ficha y
