@@ -21,15 +21,12 @@ Mandan sobre lo que diga el resto del documento (los apartados 2–10 son la pro
    | Acabados | **Acabado monocapa (esmalte)** | producto `acabado_poliuretano` (solo el esmalte, una capa) | 60 µm (51–76) | Decidido el 16 nov: monocapa = esmalte solo |
    | Acabados | **Bicapa** | sistema `bicapa` | base 17,5 + barniz 55 µm | |
    | Acabados | **Tricapa** | sistema `tricapa` | base 17,5 + intermedia 15 + barniz 55 µm | |
-   | Acabados | **Sistema aeronáutico completo** | sistema `aeronautico` | anclaje 8 + imprimación 20 + aparejo 57 + acabado 60 µm | **Por aclarar (ver abajo)** |
+   | Acabados | **Sistema aeronáutico completo** | sistema `aeronautico` | anclaje 8 + imprimación 20 + aparejo 57 + acabado 60 µm | Las **4 capas** (confirmado el 16 nov) |
 
-   **Por aclarar con Fede:** dijiste que «el sistema con imprimación + esmalte es el Sistema aeronáutico
-   completo». En `data/` son dos sistemas distintos: `aeronautico` tiene **4 capas** (anclaje → imprimación →
-   aparejo → esmalte) y `monocapa` tiene **2** (imprimación → esmalte). He dejado el trabajo apuntando al de 4
-   capas, que es el que se presentó y se aprobó. Si quieres que apunte al de 2 capas, se cambia la ficha del
-   trabajo en el PR del paso 3, y la tabla de abajo cambia: el trabajo saldría en **todas** las piezas, porque
-   todas admiten imprimación y esmalte. El sistema `monocapa` se queda en `data/sistemas/`; hoy ningún trabajo
-   apunta a él.
+   **Confirmado por Fede (16 nov 2026):** «Sistema aeronáutico completo» = el sistema `aeronautico`, de **4 capas**
+   (anclaje → imprimación → aparejo → esmalte). El sistema de **2 capas** (`monocapa`: imprimación → esmalte) **no
+   se ofrece como trabajo por ahora**. Sigue en `data/sistemas/`, y en la **fase 3a** se decide si sale y con qué
+   nombre.
 3. **Dónde se guardan:** carpeta nueva **`data/trabajos/`**, una ficha por trabajo con su nombre, su grupo
    (fondo / acabado), su orden en la lista y a qué producto o sistema apunta. Se crea en el PR que implemente el
    paso 3.
@@ -86,6 +83,9 @@ La fija el test `tests/piezas/test_piezas_trabajos.gd`: si alguien cambia una pi
 |---|---|---|---|
 | Alerón | `barniz_2k`, `intermedia_perlada` | **Bicapa**, **Tricapa** | Con 5 productos, «Producto y modo» de hoy necesita desplazar 111 px |
 | Panel curvo de carenado | `base_bicapa`, `intermedia_perlada` | **Bicapa**, **Tricapa** | Igual |
+
+También en la fase 3a: **decidir si el sistema de 2 capas** (`monocapa`: imprimación → esmalte) sale como
+trabajo y con qué nombre. Hoy no sale (decisión del 16 nov).
 
 Hasta entonces, Bicapa y Tricapa se pueden elegir como hoy (la pantalla actual no filtra los sistemas por
 pieza). El test `tests/piezas/test_piezas_trabajos.gd` lo vigila: la lista `PENDIENTES_FASE_3A` dice qué
@@ -592,12 +592,25 @@ pintura**, y eso se ve en el mapa de espesor, en los defectos y en su causa en e
    | Nivel | Ayuda | Consecuencia del fallo |
    |---|---|---|
    | **Fácil** | **Ayuda visual en todos los pasos:** marca de la cantidad en el vaso, zona verde en el cronómetro de la copa, elipse ideal dibujada en la probeta, flecha a la llave del filtro, zonas por desengrasar resaltadas | El defecto sale en la pieza y en el informe, en versión **leve** (tamaño o número reducido por un factor de `data/rutina/`), y **no resta nota**. En el informe: «leve, sin descuento en Fácil» |
-   | **Medio** | **Sin ayuda** en mezclar, viscosidad y probeta. **Aviso al purgar:** si se aprieta el gatillo sobre la pieza sin haber purgado, un aviso («¿Has purgado la pistola?»), una vez por capa. Los demás pasos (drenar, colar, desengrasar, limpiar) con la ayuda de Fácil | **Consecuencia completa**, igual que en Difícil. **Por confirmar:** no lo dijiste expresamente; la diferencia con Difícil la pongo solo en las ayudas |
-   | **Difícil** | Sin ninguna ayuda | **Completa**: defecto a tamaño real y su descuento en la nota |
+   | **Medio** | **Sin ayuda** en mezclar, viscosidad y probeta. **Aviso al purgar:** si se aprieta el gatillo sobre la pieza sin haber purgado, un aviso («¿Has purgado la pistola?»), una vez por capa. Los demás pasos (drenar, colar, desengrasar, limpiar) con la ayuda de Fácil | **Consecuencia completa en la pintura**, igual que en Difícil (confirmado el 16 nov). La nota la suaviza el propio nivel con sus parámetros de `data/dificultad/` (ver abajo) |
+   | **Difícil** | Sin ninguna ayuda | **Completa**: defecto a tamaño real y su descuento en la nota, con los parámetros de Difícil |
    | **Examen** (con cualquier nivel) | Sin ninguna ayuda | **Completa** |
 
    La guía del panel «Antes de pintar» sigue diciendo **qué paso toca** en todos los niveles, salvo en examen.
-   Lo que se quita es la ayuda para **hacerlo bien**. Todo va en `data/rutina/` (por nivel), `PENDIENTE VALIDAR (Fede)`.
+   Lo que se quita es la ayuda para **hacerlo bien**. Qué ayudas salen en cada nivel va en `data/rutina/`.
+
+   **Cuánto resta un defecto de la rutina en la nota** (decidido el 16 nov): **no hay valores nuevos para la
+   rutina**. Un cráter, una mota o un descuelgue por mala mezcla se tratan como cualquier otro defecto. Restan con
+   los parámetros que **ya tiene cada nivel** en `data/dificultad/`: `factor_penalizacion_defectos` (hoy Fácil 0,6,
+   Medio 0,6, Difícil 1,4) y `area_minima_defecto_cm2` (mancha mínima que cuenta: Fácil 4, Medio 4, Difícil
+   1 cm²). Así Medio tiene en la pintura la misma consecuencia que Difícil, pero resta menos en la nota. La única
+   excepción es Fácil, que **no resta** por la rutina (regla aprobada, sin valor numérico).
+
+   **Ojo al implementar (fase 3d, cráteres y motas):** un cráter de 2–3 mm mide ~0,05 cm², por debajo de la
+   mancha mínima de **todos** los niveles (1–4 cm²). Si el detector midiera cada cráter por separado, ninguno
+   contaría nunca. Los cráteres y las motas se tienen que agrupar por **zona afectada** (la superficie donde están,
+   según su densidad), y es el área de esa zona lo que se compara con `area_minima_defecto_cm2`. Es una regla del
+   detector, no un valor nuevo.
 8. **Defectos proporcionales al error** (decidido el 16 nov). Ningún fallo es «todo o nada»:
    - **Viscosidad:** se **reutiliza el modelo que ya existe**. Hoy el umbral de descuelgue se multiplica por
      `(viscosidad ÷ viscosidad de referencia) ^ exponente` (`AjustesPintura.factor_viscosidad_descuelgue`,
@@ -678,10 +691,13 @@ desengrasar.
 
 ### 11.5 Decisiones de la fase 3d
 
-Decidido el 16 nov 2026: **práctica rápida y feria sin rutina** (regla 5), **niveles** (regla 7) y **defectos
-proporcionales, con valores iniciales pequeños** marcados `PENDIENTE VALIDAR (Fede)` (regla 8). Queda por
-confirmar:
+Decidido el 16 nov 2026:
 
-1. **Medio:** ¿consecuencia completa (como Difícil) o intermedia? Propuesta: completa (regla 7).
-2. **Sistema aeronáutico completo:** ¿el de 4 capas o el de imprimación + esmalte? (ver «Decisiones aprobadas»,
-   punto 2).
+- **Práctica rápida y feria sin rutina** (regla 5).
+- **Niveles** (regla 7): en **Medio, consecuencia completa en la pintura**, igual que en Difícil; la nota la
+  suaviza el nivel con sus parámetros de `data/dificultad/`, sin valores nuevos para la rutina.
+- **Defectos proporcionales**, con valores iniciales pequeños marcados `PENDIENTE VALIDAR (Fede)` (regla 8).
+- **Sistema aeronáutico completo** = las 4 capas. El sistema de 2 capas (imprimación + esmalte) no se ofrece
+  como trabajo por ahora; se decide en la fase 3a.
+
+No queda nada por decidir para empezar la fase 3d.
