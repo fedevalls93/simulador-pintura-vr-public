@@ -92,15 +92,27 @@ probable, por ejemplo:
 - "Descuelgue en toda la chapa (16 cm², hasta 50 µm): te paraste 1,5 s a 12 cm"
 - "Descuelgue en toda la chapa: pasada a 11 cm y 0,15 m/s (demasiado cerca y demasiado lenta)"
 - "Exceso de espesor: 3 pasadas sobre la misma zona (demasiado solape)"
-- "Zona sin cubrir en bordes, pestañas y radios de plegado: alarga las pasadas hasta salir de la pieza"
-- "Zona sin cubrir en toda la chapa: hueco entre pasadas (solape medio 0 %)"
-- "Zona sin cubrir: pasaste por encima con el gatillo suelto"
+- "Falta de cubrición en bordes, pestañas y radios de plegado: alarga las pasadas hasta salir de la pieza"
+- "Falta de cubrición en toda la chapa: hueco entre pasadas (solape medio 0 %)"
+- "Falta de cubrición: pasaste por encima con el gatillo suelto"
 - "Falta de espesor: pasada demasiado rápida (0,90 m/s)" / "demasiado lejos (30 cm)"
+- "Descuelgue…: te paraste 1,5 s a 10 cm; repasaste sin esperar el oreo (10 min en este producto)"
 - "Descuelgue…: te paraste 1,5 s a 10 cm; producto poco viscoso (14 s en copa Ford 4): descuelga con menos película"
 - "Piel de naranja…: pistola lejos (29 cm): la pintura no se extiende" / "pasada demasiado rápida (0,90 m/s; la correcta es 0,45 m/s)" / "presión baja (1,2 bar; el producto pide 2,0–2,5): mala atomización"
 - "Pulverizado seco…: pistola demasiado lejos (36 cm): las gotas llegan secas" / "presión alta (3,4 bar; el producto pide 2,0–2,5)"
 
 En el PNG del informe cada defecto lleva un círculo con su número.
+
+**Repasar sin esperar el oreo** (descuelgue y descuelgue con caída). Si en el sitio del defecto, al empezar otra
+mano, seguía fluida más película de la mano anterior (capa `fluido_previo_um` de paint/) de la que queda al acabar
+el oreo de una mano que justo no descuelga (`fraccion_fluida_tras_espera` × el umbral de descuelgue, de
+`data/ajustes_pintura/`), la causa añade «repasaste sin esperar el oreo (X min en este producto)», con el
+`tiempo_oreo_s` de la ficha. No hay valores nuevos. En aprendizaje, el panel de la práctica avisa antes («Mano
+húmeda: espera 10 min antes de repasar»).
+
+**Vocabulario (16 nov 2026).** Como en el libro (ud. 14, pp. 405 y 409): «descuelgue» (la **chorrera** de abajo se
+muestra como «descuelgue con caída») y «falta de cubrición» (antes «sin cubrir») en los textos del alumno. Las
+claves de los ficheros (`chorrera`, `sin_cubrir`…) y el mapa de calor («falta») no cambian.
 
 **Chorreras.** Además de esas manchas, el simulador cuenta las **chorreras**: la pintura que
 ha descolgado de verdad (paint/ la simula y la manda con el mapa, capa `descuelgue_m`: lo

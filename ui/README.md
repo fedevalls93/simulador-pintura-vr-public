@@ -23,20 +23,33 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
    `GestorSesion.establecer_dificultad`), con la descripción de lo elegido. Ningún valor técnico va en el
    código: los espesores salen del producto, de la pieza o del sistema. Con los datos de hoy cabe sin desplazar
    (la pieza que más ofrece deja 41 px de sobra; ver `docs/menus.md`).
-3 bis. **Equipo** (`menu/pantalla_equipo.gd`, `PantallaEquipo`): boquilla, presión con
-   manómetro (rango del producto en verde), abanico y color. Ajusta la pistola de gun/ por su
-   interfaz pública (`MenuSesion.pistola`, la pone core/principal): los mismos valores que el
-   menú de mano. Con práctica rápida se abre con el botón **Equipo**.
-4. **Cuenta atrás** → **Pintando** (el panel se va **a un lado, el de la mano libre, por debajo de la
+4. **Antes de pintar** (`menu/pantalla_equipo.gd`, `PantallaEquipo`): el equipo como **rutina guiada** (apartado 6.2 de
+   `docs/docente/base-libro.md`). A la izquierda, **6 pasos numerados**: 1 Lee la ficha → 2 Boquilla → 3 Viscosidad
+   → 4 Presión de aire → 5 Abanico → 6 Mano y color; a la derecha, el paso elegido con los datos de la ficha del
+   producto y su ajuste (boquilla, manómetro con el rango del producto, abanico, mano y color). Cada paso lleva su
+   marca (`RutinaPrevia`, core/): **✓ en verde** lo que cumple la ficha (`boquillas_adecuadas_mm`, presión,
+   viscosidad), **⚠** lo que no (se puede pintar igual: sale el defecto), **·** lo que no se compara. Abajo, la lista de
+   **«hecho»**: «Limpiar la pistola» y «Drenar el filtro de aire» (lo que el simulador no puede comprobar; no cuentan
+   para la nota; provisionales hasta la fase 3d de `docs/propuesta-menus.md`). Ajusta la pistola de gun/ por su
+   interfaz pública (`MenuSesion.pistola`, la pone core/principal): los mismos valores que el menú de mano. **No
+   bloquea Empezar**; en aprendizaje, el pie avisa de lo que no cumple la ficha y de lo que falta marcar; en **examen,
+   sin pistas** (la ficha se ve, las marcas y los avisos no). **Práctica rápida**: no la pide; su botón **Equipo** la
+   abre, opcional. **Modo feria** y **tutorial**: nunca pasan por aquí. Entre capas de un sistema, **«Preparar el
+   equipo»** (`PantallaEntreCapas`) la abre para el producto de la capa elegida (`PantallaEquipo.new(menu, capa)`;
+   `MenuSesion.mostrar_equipo_entre_capas()`): se puede cambiar de boquilla, presión, abanico y color antes de la capa
+   siguiente; **Atrás** y **Listo** vuelven a las capas con la misma capa elegida.
+5. **Cuenta atrás** → **Pintando** (el panel se va **a un lado, el de la mano libre, por debajo de la
    vista y girado hacia el alumno**: `InterfazSesion.transformacion_panel_practica()` con
    `data/panel_practica/`; en aprendizaje muestra distancia, velocidad y ángulo con semáforo y el
    **panel de cobertura**, `comun/panel_cobertura.gd`: mapa de calor grande con leyenda, leído cada 1,5 s
-   y calculado en otro hilo; su lado en texels sale del preset de calidad) → **Terminar**.
-5. **Resultados**: nota (con el motivo si se ha limitado por una zona crítica sin cubrir),
+   y calculado en otro hilo; su lado en texels sale del preset de calidad) → **Terminar**. **Ayuda de oreo**
+   (solo aprendizaje): en el pie, entre «Cancelar» y «Dejar secar», «Mano húmeda: espera 10 min antes de repasar» mientras
+   la mano anterior siga húmeda (`GestorSesion.aviso_oreo()`, `AyudaOreo`; el tiempo es el `tiempo_oreo_s` del producto).
+6. **Resultados**: nota (con el motivo si se ha limitado por una zona crítica sin cubrir),
    apartados, 8 métricas con semáforo, los 3 consejos de evaluation/ y el mapa de espesor
    sobre la propia pieza (alterna solo con el acabado; los botones lo fijan). La leyenda usa
    los colores del mapa de calor de evaluation/ (azul = falta, gris claro = bien, rojo = sobra).
-   Chorreras (y los puntos que restan), avisos del equipo y el resumen de ahorro.
+   Descuelgues con caída (y los puntos que restan), avisos del equipo y el resumen de ahorro.
    Se construye **por partes, una por frame** (nota y botones primero) para no parar las
    gafas; `completar_construccion()` la acaba ya (tests).
    Botones: Repetir, Cambiar pieza, Otro alumno.
@@ -215,7 +228,7 @@ principal con gun/, paint/ y evaluation/ de verdad.
 |---|---|
 | `menu/pantalla_trabajo.gd` | `PantallaTrabajo`: los trabajos de la pieza en «Fondos» y «Acabados» (los sistemas de capas ya no van tras un conmutador) y, abajo, modo y dificultad. |
 | `comun/panel_dejar_secar.gd` | `PanelDejarSecar`: «Dejar secar» con la lista de tiempos (sin teclear), la ayuda del nivel (ventana recomendada u hoja técnica) y confirmar. |
-| `menu/pantalla_entre_capas.gd` | `PantallaEntreCapas`: entre capa y capa, las capas del sistema, «Dejar secar» y elegir la capa. |
+| `menu/pantalla_entre_capas.gd` | `PantallaEntreCapas`: entre capa y capa, las capas del sistema, «Preparar el equipo» (abre «Antes de pintar» para esa capa), «Dejar secar» y elegir la capa. |
 | `menu/pantalla_pintando.gd` | «Dejar secar» (abre `PanelDejarSecar` en lugar de las ayudas) y, con un sistema, capa, mano y «Terminar capa». |
 | `mano/menu_mano.gd` | Filas `FILA_SECADO` (elegir el tiempo con izquierda/derecha) y `FILA_SECAR` (confirmar), también en examen; capa y mano, y la ayuda del nivel. |
 | `resultados/pantalla_resultados_sistema.gd` | `PantallaResultadosSistema`: nota, capas, conjunto, errores con su causa y el mapa de calor de cada capa. |

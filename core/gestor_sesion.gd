@@ -81,6 +81,8 @@ signal recuperacion_descartada
 signal color_cambiado(indice: int)
 ## Sistema de pintado: ha cambiado la capa, la mano, la velocidad del reloj o hay un error nuevo.
 signal sistema_cambiado
+## Se marca o se desmarca un paso de «hecho» de la rutina previa (RutinaPrevia.HECHOS), o se vuelven a pedir.
+signal rutina_cambiada
 ## Ha llegado el resultado de un sistema completo (null si evaluation/ no respondió a tiempo).
 signal resultado_sistema_recibido(resultado: ResultadoSistema)
 
@@ -190,6 +192,10 @@ var _hay_pintura: bool = false
 var _secado_desde_pintura_s: float = 0.0
 ## Color con que se pintó cada capa (índice -> Color): el fondo que deja ver la de encima.
 var _colores_capas: Dictionary = {}
+## Pasos de «hecho» de la rutina previa marcados (id -> true). Ver marcar_hecho().
+var _hechos_rutina: Dictionary = {}
+## Ayuda de oreo del producto que se pinta (solo aprendizaje). Ver aviso_oreo().
+var _ayuda_oreo := AyudaOreo.new()
 
 
 func _ready() -> void:
@@ -550,6 +556,10 @@ func recargar_fichas() -> void:
 ## Cuenta atrás (o a pintar ya) con el id_sesion, la pieza y el producto puestos.
 func _arrancar_intento() -> void:
 	_reiniciar_secado()
+	# Cada capa (o intento) empieza con la pistola por limpiar y sin mano anterior que orear.
+	_hechos_rutina.erase(RutinaPrevia.HECHO_LIMPIAR_PISTOLA)
+	_ayuda_oreo = AyudaOreo.new(producto.tiempo_oreo_s if producto != null else 0.0,
+			AjustesPintura.por_defecto().separacion_manos_s)
 	ultimo_resultado = null
 	tiempo_pintando_s = 0.0
 	_espera_preparacion_s = 0.0
@@ -700,6 +710,7 @@ func avanzar(delta: float) -> void:
 			if en_pausa():
 				return
 			tiempo_pintando_s += delta
+			_ayuda_oreo.avanzar(delta)
 			if configuracion.duracion_maxima_s > 0.0 and tiempo_pintando_s >= configuracion.duracion_maxima_s:
 				terminar_sesion(MOTIVO_COMPLETADA)
 		ESTADO_EVALUANDO:
@@ -744,6 +755,8 @@ func restablecer() -> void:
 	_evaluando_sistema = false
 	_reiniciar_secado()
 	_colores_capas.clear()
+	_hechos_rutina.clear()
+	_ayuda_oreo = AyudaOreo.new()
 	_terminar_tras_recuperar = false
 	_motivos_pausa.clear()
 	altura_soporte_m = configuracion.altura_soporte_defecto_m
@@ -751,6 +764,47 @@ func restablecer() -> void:
 	estado_cambiado.emit(estado)
 	_actualizar_pausa()
 	configuracion_cambiada.emit()
+
+
+# --- Rutina previa (ui/menu/pantalla_equipo.gd) -------------------------------------------------
+
+## Marca (o desmarca) un paso de «hecho» de la rutina previa (RutinaPrevia.HECHOS): lo que el
+## simulador no puede comprobar. Solo en el menú o entre capas. No cuenta para la nota. Devuelve
+## false si no es un paso de «hecho» o ahora no se puede.
+func marcar_hecho(id: StringName, hecho: bool = true) -> bool:
+	if not RutinaPrevia.HECHOS.has(id) or (estado != ESTADO_MENU and estado != ESTADO_ENTRE_CAPAS):
+		return false
+	if hecho == esta_hecho(id):
+		return true
+	if hecho:
+		_hechos_rutina[id] = true
+	else:
+		_hechos_rutina.erase(id)
+	rutina_cambiada.emit()
+	return true
+
+
+## true si ese paso de «hecho» está marcado. «Limpiar la pistola» se vuelve a pedir con cada capa
+## (al empezarla); «Drenar el filtro de aire», con cada sesión (al acabarla o abandonarla).
+func esta_hecho(id: StringName) -> bool:
+	return _hechos_rutina.has(id)
+
+
+## Los pasos de «hecho» que faltan (RutinaPrevia.HECHOS, en orden).
+func hechos_pendientes() -> Array[StringName]:
+	var lista: Array[StringName] = []
+	for id in RutinaPrevia.HECHOS:
+		if not esta_hecho(id):
+			lista.append(id)
+	return lista
+
+
+## Ayuda de oreo (solo en aprendizaje, pintando): «Mano húmeda: espera 10 min antes de
+## repasar.» con el oreo de la ficha del producto. Vacío si no hay nada que esperar. Ver AyudaOreo.
+func aviso_oreo() -> String:
+	if modo != MODO_APRENDIZAJE or estado != ESTADO_PINTANDO:
+		return ""
+	return _ayuda_oreo.texto()
 
 
 # --- Sistemas de pintado (varias capas) ------------------------------------------------------
@@ -846,6 +900,7 @@ func dejar_secar(segundos: float) -> bool:
 	else:
 		_secado_desde_pintura_s += segundos
 		secado_total_s += segundos
+	_ayuda_oreo.avanzar(segundos)
 	EventBus.secado_adelantado.emit(segundos)
 	sistema_cambiado.emit()
 	return true
@@ -1044,6 +1099,7 @@ func _al_recibir_telemetria(telemetria: TelemetriaPistola) -> void:
 		return
 	if not telemetria.gatillo_pulsado or not telemetria.apunta_a_pieza or telemetria.caudal_ml_min <= 0.0 or en_pausa():
 		return
+	_ayuda_oreo.registrar_pintura()
 	if practica_sistema == null:
 		var primera := not _hay_pintura
 		_hay_pintura = true
@@ -1240,6 +1296,9 @@ func esperar_guardados() -> void:
 
 func _cambiar_estado(nuevo: StringName) -> void:
 	estado = nuevo
+	# El filtro se drena una vez por sesión: al acabarla (resultados) o abandonarla (menú) se vuelve a pedir.
+	if nuevo == ESTADO_MENU or nuevo == ESTADO_RESULTADOS:
+		_hechos_rutina.erase(RutinaPrevia.HECHO_DRENAR_FILTRO)
 	estado_cambiado.emit(estado)
 	_actualizar_pausa()
 

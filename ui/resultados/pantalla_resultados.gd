@@ -352,7 +352,7 @@ func _indicadores(r: ResultadoEvaluacion, c: CriteriosEvaluacion, pieza: FichaPi
 	tolerancia.mostrar(FormatoUI.porcentaje(r.porcentaje_en_tolerancia), MonitorEnVivo.SIN_DATO,
 		"± %s" % FormatoUI.micras(r.espesor_desviacion_um))
 	lista.append(tolerancia)
-	var cobertura := ComponentesUI.Indicador.new("Sin cubrir", 30, true)
+	var cobertura := ComponentesUI.Indicador.new("Falta de cubrición", 30, true)
 	cobertura.mostrar(FormatoUI.porcentaje(r.porcentaje_sin_cubrir, 1), MonitorEnVivo.SIN_DATO,
 		"exceso %s" % FormatoUI.porcentaje(r.porcentaje_sobrecargado, 1))
 	lista.append(cobertura)
@@ -486,8 +486,8 @@ static func texto_chorreras(chorreras: Dictionary) -> String:
 	var n := int(chorreras.get("numero", 0))
 	if n <= 0:
 		return ""
-	return "%d %s (la más larga cae %s cm): −%s puntos" % [n, "chorrera" if n == 1 else "chorreras",
-			FormatoUI.decimal(float(chorreras.get("longitud_maxima_m", 0.0)) * 100.0, 1),
+	return "%d %s (%scae %s cm): −%s puntos" % [n, "descuelgue con caída" if n == 1 else "descuelgues con caída",
+			"" if n == 1 else "el más largo ", FormatoUI.decimal(float(chorreras.get("longitud_maxima_m", 0.0)) * 100.0, 1),
 			FormatoUI.decimal(float(chorreras.get("puntos", 0.0)), 1)]
 
 

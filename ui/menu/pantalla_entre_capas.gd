@@ -9,6 +9,9 @@ extends MarcoMenu
 ##              reales). La ayuda depende del nivel. En aprendizaje, los avisos hasta ahora.
 ##   pie:       Atrás = abandonar el sistema (pide confirmación), «Terminar y evaluar» (con
 ##              capas sin aplicar) y Aceptar = «Empezar capa».
+## «Preparar el equipo» (bajo la lista de capas): abre «Antes de pintar» (PantallaEquipo) con el
+## producto de la capa elegida, para cambiar de boquilla, de presión, de abanico o de color entre una capa y
+## la siguiente; al volver, la capa sigue elegida. Hace falta haber elegido capa (en examen no se elige sola).
 ## Elegir una capa fuera de orden o pintar encima sin dejar secar lo que pide la ficha (o de
 ## más) se puede: el simulador lo anota como error con su causa (es lo que se evalúa).
 
@@ -16,6 +19,7 @@ extends MarcoMenu
 var botones_capa: Dictionary = {}
 var boton_empezar: Button = null
 var boton_terminar: Button = null
+var boton_equipo: Button = null
 var panel_secado: PanelDejarSecar = null
 var etiqueta_avisos: Label = null
 ## Capa elegida para empezar (-1 = ninguna).
@@ -25,7 +29,7 @@ var _menu: MenuSesion = null
 var _grupo := ButtonGroup.new()
 
 
-func _init(menu: MenuSesion = null) -> void:
+func _init(menu: MenuSesion = null, capa_inicial: int = -1) -> void:
 	var sistema := GestorSesion.sistema
 	var practica := GestorSesion.practica_sistema
 	var primera := practica == null or practica.ultima_aplicada() < 0
@@ -64,6 +68,9 @@ func _init(menu: MenuSesion = null) -> void:
 			b.pressed.connect(_elegir.bind(k))
 			botones_capa[k] = b
 			capas.add_child(b)
+	boton_equipo = ComponentesUI.boton("Preparar el equipo", "", 64.0)
+	boton_equipo.pressed.connect(_preparar_equipo)
+	capas.add_child(boton_equipo)
 	cuerpo.add_child(capas)
 
 	var derecha := VBoxContainer.new()
@@ -81,15 +88,18 @@ func _init(menu: MenuSesion = null) -> void:
 	boton_terminar.pressed.connect(func() -> void: GestorSesion.terminar_sistema())
 	boton_terminar.visible = not primera
 	pie_centro.add_child(boton_terminar)
+
 	poner_atras(_abandonar, "Abandonar")
 	# El primer Atrás avisa: abandonar pierde las capas pintadas.
 	vigilar_cambios(func() -> bool: return true)
 	poner_aceptar(_empezar, "Empezar capa")
 	boton_empezar = boton_aceptar
 	boton_empezar.custom_minimum_size.x = 300.0
-	if botones_capa.has(recomendada) and aprendizaje:
-		(botones_capa[recomendada] as Button).button_pressed = true
-		capa_elegida = recomendada
+	# Al volver de preparar el equipo sigue la capa que se había elegido; si no, en aprendizaje, la que toca.
+	var inicial := capa_inicial if botones_capa.has(capa_inicial) else (recomendada if aprendizaje else -1)
+	if botones_capa.has(inicial):
+		(botones_capa[inicial] as Button).button_pressed = true
+		capa_elegida = inicial
 	_refrescar_avisos()
 	_refrescar_empezar()
 
@@ -106,6 +116,11 @@ func _elegir(indice: int) -> void:
 	_refrescar_empezar()
 
 
+func _preparar_equipo() -> void:
+	if _menu != null and capa_elegida >= 0:
+		_menu.mostrar_equipo_entre_capas(capa_elegida)
+
+
 func _empezar() -> void:
 	if capa_elegida >= 0:
 		GestorSesion.empezar_capa(capa_elegida)
@@ -120,6 +135,7 @@ func _abandonar() -> void:
 func _refrescar_empezar() -> void:
 	var sistema := GestorSesion.sistema
 	boton_empezar.disabled = capa_elegida < 0
+	boton_equipo.disabled = capa_elegida < 0 or _menu == null
 	if capa_elegida >= 0 and sistema != null:
 		boton_empezar.text = ("Empezar: %s" % sistema.capa(capa_elegida).nombre_mostrado()).to_upper()
 

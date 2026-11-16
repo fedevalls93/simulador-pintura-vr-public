@@ -26,7 +26,13 @@ const MENUS := {
 	&"pieza": "Selección de pieza",
 	&"trabajo_fondos": "¿Qué trabajo vas a hacer? (pieza con más fondos)",
 	&"trabajo_acabados": "¿Qué trabajo vas a hacer? (pieza con más acabados)",
-	&"equipo": "Equipo: boquilla, presión, abanico y colores",
+	&"equipo": "Antes de pintar: 1 lee la ficha",
+	&"equipo_boquilla": "Antes de pintar: 2 boquilla",
+	&"equipo_viscosidad": "Antes de pintar: 3 viscosidad",
+	&"equipo_presion": "Antes de pintar: 4 presión de aire",
+	&"equipo_abanico": "Antes de pintar: 5 abanico",
+	&"equipo_mano_color": "Antes de pintar: 6 mano y color",
+	&"equipo_rapida": "Antes de pintar desde la práctica rápida (botón Equipo)",
 	&"practica_rapida": "Práctica rápida (siguiente alumno)",
 	&"recuperar": "Recuperar un intento interrumpido",
 	&"repeticiones": "Repetir sesiones (lista)",
@@ -40,7 +46,10 @@ const MENUS := {
 	&"pintando": "Pintando: panel de la práctica (aprendizaje)",
 	&"pintando_examen": "Pintando: panel de la práctica (examen)",
 	&"pintando_capas": "Pintando: sistema de capas",
-	&"entre_capas": "Entre capa y capa",
+	&"entre_capas_primera": "Elige la primera capa (sistema aeronáutico, 4 capas)",
+	&"entre_capas": "Entre capa y capa (sistema aeronáutico, 4 capas)",
+	&"equipo_entre_capas": "Antes de pintar entre capas (Preparar el equipo)",
+	&"pintando_oreo": "Pintando: ayuda de oreo (mano anterior húmeda)",
 	&"tutorial_pintando": "Tutorial: pintando un paso",
 	&"pausa_inicio": "Pausa",
 	&"pausa_ajustes": "Pausa: ajustes",
@@ -52,7 +61,8 @@ const MENUS := {
 const RAIZ := &"portada_inicio"
 ## El panel de la práctica: va a un lado, por debajo de la vista (data/panel_practica/), no en el
 ## sitio del menú. mostrar() lo coloca con los ojos de un alumno con gafas, de pie.
-const PANTALLAS_PRACTICA: Array[StringName] = [&"pintando", &"pintando_examen", &"pintando_capas", &"tutorial_pintando"]
+const PANTALLAS_PRACTICA: Array[StringName] = [&"pintando", &"pintando_examen", &"pintando_capas", &"tutorial_pintando",
+		&"pintando_oreo"]
 
 var principal: Node3D = null
 var interfaz: InterfazSesion = null
@@ -157,9 +167,24 @@ func mostrar(id: StringName) -> Dictionary:
 			EventBus.pieza_seleccionada.emit(_pieza_con_mas_trabajos(grupo))
 			await _frames(1)
 			interfaz.menu.ir_a_paso(MenuSesion.PASO_TRABAJO)
-		&"equipo":
+		&"equipo", &"equipo_boquilla", &"equipo_viscosidad", &"equipo_presion", &"equipo_abanico", &"equipo_mano_color":
 			await _con_pieza()
 			interfaz.menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
+			if id != &"equipo":
+				(interfaz.menu.pantalla_actual as PantallaEquipo).mostrar_paso(StringName(String(id).trim_prefix("equipo_")))
+			# Los peores textos: una boquilla y una presión que no son las de la ficha (avisos en la página y en el pie).
+			var pistola := interfaz.menu.pistola as Pistola
+			pistola.establecer_boquilla(pistola.ficha_pistola.diametro_boquilla_mm)
+			pistola.establecer_presion(pistola.presion_recomendada_bar())
+			if id == &"equipo_boquilla":
+				pistola.establecer_boquilla(2.0)
+			elif id == &"equipo_presion":
+				pistola.establecer_presion(pistola.rango_presion_bar().y)
+		&"equipo_rapida":
+			await _con_pieza()
+			GestorSesion.practica_rapida_activa = true
+			interfaz.menu.ir_a_paso(MenuSesion.PASO_ALUMNO)
+			interfaz.menu.mostrar_equipo()
 		&"practica_rapida":
 			await _con_pieza()
 			GestorSesion.practica_rapida_activa = true
@@ -199,6 +224,17 @@ func mostrar(id: StringName) -> Dictionary:
 		&"pintando", &"pintando_examen":
 			await _pintando(GestorSesion.MODO_EXAMEN if id == &"pintando_examen" else GestorSesion.MODO_APRENDIZAJE)
 			_colocar_panel_practica()
+		&"pintando_oreo":
+			await _pintando(GestorSesion.MODO_APRENDIZAJE)
+			# Sale pintura y la mano se da por terminada (pasa el tiempo que separa una mano de otra): sigue húmeda.
+			var muestra := TelemetriaPistola.new()
+			muestra.gatillo_pulsado = true
+			muestra.apunta_a_pieza = true
+			muestra.caudal_ml_min = 100.0
+			EventBus.telemetria_pistola_actualizada.emit(muestra)
+			GestorSesion.avanzar(AjustesPintura.por_defecto().separacion_manos_s + 1.0)
+			await _frames(2)
+			_colocar_panel_practica()
 		&"pintando_capas":
 			await _con_pieza()
 			GestorSesion.seleccionar_sistema("tricapa")
@@ -208,9 +244,16 @@ func mostrar(id: StringName) -> Dictionary:
 			GestorSesion.avanzar(1.0)
 			await _frames(2)
 			_colocar_panel_practica()
-		&"entre_capas":
+		&"entre_capas_primera":
 			await _con_pieza()
-			GestorSesion.seleccionar_sistema("tricapa")
+			GestorSesion.seleccionar_sistema("aeronautico")
+			GestorSesion.establecer_modo(GestorSesion.MODO_APRENDIZAJE)
+			GestorSesion.iniciar_sesion()
+			await _frames(2)
+		&"entre_capas", &"equipo_entre_capas":
+			await _con_pieza()
+			# El peor caso: el sistema que más capas tiene.
+			GestorSesion.seleccionar_sistema("aeronautico")
 			GestorSesion.establecer_modo(GestorSesion.MODO_APRENDIZAJE)
 			GestorSesion.iniciar_sesion()
 			GestorSesion.empezar_capa(0)
@@ -222,6 +265,10 @@ func mostrar(id: StringName) -> Dictionary:
 					break
 				GestorSesion.avanzar(0.05)
 				await get_tree().process_frame
+			if id == &"equipo_entre_capas":
+				var entre := interfaz.menu.pantalla_actual as PantallaEntreCapas
+				entre.elegir(1)
+				entre.boton_equipo.pressed.emit()
 		&"tutorial_pintando":
 			await _al_menu()
 			interfaz.menu.abrir_tutorial("Alumno de ejemplo")
@@ -284,6 +331,7 @@ func _al_menu() -> void:
 	GestorSesion.intento_recuperable = {}
 	GestorSesion.practica_rapida_activa = false
 	interfaz.menu.en_repeticiones = false
+	interfaz.menu.en_equipo_rapido = false
 	interfaz.menu.destino_tutorial = false
 	GestorSesion.forzar_menu()
 	await _frames(1)

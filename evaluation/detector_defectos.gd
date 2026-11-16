@@ -22,8 +22,8 @@ const NOMBRES := {
 	"descuelgue": "Descuelgue",
 	"exceso_espesor": "Exceso de espesor",
 	"falta_espesor": "Falta de espesor",
-	"sin_cubrir": "Zona sin cubrir",
-	"chorrera": "Chorrera",
+	"sin_cubrir": "Falta de cubrición",
+	"chorrera": "Descuelgue con caída",
 	"piel_naranja": "Piel de naranja",
 	"pulverizado_seco": "Pulverizado seco",
 }
@@ -93,7 +93,7 @@ static func detectar(mapa: MapaEspesor, zonas: ZonasMapa, seco: PackedFloat32Arr
 				# Ha chorreado: sale en la lista, pero resta como chorrera, no aquí.
 				var defecto := _describir(tipo, comp, mapa, zonas, umbrales, sesion, dts, tecnica, uv_muestras, area_pieza_cm2)
 				defecto["penalizacion"] = 0.0
-				defecto["descripcion"] = str(defecto["descripcion"]) + " (ha chorreado: resta como chorrera)"
+				defecto["descripcion"] = str(defecto["descripcion"]) + " (ha caído: resta como descuelgue con caída)"
 				del_tipo.append(defecto)
 				continue
 			# Si dentro hay una mancha grave que ya se cuenta (descuelgue o sin cubrir), no se repite.
@@ -392,6 +392,9 @@ static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesor, zonas:
 	if tipo == "piel_naranja" or tipo == "pulverizado_seco":
 		causa = _causa_aspecto(tipo, influencia, sesion, presion)
 	if tipo == "chorrera" or tipo == "descuelgue":
+		var oreo := _causa_oreo(comp, mapa, sesion)
+		if not oreo.is_empty():
+			causa += "; " + oreo
 		var equipo := _causa_equipo(sesion, presion)
 		if not equipo.is_empty():
 			causa += "; " + equipo
@@ -456,6 +459,30 @@ static func _causa_aspecto(tipo: String, inf: Dictionary, sesion: DatosSesionEva
 	if causas.is_empty():
 		causas.append("parte de la pintura salió lejos, deprisa o con poca presión")
 	return "; ".join(causas)
+
+
+## «repasaste sin esperar el oreo (10 min en este producto)»: en el sitio del defecto, al empezar otra mano
+## seguía fluida más película de la mano anterior (capa "fluido_previo_um" de paint/) de la que queda al
+## acabar el oreo de una mano que justo no descuelga (fracción_fluida_tras_espera × el umbral de descuelgue,
+## ambos de data/ajustes_pintura/ y del mapa): quien espera el oreo entero queda por debajo. Vacío si no
+## hubo repaso en húmedo o el mapa no trae esas capas.
+static func _causa_oreo(comp: Dictionary, mapa: MapaEspesor, sesion: DatosSesionEvaluacion) -> String:
+	var producto := sesion.producto
+	var previo := CapasMapa.capa(mapa, "fluido_previo_um")
+	var umbral := float(CapasMapa.dato(mapa, "umbral_fluido_descuelgue_um", 0.0))
+	if producto == null or producto.tiempo_oreo_s <= 0.0 or previo.is_empty() or umbral <= 0.0:
+		return ""
+	var ajustes := sesion.ajustes_pintura if sesion.ajustes_pintura != null else AjustesPintura.por_defecto()
+	if ajustes == null or ajustes.fraccion_fluida_tras_espera <= 0.0:
+		return ""
+	var caja: Rect2i = comp["caja"]
+	var mayor := 0.0
+	for y in range(caja.position.y, caja.end.y):
+		for x in range(caja.position.x, caja.end.x):
+			mayor = maxf(mayor, previo[y * mapa.ancho + x])
+	if mayor <= ajustes.fraccion_fluida_tras_espera * umbral:
+		return ""
+	return "repasaste sin esperar el oreo (%s en este producto)" % VentanaRepintado.texto_tiempo(producto.tiempo_oreo_s)
 
 
 ## Lo que el equipo o el producto pudieron poner de su parte en un descuelgue: boquilla que no

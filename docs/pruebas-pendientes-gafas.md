@@ -44,6 +44,56 @@ visto dibujado (no hay GPU en los tests): hace falta comprobarlo.
 7. **Rendimiento:** [ ] 72 FPS en tutorial, reto y resultado (con confeti). [ ] Batería: ¿cuánto dura una
    gafa en uso continuo de feria? Anotar el tiempo para planificar los relevos.
 
+## «Antes de pintar», equipo entre capas y ayuda de oreo (16 nov 2026) — probar con las gafas, 20 minutos
+
+Lo nuevo: el paso 4 («Equipo») ahora es **«Antes de pintar»**, la rutina previa del libro en **6 pasos numerados**
+(1 Lee la ficha → 2 Boquilla → 3 Viscosidad → 4 Presión de aire → 5 Abanico → 6 Mano y color), con ✓ en verde lo
+que cumple la ficha y ⚠ lo que no, y abajo «Limpiar la pistola» y «Drenar el filtro de aire» para marcar a mano
+(no cuentan para la nota). Entre capas de un sistema hay un botón **«Preparar el equipo»**. Y en aprendizaje, pintando,
+un aviso de **oreo**. Todo comprobado en modo escritorio y en headless; con las gafas queda lo que depende de verlo y
+de apuntar con el rayo. Explicación: `ui/README.md` y `docs/menus.md`, «Antes de pintar».
+
+1. **Se ve y se lee** (panel principal a 0,96 m):
+   - [ ] Los **6 pasos de la izquierda** (botones de 64 px de alto) y el paso elegido a la derecha: ¿se ve todo a
+     la vez, sin el aviso «▼ MÁS ABAJO», en cada uno de los 6 pasos? Con la rutina limpia sobra poco: apuntar qué
+     paso se corta, si alguno.
+   - [ ] Los símbolos **✓ ⚠ ·** de los pasos y de los botones de «hecho»: ¿se ven en las Pico (si la letra Barlow no los
+     trae, salen de la de reserva del sistema; ya se usaban en «Entre capas»)? ¿Se distingue el verde (cumple) del ámbar (no cumple) sin
+     fijarse solo en el color?
+   - [ ] Las filas de la ficha (paso 1: espesor, oreo, repintado, boquillas, presión, viscosidad): ¿se leen?
+2. **Apuntar con el rayo:**
+   - [ ] **Lista de pasos y «Siguiente paso ›»**: los botones miden 64 px (menos aire arriba y abajo que los demás
+     botones del tema, para que quepan los 6 a la vez). ¿Se acierta a la primera, sin pulsar el de al lado?
+   - [ ] **Boquillas, − / + de la presión y del abanico** dentro de cada paso (el manómetro ahora está a la izquierda
+     del valor): ¿se manejan igual que antes?
+   - [ ] **«Limpiar la pistola» / «Drenar el filtro de aire»**: se marcan (✓) y se desmarcan; Empezar sigue activo con
+     ambos sin marcar. En **aprendizaje**, el pie dice «Falta marcar: …» y avisa en ámbar de «Boquilla no adecuada» o
+     «presión fuera de rango (se puede pintar igual)».
+3. **Quién la pide y quién no:**
+   - [ ] **Práctica rápida**: nombre → Empezar, sin pasar por la rutina; el botón **Equipo** la abre y **Atrás** vuelve al
+     nombre; con ella abierta no insiste en «Falta marcar».
+   - [ ] **Examen**: se ve la ficha de cada paso, pero **sin marcas ni avisos** (todos los pasos con «·»).
+   - [ ] **Modo feria** y **tutorial**: no pasan por «Antes de pintar».
+4. **Entre capas** (sistema aeronáutico completo en el panel plano: 4 capas):
+   - [ ] En «Entre capa y capa», **«Preparar el equipo»** (bajo la lista de capas) abre «Antes de pintar» con el
+     producto de la capa elegida (título «Antes de pintar · … (capa 3 de 4)»). Cambiar a la boquilla que pide el
+     producto de esa capa (el aparejo pide 1,4 mm) y **Listo**: se vuelve a las capas con la misma
+     capa elegida; **Atrás** también vuelve, sin abandonar el sistema.
+   - [ ] Pintar esa capa y mirar en el informe que la **boquilla usada** es la nueva.
+   - [ ] En **examen** el botón está apagado hasta elegir capa (en examen no viene elegida ninguna).
+5. **Ayuda de oreo** (solo aprendizaje): pintar una pasada y parar. A los 20 s sin pintura aparece, en el pie del panel
+   (entre «Cancelar intento» y «Dejar secar»), **«Mano húmeda: espera 10 min antes de repasar»** (el oreo de la ficha).
+   - [ ] ¿Se lee y cabe en dos líneas sin tapar los botones? (He bajado el ancho mínimo de «Terminar» de 380 a 330 px
+     para dejarle sitio: ¿sigue bien el botón?)
+   - [ ] **Dejar secar 10 min** → el aviso desaparece. Repasar sin esperar y provocar un descuelgue: el informe dice
+     «repasaste sin esperar el oreo (10 min en este producto)».
+   - [ ] **Fede:** ¿20 s sin pintar (`separacion_manos_s` de `data/ajustes_pintura/`) es el momento adecuado para dar la
+     mano por terminada y empezar a avisar?
+6. **Vocabulario** (como el libro): la boquilla que no es de la ficha dice «**Descuelga antes**»; en resultados, «Falta de
+   cubrición» y «descuelgues con caída». El tutorial **no** se ha tocado y sigue diciendo «sin cubrir».
+7. **Rendimiento** (`adb logcat`, línea `[rendimiento]`): 72 FPS con el paso 4 y con «Preparar el equipo». No hay
+   coste de render nuevo (pantallas 2D en el mismo panel, sin SubViewport ni textura nuevos).
+
 ## Paso «¿Qué trabajo vas a hacer?» (16 nov 2026) — probar con las gafas, 10 minutos
 
 Lo nuevo: el paso 3 del menú ya no es «Producto y modo»; el alumno elige un **trabajo de taller** (**Fondos**
