@@ -45,7 +45,7 @@
 | Uniformidad | 15 % | Mismo espesor en toda la pieza. |
 | Técnica | 35 % | Distancia, velocidad, ángulo, solape y gatillo fuera de la pieza. |
 | Eficiencia | 10 % | Pintura que llega a la pieza (y no se pierde en niebla). |
-| Defectos | 10 % | Descuelgues, exceso o falta de espesor, zonas sin cubrir, piel de naranja (lejos, deprisa o poca presión) y pulverizado seco (muy lejos o mucha presión). |
+| Defectos | 10 % | Descuelgues, exceso o falta de espesor, zonas con falta de cubrición, piel de naranja (lejos, deprisa o poca presión) y pulverizado seco (muy lejos o mucha presión). |
 
 **Zona crítica más de un 5 % sin pintar → nota máxima 4,5.** Niveles: menos de 5 no apto ·
 5 apto · 7 bien · 9 excelente.

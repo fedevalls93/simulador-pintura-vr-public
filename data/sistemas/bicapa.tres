@@ -43,7 +43,7 @@ motivo_orden = "el barniz protege la base de los rayos UV y de los arañazos y l
 [resource]
 script = ExtResource("1_sistema")
 id = "bicapa"
-nombre = "Bicapa (base + barniz)"
+nombre = "Bicapa"
 descripcion = "Base de color mate y, encima, barniz 2K que le da el brillo y la protege."
 orden = 2
 capas = Array[ExtResource("2_capa")]([SubResource("capa_1"), SubResource("capa_2")])

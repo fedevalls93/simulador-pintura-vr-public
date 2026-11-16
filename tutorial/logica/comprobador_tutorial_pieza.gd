@@ -68,7 +68,7 @@ func registrar_resultado(resultado: ResultadoEvaluacion) -> void:
 			"pista": _pista_espesor(resultado)})
 	if p.porcentaje_sin_cubrir_maximo < 100.0:
 		condiciones.append({
-			"texto": "Sin cubrir: %s (máximo %s)" % [
+			"texto": "Falta de cubrición: %s (máximo %s)" % [
 				FormatoUI.porcentaje(resultado.porcentaje_sin_cubrir), FormatoUI.porcentaje(p.porcentaje_sin_cubrir_maximo)],
 			"cumple": resultado.porcentaje_sin_cubrir <= p.porcentaje_sin_cubrir_maximo,
 			"pista": _pista_sin_cubrir(resultado)})

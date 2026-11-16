@@ -43,7 +43,7 @@ motivo_orden = "el esmalte es la capa de acabado (color, brillo y protección co
 [resource]
 script = ExtResource("1_sistema")
 id = "monocapa"
-nombre = "Monocapa (esmalte sobre imprimación)"
+nombre = "Acabado monocapa (esmalte)"
 descripcion = "Imprimación epoxi y, encima, esmalte monocapa de poliuretano (color y brillo en una sola capa)."
 orden = 1
 capas = Array[ExtResource("2_capa")]([SubResource("capa_1"), SubResource("capa_2")])

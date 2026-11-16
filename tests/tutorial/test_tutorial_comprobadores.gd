@@ -299,7 +299,7 @@ func test_pieza_entera_se_decide_con_la_evaluacion() -> void:
 	# Si falla, dice qué condición, con qué valor y cuál era el límite.
 	for caso: Array in [[4.0, 72.0, 2.0, "No cumple: Nota: 4,0 (mínimo 5,0)"],
 			[6.0, 40.0, 2.0, "No cumple: Superficie con el espesor correcto: 40 % (mínimo 60 %)"],
-			[6.0, 72.0, 9.0, "No cumple: Sin cubrir: 9 % (máximo 5 %)"]]:
+			[6.0, 72.0, 9.0, "No cumple: Falta de cubrición: 9 % (máximo 5 %)"]]:
 		var otro := F.comprobador(F.paso_pieza()) as ComprobadorTutorialPieza
 		otro.registrar_resultado(_resultado(caso[0], caso[1], caso[2]))
 		assert_false(otro.superado())
@@ -345,12 +345,12 @@ func test_pieza_entera_dice_donde_repasar_lo_que_ha_quedado_sin_cubrir() -> void
 		c.registrar_resultado(_resultado_con_mapa(casos[donde][0]))
 		assert_false(c.superado(), donde)
 		var texto := "\n".join(c.lineas_resultado())
-		assert_string_contains(texto, "No cumple: Sin cubrir: 12 % (máximo 5 %). " + str(casos[donde][1]), donde)
+		assert_string_contains(texto, "No cumple: Falta de cubrición: 12 % (máximo 5 %). " + str(casos[donde][1]), donde)
 		assert_eq(c._donde_falta_cubrir(_resultado_con_mapa(casos[donde][0])), StringName(donde))
 	# Sin mapa (resultado sin los datos de la evaluación completa), una pista general.
 	var sin_mapa := F.comprobador(F.paso_pieza()) as ComprobadorTutorialPieza
 	sin_mapa.registrar_resultado(_resultado(6.0, 72.0, 12.0))
-	assert_string_contains("\n".join(sin_mapa.lineas_resultado()), "No cumple: Sin cubrir: 12 % (máximo 5 %). Repasa las zonas que han quedado sin pintar.")
+	assert_string_contains("\n".join(sin_mapa.lineas_resultado()), "No cumple: Falta de cubrición: 12 % (máximo 5 %). Repasa las zonas que han quedado sin pintar.")
 
 
 func test_pieza_entera_la_pista_de_espesor_dice_si_va_fina_o_gruesa() -> void:
