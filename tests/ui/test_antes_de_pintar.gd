@@ -58,11 +58,12 @@ func _marca(pantalla: PantallaEquipo, paso: StringName) -> String:
 
 # --- Pasos numerados ---------------------------------------------------------------------------
 
-func test_son_seis_pasos_numerados_en_el_orden_del_libro() -> void:
+func test_son_siete_pasos_numerados_en_el_orden_del_libro() -> void:
 	var pantalla := _al_equipo()
 	assert_eq(pantalla.etiqueta_titulo.text, "Antes de pintar · Imprimación epoxi 2K")
-	assert_eq(pantalla.botones_paso.size(), 6)
-	var esperado := ["LEE LA FICHA", "BOQUILLA", "VISCOSIDAD", "PRESIÓN DE AIRE", "ABANICO", "MANO Y COLOR"]
+	assert_eq(pantalla.botones_paso.size(), 7)
+	# Fase 3d: la mezcla y la viscosidad (con la copa) se hacen con las manos en la mesa.
+	var esperado := ["LEE LA FICHA", "BOQUILLA", "MEZCLA", "VISCOSIDAD", "PRESIÓN DE AIRE", "ABANICO", "MANO Y COLOR"]
 	for k in RutinaPrevia.PASOS.size():
 		var texto := (pantalla.botones_paso[RutinaPrevia.PASOS[k]] as Button).text
 		assert_string_contains(texto, "%d  %s" % [k + 1, esperado[k]])
@@ -114,7 +115,8 @@ func test_lo_que_cumple_la_ficha_sale_en_verde_y_lo_que_no_avisa() -> void:
 	_pistola.establecer_boquilla(1.3)
 	_pistola.establecer_presion(2.0)
 	assert_eq(_marca(pantalla, RutinaPrevia.PASO_BOQUILLA), "✓")
-	assert_eq(_marca(pantalla, RutinaPrevia.PASO_VISCOSIDAD), "✓")
+	assert_eq(_marca(pantalla, RutinaPrevia.PASO_VISCOSIDAD), "·", "con la rutina, la viscosidad se marca cuando se mide con la copa")
+	assert_eq(_marca(pantalla, RutinaPrevia.PASO_MEZCLA), "·", "y la mezcla, cuando se mezcla")
 	assert_eq(_marca(pantalla, RutinaPrevia.PASO_PRESION), "✓")
 	assert_eq(_marca(pantalla, RutinaPrevia.PASO_FICHA), "·", "leer la ficha no se comprueba")
 	assert_eq(_marca(pantalla, RutinaPrevia.PASO_ABANICO), "·")
@@ -150,10 +152,64 @@ func test_la_presion_fuera_de_rango_dice_su_defecto() -> void:
 	assert_string_contains(pantalla.etiqueta_rango_presion.text, "piel de naranja")
 
 
-func test_la_viscosidad_enseña_la_de_la_ficha_y_esta_bien() -> void:
+func test_sin_rutina_la_viscosidad_enseña_la_de_la_ficha_y_esta_bien() -> void:
+	# Sin la rutina física (desactivada, práctica rápida, feria o tutorial) el producto sale mezclado con la viscosidad de la ficha.
+	GestorSesion.configuracion.rutina_fisica_activa = false
 	var pantalla := _al_equipo()
 	assert_string_contains(pantalla.etiqueta_viscosidad.text, "14 s")
 	assert_string_contains(pantalla.etiqueta_estado_viscosidad.text, "viscosidad de la ficha")
+	assert_eq(_marca(pantalla, RutinaPrevia.PASO_VISCOSIDAD), "✓")
+	assert_eq(_marca(pantalla, RutinaPrevia.PASO_MEZCLA), "·")
+	assert_string_contains(pantalla.etiqueta_mezcla_ficha.text, "ya mezclado")
+	GestorSesion.configuracion.rutina_fisica_activa = true
+
+
+func test_con_la_rutina_la_viscosidad_dice_lo_que_pide_la_ficha_y_la_mezcla_tambien() -> void:
+	var pantalla := _al_equipo()
+	assert_true(GestorSesion.rutina_pedida())
+	assert_string_contains(pantalla.etiqueta_viscosidad.text, "12–16 s")
+	assert_string_contains(pantalla.etiqueta_mezcla_ficha.text, "3 : 1 (base : endurecedor)")
+	assert_string_contains(pantalla.etiqueta_mezcla_ficha.text, "0–10 % de diluyente")
+	assert_true(GestorSesion.mesa_visible(), "la mesa se ve mientras la pantalla está abierta")
+
+
+func test_las_marcas_de_mezcla_y_viscosidad_salen_cuando_el_simulador_ve_el_paso_hecho() -> void:
+	var pantalla := _al_equipo()
+	GestorSesion.registrar_mezcla(240.0, 80.0, 0.0, 0.0)
+	assert_eq(_marca(pantalla, RutinaPrevia.PASO_MEZCLA), "✓")
+	assert_eq((pantalla.botones_paso[RutinaPrevia.PASO_MEZCLA] as Button).get_theme_color("font_color"), TemaIndustrial.BIEN)
+	assert_eq(_marca(pantalla, RutinaPrevia.PASO_VISCOSIDAD), "·")
+	GestorSesion.registrar_medida(14.0, 14.0, true, "")
+	assert_eq(_marca(pantalla, RutinaPrevia.PASO_VISCOSIDAD), "✓")
+	assert_string_contains(pantalla.etiqueta_estado_viscosidad.text, "Última medida: 14,0 s")
+	GestorSesion.registrar_medida(20.0, 14.0, false, "copa inclinada 18°")
+	assert_eq(_marca(pantalla, RutinaPrevia.PASO_VISCOSIDAD), "·", "una medida que no vale no marca el paso")
+
+
+func test_las_ayudas_de_la_mezcla_solo_salen_en_facil_y_en_examen_no_hay_marcas() -> void:
+	GestorSesion.establecer_dificultad("medio")
+	var pantalla := _al_equipo()
+	GestorSesion.registrar_mezcla(240.0, 80.0, 0.0, 0.0)
+	assert_eq(pantalla.etiqueta_mezcla_vaso.text, "", "en Medio, sin ayuda: solo las marcas del vaso")
+	GestorSesion.establecer_dificultad("facil")
+	_menu.ir_a_paso(MenuSesion.PASO_ALUMNO)
+	pantalla = _al_equipo()
+	GestorSesion.registrar_mezcla(240.0, 80.0, 0.0, 0.0)
+	assert_string_contains(pantalla.etiqueta_mezcla_vaso.text, "base 240 ml")
+	GestorSesion.establecer_modo(GestorSesion.MODO_EXAMEN)
+	pantalla.refrescar()
+	assert_eq(_marca(pantalla, RutinaPrevia.PASO_MEZCLA), "·", "en examen, sin marcas")
+	assert_eq(pantalla.etiqueta_mezcla_vaso.text, "", "en examen, ni la cifra del vaso")
+	assert_string_contains(pantalla.etiqueta_mezcla_ficha.text, "La ficha pide", "la ficha se ve también en examen")
+
+
+func test_en_el_pie_avisa_de_que_no_se_ha_mezclado_nada_solo_con_ayudas() -> void:
+	var pantalla := _al_equipo()
+	assert_string_contains(pantalla._aviso.text, "Aún no has mezclado nada")
+	assert_false(pantalla.boton_empezar.disabled, "la rutina nunca bloquea Empezar")
+	GestorSesion.establecer_modo(GestorSesion.MODO_EXAMEN)
+	pantalla.refrescar()
+	assert_false("mezclado" in pantalla._aviso.text, "en examen, sin pistas")
 
 
 func test_cada_producto_marca_en_verde_su_equipo_de_serie_o_avisa() -> void:
@@ -188,6 +244,8 @@ func test_en_examen_se_ve_la_ficha_pero_no_las_marcas_ni_los_avisos() -> void:
 
 func test_limpiar_la_pistola_y_drenar_el_filtro_son_una_lista_de_hecho() -> void:
 	var pantalla := _al_equipo()
+	# Con algo mezclado (sin mezcla, el pie avisa antes de que no saldrá pintura: ver test_en_el_pie_avisa_de_que_no_se_ha_mezclado_nada…).
+	GestorSesion.registrar_mezcla(240.0, 80.0, 0.0, 0.0)
 	assert_eq(pantalla.botones_hecho.size(), 2)
 	assert_string_contains((pantalla.botones_hecho[RutinaPrevia.HECHO_LIMPIAR_PISTOLA] as Button).text, "LIMPIAR LA PISTOLA")
 	assert_string_contains((pantalla.botones_hecho[RutinaPrevia.HECHO_DRENAR_FILTRO] as Button).text, "DRENAR EL FILTRO DE AIRE")

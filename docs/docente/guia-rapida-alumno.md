@@ -29,8 +29,11 @@
 1. **Nombre**, siempre escrito igual (o elígelo en *Recientes*).
 2. **Pieza** de la ficha; con **− / +**, a la altura del pecho.
 3. **Producto** *recomendado* y **modo** (*Aprendizaje*, con ayudas, o *Examen*).
-4. **Equipo:** boquilla, presión, abanico, color y **mano** (*Normal* o *Capa fina*: una mano ligera,
-   con menos espesor y más deprisa) → **Empezar**.
+4. **Antes de pintar:** boquilla, **mezcla**, **viscosidad**, presión, abanico, color y **mano** (*Normal* o
+   *Capa fina*: una mano ligera, con menos espesor y más deprisa) → **Empezar**. La **mezcla** y la **viscosidad**
+   se hacen **con las manos en la mesa** (coge las latas con el agarre e inclínalas sobre el vaso; mide con la
+   copa y el cronómetro): lo que mezclas es la pintura que tendrás. Mira el termómetro: con frío, sale más espesa.
+   Detalle: `rutina-preparacion.md`.
 5. **3, 2, 1…**: mira las zonas críticas, marcadas en color.
 6. **Pinta**: distancia, velocidad y ángulo en verde (bien), ámbar o rojo (mal) → **Terminar**.
    Recién pintado brilla (húmedo); si se ve el metal o la capa de debajo, falta pintura.

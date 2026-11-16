@@ -21,6 +21,8 @@ signal presion_cambiada(presion_bar: float)
 signal visualizacion_cono_cambiada(visible: bool)
 ## Se monta otra boquilla (mm). También sale por EventBus.boquilla_cambiada.
 signal boquilla_cambiada(diametro_mm: float)
+## El depósito se ha quedado sin pintura con el gatillo apretado (rutina de preparación): desde ahora sale solo aire.
+signal deposito_vaciado
 
 ## Nombres de los reguladores que se pueden pedir con ajustar() o con la señal
 ## ajuste_pedido(parametro, pasos) de la fuente de entrada.
@@ -72,6 +74,11 @@ var _bloqueada: bool = false
 ## Tras una pausa o una recuperación no pinta hasta que se suelta el gatillo.
 var _esperando_suelta: bool = false
 var _nodo_rendimiento: Node = null
+## Pintura que queda en el depósito (ml). Negativo = sin límite (la práctica rápida, el modo feria y el tutorial no piden
+## la rutina: el equipo sale con pintura de sobra). Con la rutina de preparación, lo que el alumno ha mezclado.
+var _deposito_ml: float = -1.0
+## true si la pistola cuelga de su gancho en la mesa de preparación: no sale pintura aunque se apriete el gatillo.
+var _colgada: bool = false
 
 
 func _ready() -> void:
@@ -86,6 +93,8 @@ func _ready() -> void:
 	establecer_cono_visible(mostrar_cono)
 	EventBus.sesion_iniciada.connect(_al_iniciar_sesion)
 	EventBus.sesion_terminada.connect(_al_terminar_sesion)
+	EventBus.rutina_aplicada.connect(_al_aplicar_rutina)
+	EventBus.deposito_rellenado.connect(func(ml: float, _viscosidad_s: float) -> void: rellenar_deposito(ml))
 
 
 func _physics_process(delta: float) -> void:
@@ -261,6 +270,40 @@ func reiniciar_seguimiento() -> void:
 		_velocidad.reiniciar()
 
 
+## Depósito de la pistola (ml). Con un número negativo, sin límite. Con la rutina de preparación, la mezcla que ha hecho el
+## alumno: con el gatillo apretado se gasta lo que sale y, al vaciarse, sale solo aire (la telemetría lleva sin_pintura).
+func establecer_deposito_ml(ml: float) -> void:
+	_deposito_ml = ml
+
+
+## Pintura que queda en el depósito (ml; negativo = sin límite).
+func deposito_ml() -> float:
+	return _deposito_ml
+
+
+## Añade pintura al depósito (ml). Con un depósito sin límite no hace nada.
+func rellenar_deposito(ml: float) -> void:
+	if _deposito_ml >= 0.0 and ml > 0.0:
+		_deposito_ml += ml
+
+
+## true si el depósito tiene límite y está vacío.
+func deposito_vacio() -> bool:
+	return _deposito_ml >= 0.0 and _deposito_ml <= 0.0
+
+
+## Cuelga la pistola (true) o la devuelve a la mano (false): colgada no sale pintura. La mesa de preparación la cuelga de su
+## gancho; el depósito y el reloj de la telemetría no se tocan.
+func establecer_colgada(colgada: bool) -> void:
+	_colgada = colgada
+	if colgada:
+		exigir_soltar_gatillo()
+
+
+func esta_colgada() -> bool:
+	return _colgada
+
+
 ## Pausa (gafas quitadas, menú de pausa…): no sale pintura, el reloj de la sesión se
 ## para y no se publica ni se graba telemetría (el tiempo en pausa no cuenta, tampoco
 ## en examen). Al desbloquear, no pinta hasta que se suelte el gatillo: así no se
@@ -339,6 +382,8 @@ func procesar_muestra(delta: float) -> TelemetriaPistola:
 	m.gatillo_pulsado = CalculosPistola.sale_pintura(ajustes, apertura)
 	m.caudal_ml_min = CalculosPistola.caudal_ml_min(ficha_pistola, ajustes, apertura, _regulacion_caudal,
 			obtener_boquilla_mm())
+	if _deposito_ml >= 0.0 and m.gatillo_pulsado and m.caudal_ml_min > 0.0 and not _bloqueada:
+		_gastar_deposito(m, delta)
 	m.regulacion_caudal = _regulacion_caudal
 	m.regulacion_abanico = _regulacion_abanico
 	m.anchura_abanico_m = CalculosPistola.anchura_abanico_m(ficha_pistola, _regulacion_abanico)
@@ -376,6 +421,29 @@ func procesar_muestra(delta: float) -> TelemetriaPistola:
 
 
 # --- Interno ----------------------------------------------------------------
+
+## Con depósito limitado: lo que sale este fotograma se resta; si no queda, sale solo aire.
+func _gastar_deposito(m: TelemetriaPistola, delta: float) -> void:
+	var sale_ml := m.caudal_ml_min / 60.0 * delta
+	if _deposito_ml <= 0.0:
+		m.caudal_ml_min = 0.0
+		m.sin_pintura = true
+		return
+	if sale_ml >= _deposito_ml:
+		# Lo último que queda: el fotograma sale con la fracción que cabe y el depósito se vacía.
+		m.caudal_ml_min *= _deposito_ml / sale_ml
+		_deposito_ml = 0.0
+		deposito_vaciado.emit()
+	else:
+		_deposito_ml -= sale_ml
+
+
+func _al_aplicar_rutina(estado: EstadoRutina) -> void:
+	if estado == null or not estado.pedida:
+		_deposito_ml = -1.0
+	else:
+		_deposito_ml = estado.deposito_ml
+
 
 func _al_iniciar_sesion(_id_sesion: String, _ficha_pieza: FichaPieza, _ficha_producto: FichaProducto, ficha: FichaPistola) -> void:
 	if ficha != null:
@@ -425,7 +493,7 @@ func _leer_apertura() -> float:
 		if apertura <= 0.0:
 			_esperando_suelta = false
 		return 0.0
-	return 0.0 if _bloqueada else apertura
+	return 0.0 if _bloqueada or _colgada else apertura
 
 
 ## Autoload Rendimiento (null en los tests sin árbol).

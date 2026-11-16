@@ -48,6 +48,7 @@ pieces/                  # sistema de piezas: definiciones, generadores procedur
 booth/                   # cabina de pintura (escena estática)
 ui/                      # menús VR y de escritorio
 tutorial/                # tutorial por pasos para principiantes y guías visuales
+rutina/                  # rutina física de preparación: mesa con latas, vaso y copa (mezclar, medir la viscosidad) con las manos
 feria/                   # modo feria (ferias y exposiciones): flujo espera → reto → nota, sin menús avanzados
 data/                    # fichas: productos, pistolas, piezas, criterios de evaluación
 assets/                  # modelos .glb, texturas, HDRI

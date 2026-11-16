@@ -1,7 +1,8 @@
 # Propuesta: fase 3d, rutina física de preparación
 
-**Estado:** propuesta revisada por Fede el 16 nov 2026: **todas las decisiones tomadas** (apartado 10). No queda nada
-por decidir para empezar el PR 3d-1. **No hay código ni cambios en `data/`.**
+**Estado:** propuesta revisada por Fede el 16 nov 2026: **todas las decisiones tomadas** (apartado 10). **PR 3d-1 hecho (16 nov 2026):**
+mesa, «Mezclar» y «Medir la viscosidad con la copa» (ver «PR 3d-1: lo que se hizo y en qué se aparta de la propuesta», al final). Los
+PR 3d-2 y 3d-3 siguen sin empezar.
 Desarrolla el apartado 11 de [`propuesta-menus.md`](propuesta-menus.md) (fase 3d) y **lo sustituye en el detalle de
 cada paso** (tablas 11.2 a 11.4). Las reglas de 11.1 siguen valiendo, con un cambio que ya decidió Fede: en **Fácil**
 el defecto sale **a tamaño real** (no en versión «leve») y no resta nota.
@@ -945,3 +946,40 @@ Todos van a `data/rutina/por_defecto.tres` salvo los que dicen otro fichero. Se 
 
 Además, **comprueba el sitio en el aula**: la mesa va en el lado de la mano libre, a un paso del caballete. Hace falta ~1 m²
 libre a ese lado dentro del área de juego de las gafas. La posición se cambia en `data/rutina/` si no cabe.
+
+
+---
+
+## PR 3d-1: lo que se hizo y en qué se aparta de la propuesta (16 nov 2026)
+
+Hecho: módulo `rutina/`, la mesa con sus objetos, coger y soltar sin física, la entrada de mano y su adaptador de escritorio, la pistola
+colgada de su gancho, `EstadoRutina`, `data/rutina/por_defecto.tres`, los campos de mezcla y viscosidad de `data/productos/`, los pasos 1 y
+2, la guía del panel (marca lo que el simulador ve hecho; en examen, nada), la sección `rutina` del informe (JSON, CSV y pantalla de
+resultados), ocultar la mesa al pintar y el test de presupuesto, el depósito de la pistola que se vacía y **«Rellenar»**. Sin defectos nuevos
+(ni cráteres ni motas). Tests en `tests/rutina/`, `tests/feria/test_feria_sin_rutina.gd` y `tests/rendimiento/test_coste_escena_pico.gd`.
+
+**En qué se aparta de la propuesta** (todo para que Fede lo sepa y lo cambie si no le gusta):
+
+1. **La mesa no está horneada en la cabina.** La propuesta decía «Blender, horneados»; aquí no hay Blender, así que la mesa se construye con código
+   (cajas y cilindros fusionados con el color en los vértices, 3 materiales sin sombreado). Cuesta **+11 mallas y +1.200 triángulos** en el peor
+   caso (`docs/rendimiento.md`). Hornearla en la malla de la cabina es una mejora posterior.
+2. **El cronómetro** va en el cuadro de la mesa (junto al termómetro), no en la muñeca de la mano que no lleva la copa. Decidirlo con las gafas.
+3. **El objeto «pistola»** no se puede coger del gancho ni colgar en este PR (empieza colgada y vuelve sola a la mano al empezar la cuenta
+   atrás; hasta el PR 3d-2, que purga, no hace falta cogerla). El resto de objetos, sí.
+4. **«Rellenar» añade ml, pero la viscosidad de la pintura del intento sigue siendo la de la primera mezcla** (paint/ fija el umbral de descuelgue al
+   empezar). Lo mezclado de nuevo, con su viscosidad, queda anotado en el informe (`rutina.pasos.deposito.rellenos`). El llenado a mano con el
+   colador llega en el PR 3d-3.
+5. **Sin mezclar nada, el depósito sale vacío** (la pistola solo echa aire): es la consecuencia de «todos los pasos existen siempre». «Empezar»
+   no se bloquea; en aprendizaje, el pie de «Antes de pintar» avisa («Aún no has mezclado nada…»; en examen, nada).
+6. **En Fácil, solo los defectos de la rutina no restan** (descuelgue, chorreras, piel de naranja por la mezcla; zonas sin cubrir por quedarse sin
+   pintura). Las métricas de espesor (en tolerancia, sin cubrir) cuentan lo que hay en la pieza, también en Fácil: si el alumno se queda sin
+   pintura, esa falta de cubrición sí baja la nota del apartado de espesor.
+7. **«Repetir»** con la rutina pedida vuelve a «Antes de pintar» (otra mezcla, otra temperatura), en vez de empezar directamente. **«Reiniciar pieza»**
+   (menú de pausa) conserva la mezcla y llena el depósito.
+8. **Un intento recuperado** tras un cierre brusco no lleva la rutina (no se guarda): pinta con el depósito sin límite y sin informe de rutina.
+9. **«Siguiente paso ›»** y la franja de «hecho» siguen en «Antes de pintar», pero la nota de la franja de «hecho» pasó al rótulo para que quepan los 7
+   pasos (`docs/menus.md`).
+10. **Los rangos de viscosidad de las fichas** son de copa Ford 4 (decisión 9); varios están **estimados** porque la hoja los da en DIN 4 / ISO 4 mm
+    (`data/productos/`, comentarios de cada ficha; `docs/docente/valores-pendientes-validar.md`, sección 11).
+11. **Se puede apagar todo** con `rutina_fisica_activa = false` en `data/sesion/por_defecto.tres` (las capturas de documentación y las mediciones
+    de pintura lo hacen: son de pintura, no de la mesa).

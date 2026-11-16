@@ -103,6 +103,9 @@ var _interfaz_real: bool = false
 var _es_vr: bool = false
 var _herramienta: Node3D = null
 var _gatillo_bloqueado: bool = false
+## Mano -> última posición y velocidad filtrada (para EntradaMano.velocidad).
+var _posiciones_mano: Dictionary = {}
+var _velocidades_mano: Dictionary = {}
 ## Mano -> VigilanteDispositivo.
 var _vigilantes_mando: Dictionary = {
 	MANO_DERECHA: VigilanteDispositivo.new(0.5),
@@ -268,6 +271,39 @@ func gatillo_bloqueado() -> bool:
 	return _gatillo_bloqueado
 
 
+## La mano (MANO_DERECHA o MANO_IZQUIERDA) como EntradaMano: dónde está, cómo se mueve y cuánto aprieta el agarre y el gatillo.
+## Con gafas sale del mando (pose del mando, botón de agarre y gatillo). Sin gafas, de ratón y teclado (ManosEscritorio): la derecha
+## es la mano del ratón y la izquierda, el gatillo del cronómetro (espacio). Es lo que lee la rutina de preparación (rutina/).
+func entrada_mano(mano: StringName) -> EntradaMano:
+	if not _es_vr:
+		return _escritorio.entrada_mano(mano)
+	var mando := obtener_mando(mano)
+	var activa := gafas_en_uso() and mando.get_is_active() and mando.get_has_tracking_data()
+	var pose := mando.global_transform
+	var delta := get_physics_process_delta_time()
+	var velocidad: Vector3 = _velocidades_mano.get(mano, Vector3.ZERO)
+	if _posiciones_mano.has(mano) and delta > 0.0 and activa:
+		velocidad = velocidad.lerp((pose.origin - Vector3(_posiciones_mano[mano])) / delta, 0.5)
+	elif not activa:
+		velocidad = Vector3.ZERO
+	_posiciones_mano[mano] = pose.origin
+	_velocidades_mano[mano] = velocidad
+	var agarre := mando.get_float(&"grip") if activa else 0.0
+	var gatillo := remapear_gatillo(mando.get_float(&"trigger"), zona_muerta_gatillo, valor_gatillo_a_fondo) if activa else 0.0
+	return EntradaMano.crear(mano, pose, agarre, gatillo, velocidad, activa)
+
+
+## Sin gafas: enciende (con la altura global de la tapa de la mesa) o apaga las manos del ratón para la rutina de preparación.
+## Con gafas no hace nada (las manos son los mandos).
+func activar_manos_escritorio(activas: bool, altura_mesa_m: float = 0.0) -> void:
+	_escritorio.activar_manos(activas and not _es_vr, altura_mesa_m)
+
+
+## Dice si esa mano lleva algo ahora (mano -> bool): sin gafas, un clic que no ha cogido nada se suelta solo.
+func establecer_consulta_agarre(consulta: Callable) -> void:
+	_escritorio.manos.consulta_lleva = consulta
+
+
 ## Sin gafas: pone la cámara de escritorio en "posicion" (global) mirando en
 ## "direccion", con la pistola a "distancia_herramienta_m" de la cámara (la
 ## profundidad del plano por el que la mueve el ratón). Con gafas no hace nada.
@@ -310,6 +346,15 @@ func vibrar(amplitud: float) -> void:
 		return
 	_mando_pistola().trigger_haptic_pulse(&"haptic", frecuencia_vibracion_hz,
 			clampf(amplitud, 0.0, 1.0), duracion_pulso_vibracion_s, 0.0)
+
+
+## Vibración del mando de esa mano (amplitud 0–1; hay que llamarla en cada frame mientras deba vibrar). Es la de la mesa de
+## preparación (verter): cualquiera de las dos manos. Sin gafas no hace nada.
+func vibrar_mano(mano: StringName, amplitud: float) -> void:
+	if not _es_vr or amplitud <= 0.0 or not gafas_en_uso():
+		return
+	obtener_mando(mano).trigger_haptic_pulse(&"haptic", frecuencia_vibracion_hz, clampf(amplitud, 0.0, 1.0),
+			duracion_pulso_vibracion_s, 0.0)
 
 
 ## Con gafas: si el alumno las lleva puestas y el simulador tiene el foco.

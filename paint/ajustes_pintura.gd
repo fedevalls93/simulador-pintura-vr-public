@@ -113,6 +113,14 @@ extends Resource
 ## Un producto menos viscoso que la referencia descuelga con menos película.
 @export var viscosidad_referencia_ford4_s: float = 0.0
 @export var exponente_viscosidad_descuelgue: float = 0.0
+## Piel de naranja por viscosidad alta (una mezcla más espesa que el máximo de la ficha del producto, FichaProducto.
+## viscosidad_max_ford4_s, atomiza mal): la piel de naranja de la película se multiplica por
+## (viscosidad ÷ máximo) ^ este exponente cuando la viscosidad pasa del máximo (con una viscosidad dentro del rango no
+## cambia nada). Igual que el exponente de la presión (exponente_presion_piel_naranja).
+@export var exponente_viscosidad_piel_naranja: float = 0.0
+## Para la evaluación: con la viscosidad por encima del máximo en esta fracción de él (0,3 = un 30 % más), TODA la
+## pintura cuenta como salida en malas condiciones (piel de naranja); con menos, en proporción.
+@export var exceso_viscosidad_piel_naranja_completo: float = 0.0
 ## Inclinación: el umbral es el de una superficie vertical dividido entre
 ## pendiente ^ exponente (en una superficie tumbada hace falta más película para descolgar).
 @export var exponente_pendiente_descuelgue: float = 0.0
@@ -268,6 +276,22 @@ func constante_fluidez_s(producto: FichaProducto) -> float:
 	return producto.tiempo_oreo_s / log(1.0 / fraccion_fluida_tras_espera)
 
 
+## Cuánto multiplica la piel de naranja una viscosidad alta (1 con una viscosidad dentro del rango de la ficha o sin rango).
+func factor_viscosidad_piel_naranja(producto: FichaProducto) -> float:
+	if producto == null or producto.viscosidad_max_ford4_s <= 0.0 or producto.viscosidad_ford4_s <= producto.viscosidad_max_ford4_s:
+		return 1.0
+	return pow(producto.viscosidad_ford4_s / producto.viscosidad_max_ford4_s, exponente_viscosidad_piel_naranja)
+
+
+## Fracción (0–1) de la pintura que cuenta como salida en malas condiciones por la viscosidad alta: 0 dentro del rango
+## de la ficha y 1 cuando se pasa del máximo en exceso_viscosidad_piel_naranja_completo (en proporción entre medias).
+func fraccion_mala_por_viscosidad(producto: FichaProducto) -> float:
+	if producto == null or producto.viscosidad_max_ford4_s <= 0.0 or exceso_viscosidad_piel_naranja_completo <= 0.0 \
+			or producto.viscosidad_ford4_s <= producto.viscosidad_max_ford4_s:
+		return 0.0
+	return clampf((producto.viscosidad_ford4_s / producto.viscosidad_max_ford4_s - 1.0) / exceso_viscosidad_piel_naranja_completo, 0.0, 1.0)
+
+
 ## Cuánto cambia el umbral de descuelgue por la viscosidad del producto (1 = la de referencia).
 func factor_viscosidad_descuelgue(producto: FichaProducto) -> float:
 	if producto.viscosidad_ford4_s <= 0.0 or viscosidad_referencia_ford4_s <= 0.0:
@@ -358,6 +382,8 @@ func validar() -> PackedStringArray:
 		errores.append("factor_descuelgue_boquilla_inadecuada debe ser mayor que 0.")
 	if viscosidad_referencia_ford4_s <= 0.0 or exponente_viscosidad_descuelgue < 0.0 or exponente_pendiente_descuelgue < 0.0:
 		errores.append("Descuelgue: viscosidad de referencia mayor que 0 y exponentes no negativos.")
+	if exponente_viscosidad_piel_naranja < 0.0 or exceso_viscosidad_piel_naranja_completo <= 0.0:
+		errores.append("Piel de naranja por viscosidad: exponente no negativo y exceso completo mayor que 0.")
 	if metros_por_micra_exceso < 0.0 or longitud_maxima_descuelgue_m < 0.0:
 		errores.append("Los parámetros de descuelgue no pueden ser negativos.")
 	if espesor_arista_viva <= 0.0 or espesor_arista_viva > 1.0:

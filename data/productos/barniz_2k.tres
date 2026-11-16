@@ -41,6 +41,18 @@ tiempo_repintado_max_s = 0.0
 ; PENDIENTE VALIDAR (Fede): viscosidad de pulverización 18 s en copa Ford 4. Fuente: la hoja da 19–22 s en copa DIN 4; en copa Ford 4 son unos 17–20 s (aproximado). Centro: 18 s.
 ; Menos viscoso = descuelga antes (ver data/ajustes_pintura/, viscosidad de referencia).
 viscosidad_ford4_s = 18.0
+; --- Mezcla y viscosidad (rutina de preparación, fase 3d; copa Ford 4) ---
+; PENDIENTE VALIDAR (Fede): relación de mezcla 2 : 1 (base : endurecedor), diluyente recomendado 0 % (0–5 %),
+; endurecedor con ± 10 % de margen sin aviso y viscosidad de pulverización de 16 a 20 s en copa Ford 4. Fuente: hoja de la ficha: «2 : 1 en volumen (barniz : endurecedor), 0–5 % de diluyente». La hoja da la viscosidad en copa DIN 4 (19–22 s) y la ficha usa 18 s en Ford 4, así que el rango 16–20 s es estimado (centro 18 s ± 2).
+; Los rangos de viscosidad son de copa Ford 4 (decisión 9 de docs/propuesta-fase-3d.md); si en clase se usa otra copa, hay que revisarlos.
+mezcla_base = 2.0
+mezcla_endurecedor = 1.0
+diluyente_recomendado_pct = 0.0
+diluyente_min_pct = 0.0
+diluyente_max_pct = 5.0
+tolerancia_endurecedor_pct = 10.0
+viscosidad_min_ford4_s = 16.0
+viscosidad_max_ford4_s = 20.0
 ; --- Poder cubriente (solo aspecto: cuánto deja ver el fondo una capa fina) ---
 ; PENDIENTE VALIDAR (Fede): cubre del todo con 50 µm secas, opacidad máxima 6 %. Fuente: un barniz es transparente: deja ver la base aunque esté bien aplicado (opacidad máxima 6 %, solo un leve tinte); hacia los 50 µm la película es continua y brilla del todo.
 espesor_cubricion_total_um = 50.0

@@ -41,6 +41,10 @@ var parametros_ahorro: ParametrosAhorro = null
 ## por defecto. Los carga RegistroSesion en el hilo principal (por lo mismo que parametros_ahorro).
 var ajustes_pintura: AjustesPintura = null
 var ajustes_pistola: AjustesPistola = null
+## La rutina de preparación de este intento (EstadoRutina, core/tipos/): la mezcla del alumno, su viscosidad y lo que ha medido,
+## con la ficha del producto ya copiada (en el hilo de la evaluación no se cargan fichas). null = no hay (los tests): como si no se
+## hubiera pedido. Es una copia: el intento siguiente no la cambia.
+var rutina: EstadoRutina = null
 ## Pintura que salió por la boquilla según paint/ (ml). Negativo = desconocido:
 ## se calcula integrando el caudal de la telemetría.
 var volumen_emitido_ml: float = -1.0
@@ -83,6 +87,7 @@ func copiar() -> DatosSesionEvaluacion:
 	copia.presion_bar = presion_bar
 	copia.ajustes_pintura = ajustes_pintura
 	copia.ajustes_pistola = ajustes_pistola
+	copia.rutina = rutina
 	copia.muestras = muestras
 	copia.grabacion = grabacion
 	return copia

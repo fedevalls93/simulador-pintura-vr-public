@@ -381,6 +381,46 @@ hacer?»): la línea `[rendimiento]` de `adb logcat` (FPS y GPU ms) **mientras e
 del menú de 72 FPS es de antes de subir la escala y de agrandar los paneles: sigue pendiente de repetir).
 Es la única medida que falta; no se espera diferencia con el paso de antes.
 
+## Mesa de preparación (fase 3d, PR 3d-1, 16 nov 2026)
+
+La mesa con las tres latas, el vaso graduado, la copa de viscosidad, el cuadro del termómetro y el cronómetro y el gancho de la pistola
+(`rutina/`). **Solo se dibuja en «Antes de pintar» y al «Rellenar»; pintando, el coste de render nuevo es 0** (la mesa se oculta al
+empezar la cuenta atrás: un nodo oculto no se dibuja). Está hecha con mallas simples (cajas y cilindros) fusionadas en pocas mallas con el
+color en los vértices (`MallasSimples`): **3 materiales sin sombreado** (todo lo opaco, vidrio con transparencia y líquido) más uno para
+la marca de Fácil, **sin texturas, luces, sombras, partículas ni fluidos** (los niveles son cilindros escalados y el chorro es un solo
+cilindro compartido). No está horneada en la cabina (no hay Blender en este entorno): hornearla es una mejora posterior.
+
+Medido con `CosteEscena` (headless; preset de las Pico, escena principal con la pieza en el caballete, **peor caso**: Fácil con marca y
+cifras, el vaso con líquido y una lata vertiendo; lo vigila `tests/rendimiento/test_coste_escena_pico.gd`):
+
+| | Mallas | Triángulos | Materiales | Etiquetas 3D | Luces / sombras / partículas |
+|---|---|---|---|---|---|
+| Menú de hoy (con la pieza) | 20 | 19.903 | 12 | 0 | 1 / 0 / 0 |
+| Con la mesa abierta | 31 (+11) | 21.103 (+1.200) | 15 (+3) | 4 | 1 / 0 / 0 (nada más) |
+| Solo la mesa | 11 | 1.200 | 3 | 4 | 0 / 0 / 0 |
+| **Pintando** (mesa oculta) | **0 de la mesa** | **0** | — | **0** | — |
+
+El presupuesto de la propuesta (≤ 18 mallas y ≤ 3.000 triángulos más que el menú de hoy, material sin sombreado, como mucho 2 objetos con
+transparencia) se cumple con holgura: **+11 mallas, +1.200 triángulos**, vaso y líquido con transparencia (2 objetos). Las **4 etiquetas
+3D** (`Label3D`: termómetro, cronómetro, escala del vaso y cifras de Fácil) no las cuenta `CosteEscena`: cada una es una malla con la
+textura de la letra; hay que medirlas con gafas junto con todo lo demás.
+
+Lo que hace el código cada fotograma con la mesa abierta: leer las dos manos, un par de comparaciones de distancia por objeto, la cuenta
+del vertido de las latas llevadas, y colocar unas 8 mallas. **Ningún rayo por partícula, ninguna simulación.** «Rellenar» no cambia el
+presupuesto: es la misma mesa con la pistola colgada del gancho y el reloj en marcha.
+
+**Qué hay que medir con las gafas** (APK en la Pico 4 Enterprise, escala de render 1,0, la línea `[rendimiento]` de `adb logcat`: FPS y
+GPU ms; las medidas de hoy —72 FPS, GPU 4,5 ms en el menú— son **sin la mesa** y no valen para esta fase):
+
+1. En **«Antes de pintar» con la mesa a la vista y todos sus objetos**, quieto: objetivo 72 FPS sin tirones. Apuntar el GPU ms.
+2. Lo mismo **vertiendo** (lata inclinada, chorro visible) y **con la copa en la mano** (chorro de la copa y gotas).
+3. **«Rellenar»**: la mesa a la vista con la pieza recién pintada oreando (la pintura pide más GPU al oreo). El peor caso de la fase.
+4. **Al abrir y al cerrar la mesa** (el cambio a «Antes de pintar» y la cuenta atrás): el tirón al construir y ocultar.
+5. Cuántos FPS cuesta cada parte si no se llega a 72 (para recortar sin adivinar): primero las etiquetas 3D, luego el vidrio con
+   transparencia, luego los triángulos.
+
+Si no llega a 72 FPS, **se recorta la mesa antes de seguir con el PR 3d-2** (menos objetos, menos triángulos, la escala del vaso sin etiqueta).
+
 ## Lo que falta (fuera de este cambio)
 
 1. **paint/ — preparar pieza en GPU**: lo de *Lo que queda* arriba, medirlo con gafas.

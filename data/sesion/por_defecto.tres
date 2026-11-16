@@ -34,6 +34,10 @@ max_intentos_historial = 1000
 ; --- Cambio de alumno ---
 ; «Siguiente alumno» conserva pieza, producto y modo, y solo pide el nombre.
 practica_rapida = true
+; --- Rutina de preparación (fase 3d, docs/propuesta-fase-3d.md) ---
+; La mesa con las latas, el vaso y la copa: se mezcla y se mide la viscosidad con las manos antes de pintar. La práctica
+; rápida, el modo feria y el tutorial no la piden. Con false no hay mesa (el equipo sale preparado como dice la ficha).
+rutina_fisica_activa = true
 ; --- Robustez (docs/rendimiento.md) ---
 ; Guardado automático del intento en curso: si el programa se cierra de golpe, al
 ; volver a abrirlo se ofrece continuar el intento.

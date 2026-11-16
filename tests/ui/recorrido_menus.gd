@@ -28,10 +28,11 @@ const MENUS := {
 	&"trabajo_acabados": "¿Qué trabajo vas a hacer? (pieza con más acabados)",
 	&"equipo": "Antes de pintar: 1 lee la ficha",
 	&"equipo_boquilla": "Antes de pintar: 2 boquilla",
-	&"equipo_viscosidad": "Antes de pintar: 3 viscosidad",
-	&"equipo_presion": "Antes de pintar: 4 presión de aire",
-	&"equipo_abanico": "Antes de pintar: 5 abanico",
-	&"equipo_mano_color": "Antes de pintar: 6 mano y color",
+	&"equipo_mezcla": "Antes de pintar: 3 mezcla (con la mesa)",
+	&"equipo_viscosidad": "Antes de pintar: 4 viscosidad (con la copa)",
+	&"equipo_presion": "Antes de pintar: 5 presión de aire",
+	&"equipo_abanico": "Antes de pintar: 6 abanico",
+	&"equipo_mano_color": "Antes de pintar: 7 mano y color",
 	&"equipo_rapida": "Antes de pintar desde la práctica rápida (botón Equipo)",
 	&"practica_rapida": "Práctica rápida (siguiente alumno)",
 	&"recuperar": "Recuperar un intento interrumpido",
@@ -167,7 +168,7 @@ func mostrar(id: StringName) -> Dictionary:
 			EventBus.pieza_seleccionada.emit(_pieza_con_mas_trabajos(grupo))
 			await _frames(1)
 			interfaz.menu.ir_a_paso(MenuSesion.PASO_TRABAJO)
-		&"equipo", &"equipo_boquilla", &"equipo_viscosidad", &"equipo_presion", &"equipo_abanico", &"equipo_mano_color":
+		&"equipo", &"equipo_boquilla", &"equipo_mezcla", &"equipo_viscosidad", &"equipo_presion", &"equipo_abanico", &"equipo_mano_color":
 			await _con_pieza()
 			interfaz.menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
 			if id != &"equipo":

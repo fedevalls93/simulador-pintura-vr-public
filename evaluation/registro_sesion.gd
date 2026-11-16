@@ -43,6 +43,10 @@ var _grabando: bool = false
 var _motivo_fin: StringName = &""
 ## Boquilla montada en la pistola (mm; EventBus.boquilla_cambiada). 0 = la de la ficha.
 var _boquilla_mm: float = 0.0
+## La rutina del intento que está a punto de empezar (EventBus.rutina_aplicada llega antes que sesion_iniciada) y el tiempo de la
+## última muestra, para contar cuánto se pintó sin pintura en el depósito.
+var _rutina_pendiente: EstadoRutina = null
+var _tiempo_anterior_s: float = -1.0
 
 
 func _ready() -> void:
@@ -57,6 +61,9 @@ func _ready() -> void:
 	_bus.connect(&"mapa_espesor_listo", _on_mapa_espesor_listo)
 	if _bus.has_signal(&"boquilla_cambiada"):
 		_bus.connect(&"boquilla_cambiada", _on_boquilla_cambiada)
+	if _bus.has_signal(&"rutina_aplicada"):
+		_bus.connect(&"rutina_aplicada", _on_rutina_aplicada)
+		_bus.connect(&"deposito_rellenado", _on_deposito_rellenado)
 	if _bus.has_signal(&"sistema_terminado"):
 		_bus.connect(&"sistema_terminado", _on_sistema_terminado)
 
@@ -221,6 +228,17 @@ func _modo_practica() -> String:
 	return ""
 
 
+## La rutina de preparación del intento que va a empezar: se guarda una copia (el intento siguiente no cambia la que se evalúa).
+func _on_rutina_aplicada(estado: EstadoRutina) -> void:
+	_rutina_pendiente = estado.duplicate(true) as EstadoRutina if estado != null else null
+
+
+## Se ha rellenado el depósito pintando: queda anotado en la rutina del intento (para el informe).
+func _on_deposito_rellenado(volumen_ml: float, viscosidad_s: float) -> void:
+	if _grabando and _datos != null and _datos.rutina != null:
+		_datos.rutina.rellenos.append({"ml": volumen_ml, "viscosidad_s": viscosidad_s})
+
+
 func _on_sesion_iniciada(id_sesion: String, ficha_pieza: FichaPieza, ficha_producto: FichaProducto,
 		ficha_pistola: FichaPistola) -> void:
 	_datos = DatosSesionEvaluacion.new()
@@ -244,6 +262,9 @@ func _on_sesion_iniciada(id_sesion: String, ficha_pieza: FichaPieza, ficha_produ
 	_datos.parametros_ahorro = ParametrosAhorro.por_defecto()
 	_datos.ajustes_pintura = AjustesPintura.por_defecto()
 	_datos.ajustes_pistola = AjustesPistola.por_defecto()
+	_datos.rutina = _rutina_pendiente
+	_rutina_pendiente = null
+	_tiempo_anterior_s = -1.0
 	# El modo se fija al empezar: es el de esta práctica aunque luego cambie en el menú.
 	_datos.modo = _modo_practica()
 	_grabando = true
@@ -262,6 +283,10 @@ func _on_telemetria(telemetria: TelemetriaPistola) -> void:
 	if _grabando and telemetria != null:
 		# Por columnas, sin copiar el objeto: coste constante por muestra.
 		_datos.grabacion.anadir(telemetria)
+		if telemetria.sin_pintura and _datos.rutina != null and _tiempo_anterior_s >= 0.0:
+			# Gatillo apretado con el depósito vacío: solo sale aire.
+			_datos.rutina.segundos_sin_pintura += maxf(telemetria.tiempo_s - _tiempo_anterior_s, 0.0)
+		_tiempo_anterior_s = telemetria.tiempo_s
 
 
 func _on_pintura_aplicada(_telemetria: TelemetriaPistola, volumen_emitido_ml: float, volumen_depositado_ml: float) -> void:

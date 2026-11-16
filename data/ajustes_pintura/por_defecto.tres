@@ -90,6 +90,14 @@ factor_descuelgue_boquilla_inadecuada = 0.6
 ; Phenomena», cap. 2): para caer lo mismo durante el oreo, el espesor crítico va con √(η / sen θ).
 viscosidad_referencia_ford4_s = 18.0
 exponente_viscosidad_descuelgue = 0.5
+; PENDIENTE VALIDAR (Fede): piel de naranja por viscosidad alta (rutina de preparación, fase 3d). Una mezcla más espesa
+; que el máximo de la ficha del producto (data/productos/, viscosidad_max_ford4_s) atomiza mal: la piel de naranja de la
+; película × (viscosidad ÷ máximo) ^ 1. Mismo exponente que el de la presión baja (exponente_presion_piel_naranja).
+; Fuente: libro, ud. 2, p. 47 y ud. 14, p. 409 (viscosidad alta → piel de naranja); la forma de la ley es del simulador.
+exponente_viscosidad_piel_naranja = 1.0
+; PENDIENTE VALIDAR (Fede): con la viscosidad un 30 % por encima del máximo de la ficha, toda la pintura cuenta como
+; salida en malas condiciones en la evaluación (en proporción con menos). Propio del simulador.
+exceso_viscosidad_piel_naranja_completo = 0.3
 ; PENDIENTE VALIDAR (Fede): en una superficie inclinada hace falta más película para descolgar: el umbral
 ; de la vertical ÷ pendiente ^ 0,5 (misma fuente). A 45° hace falta un 19 % más; a 20° (pendiente 0,34), un 71 %.
 exponente_pendiente_descuelgue = 0.5

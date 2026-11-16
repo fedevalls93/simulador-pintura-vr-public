@@ -42,6 +42,8 @@ var panel_repeticion: PanelRepeticion = null
 
 ## Línea del resumen de ahorro frente a pintar de verdad (null si no hay resultado).
 var etiqueta_ahorro: Label = null
+## «Antes de pintar»: una línea por paso de la rutina de preparación (null si no se pidió la rutina).
+var etiqueta_rutina: Label = null
 ## Los descuentos mayores de la nota con su motivo.
 var etiqueta_descuentos: Label = null
 
@@ -229,6 +231,10 @@ func _construir_perdidas(columna: VBoxContainer, r: ResultadoEvaluacion) -> void
 		etiqueta_descuentos = ComponentesUI.etiqueta(texto_descuentos(completo.descuentos, MAX_DESCUENTOS), "Secundario", true)
 		consejos.add_child(etiqueta_descuentos)
 	_anadir_defectos(consejos, r)
+	if completo != null and not completo.rutina_lineas.is_empty():
+		consejos.add_child(ComponentesUI.etiqueta("ANTES DE PINTAR", "Rotulo"))
+		etiqueta_rutina = ComponentesUI.etiqueta("\n".join(completo.rutina_lineas), "Secundario", true)
+		consejos.add_child(etiqueta_rutina)
 	if completo != null and not completo.ahorro.is_empty():
 		consejos.add_child(ComponentesUI.etiqueta("AHORRO FRENTE A PINTAR DE VERDAD", "Rotulo"))
 		etiqueta_ahorro = ComponentesUI.etiqueta(texto_ahorro(completo.ahorro), "Secundario", true)

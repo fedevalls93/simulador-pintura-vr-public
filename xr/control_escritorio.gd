@@ -56,6 +56,10 @@ signal accion_soltada(accion: StringName)
 ## Apertura con Ctrl + clic: solo aire. La pone el rig con el umbral de la pistola.
 var apertura_solo_aire: float = 0.15
 
+## Las manos de la rutina de preparación con el ratón (xr/manos_escritorio.gd): mientras la mesa está a la vista, el clic, la
+## rueda y el espacio son de las manos y no de la pistola (que cuelga de su gancho).
+var manos := ManosEscritorio.new()
+
 ## Qué hace cada tecla (lo pone el rig; si no, el de data/controles/).
 var mapa_controles: MapaControles = null
 ## Dice si hay un menú abierto (-> bool; la pone el rig): entonces Esc = Atrás e
@@ -173,9 +177,26 @@ func obtener_anclaje_herramienta() -> Node3D:
 	return _anclaje
 
 
+## Enciende (con la altura de la tapa de la mesa, global) o apaga las manos del ratón para la rutina de preparación.
+func activar_manos(activas: bool, altura_mesa_m: float = 0.0) -> void:
+	if activas:
+		manos.activar(altura_mesa_m)
+	else:
+		manos.desactivar()
+	_actualizar_texto()
+
+
+## La mano (&"derecha" = la del ratón; &"izquierda" = el gatillo del cronómetro) como EntradaMano.
+func entrada_mano(mano: StringName) -> EntradaMano:
+	return manos.entrada(mano, _camara, _posicion_raton, get_physics_process_delta_time())
+
+
 # --- Interno ----------------------------------------------------------------
 
 func _al_pulsar_raton(boton: InputEventMouseButton) -> void:
+	# Con la mesa a la vista, el clic izquierdo y la rueda son de las manos (coger, soltar, inclinar, subir y bajar).
+	if manos.activo and manos.al_pulsar_raton(boton):
+		return
 	match boton.button_index:
 		MOUSE_BUTTON_LEFT:
 			if boton.pressed:
@@ -331,6 +352,8 @@ func _actualizar_texto() -> void:
 				roundi(t.regulacion_caudal * 100.0), roundi(t.regulacion_abanico * 100.0),
 				_coma(t.anchura_abanico_m * 100.0, 1), _orientacion_abanico(t.eje_abanico)])
 	lineas.append("Distancia cámara–pistola: %s m" % _coma(distancia_herramienta_m, 2))
+	if manos.activo:
+		lineas.append("MESA: clic izq. = coger / soltar · rueda = inclinar (verter) · Mayús + rueda = subir / bajar · Espacio = cronómetro")
 	if _ayuda_visible:
 		lineas.append("")
 		lineas.append("Botón derecho + ratón: mirar · WASD: moverse · Q/E: bajar/subir · Mayús: rápido")

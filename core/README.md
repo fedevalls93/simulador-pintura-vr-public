@@ -66,6 +66,8 @@ los demás.
 | `lectura_mapa_pedida(lado_maximo)` / `lectura_mapa_lista(mapa)` | ui (menú de mano) / paint | paint / ui |
 | `portada_*`, `menu_elemento_*`, `menu_pantalla_cambiada`, `ajustes_jugador_cambiados` | portada | (sonido de la portada) |
 | `menu_principal_pedido` | ui (botón Menú, menú de pausa) | portada (arranque) |
+| `rutina_aplicada(estado)` | core (al empezar a pintar, antes de `sesion_iniciada`) | gun (depósito), evaluation (informe) |
+| `deposito_rellenado(volumen_ml, viscosidad_s)` | core («Rellenar» con la mesa) | gun, evaluation |
 | `feria_pedida(activar)` | ui (botón del panel del profesor), feria | portada (arranque: guarda el modo y cambia de escena) |
 
 ### Tipos compartidos que viajan por el bus
@@ -148,6 +150,14 @@ recuperar un intento interrumpido (constantes `ESTADO_*`).
   `altura_soporte_cambiada`, `vista_pieza_cambiada`, `resultado_recibido`, `historial_actualizado`.
 - `id_sesion` legible: `AAAAMMDD-HHMMSS_nombre-del-alumno`.
 - Configuración en `data/sesion/por_defecto.tres`.
+- **Rutina de preparación** (fase 3d, `rutina/`): `rutina_activa()` / `rutina_pedida()` (la práctica normal la pide; la práctica rápida
+  —salvo `practicar_rutina()`—, el modo feria (`en_feria`) y el tutorial, no), `pedir_mesa(visible, capa)` (la pantalla «Antes de
+  pintar» la pide al abrirse; se oculta al empezar la cuenta atrás), `registrar_mezcla()` / `registrar_medida()` (lo que cuenta la mesa),
+  `estado_mesa()` / `estado_preparando()` / `estado_rutina_actual()` (`EstadoRutina`), `paso_de_rutina_hecho()` (las marcas de la
+  guía), `puede_rellenar()` / `abrir_relleno()` / `cerrar_relleno()` («Rellenar» pintando, con el reloj en marcha). La temperatura del
+  taller sale al azar entre 15 y 25 °C en cada intento (`azar_rutina`). Al empezar a pintar emite `EventBus.rutina_aplicada` (antes de
+  `sesion_iniciada`) y `producto_de_sesion()` lleva la viscosidad de la mezcla del alumno. Señal propia: `mesa_cambiada`. Se desactiva con
+  `rutina_fisica_activa` en `data/sesion/`. Tipos: `ConfiguracionRutina` (`data/rutina/`), `EstadoRutina`, `EntradaMano`.
 
 ### Escena principal (`principal.tscn`)
 

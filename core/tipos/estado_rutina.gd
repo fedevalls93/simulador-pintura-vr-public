@@ -1,0 +1,310 @@
+class_name EstadoRutina
+extends Resource
+## Lo que ha pasado en la rutina de preparación de un intento (mesa de la fase 3d): la temperatura del taller,
+## la mezcla que ha hecho el alumno, la viscosidad que sale de ella, lo que ha medido con la copa y lo que pasa
+## al depósito de la pistola. Lo rellena GestorSesion con lo que le cuenta rutina/, y gun/, paint/ y
+## evaluation/ lo reciben por EventBus.rutina_aplicada al empezar a pintar (cada uno lee solo lo suyo; ningún
+## módulo toca los nodos de otro). Se copia al empezar (duplicate) para que el intento siguiente no cambie el
+## que se está evaluando en otro hilo.
+##
+## Es solo datos y cuentas sobre ellos: los valores técnicos salen de data/rutina/ (ConfiguracionRutina) y de
+## la ficha del producto (FichaProducto), que se copian aquí con aplicar_ficha().
+
+## Qué es la mezcla frente a la ficha, de menos a más viscosa.
+const VISCOSIDAD_BAJA := -1
+const VISCOSIDAD_BIEN := 0
+const VISCOSIDAD_ALTA := 1
+
+## true si este intento pide la rutina (si no, el equipo sale preparado como dice la ficha y no hay defectos de rutina).
+@export var pedida: bool = false
+## Nivel de dificultad con que se juzga (id de data/dificultad/) y si es examen.
+@export var nivel: String = ""
+@export var examen: bool = false
+## true si en este nivel los defectos de la rutina se enseñan pero no restan nota (nunca en examen).
+@export var sin_descuento: bool = false
+## true si la mesa lleva ayuda visual (marca de la relación, cifras, zona verde del cronómetro).
+@export var ayuda_visual: bool = false
+## Temperatura del taller en este intento (°C), la que enseña el termómetro.
+@export var temperatura_c: float = 20.0
+## Producto y capa del sistema (−1 = un producto suelto) a los que se refiere.
+@export var producto_id: String = ""
+@export var capa: int = -1
+
+@export_group("Ficha del producto")
+## Lo que pide la ficha: relación base : endurecedor, diluyente recomendado y su rango (% sobre base + endurecedor),
+## tolerancia del endurecedor (%) y viscosidad (centro y rango, s en copa Ford 4).
+@export var ficha_base: float = 0.0
+@export var ficha_endurecedor: float = 0.0
+@export var ficha_diluyente_pct: float = 0.0
+@export var ficha_diluyente_min_pct: float = 0.0
+@export var ficha_diluyente_max_pct: float = 0.0
+@export var ficha_tolerancia_endurecedor_pct: float = 0.0
+@export var viscosidad_ficha_s: float = 0.0
+@export var viscosidad_min_s: float = 0.0
+@export var viscosidad_max_s: float = 0.0
+
+@export_group("Mezcla")
+## ml de cada componente que han llegado al vaso y ml que se han derramado fuera.
+@export var base_ml: float = 0.0
+@export var endurecedor_ml: float = 0.0
+@export var diluyente_ml: float = 0.0
+@export var derramado_ml: float = 0.0
+## Viscosidad de la mezcla con la temperatura del taller (s en copa Ford 4). Es la que usa la pintura.
+@export var viscosidad_s: float = 0.0
+
+@export_group("Medida con la copa")
+## Última medida hecha: segundos medidos, los que tenía de verdad la mezcla, si vale y por qué no.
+@export var medida_hecha: bool = false
+@export var medido_s: float = 0.0
+@export var medida_real_s: float = 0.0
+@export var medida_valida: bool = false
+@export var medida_motivo: String = ""
+## Cuántas veces se ha medido (se mide otra vez tras corregir la mezcla).
+@export var medidas: int = 0
+
+@export_group("Depósito de la pistola")
+## ml de mezcla que han pasado al depósito al empezar, lo que pedía la pieza (estimado) y lo que se ha rellenado después.
+@export var deposito_ml: float = 0.0
+@export var pintura_necesaria_ml: float = 0.0
+@export var rellenos: Array[Dictionary] = []
+## Segundos con el gatillo apretado y el depósito vacío (los cuenta RegistroSesion con la telemetría).
+@export var segundos_sin_pintura: float = 0.0
+## A partir de cuántos segundos sin pintura se avisa (data/rutina/).
+@export var segundos_minimos_sin_pintura: float = 0.0
+
+
+## Copia de la ficha del producto lo que hace falta para juzgar la mezcla sin volver a la ficha (que no se puede
+## cargar desde el hilo de la evaluación).
+func aplicar_ficha(producto: FichaProducto) -> void:
+	if producto == null:
+		return
+	producto_id = producto.id
+	ficha_base = producto.mezcla_base
+	ficha_endurecedor = producto.mezcla_endurecedor
+	ficha_diluyente_pct = producto.diluyente_recomendado_pct
+	ficha_diluyente_min_pct = producto.diluyente_min_pct
+	ficha_diluyente_max_pct = producto.diluyente_max_pct
+	ficha_tolerancia_endurecedor_pct = producto.tolerancia_endurecedor_pct
+	viscosidad_ficha_s = producto.viscosidad_ficha_s()
+	viscosidad_min_s = producto.viscosidad_min_ford4_s
+	viscosidad_max_s = producto.viscosidad_max_ford4_s
+
+
+# --- Lo que sale de la mezcla ----------------------------------------------------------------
+
+## ml que hay en el vaso.
+func total_ml() -> float:
+	return base_ml + endurecedor_ml + diluyente_ml
+
+
+## true si hay una mezcla de verdad (base suficiente), no solo un poco de líquido en el vaso.
+func hay_mezcla(base_minima_ml: float) -> bool:
+	return base_ml > 0.0 and base_ml >= base_minima_ml
+
+
+## Relación endurecedor ÷ base de la mezcla (0 si no hay base).
+func relacion_endurecedor() -> float:
+	return endurecedor_ml / base_ml if base_ml > 0.0 else 0.0
+
+
+## Cuánto se aparta el endurecedor de la relación de la ficha, en %: (endurecedor ÷ base) ÷ (la de la ficha) − 1.
+## 0 si la ficha no lleva endurecedor o no hay base.
+func error_endurecedor_pct() -> float:
+	if ficha_endurecedor <= 0.0 or ficha_base <= 0.0 or base_ml <= 0.0:
+		return 0.0
+	return ((endurecedor_ml / base_ml) / (ficha_endurecedor / ficha_base) - 1.0) * 100.0
+
+
+## Diluyente en % sobre base + endurecedor (la ficha lo da igual).
+func diluyente_pct() -> float:
+	var base_y_endurecedor := base_ml + endurecedor_ml
+	return diluyente_ml / base_y_endurecedor * 100.0 if base_y_endurecedor > 0.0 else 0.0
+
+
+## VISCOSIDAD_BAJA, VISCOSIDAD_BIEN o VISCOSIDAD_ALTA de la mezcla frente al rango de la ficha. Sin rango en la
+## ficha, siempre BIEN.
+func estado_viscosidad() -> int:
+	if viscosidad_s <= 0.0 or viscosidad_min_s <= 0.0 or viscosidad_max_s <= 0.0:
+		return VISCOSIDAD_BIEN
+	if viscosidad_s < viscosidad_min_s - 0.05:
+		return VISCOSIDAD_BAJA
+	if viscosidad_s > viscosidad_max_s + 0.05:
+		return VISCOSIDAD_ALTA
+	return VISCOSIDAD_BIEN
+
+
+## true si el endurecedor está fuera de la tolerancia de la ficha (solo sale como aviso en el informe).
+func endurecedor_fuera_de_tolerancia() -> bool:
+	return ficha_endurecedor > 0.0 and absf(error_endurecedor_pct()) > ficha_tolerancia_endurecedor_pct
+
+
+## true si en el depósito entró menos de lo que pide la pieza.
+func mezcla_corta() -> bool:
+	return pintura_necesaria_ml > 0.0 and deposito_ml < pintura_necesaria_ml
+
+
+## true si la pistola se ha quedado sin pintura el tiempo suficiente para avisar.
+func se_quedo_sin_pintura() -> bool:
+	return segundos_sin_pintura > 0.0 and segundos_sin_pintura >= segundos_minimos_sin_pintura
+
+
+## Total de ml que han pasado al depósito: el de empezar y lo rellenado.
+func pintura_total_ml() -> float:
+	var total := deposito_ml
+	for relleno: Dictionary in rellenos:
+		total += float(relleno.get("ml", 0.0))
+	return total
+
+
+# --- Textos para el informe ---------------------------------------------------------------------
+
+## «3,4 : 1» (base : endurecedor de la mezcla) o «sin endurecedor». Vacío si no hay base.
+func texto_relacion() -> String:
+	if base_ml <= 0.0:
+		return ""
+	if ficha_endurecedor <= 0.0 and endurecedor_ml <= 0.0:
+		return "sin endurecedor"
+	if endurecedor_ml <= 0.0:
+		return "sin endurecedor"
+	return "%s : 1" % _razon(base_ml / endurecedor_ml)
+
+
+## «3 : 1» de la ficha, o «sin endurecedor».
+func texto_relacion_ficha() -> String:
+	if ficha_endurecedor <= 0.0 or ficha_base <= 0.0:
+		return "sin endurecedor"
+	return "%s : 1" % _razon(ficha_base / ficha_endurecedor)
+
+
+## «3» o «3,4»: con decimal solo si hace falta.
+static func _razon(valor: float) -> String:
+	return FormatoEs.num(valor, 0 if is_equal_approx(valor, roundf(valor)) else 1)
+
+
+## «12–16 s» del rango de viscosidad de la ficha (vacío si no lo da).
+func texto_rango_viscosidad() -> String:
+	if viscosidad_min_s <= 0.0 or viscosidad_max_s <= 0.0:
+		return ""
+	return "%s–%s s" % [FormatoEs.num(viscosidad_min_s, 0), FormatoEs.num(viscosidad_max_s, 0)]
+
+
+## Líneas del informe, una por paso (para la pantalla de resultados). Vacío si no se pidió la rutina.
+func lineas_informe() -> PackedStringArray:
+	var lineas := PackedStringArray()
+	if not pedida:
+		return lineas
+	if base_ml <= 0.0 and total_ml() <= 0.0:
+		lineas.append("Mezcla: no mezclaste nada.")
+	else:
+		var mezcla := "Mezcla: %s, con %s de diluyente" % [texto_relacion(), FormatoEs.pct(diluyente_pct())]
+		var pide := "la ficha pide %s" % texto_relacion_ficha()
+		if ficha_diluyente_max_pct > 0.0:
+			pide += " con %s–%s %% de diluyente" % [FormatoEs.num(ficha_diluyente_min_pct, 0), FormatoEs.num(ficha_diluyente_max_pct, 0)]
+		mezcla += " (%s)." % pide
+		lineas.append(mezcla)
+		var viscosidad := "Viscosidad de tu mezcla: %s s" % FormatoEs.num(viscosidad_s, 1)
+		if not texto_rango_viscosidad().is_empty():
+			viscosidad += " (la ficha pide %s)" % texto_rango_viscosidad()
+		viscosidad += ". Taller a %s °C." % FormatoEs.num(temperatura_c, 0)
+		if derramado_ml >= 0.5:
+			viscosidad += " Derramaste %s ml." % FormatoEs.num(derramado_ml, 0)
+		lineas.append(viscosidad)
+	if medida_hecha and medida_valida:
+		lineas.append("Medida con la copa: %s s; la mezcla tenía %s s (error %s s)." % [FormatoEs.num(medido_s, 1),
+				FormatoEs.num(medida_real_s, 1), FormatoEs.num(absf(medido_s - medida_real_s), 1)])
+	elif medida_hecha:
+		lineas.append("Medida con la copa no válida: %s." % medida_motivo)
+	else:
+		lineas.append("Viscosidad: no la mediste con la copa (la mezcla tenía %s s)." % FormatoEs.num(viscosidad_s, 1))
+	for aviso in avisos():
+		lineas.append(aviso)
+	if sin_descuento:
+		lineas.append("Los defectos de la rutina no restan nota en este nivel.")
+	return lineas
+
+
+## Avisos que no se dibujan en la pintura y solo salen en el informe: endurecedor mal dosificado y pintura corta.
+func avisos() -> PackedStringArray:
+	var lista := PackedStringArray()
+	if not pedida:
+		return lista
+	if endurecedor_fuera_de_tolerancia():
+		var error := error_endurecedor_pct()
+		lista.append("Endurecedor de %s (%s %%): en el taller la pintura quedaría %s." % [
+				"menos" if error < 0.0 else "más", FormatoEs.num(error, 0),
+				"blanda y sin brillo" if error < 0.0 else "quebradiza y con riesgo de cuarteado"])
+	if mezcla_corta():
+		lista.append("Mezclaste %s ml y la pieza pedía unos %s ml." % [FormatoEs.num(pintura_total_ml(), 0),
+				FormatoEs.num(pintura_necesaria_ml, 0)])
+	return lista
+
+
+## Texto de la causa «te quedaste sin pintura: mezclaste X ml y la pieza pedía unos Y» (vacío si no pasó).
+func texto_sin_pintura() -> String:
+	if not se_quedo_sin_pintura():
+		return ""
+	return "te quedaste sin pintura: mezclaste %s ml y la pieza pedía unos %s ml" % [
+			FormatoEs.num(pintura_total_ml(), 0), FormatoEs.num(pintura_necesaria_ml, 0)]
+
+
+## Texto de la causa de un descuelgue o una chorrera por una mezcla demasiado diluida (vacío si la mezcla estaba bien).
+func texto_causa_diluida() -> String:
+	if not pedida or estado_viscosidad() != VISCOSIDAD_BAJA:
+		return ""
+	return "la mezcla estaba muy diluida (%s s de copa; la ficha pide %s): descuelga antes" % [
+			FormatoEs.num(viscosidad_s, 1), texto_rango_viscosidad()]
+
+
+## Texto de la causa de una piel de naranja por una mezcla demasiado espesa (vacío si la mezcla estaba bien).
+func texto_causa_espesa() -> String:
+	if not pedida or estado_viscosidad() != VISCOSIDAD_ALTA:
+		return ""
+	return "viscosidad alta (%s s de copa; la ficha pide %s): mala atomización" % [
+			FormatoEs.num(viscosidad_s, 1), texto_rango_viscosidad()]
+
+
+## Todo, para el JSON del informe (sección «rutina»).
+func a_diccionario() -> Dictionary:
+	var d := {
+		"pedida": pedida,
+		"nivel": nivel,
+		"examen": examen,
+		"sin_descuento": sin_descuento,
+		"temperatura_taller_c": temperatura_c,
+	}
+	if not pedida:
+		return d
+	d["producto_id"] = producto_id
+	d["pasos"] = {
+		"mezcla": {
+			"hecho": hay_mezcla(0.0),
+			"base_ml": base_ml,
+			"endurecedor_ml": endurecedor_ml,
+			"diluyente_ml": diluyente_ml,
+			"relacion": texto_relacion(),
+			"relacion_ficha": texto_relacion_ficha(),
+			"diluyente_pct": diluyente_pct(),
+			"endurecedor_error_pct": error_endurecedor_pct(),
+			"viscosidad_s": viscosidad_s,
+			"viscosidad_ficha_s": [viscosidad_min_s, viscosidad_max_s],
+			"viscosidad_estado": ["baja", "bien", "alta"][estado_viscosidad() + 1],
+			"derramado_ml": derramado_ml,
+		},
+		"viscosidad": {
+			"medida": medida_hecha,
+			"medido_s": medido_s,
+			"real_s": medida_real_s,
+			"error_s": absf(medido_s - medida_real_s) if medida_hecha else 0.0,
+			"valida": medida_valida,
+			"motivo": medida_motivo,
+			"veces": medidas,
+		},
+		"deposito": {
+			"ml": deposito_ml,
+			"necesaria_ml": pintura_necesaria_ml,
+			"rellenos": rellenos.duplicate(true),
+			"segundos_sin_pintura": segundos_sin_pintura,
+		},
+	}
+	d["avisos"] = Array(avisos())
+	return d

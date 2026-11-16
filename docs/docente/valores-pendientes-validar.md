@@ -400,6 +400,27 @@ siempre), pero todos son `PENDIENTE VALIDAR (Fede)`: se afinan con público de v
 | `consejos` | un texto por tipo de fallo | «Te acercaste demasiado», «Pasadas muy rápidas», «Quedaron zonas sin cubrir»… (revisar el criterio técnico) |
 | `combinacion_salida_vr` / `tecla_salida_escritorio` / `segundos_salida` | grips izq. + der. + menú izq. / F9 / 5 s | Para salir (y, en la portada, para entrar) |
 
+## 11. Valores nuevos: rutina de preparación (PR 3d-1) — `data/rutina/por_defecto.tres` y `data/productos/`
+
+La **mesa de preparación** (mezclar con vaso graduado y medir la viscosidad con la copa Ford 4). Todos son `PENDIENTE VALIDAR (Fede)` y se
+ajustan con las gafas puestas. Explicación: [`data/rutina/README.md`](../../data/rutina/README.md) y
+[`propuesta-fase-3d.md`](../propuesta-fase-3d.md), apartado 9.
+
+| Valor | Por defecto | Qué hace |
+|---|---|---|
+| Agarre: coger / soltar / radio | 0,7 / 0,3 / 8 cm | Con qué fuerza se aprieta el agarre para coger y para soltar, y a qué distancia de la mano se coge un objeto |
+| Vertido: inclinación llena / vacía / rango / caudal máximo | 50° / 110° / 40° / 30 ml/s | A qué inclinación empieza a caer una lata llena y una vacía, y cuánto cae al inclinar más |
+| Tolerancia de puntería al verter | 5 cm del eje del vaso | Hasta dónde cuenta como «dentro del vaso» el pico de la lata |
+| `k_diluyente` / `k_endurecedor` / `k_temperatura` | 2 / 0,5 / 0,025 por °C | La viscosidad de la mezcla: un 10 % más de diluyente baja un 18 %; cada °C más baja un 2,5 % |
+| Temperatura del taller | al azar entre 15 y 25 °C en cada intento | **Decidido (decisión 2)**; el termómetro de la mesa la enseña |
+| Copa: inmersión / segundos de llenado / inclinación máxima / error de una buena medida | 70 % / 1 s / 10° / 0,5 s | Cuándo se llena la copa y cuándo vale y es buena una medida |
+| Mesa: lado / delante / altura / tamaño | 65 cm / 95 cm / 90 cm / 80 × 50 cm | Dónde está la mesa respecto al caballete (lado de la mano libre). **Comprueba el sitio en el aula**: ~1 m² libre en ese lado |
+| Pintura que pide la pieza (aviso) | superficie × película húmeda ÷ eficiencia × 1,5 | Para el aviso «mezclaste X ml y la pieza pedía unos Y ml» (estimación, no lo que se gasta) |
+| Sin pintura: aviso a partir de | 0,5 s | Gatillo apretado con el depósito vacío |
+| Niveles con ayuda / niveles sin descuento | `["facil"]` / `["facil"]` | **Decidido**: Fácil con ayuda visual y sin restar por la rutina; Medio y Difícil restan (con `data/dificultad/`); en examen, siempre |
+| Piel de naranja por viscosidad (`ajustes_pintura`) | exponente 1,0 · exceso completo 30 % | Una mezcla por encima del máximo de la ficha multiplica la piel de naranja; con +30 %, toda la pintura cuenta como mal salida |
+| **Por producto** (`data/productos/`): relación de mezcla, diluyente recomendado y rango, tolerancia del endurecedor, viscosidad mínima y máxima (Ford 4) | epoxi 3 : 1, 0 % (0–10), ± 10 %, 12–16 s · esmalte 2 : 1 : 1, 33,3 % (25–40), ± 10 %, 15–23 s · aparejo 3 : 1, 10 % (0–25), ± 10 %, 14–22 s · barniz 2 : 1, 0 % (0–5), ± 10 %, 16–20 s · wash primer 4 : 1, 50 % (40–60), ± 10 %, 12–18 s · bases (bicapa, intermedia) 2 : 0 + 50 % (40–60), 18–22 s | Salen de las hojas técnicas ya citadas en cada ficha (relación y rango de viscosidad) o están **estimados** (rangos de diluyente, tolerancia del endurecedor, y el rango de viscosidad de los productos cuya hoja la da en DIN 4 / ISO 4 mm). **Copa Ford 4** (decisión 9): si en clase se usa otra, hay que revisarlos (el libro habla de la DIN 4 mm) |
+
 ## Apéndice A. Otros valores provisionales (sin la marca exacta)
 
 No llevan la marca `PENDIENTE VALIDAR (Fede)`, pero también los puso Claude y conviene

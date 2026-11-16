@@ -32,6 +32,8 @@ var _ruta_progreso := ""
 
 func before_all() -> void:
 	var config := (load(GestorSesion.RUTA_CONFIGURACION) as ConfiguracionSesion).duplicate() as ConfiguracionSesion
+	# Este test pinta y evalúa de punta a punta: sin la mesa de preparación (con ella, el depósito de la pistola empezaría vacío si no se mezcla).
+	config.rutina_fisica_activa = false
 	config.ruta_historial = RUTA_HISTORIAL
 	config.segundos_cuenta_atras = 0.0
 	config.segundos_max_espera_evaluacion = 1000.0

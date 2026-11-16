@@ -233,6 +233,10 @@ func _al_cambiar_estado(estado: StringName) -> void:
 		_:
 			if GestorSesion.alumno.is_empty():
 				paso = PASO_ALUMNO
+			elif GestorSesion.repitiendo_con_rutina:
+				# «Repetir» con la rutina pedida: otro intento pide otra mezcla, en «Antes de pintar».
+				paso = PASO_EQUIPO
+				en_equipo_rapido = true
 			_mostrar_menu()
 	_actualizar_visibilidad_pasos()
 	Rendimiento.anotar("menú: cambiar de pantalla", inicio)

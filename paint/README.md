@@ -308,3 +308,12 @@ queda mate y deja ver el metal; recién pintado brilla (húmedo) y se apaga en ~
 - `EventBus.secado_adelantado(s)` → `SuperficiePintable.adelantar_secado(s)`: «Dejar secar» (no hay esperas
   reales: el tiempo salta) adelanta el reloj de la película: orea y deja de descolgar lo que toca. La repetición
   (replay/) graba cada salto y lo vuelve a dar al repintar.
+
+## Viscosidad de la mezcla (rutina de preparación, fase 3d)
+
+La viscosidad de la mezcla que ha hecho el alumno llega en el producto de `sesion_iniciada` (`viscosidad_ford4_s`; la de la ficha, en
+`FichaProducto.viscosidad_ficha_s()`) y entra en el modelo que ya había, sin modelo nuevo: `AjustesPintura.factor_viscosidad_descuelgue()`
+(menos segundos de copa → descuelga antes) y, nuevo, `factor_viscosidad_piel_naranja()` (más segundos que `viscosidad_max_ford4_s` de la
+ficha → más piel de naranja, el mismo uniforme del material que la presión baja) y `fraccion_mala_por_viscosidad()` (para el detector). Con
+la mezcla de la ficha todos valen 1. Valores: `data/ajustes_pintura/por_defecto.tres` (`exponente_viscosidad_piel_naranja`,
+`exceso_viscosidad_piel_naranja_completo`).

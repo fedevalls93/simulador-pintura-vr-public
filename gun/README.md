@@ -185,3 +185,12 @@ Escucha:
    de cada pieza (`PiezaMontada.CAPA_FISICA_PIEZAS`).
 5. **Grabación para la evaluación:** evaluation/ graba por su cuenta desde `EventBus`
    (`RegistroSesion`). `obtener_grabacion()` sigue sirviendo para el CSV del banco de prueba.
+
+## Depósito y gancho (rutina de preparación, fase 3d)
+
+- `establecer_deposito_ml(ml)` / `deposito_ml()` / `rellenar_deposito(ml)` / `deposito_vacio()`: con un número negativo, el depósito **no
+  tiene límite** (la práctica rápida, el modo feria y el tutorial). Con la rutina pedida, `GestorSesion` manda lo que el alumno ha mezclado
+  (`EventBus.rutina_aplicada`): con el gatillo apretado se gasta lo que sale y, al acabarse, **sale solo aire**
+  (`TelemetriaPistola.sin_pintura = true`, caudal 0, señal `deposito_vaciado`). `EventBus.deposito_rellenado` lo rellena pintando.
+- `establecer_colgada(bool)`: colgada del gancho de la mesa no sale pintura aunque se apriete el gatillo (la mesa la cuelga y la descuelga
+  `core/principal.gd`).

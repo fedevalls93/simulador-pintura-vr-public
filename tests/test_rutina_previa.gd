@@ -44,12 +44,13 @@ func test_la_viscosidad_es_la_de_la_ficha() -> void:
 
 func test_leer_la_ficha_el_abanico_y_la_mano_no_se_comprueban() -> void:
 	var p := _producto()
-	for paso in [RutinaPrevia.PASO_FICHA, RutinaPrevia.PASO_ABANICO, RutinaPrevia.PASO_MANO_COLOR]:
+	for paso in [RutinaPrevia.PASO_FICHA, RutinaPrevia.PASO_MEZCLA, RutinaPrevia.PASO_ABANICO, RutinaPrevia.PASO_MANO_COLOR]:
 		assert_eq(RutinaPrevia.estado(paso, p, 2.0, 9.0), RutinaPrevia.Estado.INFO, String(paso))
 
 
 func test_los_pasos_van_en_el_orden_de_la_rutina() -> void:
-	assert_eq(RutinaPrevia.PASOS, [&"ficha", &"boquilla", &"viscosidad", &"presion", &"abanico", &"mano_color"] as Array[StringName])
+	# Fase 3d: la mezcla (con la mesa de preparación) va antes que la viscosidad que se mide con la copa.
+	assert_eq(RutinaPrevia.PASOS, [&"ficha", &"boquilla", &"mezcla", &"viscosidad", &"presion", &"abanico", &"mano_color"] as Array[StringName])
 	assert_eq(RutinaPrevia.HECHOS, [&"limpiar_pistola", &"drenar_filtro"] as Array[StringName])
 
 

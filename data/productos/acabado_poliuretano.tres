@@ -38,6 +38,18 @@ tiempo_repintado_max_s = 0.0
 ; PENDIENTE VALIDAR (Fede): viscosidad de pulverización 19 s en copa Ford 4. Fuente: Eclipse Gloss, «Ford 4: 15–23 s». Centro: 19 s.
 ; Menos viscoso = descuelga antes (ver data/ajustes_pintura/, viscosidad de referencia).
 viscosidad_ford4_s = 19.0
+; --- Mezcla y viscosidad (rutina de preparación, fase 3d; copa Ford 4) ---
+; PENDIENTE VALIDAR (Fede): relación de mezcla 2 : 1 (base : endurecedor), diluyente recomendado 33.3 % (25–40 %),
+; endurecedor con ± 10 % de margen sin aviso y viscosidad de pulverización de 15 a 23 s en copa Ford 4. Fuente: hoja de la ficha: «2 : 1 : 1 en volumen (base : endurecedor : diluyente)»; viscosidad «Copa Ford 4: 15–23 s». El diluyente es 1 de cada 3 partes de base + endurecedor (33,3 %); el rango de diluyente (25–40 %) es estimado: la hoja no lo da.
+; Los rangos de viscosidad son de copa Ford 4 (decisión 9 de docs/propuesta-fase-3d.md); si en clase se usa otra copa, hay que revisarlos.
+mezcla_base = 2.0
+mezcla_endurecedor = 1.0
+diluyente_recomendado_pct = 33.3
+diluyente_min_pct = 25.0
+diluyente_max_pct = 40.0
+tolerancia_endurecedor_pct = 10.0
+viscosidad_min_ford4_s = 15.0
+viscosidad_max_ford4_s = 23.0
 ; --- Poder cubriente (solo aspecto: cuánto deja ver el fondo una capa fina) ---
 ; PENDIENTE VALIDAR (Fede): cubre del todo con 45 µm secas, opacidad máxima 100 %. Fuente: estimado: un esmalte monocapa de color sólido cubre hacia los 45 µm (los amarillos y rojos necesitan más).
 espesor_cubricion_total_um = 45.0

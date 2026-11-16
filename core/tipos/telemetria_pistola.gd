@@ -20,6 +20,9 @@ extends Resource
 @export var gatillo_pulsado: bool = false
 ## Caudal de pintura que sale ahora mismo (ml/min).
 @export var caudal_ml_min: float = 0.0
+## true si se aprieta el gatillo pero el depósito de la pistola está vacío: sale solo aire (rutina de preparación, fase 3d).
+## Con él, caudal_ml_min vale 0. La cuenta RegistroSesion para avisar «te quedaste sin pintura».
+@export var sin_pintura: bool = false
 ## true si el eje de la pistola corta la pieza.
 @export var apunta_a_pieza: bool = false
 ## Distancia boquilla–superficie a lo largo del eje (m). Solo válida si apunta_a_pieza.

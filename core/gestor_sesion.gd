@@ -44,6 +44,15 @@ extends Node
 ## espera en 0 (sin parar la imagen; esperando_preparacion() = true) hasta
 ## configuracion.segundos_max_espera_preparacion.
 ##
+## Rutina de preparación (fase 3d, rutina/): con la mesa a la vista (la pantalla «Antes de pintar» la pide: pedir_mesa()),
+## el alumno mezcla y mide la viscosidad con las manos. rutina/ cuenta lo que hace (registrar_mezcla(), registrar_medida()) y
+## aquí se convierte en un EstadoRutina por intento: la temperatura del taller (al azar en cada intento), la mezcla, la
+## viscosidad que sale de ella y los ml que pasan al depósito de la pistola. Al empezar a pintar se manda a gun/, paint/ y
+## evaluation/ (EventBus.rutina_aplicada, antes de sesion_iniciada) y la viscosidad de la mezcla entra en el producto con el que
+## se pinta (producto_de_sesion()). La mesa se oculta al empezar la cuenta atrás; «Rellenar» (abrir_relleno()) la vuelve a abrir
+## pintando, con el reloj en marcha. La práctica rápida (salvo «Practicar la rutina»), el modo feria (en_feria) y el tutorial no
+## la piden: el equipo sale como dice la ficha.
+##
 ## En EventBus emite sesion_iniciada (al acabar la cuenta atrás) y
 ## sesion_terminada; escucha pieza_seleccionada, preparacion_pintura y evaluacion_lista.
 ## Sus señales propias (abajo) son para ui/ y pieces/.
@@ -83,6 +92,8 @@ signal color_cambiado(indice: int)
 signal sistema_cambiado
 ## Se marca o se desmarca un paso de «hecho» de la rutina previa (RutinaPrevia.HECHOS), o se vuelven a pedir.
 signal rutina_cambiada
+## La mesa de preparación se ha abierto (true) o cerrada (false): core/principal la enseña u oculta (rutina/).
+signal mesa_cambiada(visible: bool)
 ## Ha llegado el resultado de un sistema completo (null si evaluation/ no respondió a tiempo).
 signal resultado_sistema_recibido(resultado: ResultadoSistema)
 
@@ -197,6 +208,27 @@ var _hechos_rutina: Dictionary = {}
 ## Ayuda de oreo del producto que se pinta (solo aprendizaje). Ver aviso_oreo().
 var _ayuda_oreo := AyudaOreo.new()
 
+## Rutina de preparación (fase 3d). true en el modo feria (lo pone feria/): no pide la rutina.
+var en_feria: bool = false
+## Valores de la rutina (data/rutina/). null si no existe: no hay rutina.
+var configuracion_rutina: ConfiguracionRutina = null
+## Intento que se prepara -> EstadoRutina. La clave es la capa del sistema (0, 1…) o −1 (un producto suelto, o lo que se prepara
+## en «Antes de pintar» antes de elegir capa). Se gasta al empezar a pintar.
+var _rutinas: Dictionary = {}
+## Práctica rápida: el alumno ha pedido «Practicar la rutina».
+var _rutina_practicada: bool = false
+## true si se está repitiendo desde resultados con la rutina pedida (la ui abre «Antes de pintar»).
+var repitiendo_con_rutina: bool = false
+var _mesa_visible: bool = false
+var _mesa_capa: int = -1
+var _mesa_rellenando: bool = false
+## La mezcla nueva del relleno en curso (solo sus ml y su viscosidad).
+var _relleno: EstadoRutina = null
+## La rutina del intento en curso (la que se mandó con EventBus.rutina_aplicada).
+var _rutina_aplicada: EstadoRutina = null
+## Azar de la temperatura del taller (los tests le ponen semilla).
+var azar_rutina := RandomNumberGenerator.new()
+
 
 func _ready() -> void:
 	if not _inicializado:
@@ -228,6 +260,11 @@ func inicializar(config: ConfiguracionSesion) -> void:
 	for error in criterios_sistema.validar():
 		push_error("GestorSesion: data/evaluacion_sistemas incorrecto: %s" % error)
 	recargar_secado()
+	configuracion_rutina = ConfiguracionRutina.por_defecto()
+	if configuracion_rutina != null:
+		for error in configuracion_rutina.validar():
+			push_error("GestorSesion: data/rutina incorrecto: %s" % error)
+	azar_rutina.randomize()
 	_cargar_historial()
 	_recordar_ultima_practica()
 	if not EventBus.pieza_seleccionada.is_connected(_al_seleccionar_pieza):
@@ -467,6 +504,7 @@ func siguiente_alumno() -> bool:
 		return false
 	# Entre capas (o en la cuenta atrás de una capa) el sistema del alumno anterior se abandona.
 	_cancelar_sistema()
+	_limpiar_rutina()
 	alumno = ""
 	# El tutorial es de cada alumno: el siguiente empieza en aprendizaje (desde el
 	# menú puede entrar en su propio tutorial).
@@ -494,6 +532,7 @@ func salir_de_practica_rapida() -> void:
 	if not practica_rapida_activa:
 		return
 	practica_rapida_activa = false
+	_limpiar_rutina()
 	configuracion_cambiada.emit()
 
 
@@ -555,6 +594,8 @@ func recargar_fichas() -> void:
 
 ## Cuenta atrás (o a pintar ya) con el id_sesion, la pieza y el producto puestos.
 func _arrancar_intento() -> void:
+	# Pintando no se dibuja nada nuevo: la mesa se oculta al empezar (cuenta atrás, o pintar ya si no la hay).
+	_cerrar_mesa()
 	_reiniciar_secado()
 	# Cada capa (o intento) empieza con la pistola por limpiar y sin mano anterior que orear.
 	_hechos_rutina.erase(RutinaPrevia.HECHO_LIMPIAR_PISTOLA)
@@ -606,7 +647,14 @@ func terminar_sesion(motivo: StringName = MOTIVO_COMPLETADA) -> bool:
 func reiniciar_pieza() -> bool:
 	if estado != ESTADO_PINTANDO and estado != ESTADO_CUENTA_ATRAS:
 		return false
+	# Con la rutina pedida, el intento nuevo conserva la mezcla (la misma pintura y la misma temperatura) con el depósito lleno.
+	var mezcla := _rutina_aplicada.duplicate(true) as EstadoRutina if _rutina_aplicada != null and _rutina_aplicada.pedida else null
+	var clave := practica_sistema.indice_actual if practica_sistema != null else -1
 	terminar_sesion(MOTIVO_CANCELADA)
+	if mezcla != null and rutina_pedida():
+		mezcla.rellenos = []
+		mezcla.segundos_sin_pintura = 0.0
+		_rutinas[clave] = mezcla
 	return iniciar_sesion()
 
 
@@ -627,6 +675,13 @@ func practica_en_marcha() -> bool:
 func repetir() -> bool:
 	if estado != ESTADO_RESULTADOS:
 		return false
+	# Con la rutina pedida, otro intento necesita pintura nueva: se vuelve a «Antes de pintar» (mesa con otra temperatura).
+	if rutina_pedida() and sistema_efectivo() == null:
+		_rutinas.clear()
+		repitiendo_con_rutina = true
+		establecer_vista_pieza(VISTA_ACABADO)
+		_cambiar_estado(ESTADO_MENU)
+		return true
 	return iniciar_sesion()
 
 
@@ -636,6 +691,7 @@ func volver_al_menu() -> bool:
 		return false
 	if estado == ESTADO_ENTRE_CAPAS:
 		_cancelar_sistema()
+	_limpiar_rutina()
 	practica_rapida_activa = false
 	establecer_vista_pieza(VISTA_ACABADO)
 	_cambiar_estado(ESTADO_MENU)
@@ -646,6 +702,7 @@ func volver_al_menu() -> bool:
 ## fase sin esperar a nada. Lo que se estaba pintando queda como cancelado y una
 ## evaluación pendiente, como sin nota (su informe se guarda igual si llega).
 func forzar_menu() -> void:
+	_limpiar_rutina()
 	match estado:
 		ESTADO_PINTANDO:
 			terminar_sesion(MOTIVO_CANCELADA)
@@ -756,6 +813,9 @@ func restablecer() -> void:
 	_reiniciar_secado()
 	_colores_capas.clear()
 	_hechos_rutina.clear()
+	_limpiar_rutina()
+	_rutina_aplicada = null
+	en_feria = false
 	_ayuda_oreo = AyudaOreo.new()
 	_terminar_tras_recuperar = false
 	_motivos_pausa.clear()
@@ -805,6 +865,262 @@ func aviso_oreo() -> String:
 	if modo != MODO_APRENDIZAJE or estado != ESTADO_PINTANDO:
 		return ""
 	return _ayuda_oreo.texto()
+
+
+# --- Rutina de preparación: la mesa (fase 3d, rutina/) ----------------------------------------------
+
+## true si la rutina física existe en esta instalación (data/sesion/ la activa y hay data/rutina/).
+func rutina_activa() -> bool:
+	return configuracion != null and configuracion.rutina_fisica_activa and configuracion_rutina != null
+
+
+## true si este intento pide la rutina: la práctica normal, sí; la práctica rápida (salvo «Practicar la rutina»), el modo feria y
+## el tutorial, no (el equipo sale como dice la ficha y no hay defectos de rutina).
+func rutina_pedida() -> bool:
+	return rutina_activa() and not en_feria and modo != MODO_TUTORIAL and (not practica_rapida_activa or _rutina_practicada)
+
+
+## Práctica rápida: el alumno quiere practicar la rutina («Practicar la rutina», junto a «Equipo»). Si lo hace, cuenta con las
+## reglas del nivel. Se olvida al cambiar de alumno.
+func practicar_rutina(si: bool = true) -> void:
+	if not practica_rapida_activa or not rutina_activa() or _rutina_practicada == si:
+		return
+	_rutina_practicada = si
+	rutina_cambiada.emit()
+	configuracion_cambiada.emit()
+
+
+func rutina_practicada() -> bool:
+	return _rutina_practicada
+
+
+## true si la mesa está a la vista.
+func mesa_visible() -> bool:
+	return _mesa_visible
+
+
+## true si la mesa está abierta para rellenar el depósito pintando.
+func mesa_rellenando() -> bool:
+	return _mesa_rellenando
+
+
+## La mesa se ve (true) o se oculta (false). «Antes de pintar» la pide al abrirse y la quita al cerrarse. Solo se ve si este
+## intento pide la rutina y se está en el menú o entre capas. capa: la capa del sistema que se prepara (−1 = el producto del menú).
+func pedir_mesa(visible_: bool, capa: int = -1) -> void:
+	if not visible_:
+		if _mesa_visible and not _mesa_rellenando:
+			_cerrar_mesa()
+		return
+	if not rutina_pedida() or _mesa_rellenando or (estado != ESTADO_MENU and estado != ESTADO_ENTRE_CAPAS):
+		return
+	var prod := _producto_de_mesa(capa)
+	if prod == null:
+		return
+	var est: EstadoRutina = _rutinas.get(capa)
+	if est == null or est.producto_id != prod.id:
+		est = _estado_nuevo(prod, capa)
+		_rutinas[capa] = est
+	_preparar_estado(est)
+	if _mesa_visible and _mesa_capa == capa:
+		return
+	_mesa_capa = capa
+	_mesa_visible = true
+	mesa_cambiada.emit(true)
+	rutina_cambiada.emit()
+
+
+## El producto que se mezcla en la mesa: el de esa capa o el elegido.
+func producto_mesa() -> FichaProducto:
+	return _producto_de_mesa(_mesa_capa)
+
+
+## Lo que la mesa tiene anotado ahora (la mezcla del intento o, rellenando, la del relleno). null si está cerrada.
+func estado_mesa() -> EstadoRutina:
+	if not _mesa_visible:
+		return null
+	return _relleno if _mesa_rellenando else _rutinas.get(_mesa_capa)
+
+
+## La rutina del intento en curso (la que se mandó con EventBus.rutina_aplicada). null antes de empezar a pintar.
+func estado_rutina_actual() -> EstadoRutina:
+	return _rutina_aplicada
+
+
+## Lo que ha hecho el alumno en la mesa de ese intento (sin gastarlo): sirve a la guía de «Antes de pintar». capa: como pedir_mesa().
+func estado_preparando(capa: int = -1) -> EstadoRutina:
+	var est: EstadoRutina = _rutinas.get(capa)
+	if est == null and capa == 0:
+		est = _rutinas.get(-1)
+	return est
+
+
+## Lo que cuenta rutina/ cada vez que cambia el vaso: ml de cada componente que han llegado y ml derramados. Calcula la
+## viscosidad de la mezcla con la temperatura del taller.
+func registrar_mezcla(base_ml: float, endurecedor_ml: float, diluyente_ml: float, derramado_ml: float) -> void:
+	var est := estado_mesa()
+	var prod := producto_mesa() if not _mesa_rellenando else producto
+	if est == null or prod == null:
+		return
+	est.base_ml = base_ml
+	est.endurecedor_ml = endurecedor_ml
+	est.diluyente_ml = diluyente_ml
+	est.derramado_ml = derramado_ml
+	est.viscosidad_s = ModeloMezcla.viscosidad_s(prod, configuracion_rutina, base_ml, endurecedor_ml, diluyente_ml, est.temperatura_c)
+	rutina_cambiada.emit()
+
+
+## Lo que cuenta rutina/ cuando se completa una medida con la copa.
+func registrar_medida(medido_s: float, real_s: float, valida: bool, motivo: String) -> void:
+	var est := estado_mesa()
+	if est == null:
+		return
+	est.medida_hecha = true
+	est.medido_s = medido_s
+	est.medida_real_s = real_s
+	est.medida_valida = valida
+	est.medida_motivo = motivo
+	est.medidas += 1
+	rutina_cambiada.emit()
+
+
+## ¿Se ha hecho ya este paso de la rutina de preparación (RutinaPrevia.PASO_MEZCLA o PASO_VISCOSIDAD) en el intento que se prepara?
+## Lo que ve el simulador, no si está bien hecho. false si no hay rutina.
+func paso_de_rutina_hecho(paso: StringName, capa: int = -1) -> bool:
+	if not rutina_pedida():
+		return false
+	var est := estado_preparando(capa)
+	if est == null:
+		return false
+	match paso:
+		RutinaPrevia.PASO_MEZCLA:
+			return est.hay_mezcla(configuracion_rutina.base_minima_ml) and (est.ficha_endurecedor <= 0.0 or est.endurecedor_ml > 0.0)
+		RutinaPrevia.PASO_VISCOSIDAD:
+			return est.medida_hecha and est.medida_valida
+	return false
+
+
+## true si pintando se puede abrir la mesa para rellenar el depósito (la rutina de este intento está pedida).
+func puede_rellenar() -> bool:
+	return estado == ESTADO_PINTANDO and _rutina_aplicada != null and _rutina_aplicada.pedida and not en_pausa()
+
+
+## «Rellenar»: abre la mesa pintando, con el reloj en marcha (la mano sigue oreando mientras se mezcla más). La pistola cuelga de
+## su gancho. Devuelve false si ahora no se puede.
+func abrir_relleno() -> bool:
+	if not puede_rellenar() or _mesa_visible or producto == null:
+		return false
+	_relleno = _estado_nuevo(producto, -1)
+	_relleno.temperatura_c = _rutina_aplicada.temperatura_c
+	_relleno.viscosidad_s = ModeloMezcla.viscosidad_s(producto, configuracion_rutina, 0.0, 0.0, 0.0, _relleno.temperatura_c)
+	_preparar_estado(_relleno)
+	_mesa_capa = -1
+	_mesa_rellenando = true
+	_mesa_visible = true
+	mesa_cambiada.emit(true)
+	rutina_cambiada.emit()
+	return true
+
+
+## Cierra el relleno: la mezcla nueva pasa al depósito (EventBus.deposito_rellenado). Devuelve los ml que se han añadido.
+## La viscosidad de la pintura del intento sigue siendo la de la primera mezcla (paint/ fija la suya al empezar); lo mezclado de
+## nuevo queda anotado en el informe.
+func cerrar_relleno() -> float:
+	if not _mesa_rellenando:
+		return 0.0
+	var ml := _relleno.total_ml() if _relleno != null else 0.0
+	var viscosidad := _relleno.viscosidad_s if _relleno != null else 0.0
+	_cerrar_mesa()
+	_relleno = null
+	if ml > 0.0 and _rutina_aplicada != null:
+		_rutina_aplicada.rellenos.append({"ml": ml, "viscosidad_s": viscosidad})
+		EventBus.deposito_rellenado.emit(ml, viscosidad)
+	rutina_cambiada.emit()
+	return ml
+
+
+## Texto para el pie de «Antes de pintar» (solo con ayudas: en examen, nada). Vacío si no hay nada que decir.
+func aviso_rutina(capa: int = -1) -> String:
+	if not rutina_pedida() or not ayudas_visuales_activas():
+		return ""
+	var est := estado_preparando(capa)
+	if est == null or est.total_ml() <= 0.0:
+		return "Aún no has mezclado nada: sin pintura en el depósito no saldrá nada (con «Rellenar» puedes mezclar más pintando)."
+	var prod := _producto_de_mesa(capa)
+	if prod != null and est.pintura_necesaria_ml <= 0.0:
+		est.pintura_necesaria_ml = configuracion_rutina.pintura_necesaria_ml(pieza, prod, pistola)
+	if est.pintura_necesaria_ml > 0.0 and est.total_ml() < est.pintura_necesaria_ml:
+		return "Llevas %s ml: la pieza pide unos %s ml." % [FormatoEs.num(est.total_ml(), 0), FormatoEs.num(est.pintura_necesaria_ml, 0)]
+	return ""
+
+
+func _producto_de_mesa(capa: int) -> FichaProducto:
+	if capa >= 0 and sistema != null and sistema.capa(capa) != null:
+		return sistema.capa(capa).producto_efectivo()
+	return producto
+
+
+func _cerrar_mesa() -> void:
+	if not _mesa_visible:
+		return
+	_mesa_visible = false
+	_mesa_rellenando = false
+	mesa_cambiada.emit(false)
+
+
+## Un estado nuevo para ese producto: la temperatura del taller de este intento (al azar entre las de data/rutina/), sin mezcla.
+func _estado_nuevo(prod: FichaProducto, capa: int) -> EstadoRutina:
+	var est := EstadoRutina.new()
+	est.aplicar_ficha(prod)
+	est.capa = capa
+	est.temperatura_c = float(azar_rutina.randi_range(roundi(configuracion_rutina.temperatura_min_c), roundi(configuracion_rutina.temperatura_max_c)))
+	est.viscosidad_s = ModeloMezcla.viscosidad_s(prod, configuracion_rutina, 0.0, 0.0, 0.0, est.temperatura_c)
+	return est
+
+
+## Lo que depende del modo y del nivel (ayuda visual y si los defectos de la rutina restan).
+func _preparar_estado(est: EstadoRutina) -> void:
+	var nivel := nivel_dificultad_efectivo()
+	var examen := modo == MODO_EXAMEN
+	est.pedida = true
+	est.nivel = nivel
+	est.examen = examen
+	est.sin_descuento = configuracion_rutina.sin_descuento(nivel, examen)
+	est.ayuda_visual = configuracion_rutina.tiene_ayuda(nivel, examen)
+	est.segundos_minimos_sin_pintura = configuracion_rutina.segundos_minimos_sin_pintura
+
+
+## La rutina de este intento al empezar a pintar: la que se ha preparado en la mesa (se gasta) o, si no se pide, una vacía (el
+## depósito sin límite y la viscosidad de la ficha). Con la rutina pedida y sin haber mezclado nada, el depósito sale vacío.
+func _estado_para_pintar() -> EstadoRutina:
+	var clave := practica_sistema.indice_actual if practica_sistema != null else -1
+	var est: EstadoRutina = _rutinas.get(clave)
+	if est == null and clave == 0:
+		est = _rutinas.get(-1)
+	_rutinas.erase(clave)
+	if clave == 0:
+		_rutinas.erase(-1)
+	if not rutina_pedida() or producto == null:
+		var libre := EstadoRutina.new()
+		libre.nivel = nivel_dificultad_efectivo()
+		libre.examen = modo == MODO_EXAMEN
+		return libre
+	if est == null or est.producto_id != producto.id:
+		est = _estado_nuevo(producto, clave)
+	_preparar_estado(est)
+	est.deposito_ml = est.total_ml()
+	est.pintura_necesaria_ml = configuracion_rutina.pintura_necesaria_ml(pieza, producto, pistola)
+	est.rellenos = []
+	est.segundos_sin_pintura = 0.0
+	return est
+
+
+## Olvida lo preparado (la mezcla, el modo «Practicar la rutina») y cierra la mesa: otro alumno o volver al menú.
+func _limpiar_rutina() -> void:
+	_rutinas.clear()
+	_rutina_practicada = false
+	repitiendo_con_rutina = false
+	_relleno = null
+	_cerrar_mesa()
 
 
 # --- Sistemas de pintado (varias capas) ------------------------------------------------------
@@ -1201,6 +1517,9 @@ func recuperar_intento(continuar: bool = true) -> bool:
 	_hay_pintura = int(datos.get("muestras", 0)) > 0
 	establecer_vista_pieza(VISTA_ACABADO)
 	_cambiar_estado(ESTADO_RECUPERANDO)
+	# Un intento recuperado no lleva la rutina (no se guarda): el depósito de la pistola vuelve a no tener límite.
+	_rutina_aplicada = EstadoRutina.new()
+	EventBus.rutina_aplicada.emit(_rutina_aplicada)
 	EventBus.sesion_iniciada.emit(id_sesion, pieza, producto_de_sesion(), pistola)
 	recuperacion_solicitada.emit(datos)
 	return true
@@ -1296,6 +1615,11 @@ func esperar_guardados() -> void:
 
 func _cambiar_estado(nuevo: StringName) -> void:
 	estado = nuevo
+	# La mesa solo se ve preparando (menú o entre capas) o rellenando mientras se pinta; en cualquier otra fase se oculta.
+	if _mesa_visible and not (nuevo == ESTADO_MENU or nuevo == ESTADO_ENTRE_CAPAS or (_mesa_rellenando and nuevo == ESTADO_PINTANDO)):
+		_cerrar_mesa()
+	if nuevo != ESTADO_MENU and nuevo != ESTADO_RESULTADOS:
+		repitiendo_con_rutina = false
 	# El filtro se drena una vez por sesión: al acabarla (resultados) o abandonarla (menú) se vuelve a pedir.
 	if nuevo == ESTADO_MENU or nuevo == ESTADO_RESULTADOS:
 		_hechos_rutina.erase(RutinaPrevia.HECHO_DRENAR_FILTRO)
@@ -1324,7 +1648,11 @@ func _anunciar_cuenta_atras() -> void:
 func _comenzar_pintura() -> void:
 	_restante_s = 0.0
 	tiempo_pintando_s = 0.0
+	# La rutina del intento se decide antes de cambiar de fase (la pantalla de pintando ya sabe si hay «Rellenar») y va antes que la
+	# sesión: gun/ pone el depósito y RegistroSesion la guarda para el informe.
+	_rutina_aplicada = _estado_para_pintar()
 	_cambiar_estado(ESTADO_PINTANDO)
+	EventBus.rutina_aplicada.emit(_rutina_aplicada)
 	EventBus.sesion_iniciada.emit(id_sesion, pieza, producto_de_sesion(), pistola)
 
 
@@ -1335,10 +1663,12 @@ func producto_de_sesion() -> FichaProducto:
 		return producto
 	if practica_sistema != null:
 		return _producto_de_capa()
-	if color_indice < 0:
+	if color_indice < 0 and not _con_mezcla_del_alumno():
 		return producto
 	var copia := producto.duplicate() as FichaProducto
-	copia.color = color_pintura()
+	if color_indice >= 0:
+		copia.color = color_pintura()
+	_poner_viscosidad_de_la_mezcla(copia)
 	return copia
 
 
@@ -1356,7 +1686,22 @@ func _producto_de_capa() -> FichaProducto:
 		copia.capa_anterior_id = capa_debajo.producto_id
 		copia.set_meta(AjustesPintura.META_COLOR_FONDO, _colores_capas.get(debajo, capa_debajo.producto_base().color))
 	_colores_capas[practica_sistema.indice_actual] = copia.color
+	_poner_viscosidad_de_la_mezcla(copia)
 	return copia
+
+
+## true si se pinta con la mezcla que ha hecho el alumno (rutina pedida en este intento).
+func _con_mezcla_del_alumno() -> bool:
+	return _rutina_aplicada != null and _rutina_aplicada.pedida and estado != ESTADO_MENU
+
+
+## Pone en la copia del producto la viscosidad de la mezcla del alumno, que es la que entra en el modelo de viscosidad de
+## paint/ (descuelgue y piel de naranja) y en la evaluación. La de la ficha se guarda aparte (FichaProducto.viscosidad_ficha_s()).
+func _poner_viscosidad_de_la_mezcla(copia: FichaProducto) -> void:
+	if not _con_mezcla_del_alumno() or _rutina_aplicada.viscosidad_s <= 0.0:
+		return
+	copia.set_meta(FichaProducto.META_VISCOSIDAD_FICHA, copia.viscosidad_ford4_s)
+	copia.viscosidad_ford4_s = _rutina_aplicada.viscosidad_s
 
 
 ## true si el color de la paleta vale para el producto actual o, con un sistema, para alguna de

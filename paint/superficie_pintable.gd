@@ -207,7 +207,7 @@ func inicializar(ficha_pieza_: FichaPieza, producto_: FichaProducto, pistola_: F
 	if _criterios == null:
 		push_warning("SuperficiePintable: sin criterios de evaluación no se dibujan descuelgues.")
 	_presion_bar = ajustes.presion_admitida(ajustes.presion_aire_bar)
-	_condiciones = _modelo.condiciones(_presion_bar)
+	_condiciones = _condiciones_con_viscosidad(_presion_bar)
 	if usa_gpu:
 		_motor = _crear_motor(true)
 	if _motor == null:
@@ -259,9 +259,18 @@ func establecer_presion_aire(presion_bar: float) -> void:
 		ajustes = AjustesPintura.por_defecto()
 	_presion_bar = ajustes.presion_admitida(presion_bar)
 	if _modelo != null:
-		_condiciones = _modelo.condiciones(_presion_bar)
+		_condiciones = _condiciones_con_viscosidad(_presion_bar)
 		if _material != null:
 			_material.set_shader_parameter("factor_piel_naranja_presion", _condiciones.factor_piel_naranja)
+
+
+## Las condiciones de la presión con la piel de naranja de la viscosidad de la mezcla del producto: una viscosidad por encima
+## del máximo de la ficha atomiza mal y multiplica la piel de naranja (AjustesPintura.factor_viscosidad_piel_naranja; con una
+## viscosidad dentro del rango vale 1). Es el mismo uniforme del material que ya usa la presión baja: no hay modelo nuevo.
+func _condiciones_con_viscosidad(presion_bar: float) -> CondicionesPulverizacion:
+	var condiciones := _modelo.condiciones(presion_bar)
+	condiciones.factor_piel_naranja *= ajustes.factor_viscosidad_piel_naranja(producto)
+	return condiciones
 
 
 ## Boquilla montada en la pistola (mm; EventBus.boquilla_cambiada). Si no es de las del

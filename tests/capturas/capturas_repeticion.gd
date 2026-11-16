@@ -32,6 +32,8 @@ func _ready() -> void:
 func _hacer() -> void:
 	_gestor = root.get_node("GestorSesion")
 	var config := (load(_gestor.RUTA_CONFIGURACION) as ConfiguracionSesion).duplicate() as ConfiguracionSesion
+	# Esta práctica es de pintura: sin la mesa de preparación (con ella, el depósito de la pistola empezaría vacío si no se mezcla).
+	config.rutina_fisica_activa = false
 	config.ruta_historial = RUTA_HISTORIAL
 	config.segundos_cuenta_atras = 0.0
 	config.segundos_alternar_vista = 0.0

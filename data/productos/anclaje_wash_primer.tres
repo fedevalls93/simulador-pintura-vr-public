@@ -41,6 +41,18 @@ tiempo_repintado_max_s = 0.0
 ; PENDIENTE VALIDAR (Fede): viscosidad de pulverización 15 s en copa Ford 4. Fuente: la hoja da 20–35 s en copa DIN 4 / ISO 4 mm; en copa Ford 4 son unos 13–18 s (aproximado: la ISO 4 mm tarda casi el doble que la Ford 4, ver la epoxi). Centro: 15 s.
 ; Menos viscoso = descuelga antes (ver data/ajustes_pintura/, viscosidad de referencia).
 viscosidad_ford4_s = 15.0
+; --- Mezcla y viscosidad (rutina de preparación, fase 3d; copa Ford 4) ---
+; PENDIENTE VALIDAR (Fede): relación de mezcla 4 : 1 (base : endurecedor), diluyente recomendado 50 % (40–60 %),
+; endurecedor con ± 10 % de margen sin aviso y viscosidad de pulverización de 12 a 18 s en copa Ford 4. Fuente: hoja de la ficha: «4 : 1 en volumen + 50 % de diluyente»; la hoja da la viscosidad en copa DIN 4 / ISO 4 mm (20–35 s) y la ficha usa 15 s en Ford 4, así que el rango 12–18 s es estimado (centro 15 s ± 3). El rango de diluyente (40–60 %) también es estimado.
+; Los rangos de viscosidad son de copa Ford 4 (decisión 9 de docs/propuesta-fase-3d.md); si en clase se usa otra copa, hay que revisarlos.
+mezcla_base = 4.0
+mezcla_endurecedor = 1.0
+diluyente_recomendado_pct = 50.0
+diluyente_min_pct = 40.0
+diluyente_max_pct = 60.0
+tolerancia_endurecedor_pct = 10.0
+viscosidad_min_ford4_s = 12.0
+viscosidad_max_ford4_s = 18.0
 ; --- Poder cubriente (solo aspecto: cuánto deja ver el fondo una capa fina) ---
 ; PENDIENTE VALIDAR (Fede): cubre del todo con 12 µm secas, opacidad máxima 75 %. Fuente: estimado: un wash primer es una película fina y translúcida (AMS 3095: «transparent to translucent»); a su espesor (6–10 µm) aún se transparenta el aluminio.
 espesor_cubricion_total_um = 12.0

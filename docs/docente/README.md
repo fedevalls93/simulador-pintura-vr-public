@@ -11,6 +11,7 @@ de [docs/](../README.md).
 | [ficha-2-panel-carenado.md](ficha-2-panel-carenado.md) | Alumno y profesor | Práctica 2 (intermedio): seguir la curva del carenado y dar varias manos de acabado. |
 | [ficha-3-panel-remachado.md](ficha-3-panel-remachado.md) | Alumno y profesor | Práctica 3 (avanzado): orden de pintado y zonas críticas (pestañas, nervio y remaches). |
 | [modo-feria.md](modo-feria.md) | Profesor | Una página: el modo feria para ferias y exposiciones: cómo activarlo y salir, qué ve el visitante, qué hacer si algo falla y consejos para el stand. |
+| [rutina-preparacion.md](rutina-preparacion.md) | Profesor | Una página: la mesa de preparación (fase 3d): mezclar y medir la viscosidad con las manos, qué pasa con lo que se hace mal, qué cambia en cada nivel y qué se puede ajustar. |
 | [valores-pendientes-validar.md](valores-pendientes-validar.md) | Fede | Todos los valores marcados `PENDIENTE VALIDAR (Fede)`, con su fichero, valor actual y significado, para revisarlos de una vez. |
 
 Las cifras de estos documentos son las de `data/` en el momento de escribirlos. Si se

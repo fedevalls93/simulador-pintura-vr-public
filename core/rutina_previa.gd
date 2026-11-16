@@ -11,9 +11,10 @@ extends RefCounted
 ##   BIEN   cumple la ficha (boquilla de la lista, presión en el rango, viscosidad de la ficha).
 ##   AVISO  no cumple: se puede pintar igual, pero sale el defecto (descuelgue, piel de naranja…).
 ##
-## Viscosidad: el simulador no deja mezclar (eso llega con la fase 3d de docs/propuesta-menus.md):
-## el producto sale ya mezclado con la viscosidad de su ficha, así que el paso está bien siempre que
-## la ficha la dé.
+## Mezcla y viscosidad (fase 3d, docs/propuesta-fase-3d.md): son pasos que se hacen con las manos en la mesa de preparación
+## (rutina/). La guía solo marca lo que el simulador VE hecho (GestorSesion.paso_de_rutina_hecho), no si está bien: lo que salga
+## mal sale después, en la pintura. Sin la rutina (práctica rápida, modo feria, tutorial) el producto sale ya mezclado con la
+## viscosidad de su ficha, así que el paso de la viscosidad está bien siempre que la ficha la dé.
 ##
 ## «Hecho» (limpiar la pistola, drenar el filtro de aire): pasos que el simulador no puede
 ## comprobar. Se marcan a mano (GestorSesion.marcar_hecho), no cuentan para la nota y son
@@ -23,12 +24,13 @@ enum Estado { INFO, BIEN, AVISO }
 
 const PASO_FICHA := &"ficha"
 const PASO_BOQUILLA := &"boquilla"
+const PASO_MEZCLA := &"mezcla"
 const PASO_VISCOSIDAD := &"viscosidad"
 const PASO_PRESION := &"presion"
 const PASO_ABANICO := &"abanico"
 const PASO_MANO_COLOR := &"mano_color"
 ## Los pasos, en el orden de la rutina.
-const PASOS: Array[StringName] = [PASO_FICHA, PASO_BOQUILLA, PASO_VISCOSIDAD, PASO_PRESION, PASO_ABANICO, PASO_MANO_COLOR]
+const PASOS: Array[StringName] = [PASO_FICHA, PASO_BOQUILLA, PASO_MEZCLA, PASO_VISCOSIDAD, PASO_PRESION, PASO_ABANICO, PASO_MANO_COLOR]
 
 const HECHO_LIMPIAR_PISTOLA := &"limpiar_pistola"
 const HECHO_DRENAR_FILTRO := &"drenar_filtro"

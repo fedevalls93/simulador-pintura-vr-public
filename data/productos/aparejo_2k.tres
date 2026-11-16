@@ -40,6 +40,18 @@ tiempo_repintado_max_s = 86400.0
 ; PENDIENTE VALIDAR (Fede): viscosidad de pulverización 18 s en copa Ford 4. Fuente: 20P20-3, «Ford 4: 18 ± 4 s».
 ; Menos viscoso = descuelga antes (ver data/ajustes_pintura/, viscosidad de referencia).
 viscosidad_ford4_s = 18.0
+; --- Mezcla y viscosidad (rutina de preparación, fase 3d; copa Ford 4) ---
+; PENDIENTE VALIDAR (Fede): relación de mezcla 3 : 1 (base : endurecedor), diluyente recomendado 10 % (0–25 %),
+; endurecedor con ± 10 % de margen sin aviso y viscosidad de pulverización de 14 a 22 s en copa Ford 4. Fuente: hoja de la ficha: «3 : 1 en volumen (base : endurecedor), hasta 1 parte de diluyente opcional» (1 de cada 4 = 25 % como máximo); viscosidad «Copa Ford 4: 18 ± 4 s». El diluyente recomendado (10 %) es estimado: la hoja solo dice que es opcional.
+; Los rangos de viscosidad son de copa Ford 4 (decisión 9 de docs/propuesta-fase-3d.md); si en clase se usa otra copa, hay que revisarlos.
+mezcla_base = 3.0
+mezcla_endurecedor = 1.0
+diluyente_recomendado_pct = 10.0
+diluyente_min_pct = 0.0
+diluyente_max_pct = 25.0
+tolerancia_endurecedor_pct = 10.0
+viscosidad_min_ford4_s = 14.0
+viscosidad_max_ford4_s = 22.0
 ; --- Poder cubriente (solo aspecto: cuánto deja ver el fondo una capa fina) ---
 ; PENDIENTE VALIDAR (Fede): cubre del todo con 40 µm secas, opacidad máxima 100 %. Fuente: estimado: un aparejo de alto espesor tapa la imprimación hacia los 40 µm (unas 1,5 manos).
 espesor_cubricion_total_um = 40.0

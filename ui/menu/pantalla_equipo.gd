@@ -7,12 +7,18 @@ extends MarcoMenu
 ##   1 LEE LA FICHA     espesor, manos, oreo, repintado, boquillas, presión y viscosidad.
 ##   2 BOQUILLA         las de data/pistolas/, con las de la ficha marcadas. Más grande = más caudal;
 ##                      una que no es de la ficha hace que descuelgue antes.
-##   3 VISCOSIDAD       la de la ficha (el producto sale ya mezclado; mezclar llega con la fase 3d).
-##   4 PRESIÓN          el manómetro de la entrada de aire, con el rango del producto en verde. Por
+##   3 MEZCLA           (fase 3d) mezclar con las manos en la mesa de preparación: lo que pide la ficha y, con la
+##                      ayuda de Fácil, lo que llevas en el vaso. Sin la rutina (práctica rápida, feria, tutorial) el
+##                      producto sale ya mezclado.
+##   4 VISCOSIDAD       medirla con la copa en la mesa (la última medida); sin la rutina, la de la ficha.
+##   5 PRESIÓN          el manómetro de la entrada de aire, con el rango del producto en verde. Por
 ##                      debajo, piel de naranja; por encima, pulverizado seco.
-##   5 ABANICO          el regulador de abanico (% de la anchura de la ficha de la pistola).
-##   6 MANO Y COLOR     normal o capa fina (cada una con su espesor, FichaProducto) y los colores de
+##   6 ABANICO          el regulador de abanico (% de la anchura de la ficha de la pistola).
+##   7 MANO Y COLOR     normal o capa fina (cada una con su espesor, FichaProducto) y los colores de
 ##                      data/colores/ que valen para el producto.
+## Los pasos de MEZCLA y VISCOSIDAD son gestos con los mandos (o el ratón): la marca ✓ sale cuando el simulador VE el paso hecho
+## (GestorSesion.paso_de_rutina_hecho), no si está bien; en examen, sin marcas. La mesa se ve mientras esta pantalla está abierta
+## (GestorSesion.pedir_mesa) y se oculta al empezar la cuenta atrás.
 ## Abajo, «Limpiar la pistola» y «Drenar el filtro de aire»: lo que el simulador no puede comprobar,
 ## como lista de «hecho» (GestorSesion.marcar_hecho). No cuentan para la nota; la fase 3d los
 ## sustituirá por acciones físicas.
@@ -32,6 +38,7 @@ extends MarcoMenu
 const TITULOS := {
 	RutinaPrevia.PASO_FICHA: "Lee la ficha",
 	RutinaPrevia.PASO_BOQUILLA: "Boquilla",
+	RutinaPrevia.PASO_MEZCLA: "Mezcla",
 	RutinaPrevia.PASO_VISCOSIDAD: "Viscosidad",
 	RutinaPrevia.PASO_PRESION: "Presión de aire",
 	RutinaPrevia.PASO_ABANICO: "Abanico",
@@ -53,7 +60,6 @@ var boton_empezar: Button = null
 var botones_paso: Dictionary = {}
 ## Id del paso de «hecho» (RutinaPrevia.HECHO_*) -> botón.
 var botones_hecho: Dictionary = {}
-var boton_siguiente_paso: Button = null
 ## El paso que se ve a la derecha.
 var paso_actual: StringName = RutinaPrevia.PASO_FICHA
 ## Capa del sistema que se prepara (entre capas); -1 = la del menú (o un producto suelto).
@@ -67,8 +73,14 @@ var etiqueta_abanico: Label = null
 var etiqueta_caudal: Label = null
 var etiqueta_ficha_boquilla: Label = null
 var etiqueta_estado_boquilla: Label = null
+var boton_siguiente_paso: Button = null
 var etiqueta_viscosidad: Label = null
 var etiqueta_estado_viscosidad: Label = null
+## Paso de la mezcla (fase 3d): lo que pide la ficha, la instrucción y, con ayuda visual, lo que llevas en el vaso.
+var etiqueta_mezcla_ficha: Label = null
+var etiqueta_mezcla_gesto: Label = null
+var etiqueta_mezcla_vaso: Label = null
+var etiqueta_viscosidad_gesto: Label = null
 var botones_presion: Array[Button] = []
 var botones_abanico: Array[Button] = []
 ## Índice de la paleta -> botón de color (-1 = el del producto).
@@ -140,11 +152,20 @@ func _init(menu: MenuSesion, capa_: int = -1) -> void:
 	GestorSesion.color_cambiado.connect(func(_i: int) -> void: _refrescar_colores())
 	GestorSesion.configuracion_cambiada.connect(_al_cambiar_configuracion)
 	GestorSesion.rutina_cambiada.connect(_refrescar_hechos)
+	GestorSesion.rutina_cambiada.connect(_refrescar_rutina)
 	refrescar()
 	mostrar_paso(RutinaPrevia.PASO_FICHA)
 
 
+func _enter_tree() -> void:
+	# La mesa de preparación se ve mientras esta pantalla está abierta (si este intento pide la rutina).
+	GestorSesion.pedir_mesa(true, capa)
+
+
 func _exit_tree() -> void:
+	GestorSesion.pedir_mesa(false)
+	if GestorSesion.rutina_cambiada.is_connected(_refrescar_rutina):
+		GestorSesion.rutina_cambiada.disconnect(_refrescar_rutina)
 	if GestorSesion.rutina_cambiada.is_connected(_refrescar_hechos):
 		GestorSesion.rutina_cambiada.disconnect(_refrescar_hechos)
 	if GestorSesion.configuracion_cambiada.is_connected(_al_cambiar_configuracion):
@@ -166,6 +187,7 @@ func producto() -> FichaProducto:
 func refrescar() -> void:
 	_refrescar_ficha()
 	_refrescar_boquillas()
+	_refrescar_mezcla()
 	_refrescar_viscosidad()
 	_refrescar_presion()
 	_refrescar_abanico()
@@ -193,6 +215,11 @@ func mostrar_paso(paso: StringName) -> void:
 func estado_paso(paso: StringName) -> RutinaPrevia.Estado:
 	if not GestorSesion.ayudas_visuales_activas():
 		return RutinaPrevia.Estado.INFO
+	# Mezclar y medir con las manos: ✓ cuando el simulador lo ve hecho (no si está bien). Sin rutina, la viscosidad es la de la ficha.
+	if paso == RutinaPrevia.PASO_MEZCLA or (paso == RutinaPrevia.PASO_VISCOSIDAD and GestorSesion.rutina_pedida()):
+		if not GestorSesion.rutina_pedida():
+			return RutinaPrevia.Estado.INFO
+		return RutinaPrevia.Estado.BIEN if GestorSesion.paso_de_rutina_hecho(paso, capa) else RutinaPrevia.Estado.INFO
 	return RutinaPrevia.estado(paso, producto(), _boquilla(), _presion())
 
 
@@ -241,7 +268,9 @@ func _crear_franja_hecho() -> void:
 	franja.add_theme_constant_override("separation", 6)
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 12)
-	var rotulo := ComponentesUI.etiqueta("ANTES DE EMPEZAR", "Rotulo")
+	# Con siete pasos y «Siguiente paso» no queda alto para la nota de debajo: lo que decía («márcalos tú cuando los hagas: el
+	# simulador no los comprueba y no cuentan para la nota») va en el rótulo y en el tooltip de cada botón.
+	var rotulo := ComponentesUI.etiqueta("ANTES DE EMPEZAR · MÁRCALOS TÚ", "Rotulo")
 	rotulo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	fila.add_child(rotulo)
 	for id: StringName in RutinaPrevia.HECHOS:
@@ -249,13 +278,13 @@ func _crear_franja_hecho() -> void:
 		b.toggle_mode = true
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.name = "Hecho_%s" % id
+		b.tooltip_text = "El simulador no lo comprueba y no cuenta para la nota: márcalo cuando lo hagas."
+
 		_compactar(b, "Opcion")
 		b.toggled.connect(func(marcado: bool) -> void: GestorSesion.marcar_hecho(id, marcado))
 		botones_hecho[id] = b
 		fila.add_child(b)
 	franja.add_child(fila)
-	franja.add_child(ComponentesUI.etiqueta(
-			"Márcalos cuando los hagas: el simulador no los comprueba y no cuentan para la nota.", "Secundario", true))
 	contenido.add_child(franja)
 
 
@@ -267,6 +296,14 @@ func _refrescar_pasos() -> void:
 		b.text = ("%s  %d  %s" % [MARCAS[estado], k + 1, TITULOS[paso]]).to_upper()
 		_colorear(b, TemaIndustrial.BIEN if estado == RutinaPrevia.Estado.BIEN
 				else (TemaIndustrial.AVISO if estado == RutinaPrevia.Estado.AVISO else null))
+
+
+## Lo que cuenta la mesa (mezcla, medida) o que cambia la rutina: se vuelve a poner lo que depende de ella.
+func _refrescar_rutina() -> void:
+	_refrescar_mezcla()
+	_refrescar_viscosidad()
+	_refrescar_pasos()
+	_actualizar_aviso()
 
 
 func _refrescar_hechos() -> void:
@@ -350,15 +387,25 @@ func _pagina_boquilla() -> VBoxContainer:
 	return pagina
 
 
+func _pagina_mezcla() -> VBoxContainer:
+	var pagina := _pagina(RutinaPrevia.PASO_MEZCLA)
+	etiqueta_mezcla_ficha = ComponentesUI.etiqueta("", "Dato", true)
+	pagina.add_child(etiqueta_mezcla_ficha)
+	etiqueta_mezcla_gesto = ComponentesUI.etiqueta("", "Secundario", true)
+	pagina.add_child(etiqueta_mezcla_gesto)
+	etiqueta_mezcla_vaso = ComponentesUI.etiqueta("", "Subtitulo", true)
+	pagina.add_child(etiqueta_mezcla_vaso)
+	return pagina
+
+
 func _pagina_viscosidad() -> VBoxContainer:
 	var pagina := _pagina(RutinaPrevia.PASO_VISCOSIDAD)
 	etiqueta_viscosidad = ComponentesUI.etiqueta("", "Dato")
 	pagina.add_child(etiqueta_viscosidad)
 	etiqueta_estado_viscosidad = ComponentesUI.etiqueta("", "Subtitulo", true)
 	pagina.add_child(etiqueta_estado_viscosidad)
-	pagina.add_child(ComponentesUI.etiqueta(
-			"Medida con la copa a 20 °C. Más diluido (menos segundos) descuelga antes; más espeso, piel de naranja.",
-			"Secundario", true))
+	etiqueta_viscosidad_gesto = ComponentesUI.etiqueta("", "Secundario", true)
+	pagina.add_child(etiqueta_viscosidad_gesto)
 	return pagina
 
 
@@ -531,16 +578,62 @@ func _refrescar_boquillas() -> void:
 			FormatoUI.decimal(ficha.diametro_boquilla_mm, 1), FormatoUI.decimal(ficha.caudal_maximo_ml_min, 0)]
 
 
+## El paso de la mezcla: lo que pide la ficha (se ve en todos los niveles, también en examen), cómo se hace y, con la ayuda de
+## Fácil, lo que llevas en el vaso.
+func _refrescar_mezcla() -> void:
+	var prod := producto()
+	if etiqueta_mezcla_ficha == null or prod == null:
+		return
+	if not GestorSesion.rutina_pedida():
+		etiqueta_mezcla_ficha.text = "El producto sale ya mezclado."
+		etiqueta_mezcla_gesto.text = "En la práctica rápida, el modo feria y el tutorial no hay que mezclar. Para practicar la rutina, usa «Practicar la rutina» en la práctica rápida."
+		etiqueta_mezcla_vaso.text = ""
+		return
+	etiqueta_mezcla_ficha.text = "La ficha pide %s" % _texto_mezcla_ficha(prod)
+	etiqueta_mezcla_gesto.text = "Coge las latas con el agarre y inclínalas sobre el vaso (cuanto más inclinas, más cae). Con el ratón: clic para coger, rueda para inclinar, Mayús + rueda para subir y bajar."
+	etiqueta_mezcla_vaso.text = ""
+	var est := GestorSesion.estado_preparando(capa)
+	if est != null and GestorSesion.ayudas_visuales_activas() and est.ayuda_visual:
+		etiqueta_mezcla_vaso.text = "En el vaso: base %s ml · endurecedor %s ml · diluyente %s ml" % [FormatoUI.decimal(est.base_ml, 0),
+				FormatoUI.decimal(est.endurecedor_ml, 0), FormatoUI.decimal(est.diluyente_ml, 0)]
+
+
+## «3 : 1 (base : endurecedor) y 0–10 % de diluyente».
+static func _texto_mezcla_ficha(prod: FichaProducto) -> String:
+	var texto := ""
+	if prod.mezcla_endurecedor > 0.0 and prod.mezcla_base > 0.0:
+		var razon := prod.mezcla_base / prod.mezcla_endurecedor
+		texto = "%s : 1 (base : endurecedor)" % FormatoUI.decimal(razon, 0 if is_equal_approx(razon, roundf(razon)) else 1)
+	else:
+		texto = "solo base y diluyente"
+	if prod.diluyente_max_pct > 0.0:
+		texto += " con %s–%s %% de diluyente" % [FormatoUI.decimal(prod.diluyente_min_pct, 0), FormatoUI.decimal(prod.diluyente_max_pct, 0)]
+	return texto + "."
+
+
 func _refrescar_viscosidad() -> void:
 	var prod := producto()
 	if etiqueta_viscosidad == null or prod == null:
 		return
-	etiqueta_viscosidad.text = "%s s · copa Ford 4" % FormatoUI.decimal(prod.viscosidad_ford4_s, 0) if prod.viscosidad_ford4_s > 0.0 \
-			else "La ficha no da la viscosidad"
+	var rutina := GestorSesion.rutina_pedida()
+	var visc := prod.viscosidad_ficha_s()
+	if rutina and prod.viscosidad_min_ford4_s > 0.0:
+		etiqueta_viscosidad.text = "La ficha pide %s s · copa Ford 4" % FormatoUI.rango(prod.viscosidad_min_ford4_s, prod.viscosidad_max_ford4_s, 0, "").strip_edges()
+	else:
+		etiqueta_viscosidad.text = "%s s · copa Ford 4" % FormatoUI.decimal(visc, 0) if visc > 0.0 else "La ficha no da la viscosidad"
 	etiqueta_estado_viscosidad.text = ""
-	if GestorSesion.ayudas_visuales_activas() and RutinaPrevia.estado_viscosidad(prod) == RutinaPrevia.Estado.BIEN:
-		etiqueta_estado_viscosidad.text = "✓ El producto sale mezclado con la viscosidad de la ficha."
-		etiqueta_estado_viscosidad.add_theme_color_override("font_color", TemaIndustrial.BIEN)
+	etiqueta_viscosidad_gesto.text = ""
+	if not rutina:
+		etiqueta_viscosidad_gesto.text = "Medida con la copa a 20 °C. Más diluido (menos segundos) descuelga antes; más espeso, piel de naranja."
+		if GestorSesion.ayudas_visuales_activas() and RutinaPrevia.estado_viscosidad(prod) == RutinaPrevia.Estado.BIEN:
+			etiqueta_estado_viscosidad.text = "✓ El producto sale mezclado con la viscosidad de la ficha."
+			etiqueta_estado_viscosidad.add_theme_color_override("font_color", TemaIndustrial.BIEN)
+		return
+	etiqueta_viscosidad_gesto.text = "Mete la copa en el vaso, sácala derecha y arranca el cronómetro con el gatillo de la otra mano; páralo cuando se corte el chorro. Con el ratón: Mayús + rueda para bajarla y subirla, espacio para el cronómetro. El taller no siempre está a 20 °C: mira el termómetro."
+	var est := GestorSesion.estado_preparando(capa)
+	if est != null and est.medida_hecha and GestorSesion.ayudas_visuales_activas():
+		etiqueta_estado_viscosidad.text = "Última medida: %s s%s" % [FormatoUI.decimal(est.medido_s, 1),
+				"" if est.medida_valida else " (no vale: %s)" % est.medida_motivo]
 
 
 func _refrescar_presion() -> void:
@@ -655,6 +748,12 @@ func _actualizar_aviso() -> void:
 		avisos = RutinaPrevia.avisos(prod, _boquilla(), _presion())
 		if not avisos.is_empty():
 			_aviso.text = "%s (se puede pintar igual)" % ", ".join(avisos)
+			_aviso.add_theme_color_override("font_color", TemaIndustrial.AVISO)
+			return
+		# La mesa: lo que falta o sobra de pintura (solo con ayudas; en examen, nada).
+		var aviso_mesa := GestorSesion.aviso_rutina(capa)
+		if not aviso_mesa.is_empty():
+			_aviso.text = aviso_mesa
 			_aviso.add_theme_color_override("font_color", TemaIndustrial.AVISO)
 			return
 		# La práctica rápida no pide la rutina: no se insiste con lo que falta por marcar.
