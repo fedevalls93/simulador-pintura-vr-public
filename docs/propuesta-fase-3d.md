@@ -1,7 +1,7 @@
 # Propuesta: fase 3d, rutina física de preparación
 
-**Estado:** propuesta revisada por Fede el 16 nov 2026: decisiones 1–5 y 8 **aprobadas** (apartado 10.1); quedan
-**pendientes** la 6 (motas), la 7 (trapos) y la copa de viscosidad (apartado 10.2). **No hay código ni cambios en `data/`.**
+**Estado:** propuesta revisada por Fede el 16 nov 2026: **todas las decisiones tomadas** (apartado 10). No queda nada
+por decidir para empezar el PR 3d-1. **No hay código ni cambios en `data/`.**
 Desarrolla el apartado 11 de [`propuesta-menus.md`](propuesta-menus.md) (fase 3d) y **lo sustituye en el detalle de
 cada paso** (tablas 11.2 a 11.4). Las reglas de 11.1 siguen valiendo, con un cambio que ya decidió Fede: en **Fácil**
 el defecto sale **a tamaño real** (no en versión «leve») y no resta nota.
@@ -26,12 +26,12 @@ Leído para escribirla: `CLAUDE.md`, `ui/README.md`, `docs/propuesta-menus.md` (
 
 **Qué cambia para el alumno.** En el paso «Antes de pintar», junto al caballete, aparece una **mesa de preparación**
 con sus cosas: tres latas (pintura, endurecedor y diluyente), un vaso de mezcla graduado, una copa de viscosidad,
-un colador, un trapo con su botella de antisilicona, la lata de disolvente y, al lado, el cubo de purga, la probeta
+un colador, dos trapos (uno para la antisilicona y otro seco) con la botella de antisilicona, la lata de disolvente y, al lado, el cubo de purga, la probeta
 de papel y el filtro de aire de la toma. La pistola está **colgada en su gancho**. El alumno hace la rutina **con las
 manos**: coge las latas con el botón de agarre y las **inclina** para verter; mete la copa en el vaso, la **saca** y
 para el cronómetro cuando se **corta el chorro**; **gira la muñeca** para abrir la purga del filtro; coge la pistola,
 **apunta** al cubo y **dispara** para purgarla; hace una **pasada** sobre la probeta; **vierte** a través del colador;
-y **frota** la pieza con el trapo. Ningún paso se completa con un botón ni con una casilla: el simulador **mide** cómo
+y **frota** la pieza con un trapo húmedo de antisilicona y después con uno seco. Ningún paso se completa con un botón ni con una casilla: el simulador **mide** cómo
 se ha hecho (cuánto se vierte, cuánto tiempo, con qué ángulo, por dónde se frota).
 
 **Qué pasa si se hace mal o no se hace.** Sale en la pintura, en proporción al error, y su causa sale en el informe:
@@ -44,7 +44,7 @@ se ha hecho (cuánto se vierte, cuánto tiempo, con qué ángulo, por dónde se 
 | Prueba de abanico en probeta | Si la boquilla está sucia y no se ve en la probeta: **abanico torcido** y carga irregular | Una asimetría en el reparto del abanico que ya existe |
 | Drenar el filtro de aire | **Cráteres** por toda la pieza; si se deja la purga abierta, **baja la presión** | Defecto nuevo (cráteres) + modelo de presión que ya existe |
 | Colar la pintura | **Motas** por toda la pieza | Defecto nuevo (motas) |
-| Desengrasar la pieza | **Cráteres** solo donde no se frotó | Defecto nuevo (cráteres) |
+| Desengrasar la pieza (dos trapos) | **Cráteres** donde no se frotó con el húmedo; **menos cráteres** donde no se secó con el seco | Defecto nuevo (cráteres) |
 
 **Con ratón y teclado** se hace todo: clic para coger y soltar, rueda para inclinar o girar, espacio para el
 cronómetro y arrastrar para frotar. Es el respaldo para el Mac; lo bueno es con los mandos.
@@ -61,8 +61,7 @@ pero su consecuencia necesita una viscosidad que cambie durante la práctica) y 
 (es esperar, no un gesto). Siguen en la lista «Hecho», sin consecuencia, la gamuza atrapapolvo, la pieza a tierra y
 comprobar las juntas (apartado 6).
 
-**Decisiones de Fede:** en el apartado 10. Aprobadas la 1–5 y la 8; pendientes la 6 (motas), la 7 (trapos) y la copa
-de viscosidad (Ford 4 o DIN 4), que hace falta antes del PR 3d-1.
+**Decisiones de Fede:** todas tomadas (apartado 10): entre otras, desengrasar con **dos trapos** y la copa **Ford 4**.
 
 ---
 
@@ -97,7 +96,8 @@ de viscosidad (Ford 4 o DIN 4), que hace falta antes del PR 3d-1.
   todo quede al alcance **sin andar** (las Pico tienen un área de juego limitada y hay un alumno a la vez).
   Su sitio respecto al caballete va en `data/rutina/` (no es un valor de pintura). **[Provisional]**
 - **Sobre la mesa:** vaso de mezcla graduado, lata de pintura (base), lata de endurecedor, lata de diluyente, lata de
-  disolvente de limpieza, copa de viscosidad con asa, colador cónico de papel, trapo y botella de antisilicona.
+  disolvente de limpieza, copa de viscosidad Ford 4 con asa, colador cónico de papel, trapo húmedo (azul), trapo seco (blanco) y botella de
+  antisilicona.
 - **Junto a la mesa:** gancho de la pistola, **cubo de purga** (abierto), **probeta** de papel de enmascarar en un
   soporte vertical (30 × 20 cm) y el **grupo de tratamiento del aire** (manómetro + filtro con vaso transparente y llave
   de purga abajo) en un poste, como en un puesto de taller **[Libro, ud. 2, pp. 52–54]**. Un termómetro de pared dice la
@@ -156,7 +156,8 @@ gafas ni escena.
 | Rueda | Inclinar lo que se lleva (verter), girar la llave del filtro o la boquilla (5° por muesca) |
 | Mayús + rueda | Subir o bajar lo que se lleva (meter y sacar la copa del vaso) |
 | Espacio | Cronómetro: arrancar y parar |
-| Clic izquierdo mantenido con el trapo | Frotar: el trapo sigue al rayo del ratón sobre la pieza |
+| Clic izquierdo mantenido con un trapo | Frotar: el trapo sigue al rayo del ratón sobre la pieza |
+| E con el trapo húmedo | Humedecerlo con antisilicona |
 | Sin nada en la mano | La pistola, como al pintar: apuntar con el ratón, clic para disparar (purgar, probeta) |
 | Clic derecho + ratón, WASD | Mirar y moverse, como hoy |
 
@@ -198,7 +199,8 @@ proporcional a *s*, solo hay defectos **donde se ha pintado**, y si *s* baja con
 **solo en las primeras pasadas**.
 
 **C. Defectos pegados a la superficie** (cráteres por grasa o silicona). La contaminación es un mapa pequeño de la
-pieza (64 × 64 celdas) con unas manchas al azar (huellas). Frotar con el trapo la quita. Un sitio de cráter se activa
+pieza (64 × 64 celdas) con unas manchas al azar (huellas). El trapo húmedo la disuelve y el seco retira lo disuelto;
+lo que no se retira queda como residuo y cuenta menos (paso 7). Un sitio de cráter se activa
 **si le llega pintura donde queda contaminación > *u***. Proporcional al % sin desengrasar y solo en esas zonas.
 
 **Cómo se ve.** Una mota es un punto con **más espesor** (un grano); un cráter es un punto donde la pintura **se
@@ -374,7 +376,8 @@ real dura `viscosidad de la mezcla` segundos; al acabar, el cilindro del chorro 
 - Copa inclinada más de 10°, o fuera del vaso durante el chorro: la medida «no vale» (y lo que cae fuera se derrama).
 - **[Provisional]** medida buena si el error es ≤ 0,5 s.
 
-**Datos que lee.** Ficha: `viscosidad_ford4_s` y el rango (`viscosidad_min/max_ford4_s`, nuevos). `data/rutina/`:
+**Datos que lee.** Ficha: `viscosidad_ford4_s` y el rango (`viscosidad_min/max_ford4_s`, nuevos). La copa es la **Ford 4**
+(decisión 9, `PENDIENTE VALIDAR (Fede)` por si en clase se usa otra). `data/rutina/`:
 temperatura del taller (rango por sesión), `k_temp`, tiempo de llenado, inclinación máxima, error máximo de una medida
 buena.
 
@@ -454,7 +457,7 @@ siguiente.**
 
 **Origen.** Purgar la pistola con disolvente y limpiarla nada más acabar **[Libro, ud. 3, p. 77; apartado 6.2 de
 `base-libro.md`]**. Que una pistola sin purgar o sin limpiar «escupa» motas y restos del color anterior **[Taller]** (el
-libro no tiene un apartado de motas en el resumen de defectos; decisión 6, pendiente).
+libro no tiene un apartado de motas en el resumen de defectos; causas confirmadas por Fede, decisión 6).
 
 **Mensaje en el informe.**
 
@@ -659,58 +662,101 @@ colador.
 
 ---
 
-### Paso 7. Desengrasar la pieza
+### Paso 7. Desengrasar la pieza (dos trapos)
+
+**Decidido por Fede (16 nov 2026):** se desengrasa con **dos trapos**: uno **húmedo** con antisilicona para aplicar
+(disuelve la grasa y la silicona) y otro **limpio y seco** para retirar (se lleva lo disuelto).
 
 **Qué hace el alumno (mandos).**
 
-1. Coge el **trapo** con una mano y la **botella de antisilicona** con la otra; aprieta el **gatillo** de la mano de la
-   botella apuntando al trapo: el trapo queda **húmedo**.
-2. **Frota** la pieza con el trapo húmedo: lo apoya en la superficie y lo pasa por toda la pieza, sin dejar zonas. El trapo
-   se va secando con la superficie frotada; seco no limpia (solo arrastra). Se vuelve a humedecer.
+1. Coge el **trapo húmedo** (el azul) con una mano y la **botella de antisilicona** con la otra. Aprieta el **gatillo** de
+   la mano de la botella apuntando al trapo: el trapo queda **empapado**. Deja la botella.
+2. **Frota** toda la pieza con el trapo húmedo: lo apoya en la superficie y lo pasa sin dejar zonas. El trapo se va
+   secando con la superficie frotada y, seco, ya no disuelve: se vuelve a humedecer con la botella.
+3. Coge el **trapo seco** (el blanco) y **repasa** la pieza para **retirar** lo que dejó el húmedo. Se puede hacer con un
+   trapo en cada mano, el seco detrás del húmedo, como se hace en el taller. Si el trapo seco recibe antisilicona, se
+   moja y ya no sirve para secar (hay que cogerlo seco de nuevo).
 
-**Escritorio.** Clic en el trapo (se humedece solo al cogerlo de la mesa con la tecla de acción); **clic mantenido y
-arrastrar** sobre la pieza: el trapo sigue al rayo del ratón sobre la superficie.
+**Escritorio.** Clic en el trapo húmedo; **E** lo humedece con antisilicona; **clic mantenido y arrastrar** sobre la pieza
+para frotar; clic fuera de la pieza para dejarlo. Igual con el trapo seco (sin E). Con el ratón solo se lleva un trapo a la
+vez: primero el húmedo y después el seco.
 
 **Cómo se detecta (sin colisiones de física).** Al montar la pieza ya se calcula su geometría horneada (punto y normal de
 cada texel, `MapaGeometria`). Se reduce a **64 × 64 celdas** con su punto y su normal, y se ordenan en una rejilla del
-espacio (celdas de 5 cm) para buscar rápido. En cada fotograma: las celdas a menos del radio del trapo (5 cm) y a menos de
-1,5 cm de la superficie **por delante o por detrás** (en VR la mano atraviesa la pieza: no hay tope) reciben
-`frotado += distancia recorrida` si el trapo está húmedo; si va muy deprisa, cuenta la mitad. Con el ratón, el rayo de la
-cámara busca la celda más cercana en esa misma rejilla.
+espacio (celdas de 5 cm) para buscar rápido. En cada fotograma, **para cada trapo que se lleva**: las celdas a menos del
+radio del trapo (5 cm) y a menos de 1,5 cm de la superficie **por delante o por detrás** (en VR la mano atraviesa la pieza:
+no hay tope) suman la distancia recorrida al frotado **de ese trapo**; si va muy deprisa, cuenta la mitad. Con dos trapos
+son dos búsquedas por fotograma en la misma rejilla. Con el ratón, el rayo de la cámara busca la celda más cercana en esa
+misma rejilla.
 
-**Cómo se mide si está bien hecho.** Cada celda está **limpia** cuando su frotado llega al mínimo (≈ 2 pasadas). Medida:
-% de la pieza limpia (con el peso de cada zona) y cuánta contaminación queda.
+**Cómo se mide si está bien hecho.** Cada celda guarda dos cosas:
+
+- **Frotado con el húmedo** (solo cuenta con el trapo húmedo). Lo que se disuelve es la fracción
+  `d = min(1, frotado_húmedo ÷ frotado_mínimo)` de la contaminación de la celda. Lo disuelto **no desaparece**: queda en la
+  superficie como **residuo** (antisilicona con la grasa disuelta).
+- **Frotado con el seco** (solo cuenta con el trapo seco **sobre residuo**: pasar el seco antes que el húmedo no hace
+  nada). Retira la fracción `min(1, frotado_seco ÷ frotado_mínimo_seco)` del residuo. Si después se vuelve a pasar el
+  húmedo, deja residuo nuevo y hay que volver a secar.
+
+Medidas que salen: **% de la pieza frotada con el húmedo**, **% de lo frotado que se secó** (los dos con el peso de cada
+zona), contaminación que queda sin disolver y residuo que queda sin retirar.
 
 **Datos que lee.** `data/rutina/`: número y tamaño de las manchas de grasa (huellas) por m², contaminación de fondo,
-radio del trapo, distancia de contacto, frotado mínimo, velocidad máxima, superficie que seca un trapo húmedo, densidad
-máxima de cráteres. **[Provisional]**: 4–8 huellas por m² de 2–6 cm, frotado mínimo 10 cm (2 pasadas), velocidad máxima
-1 m/s.
+radio de cada trapo, distancia de contacto, frotado mínimo del húmedo y del seco, velocidad máxima, superficie que frota
+un trapo húmedo antes de secarse, **factor del residuo** y densidad máxima de cráteres. **[Provisional]**: 4–8 huellas por
+m² de 2–6 cm; radio 5 cm los dos trapos; frotado mínimo 10 cm (≈ 2 pasadas) el húmedo y 10 cm el seco; velocidad máxima
+1 m/s; un trapo húmedo frota 0,5 m² antes de secarse; factor del residuo 0,3.
 
-**Consecuencia y cálculo.** **Camino C** (3.6): cráteres y ojos de pez **solo donde queda contaminación** y le llega
-pintura; proporcional a la contaminación que queda. Desengrasar después de pintar no sirve (la contaminación ya está bajo
-la pintura). **[Libro, ud. 14, p. 407: cráteres y ojos de pez por silicona en la superficie; desengrasar con
-antisilicona]**. El trapo húmedo que se seca y la técnica de frotar **[Taller]** (decisión 7, pendiente: uno o dos trapos).
+**Consecuencia y cálculo.** **Camino C** (3.6), con una **contaminación efectiva** por celda:
+
+```
+contaminación efectiva = contaminación sin disolver  +  factor_residuo · residuo sin retirar
+```
+
+- **Zona sin frotar con el húmedo** → queda la contaminación entera → **cráteres y ojos de pez** en esa zona, con la
+  densidad completa. **[Libro, ud. 14, p. 407: cráteres y ojos de pez por silicona; desengrasar con antisilicona]**.
+- **Zona frotada con el húmedo pero sin secar con el seco** → queda el residuo → **cráteres en esa zona, pero menos**: la
+  densidad se multiplica por el factor del residuo (0,3: un 30 % de la que daría la zona sin desengrasar). Es la
+  consecuencia menor que pidió Fede, y no es un defecto nuevo: son los mismos cráteres, con otra causa. **[Taller]**.
+- Las dos son **proporcionales**: la mitad de frotado deja la mitad de contaminación o de residuo; toda la pieza frotada y
+  secada → 0 cráteres.
+- **Desengrasar después de pintar no sirve** (la contaminación ya está bajo la pintura).
+
+La técnica de los dos trapos (uno húmedo para aplicar y otro seco para retirar) es **[Taller]**: el resumen del libro
+solo dice «desengrasar con antisilicona».
 
 **Mensaje en el informe.**
 
-- Paso: «Desengrase: limpiaste el 78 % de la pieza; quedó sin frotar la franja de abajo.»
+- Paso: «Desengrase: frotaste con el trapo húmedo el 92 % de la pieza y secaste con el seco el 70 % de lo frotado. Quedó
+  sin frotar la franja de abajo y sin secar la mitad derecha.»
 - Defecto: «Cráteres en el borde inferior (zona afectada 40 cm², 6 cráteres): **silicona o grasa en la superficie: zona sin
-  desengrasar**.»
+  desengrasar con el trapo húmedo**.»
+- Defecto: «Cráteres en la mitad derecha (zona afectada 60 cm², 3 cráteres): **restos de desengrasante: no los retiraste
+  con el trapo seco**.»
 
-**Ayuda por nivel.** Fácil y Medio: en el panel de la práctica (2D, no en la pieza) el mapa de 64 × 64 con lo ya
-limpio en verde y lo que falta en gris. Difícil y examen: nada. La contaminación **no se ve en la pieza** (como la
-silicona de verdad); dibujar la huella húmeda del trapo sobre la pieza costaría render en las Pico y queda fuera.
+**Ayuda por nivel.** Fácil y Medio: en el panel de la práctica (2D, no en la pieza) el mapa de 64 × 64 con tres colores:
+**gris** (sin desengrasar), **azul** (frotado con el húmedo, falta secar) y **verde** (desengrasado y seco). Difícil y
+examen: nada. La contaminación y el residuo **no se ven en la pieza** (como la silicona de verdad); dibujar la huella
+húmeda del trapo sobre la pieza costaría render en las Pico y queda fuera.
 
-**Tests headless.** `tests/rutina/test_desengrase.gd`: frotar una franja con una trayectoria sintética limpia solo esa
-franja; trapo seco no limpia; muy deprisa limpia menos; las celdas se encuentran también con la mano por detrás de la
-superficie (hasta 1,5 cm); cráteres solo en celdas contaminadas sin frotar; toda la pieza limpia → 0; el trabajo por
-fotograma está por debajo de 2 ms en el peor caso (pieza más grande).
+**Tests headless.** `tests/rutina/test_desengrase.gd`:
 
-**Solo con gafas.** Que frotar sin tope físico se sienta natural (la vibración hace de tope); que el radio y la distancia de
-contacto no dejen zonas «imposibles» (pestañas, remaches, curva del carenado); que no canse en la sección de fuselaje.
+- frotar una franja con el húmedo (trayectoria sintética) disuelve solo esa franja y deja residuo en ella;
+- el trapo seco sobre la franja retira el residuo; el seco **antes** que el húmedo no hace nada; volver a pasar el húmedo
+  deja residuo nuevo;
+- un trapo húmedo que se ha secado no disuelve; el trapo seco mojado con antisilicona no seca;
+- muy deprisa frota menos; las celdas se encuentran también con la mano por detrás de la superficie (hasta 1,5 cm);
+- cráteres: sin frotar → densidad completa; frotado sin secar → el factor del residuo (0,3); frotado y secado → 0;
+  la mitad de frotado → menos cráteres que nada de frotado (monótono); el informe da la causa de cada zona;
+- con dos trapos a la vez, el trabajo por fotograma sigue por debajo de 2 ms en el peor caso (pieza más grande).
 
-**Coste.** Render: trapo y botella = **2 mallas, ~300 triángulos**; el mapa solo en el panel (que ya existe). Código:
-**medio-grande** (la búsqueda en la geometría horneada sin física). Riesgo: **medio** (piezas con pestañas y curvas).
+**Solo con gafas.** Que frotar sin tope físico se sienta natural (la vibración hace de tope); que llevar un trapo en cada
+mano sea cómodo; que los dos trapos se distingan a simple vista (color); que el radio y la distancia de contacto no dejen
+zonas «imposibles» (pestañas, remaches, curva del carenado); que no canse en la sección de fuselaje.
+
+**Coste.** Render: trapo húmedo, trapo seco y botella = **3 mallas, ~400 triángulos**; el mapa solo en el panel (que ya
+existe). Código: **grande** (antes medio-grande: la búsqueda en la geometría horneada sin física, ahora con dos trapos,
+dos medidas por celda, el residuo y dos causas). Riesgo: **medio** (piezas con pestañas y curvas; el gesto de dos manos).
 
 ---
 
@@ -724,8 +770,8 @@ contacto no dejen zonas «imposibles» (pestañas, remaches, curva del carenado)
 | 4. Probeta | 1 + textura 8 KB | 2 | asimetría en el depósito (unas operaciones) | Grande | Medio |
 | 5. Filtro de aire | 2 | ~150 | lectura de sitios si hay agua | Medio | Bajo / medio |
 | 6. Colar | 2 | ~200 | lectura de sitios si hay sin colar | Pequeño | Bajo |
-| 7. Desengrasar | 2 | ~300 | lectura de sitios si hay contaminación | Medio-grande | Medio |
-| **Total** | **17** | **~1.950** | **0 de render** | | |
+| 7. Desengrasar (dos trapos) | 3 | ~400 | lectura de sitios si hay contaminación o residuo | Grande | Medio |
+| **Total** | **18** | **~2.050** | **0 de render** | | |
 
 ---
 
@@ -746,7 +792,7 @@ contacto no dejen zonas «imposibles» (pestañas, remaches, curva del carenado)
       "probeta":    {"hecha": false, "boquilla_sucia": false},
       "filtro":     {"agua_restante": 0.09, "llave_abierta": 0.0},
       "colado":     {"colado_ml": 260, "sin_colar_ml": 0, "rebosado_ml": 15},
-      "desengrase": {"limpio_pct": 78}
+      "desengrase": {"frotado_humedo_pct": 92, "secado_pct": 70}
     }
   }
   ```
@@ -792,8 +838,8 @@ desengrasar.
 - **Depósito de la pistola** (decisión 4): al empezar, toda la mezcla del vaso pasa sola al depósito (verterla a mano
   llega en el PR 3d-3, con el colador). Si se acaba, la pistola echa solo aire → zonas sin cubrir con la causa «te
   quedaste sin pintura». **«Rellenar»** abre la mesa **con el reloj en marcha**: se mezcla más (pasos 1 y 2) y se añade.
-- **Antes de empezarlo:** la respuesta sobre la copa (decisión 9, Ford 4 o DIN 4): de ella dependen los rangos de
-  viscosidad que se añaden a `data/productos/`.
+- **Copa Ford 4** (decisión 9), la de las fichas: los rangos de viscosidad que se añaden a `data/productos/` son de copa
+  Ford 4 y llevan `PENDIENTE VALIDAR (Fede)` por si en clase se usa otra copa.
 - **Reutiliza:** `AjustesPintura.factor_viscosidad_descuelgue` (con la viscosidad de la mezcla), la piel de naranja de hoy,
   `CalculadorVelocidad`, `RigAlumno.vibrar`, el panel «Antes de pintar», `RutinaPrevia`, la contabilidad de ml de la
   pistola y el detector de «sin cubrir».
@@ -813,7 +859,8 @@ desengrasar.
   zona afectada; probeta en CPU 64 × 32; asimetría del abanico en el depósito (CPU y GPU); aviso de purga en Medio;
   pistola sucia con «Repetir» del mismo alumno; boquilla sucia al azar 1 de cada 4 intentos en Medio y Difícil (nunca en
   Fácil ni en feria; decisión 3).
-- **Antes de empezarlo:** la decisión 6 (motas: causas y cuánto restan).
+- **Motas** (decisión 6): las causas de la propuesta y `penalizacion_defectos` 0,2 (motas) y 0,3 (cráteres) en
+  `data/evaluacion/`, con `PENDIENTE VALIDAR (Fede)`.
 - **Reutiliza:** el cono de pulverización (tinte), la contabilidad de ml de la pistola, `ModeloPulverizacion`,
   `CoberturaEnVivo` (subida de textura en otro hilo), las métricas de uniformidad y su causa.
 - **Modelo nuevo:** defectos que salen con el chorro (camino B), **motas**, agrupación por zona afectada, asimetría del
@@ -824,7 +871,8 @@ desengrasar.
 - **Contenido:** pasos 5, 6 y 7; el depósito se llena **a mano** a través del colador (sustituye al llenado automático
   del PR 3d-1, también al rellenar); **cráteres** (perfil con reborde) en el depósito y en el detector; contaminación de la
   pieza y su mapa de 64 × 64; capa `"crateres"`; la lista «Hecho» se queda solo con gamuza, tierra y juntas.
-- **Antes de empezarlo:** la decisión 7 (uno o dos trapos).
+- **Dos trapos** (decisión 7): húmedo para aplicar y seco para retirar; residuo con factor 0,3. Es el paso más caro del
+  PR: el desengrase pasa de medio-grande a **grande**, y el PR 3d-3 es el más grande de los tres (antes, parecido al 3d-2).
 - **Reutiliza:** verter (paso 1), sitios, capas y zona afectada (PR 3d-2), modelo de presión (fuga), geometría horneada de
   la pieza (`MapaGeometria`), panel de cobertura (para el mapa del desengrase en Fácil y Medio).
 - **Modelo nuevo:** cráteres (en el chorro y pegados a la superficie), contaminación y frotado.
@@ -841,7 +889,7 @@ desengrasar.
 | Probeta | Probeta en las mismas condiciones (ud. 13, p. 371); elipse simétrica (ud. 13, pp. 379–380; ud. 3, pp. 67–68); boquilla sucia → abanico defectuoso (ud. 3, pp. 88–89) | Limpiar la boquilla girándola en disolvente; probabilidad de boquilla sucia |
 | Filtro de aire | El filtro retiene agua y aceite (ud. 2, pp. 38–39, 52–54); cráteres por agua en la red (ud. 14, p. 407) | Agua inicial; fuga de presión con la llave abierta; manejo de la llave |
 | Colar | Filtrar al llenar el depósito, tamices 90–220 µm (ud. 2, p. 53; ud. 13, p. 371 ⚠) | Motas por pintura sin colar; capacidad y caudal del colador |
-| Desengrasar | Cráteres y ojos de pez por silicona; desengrasar con antisilicona (ud. 14, p. 407) | Trapo húmedo que se seca; 2 pasadas; huellas por m² |
+| Desengrasar | Cráteres y ojos de pez por silicona; desengrasar con antisilicona (ud. 14, p. 407) | Dos trapos (húmedo para aplicar, seco para retirar); residuo que cuenta un 30 %; trapo húmedo que se seca; 2 pasadas; huellas por m² |
 
 ---
 
@@ -862,11 +910,13 @@ Todos van a `data/rutina/por_defecto.tres` salvo los que dicen otro fichero. Se 
 | Filtro: agua inicial / caída de presión con la llave abierta | 40–80 % / 0,4 bar | Taller / provisional |
 | Colador: capacidad / caudal | 60 ml / 8 ml/s | Provisional |
 | Depósito de la pistola (ficha de la pistola) | 610 ml | Libro, ud. 3, p. 72 |
-| Desengrase: huellas / radio del trapo / frotado mínimo / velocidad máx. | 4–8 por m² de 2–6 cm / 5 cm / 10 cm / 1 m/s | Taller / provisional |
+| Desengrase: huellas / radio de cada trapo / frotado mínimo húmedo y seco / velocidad máx. | 4–8 por m² de 2–6 cm / 5 cm / 10 cm y 10 cm / 1 m/s | Taller / provisional |
+| Desengrase: superficie que frota el trapo húmedo antes de secarse / factor del residuo sin retirar | 0,5 m² / 0,3 | Provisional (decisión 7: dos trapos) |
 | Cráteres: diámetro / densidad máxima | 2–3 mm / 4 por dm² | Decidido «pequeños» / provisional |
 | Motas: diámetro / densidad máxima | ~1 mm / 3 por dm² | Decidido «pequeñas» / provisional |
 | Zona afectada: radio de agrupación / densidad mínima (`data/evaluacion/`) | 3 cm / 1 por dm² | Provisional |
-| `penalizacion_defectos` de cráter / mota (`data/evaluacion/`) | 0,3 / 0,2 | Provisional (decisión 6, pendiente) |
+| `penalizacion_defectos` de cráter / mota (`data/evaluacion/`) | 0,3 / 0,2 | Decidido (decisión 6); PENDIENTE VALIDAR (Fede) |
+| Copa de viscosidad | Ford 4 (la de las fichas) | Decidido por ahora (decisión 9); PENDIENTE VALIDAR (Fede) por si en clase se usa otra |
 | Niveles sin descuento por la rutina | `["facil"]` | Decidido |
 
 ---
@@ -884,20 +934,14 @@ Todos van a `data/rutina/por_defecto.tres` salvo los que dicen otro fichero. Se 
 | 5 | Agua del filtro entre capas | **Más adelante** | En esta fase el filtro se drena **una vez por sesión** (no se vuelve a llenar tras «Dejar secar») |
 | 8 | Remover la mezcla | **Más adelante** | Sigue descartado en esta fase (apartado 6) |
 
-### 10.2 Pendientes (la respuesta llegó sin rellenar)
+### 10.2 Aprobadas el 16 nov 2026 (segunda tanda)
 
-Estas tres llegaron con el texto de la plantilla («[pon tu respuesta]», «[Ford 4 / DIN 4]»). No he puesto ninguna respuesta
-por ti. Mientras no lleguen, la propuesta se queda con lo que se ve abajo.
-
-6. **Motas.** ¿Las causas (pistola sin purgar o sin limpiar, pintura sin colar) son las que explicas en clase? ¿Cuánto
-   resta una zona de motas frente a una de cráteres? Propuesta: **0,2 las motas y 0,3 los cráteres** (un descuelgue
-   grave resta 0,5). **Hace falta antes del PR 3d-2.**
-7. **Desengrase: uno o dos trapos.** (a) Un trapo húmedo (más sencillo); (b) uno húmedo y otro seco para retirar antes de
-   que evapore. Recomiendo **(a)** salvo que en clase exijas (b). **Hace falta antes del PR 3d-3.**
-9. **Copa de viscosidad: Ford 4 o DIN 4.** Las fichas de `data/productos/` usan la **Ford 4** y el libro habla de la copa
-   **DIN 4 mm** (discrepancia 13 de `base-libro.md`). La copa del simulador es la que digan las fichas: si en el
-   instituto usáis la DIN 4, hay que cambiar las viscosidades de `data/productos/` y el nombre del campo. **Hace falta
-   antes del PR 3d-1**: los rangos de viscosidad que se añaden en ese PR dependen de la copa.
+| # | Pregunta | Decisión | Qué cambia en la propuesta |
+|---|---|---|---|
+| 6 | Motas | **Las causas y los pesos de la propuesta** | Causas: pistola sin purgar o sin limpiar, pintura sin colar. `penalizacion_defectos` en `data/evaluacion/`: **0,2 las motas y 0,3 los cráteres** (un descuelgue grave resta 0,5), con `PENDIENTE VALIDAR (Fede)`. Va en el PR 3d-2 |
+| 7 | Desengrase | **Dos trapos**: uno húmedo con antisilicona para aplicar y otro limpio y seco para retirar | Paso 7 reescrito: el gesto con dos trapos, el frotado de cada uno por celda, cráteres completos donde no se frotó con el húmedo y un 30 % (factor del residuo, provisional) donde no se secó con el seco. El PR 3d-3 sube de coste (apartado 7) |
+| 9 | Copa de viscosidad | **Ford 4 por ahora**, como las fichas | La copa del simulador es la Ford 4; los rangos de viscosidad nuevos de `data/productos/` son de Ford 4 y llevan `PENDIENTE VALIDAR (Fede)` por si en clase se usa otra (el libro habla de la DIN 4 mm, discrepancia 13 de `base-libro.md`). Va en el PR 3d-1 |
+| — | Boquilla sucia por no limpiar la pistola en el intento anterior | **Se queda así** | Sale sucia en **cualquier nivel** (es el fallo del propio alumno, no uno sembrado). Solo el mismo alumno con «Repetir»; nunca pasa al alumno siguiente |
 
 Además, **comprueba el sitio en el aula**: la mesa va en el lado de la mano libre, a un paso del caballete. Hace falta ~1 m²
 libre a ese lado dentro del área de juego de las gafas. La posición se cambia en `data/rutina/` si no cabe.
