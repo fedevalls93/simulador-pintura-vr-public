@@ -71,7 +71,7 @@ static func texto_objetivo(paso: PasoTutorial) -> String:
 		if z.porcentaje_en_tolerancia_minimo > 0.0:
 			partes.append("%s de la superficie con el espesor correcto" % FormatoUI.porcentaje(z.porcentaje_en_tolerancia_minimo))
 		if z.porcentaje_sin_cubrir_maximo < 100.0:
-			partes.append("como mucho un %s sin cubrir" % FormatoUI.porcentaje(z.porcentaje_sin_cubrir_maximo))
+			partes.append("como mucho un %s de falta de cubrición" % FormatoUI.porcentaje(z.porcentaje_sin_cubrir_maximo))
 		var texto := "Pinta toda la pieza y pulsa TERMINAR"
 		if not partes.is_empty():
 			texto += ". Hace falta: %s" % ", ".join(partes)
@@ -84,7 +84,7 @@ static func texto_objetivo(paso: PasoTutorial) -> String:
 		if b.nota_minima > 0.0:
 			partes.append("nota de %s o más" % FormatoUI.decimal(b.nota_minima, 1))
 		if b.porcentaje_sin_cubrir_maximo < 100.0:
-			partes.append("como mucho un %s sin cubrir" % FormatoUI.porcentaje(b.porcentaje_sin_cubrir_maximo))
+			partes.append("como mucho un %s de falta de cubrición" % FormatoUI.porcentaje(b.porcentaje_sin_cubrir_maximo))
 		if b.porcentaje_sin_cubrir_bordes_maximo < 100.0:
 			partes.append("y un %s de los bordes" % FormatoUI.porcentaje(b.porcentaje_sin_cubrir_bordes_maximo))
 		return "Primero el contorno (cantos y esquinas) a %s, después la superficie plana, y TERMINAR. Hace falta: %s." % [

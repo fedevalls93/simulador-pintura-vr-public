@@ -189,14 +189,14 @@ func registrar_resultado(resultado: ResultadoEvaluacion) -> void:
 			"pista": "Mira los consejos de abajo: son lo que más nota te ha costado."})
 	if p.porcentaje_sin_cubrir_maximo < 100.0:
 		condiciones.append({
-			"texto": "Sin cubrir: %s (máximo %s)" % [FormatoUI.porcentaje(resultado.porcentaje_sin_cubrir),
+			"texto": "Falta de cubrición: %s (máximo %s)" % [FormatoUI.porcentaje(resultado.porcentaje_sin_cubrir),
 				FormatoUI.porcentaje(p.porcentaje_sin_cubrir_maximo)],
 			"cumple": resultado.porcentaje_sin_cubrir <= p.porcentaje_sin_cubrir_maximo,
 			"pista": "Después de los bordes, cubre toda la superficie plana con pasadas solapadas, de arriba abajo."})
 	var sin_cubrir_bordes := _sin_cubrir_bordes(resultado)
 	if p.porcentaje_sin_cubrir_bordes_maximo < 100.0 and sin_cubrir_bordes >= 0.0:
 		condiciones.append({
-			"texto": "Bordes sin cubrir: %s (máximo %s)" % [FormatoUI.porcentaje(sin_cubrir_bordes),
+			"texto": "Falta de cubrición en los bordes: %s (máximo %s)" % [FormatoUI.porcentaje(sin_cubrir_bordes),
 				FormatoUI.porcentaje(p.porcentaje_sin_cubrir_bordes_maximo)],
 			"cumple": sin_cubrir_bordes <= p.porcentaje_sin_cubrir_bordes_maximo,
 			"pista": "Los cantos se quedan cortos: apunta con el centro del abanico al borde mismo, no por dentro."})

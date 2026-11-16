@@ -57,7 +57,7 @@ motivo_orden = "el barniz protege la base y la intermedia de los rayos UV y de l
 [resource]
 script = ExtResource("1_sistema")
 id = "tricapa"
-nombre = "Tricapa (base + intermedia + barniz)"
+nombre = "Tricapa"
 descripcion = "Base de color, capa intermedia perlada translúcida y barniz 2K encima."
 orden = 3
 capas = Array[ExtResource("2_capa")]([SubResource("capa_1"), SubResource("capa_2"), SubResource("capa_3")])

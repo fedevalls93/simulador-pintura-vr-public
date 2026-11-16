@@ -21,7 +21,7 @@ const NOMBRES_APARTADOS := {
 	"espesor": "espesor", "uniformidad": "uniformidad", "tecnica": "técnica",
 	"eficiencia": "eficiencia", "defectos": "defectos", "distancia": "distancia",
 	"velocidad": "velocidad", "angulo": "ángulo", "solape": "solape", "gatillo": "gatillo",
-	"chorreras": "chorreras", "tope": "nota limitada",
+	"chorreras": "descuelgues con caída", "tope": "nota limitada",
 }
 const COLUMNAS_HISTORIAL := [
 	"intento", "fecha", "pieza", "producto", "nota", "nota_maxima", "nivel", "espesor_medio_um",
@@ -192,7 +192,7 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 	_fila(filas, "especificación", "espesor seco objetivo", r.espesor_objetivo_um, "µm")
 	_fila(filas, "especificación", "tolerancia mínima", r.espesor_tolerancia_min_um, "µm")
 	_fila(filas, "especificación", "tolerancia máxima", r.espesor_tolerancia_max_um, "µm")
-	_fila(filas, "especificación", "umbral sin cubrir", r.umbral_sin_cubrir_um, "µm")
+	_fila(filas, "especificación", "umbral falta de cubrición", r.umbral_sin_cubrir_um, "µm")
 	_fila(filas, "especificación", "umbral descuelgue (seco, referencia del mapa)", r.umbral_descuelgue_um, "µm")
 	_fila(filas, "especificación", "umbral descuelgue (película húmeda por mano, en vertical)", r.umbral_descuelgue_humedo_um, "µm")
 	_fila(filas, "húmedo y seco", "espesor húmedo medio depositado", r.espesor_humedo_medio_um, "µm")
@@ -206,7 +206,7 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 	_fila(filas, "espesor", "máximo", r.espesor_maximo_um, "µm")
 	_fila(filas, "espesor", "en tolerancia", r.porcentaje_en_tolerancia, "%")
 	_fila(filas, "espesor", "en tolerancia (ponderado por zonas)", r.porcentaje_en_tolerancia_ponderado, "%")
-	_fila(filas, "espesor", "sin cubrir", r.porcentaje_sin_cubrir, "%")
+	_fila(filas, "espesor", "falta de cubrición", r.porcentaje_sin_cubrir, "%")
 	_fila(filas, "espesor", "bajo espesor", r.porcentaje_bajo_espesor, "%")
 	_fila(filas, "espesor", "sobrecargado", r.porcentaje_sobrecargado, "%")
 	_fila(filas, "espesor", "descuelgue", r.porcentaje_descuelgue, "%")
@@ -220,7 +220,7 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 		_fila(filas, apartado, "mínimo", zona["minimo_um"], "µm")
 		_fila(filas, apartado, "máximo", zona["maximo_um"], "µm")
 		_fila(filas, apartado, "en tolerancia", zona["en_tolerancia_pct"], "%")
-		_fila(filas, apartado, "sin cubrir", zona["sin_cubrir_pct"], "%")
+		_fila(filas, apartado, "falta de cubrición", zona["sin_cubrir_pct"], "%")
 		_fila(filas, apartado, "bajo espesor", zona["bajo_pct"], "%")
 		_fila(filas, apartado, "sobrecargado", zona["sobrecargado_pct"], "%")
 	var t := r.tecnica
@@ -261,9 +261,9 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 	_fila(filas, "consumo", "pintura emitida", r.pintura_emitida_ml, "ml")
 	_fila(filas, "consumo", "pintura depositada", r.pintura_depositada_ml, "ml")
 	_fila(filas, "consumo", "eficiencia de transferencia", r.eficiencia_transferencia * 100.0, "%")
-	_fila(filas, "chorreras", "número", int(r.chorreras.get("numero", 0)))
-	_fila(filas, "chorreras", "la más larga", float(r.chorreras.get("longitud_maxima_m", 0.0)) * 100.0, "cm")
-	_fila(filas, "chorreras", "puntos restados", float(r.chorreras.get("puntos", 0.0)), "puntos")
+	_fila(filas, "descuelgues con caída", "número", int(r.chorreras.get("numero", 0)))
+	_fila(filas, "descuelgues con caída", "la más larga", float(r.chorreras.get("longitud_maxima_m", 0.0)) * 100.0, "cm")
+	_fila(filas, "descuelgues con caída", "puntos restados", float(r.chorreras.get("puntos", 0.0)), "puntos")
 	var e := r.equipo
 	if not e.is_empty():
 		_fila(filas, "equipo", "boquilla", float(e.get("boquilla_mm", 0.0)), "mm")

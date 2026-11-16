@@ -131,7 +131,7 @@ static func calificar(espesor: Dictionary, puntuaciones_tec: Dictionary, eficien
 			var sin_cubrir: float = zona["sin_cubrir_pct"]
 			if bool(zona["critica"]) and sin_cubrir > criterios.porcentaje_sin_cubrir_zona_critica and nota > criterios.nota_tope_zona_critica:
 				nota = criterios.nota_tope_zona_critica
-				motivo = "La zona «%s» tiene un %s sin cubrir (máximo %s): la nota se limita a %s." % [
+				motivo = "La zona «%s» tiene un %s de falta de cubrición (máximo %s): la nota se limita a %s." % [
 					zona["nombre"], FormatoEs.pct(sin_cubrir),
 					FormatoEs.pct(criterios.porcentaje_sin_cubrir_zona_critica), FormatoEs.num(criterios.nota_tope_zona_critica, 1)]
 				break
@@ -175,7 +175,7 @@ static func descuentos(parciales: Dictionary, puntuaciones_tec: Dictionary, defe
 		texto_espesor += " (%s: %s, de %s a %s)" % [CriteriosEvaluacion.nombre_tipo_mano(str(u.get("tipo_mano", ""))),
 				FormatoEs.um(float(u["objetivo"])), FormatoEs.um(float(u["minimo"])), FormatoEs.um(float(u["maximo"]))]
 	if not total.is_empty():
-		texto_espesor += ": %s sin cubrir, %s con poco espesor, %s sobrecargado" % [
+		texto_espesor += ": %s de falta de cubrición, %s con poco espesor, %s sobrecargado" % [
 				FormatoEs.pct(float(total["sin_cubrir_pct"])), FormatoEs.pct(float(total["bajo_pct"])),
 				FormatoEs.pct(float(total["sobrecargado_pct"]))]
 	anadir.call("espesor", "", maxima * float(pesos["espesor"]) * (1.0 - float(parciales["espesor"])), texto_espesor)
@@ -211,7 +211,7 @@ static func descuentos(parciales: Dictionary, puntuaciones_tec: Dictionary, defe
 		for longitud in longitudes_chorreras:
 			mayor = maxf(mayor, longitud)
 		anadir.call("chorreras", "", puntos_chorreras, "%d %s (la más larga cae %s)" % [longitudes_chorreras.size(),
-				"chorrera" if longitudes_chorreras.size() == 1 else "chorreras", FormatoEs.cm(mayor)])
+				"descuelgue con caída" if longitudes_chorreras.size() == 1 else "descuelgues con caída", FormatoEs.cm(mayor)])
 	if puntos_tope > 0.0:
 		anadir.call("tope", "", puntos_tope, motivo_tope)
 	lista.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["puntos"]) > float(b["puntos"]))

@@ -169,7 +169,7 @@ func test_bordes_sin_cubrir_o_contorno_incompleto_no_se_supera() -> void:
 	c.registrar_resultado(_resultado(7.0, 2.0, 12.0))
 	assert_false(c.superado())
 	var lineas := "\n".join(c.lineas_resultado())
-	assert_string_contains(lineas, "No cumple: Bordes sin cubrir: 12 % (máximo 5 %)")
+	assert_string_contains(lineas, "No cumple: Falta de cubrición en los bordes: 12 % (máximo 5 %)")
 
 
 func test_gatillo_suelto_o_fuera_de_la_pieza_no_cuenta() -> void:

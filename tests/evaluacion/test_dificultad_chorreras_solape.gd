@@ -171,7 +171,7 @@ func test_las_chorreras_restan_segun_numero_y_largo() -> void:
 		if d["tipo"] == "chorrera":
 			assert_false(str(d["causa"]).is_empty(), "con su causa")
 			assert_string_contains(str(d["descripcion"]), "cae")
-	assert_string_contains(ExportadorInforme.a_csv(dos), "chorreras")
+	assert_string_contains(ExportadorInforme.a_csv(dos), "descuelgues con caída")
 
 
 func test_las_chorreras_tienen_tope_y_las_cortas_no_cuentan() -> void:

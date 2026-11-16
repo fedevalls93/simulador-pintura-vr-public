@@ -172,7 +172,7 @@ func test_pieza_entera_se_decide_con_la_nota() -> void:
 	assert_false(resultado.superado)
 	assert_eq(resultado.titulo.text, "Todavía no")
 	assert_string_contains("\n".join(resultado.lineas), "No cumple: Nota: 3,0 (mínimo 5,0)")
-	assert_string_contains("\n".join(resultado.lineas), "No cumple: Sin cubrir: 20 % (máximo 5 %)")
+	assert_string_contains("\n".join(resultado.lineas), "No cumple: Falta de cubrición: 20 % (máximo 5 %)")
 	assert_null(resultado.boton_siguiente)
 	assert_false(_tutorial.esta_superado(3))
 

@@ -14,7 +14,7 @@
 
 [sub_resource type="Resource" id="capa_1"]
 script = ExtResource("2_capa")
-nombre = "Anclaje (wash primer)"
+nombre = "Anclaje"
 producto_id = "anclaje_wash_primer"
 ; PENDIENTE VALIDAR (Fede): 1 mano y espesor seco 8 µm (6–10). Fuente: hoja técnica del wash primer (6–10 µm, 1 mano).
 manos = 1
@@ -71,7 +71,7 @@ motivo_orden = "el acabado da el color y protege todo el sistema de la intemperi
 [resource]
 script = ExtResource("1_sistema")
 id = "aeronautico"
-nombre = "Aeronáutico completo"
+nombre = "Sistema aeronáutico completo"
 descripcion = "Anclaje (wash primer), imprimación epoxi, aparejo y acabado de poliuretano: el sistema completo sobre aluminio."
 orden = 4
 capas = Array[ExtResource("2_capa")]([SubResource("capa_1"), SubResource("capa_2"), SubResource("capa_3"), SubResource("capa_4")])

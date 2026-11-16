@@ -90,17 +90,17 @@ consejos = {
 "distancia_lejos": "Pintaste demasiado lejos: acércate un poco o la pintura se pierde en el aire.",
 "distancia_variable": "Cambiaste mucho la distancia: mueve todo el brazo en paralelo a la pieza.",
 "velocidad_rapida": "Pasadas muy rápidas: la capa queda fina. Mueve la pistola más despacio.",
-"velocidad_lenta": "Pasadas demasiado lentas: la pintura se acumula y puede chorrear. Avanza un poco más.",
+"velocidad_lenta": "Pasadas demasiado lentas: la pintura se acumula y puede descolgar. Avanza un poco más.",
 "angulo": "Mantén la pistola recta, de cara a la pieza, sin inclinarla.",
 "solape_escaso": "Deja que cada pasada pise un poco la anterior para no dejar franjas.",
 "solape_excesivo": "Cada pasada pisa demasiado la anterior: avanza más entre pasadas.",
-"sin_cubrir": "Quedaron zonas sin cubrir: repasa los bordes y las esquinas.",
+"sin_cubrir": "Quedaron zonas con falta de cubrición: repasa los bordes y las esquinas.",
 "exceso": "Hay zonas con demasiada pintura: no te pares ni repases lo ya pintado.",
 "gatillo_arranque": "Empieza a apretar el gatillo fuera de la pieza, antes de llegar a ella.",
 "gatillo_parada": "Suelta el gatillo cuando ya hayas salido de la pieza, no encima.",
 "capa_fina": "La capa ha quedado fina: haz las pasadas algo más despacio.",
 "capa_gruesa": "La capa ha quedado gruesa: haz las pasadas más deprisa y no repases.",
-"defecto_descuelgue": "La pintura chorreó: no te quedes parado en un mismo punto.",
+"defecto_descuelgue": "La pintura descolgó: no te quedes parado en un mismo punto.",
 "defecto": "Se ha formado algún defecto en la pintura: pinta con pasadas continuas."
 }
 

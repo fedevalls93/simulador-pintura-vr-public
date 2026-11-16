@@ -88,7 +88,7 @@ Propuesta de uso: 2–3 intentos en aprendizaje y uno final en examen.
 En el mismo paso que el modo se elige el **nivel de dificultad**. El nivel **no cambia la
 pintura** (se deposita y descuelga igual); cambia **con qué tolerancias se juzga**: lo que
 es "correcto" en distancia, velocidad, ángulo, solape y espesor, y cuánto restan los
-defectos y las chorreras. Sale en la pantalla de resultados, en el historial y en el informe
+defectos y los descuelgues con caída. Sale en la pantalla de resultados, en el historial y en el informe
 (`dificultad`).
 
 | | Fácil | Medio | Difícil |
@@ -99,9 +99,9 @@ defectos y las chorreras. Sale en la pantalla de resultados, en el historial y e
 | Solape: margen por debajo / por encima del 50 % | 25 / 30 puntos | 25 / 30 puntos | 10 / 12 puntos |
 | Tolerancia de espesor | 2 × la de la ficha | 1,77 × la de la ficha | la de la ficha (taller real) |
 | Lo que resta la falta de uniformidad | × 0,4 | × 0,401 | × 1 |
-| Lo que restan defectos y chorreras | × 0,6 | × 0,6 | × 1,4 |
+| Lo que restan defectos y descuelgues con caída | × 0,6 | × 0,6 | × 1,4 |
 | Mancha mínima que cuenta como defecto | 4 cm² | 4 cm² | 1 cm² |
-| Chorrera más corta que cuenta | 10 mm | 10 mm | 3 mm |
+| Descuelgue con caída más corto que cuenta | 10 mm | 10 mm | 3 mm |
 
 Todos son provisionales (**PENDIENTE VALIDAR**) y están en `data/dificultad/facil.tres`,
 `medio.tres` y `dificil.tres`. Propuesta: fácil para el primer día, medio para el curso y
@@ -124,7 +124,7 @@ motor de pintura, `tests/calibracion/test_practicas_guiadas.gd`, con la nota rev
 quien sigue la bola guía y las líneas (buena técnica) saca **8,3–9,7 en Fácil, 7,9–9,5 en Medio y
 6,0–7,9 en Difícil** (con 15–20 cm: 9,1–9,7 · 8,3–9,6 · 7,3–8,8); un principiante decente que no las sigue
 (práctica razonable) saca de media **5,5–5,9 en Fácil y 5,0–5,5 en Medio** (con 15–20 cm: 7,2–7,5 y 5,2–5,8; en Difícil 1–2 con 10–15 cm). Medio se suavizó el 15 nov 2026 para que el principiante no baje de 5. Las
-prácticas del principiante que dejan un borde sin cubrir se quedan en 4,5 (tope por zona crítica).
+prácticas del principiante que dejan un borde con falta de cubrición se quedan en 4,5 (tope por zona crítica).
 Una mano perfecta con la epoxi saca 9,9; demasiado rápida, 5,6; demasiado cerca y parándose 1,5 s,
 2,3; demasiado lejos, 4,8 (`tests/calibracion/test_casos_nota.gd`). Son simulaciones con
 imperfecciones inventadas por Claude: sirven para comparar niveles, no sustituyen tu criterio con
@@ -416,7 +416,7 @@ recuperacion/          ← el intento en curso (se borra solo al terminar; no to
 
 Abre `informes/<alumno>/historial.csv` con doble clic: Excel lo abre bien (usa `;` y coma
 decimal). Cada fila es un intento con: número, fecha, pieza, producto, nota, nivel,
-espesor medio, % en tolerancia, % sin cubrir, % sobrecargado, distancia, velocidad,
+espesor medio, % en tolerancia, % de falta de cubrición, % sobrecargado, distancia, velocidad,
 ángulo y solape medios, eficiencia, pintura gastada, número de defectos, nombre del
 informe y **modo** (aprendizaje, examen o tutorial). Si el fichero venía de una versión
 anterior, las filas antiguas quedan con el modo en blanco. Con la columna **nota** se hace en un momento un gráfico de la evolución.
@@ -525,12 +525,12 @@ Aquí va lo necesario para leerlo y explicárselo al alumno.
 - **Nota** grande sobre 10 (verde ≥ 7, ámbar ≥ 5, rojo < 5) y el modo.
 - **Cinco barras**, una por apartado de la nota (abajo se explica cada uno).
 - **Ocho métricas** (con semáforo el espesor medio, la técnica y el gatillo): espesor medio (con el rango pedido), % en tolerancia
-  (con la variación ±), % sin cubrir (con el % de exceso), distancia media (± variación),
+  (con la variación ±), % de falta de cubrición (con el % de exceso), distancia media (± variación),
   velocidad media, ángulo medio, eficiencia (con los ml gastados) y gatillo en pieza
   (arranques · paradas encima de la pieza).
 - **NOTA LIMITADA** (en ámbar, solo si pasa): explica por qué la nota es más baja de lo que
-  dicen las barras (zona crítica sin cubrir, ver 6.3).
-- **Chorreras** (en rojo, solo si las hay): cuántas, la más larga y los **puntos que han
+  dicen las barras (zona crítica con falta de cubrición, ver 6.3).
+- **Descuelgues con caída** (en rojo, solo si las hay): cuántas, la más larga y los **puntos que han
   restado** (apartado 6.2).
 - **Equipo** (en ámbar, solo si no era el del producto): boquilla o presión fuera de lo que
   pide la hoja técnica.
@@ -542,7 +542,7 @@ Aquí va lo necesario para leerlo y explicárselo al alumno.
 - **AHORRO FRENTE A PINTAR DE VERDAD:** tiempo, pintura, euros y gramos de COV que habría
   costado la misma práctica en la cabina real (apartado 6.6 bis).
 - **Sobre la propia pieza** se alternan cada 4 s el **acabado** y el **mapa de espesor**:
-  **azul** = falta pintura (oscuro = sin cubrir), **gris claro** = bien, **rojo** = sobra
+  **azul** = falta pintura (oscuro = falta de cubrición), **gris claro** = bien, **rojo** = sobra
   (oscuro = descuelgue). Los botones **Acabado** / **Espesor** dejan fija una de las dos.
 
 ### 6.2 Cómo se calcula la nota
@@ -557,21 +557,21 @@ Cinco apartados, cada uno de 0 a 100 %:
 | **Eficiencia** | Pintura que llega a la pieza. Puntúa entera con el 65 % de lo máximo de la pistola (≈ 42 %: en una pieza real las pasadas salen por los lados). | 10 % |
 | **Defectos** | 100 % menos lo que resta cada defecto (más si es grande, grave o en zona importante). | 10 % |
 
-**Nota = 10 × (0,30 × espesor + 0,15 × uniformidad + 0,35 × técnica + 0,10 × eficiencia + 0,10 × defectos) − chorreras**
+**Nota = 10 × (0,30 × espesor + 0,15 × uniformidad + 0,35 × técnica + 0,10 × eficiencia + 0,10 × defectos) − descuelgues con caída**
 
 **Qué ha cambiado en la nota (Fase 2, noviembre 2026).** El espesor y la uniformidad pesan menos
 (la falta de uniformidad ya resta en *espesor*) y la técnica más; la eficiencia ya no castiga lo que cae fuera por los lados de la pieza
-(antes una técnica perfecta perdía ahí 0,4 puntos); las chorreras restan algo menos (0,1 por cm y
+(antes una técnica perfecta perdía ahí 0,4 puntos); los descuelgues con caída restan algo menos (0,1 por cm y
 2 puntos como mucho); el descuelgue se mira en la película húmeda (más fácil en vertical y con
-productos poco viscosos) y, si ha chorreado, resta solo como chorrera (no dos veces); hay dos defectos nuevos (**piel de naranja** y **pulverizado seco**); y
+productos poco viscosos) y, si ha caído, resta solo como descuelgue con caída (no dos veces); hay dos defectos nuevos (**piel de naranja** y **pulverizado seco**); y
 cada descuento sale con su motivo. Con esto una práctica razonable sale entre 5 y 8 y una buena
 técnica pasa del 8.
 
-**Chorreras.** Una chorrera es pintura que **ha descolgado de verdad** (la que se ve caer en
+**Descuelgues con caída.** Un descuelgue con caída es pintura que **ha descolgado de verdad** (la que se ve caer en
 la pieza). Cada una resta **0,3 puntos más 0,1 por cada cm
 que cae**, con un máximo de **2 puntos** entre todas (× el factor del nivel de dificultad:
 0,6 en fácil, 1,4 en difícil). Las de menos de 5 mm no cuentan (10 mm en fácil, 3 mm en
-difícil). Cada chorrera sale en los defectos con su causa (*te paraste 1,5 s a 12 cm*,
+difícil). Cada descuelgue con caída sale en los defectos con su causa (*te paraste 1,5 s a 12 cm*,
 *pasada demasiado lenta*, *boquilla de 2,0 mm, no adecuada para…*, *presión baja*…).
 Valores en `data/evaluacion/por_defecto.tres` (`puntos_chorrera`, `puntos_chorrera_por_cm`,
 `puntos_chorreras_maximo`, `longitud_minima_chorrera_m`), PENDIENTE VALIDAR.
@@ -600,17 +600,17 @@ los puntos» diría: −0,5 técnica (repartido entre sus partes), −0,45 unifo
 
 Algunas zonas de cada pieza son **críticas** (en las tres piezas, los bordes; en el panel
 remachado, también el nervio y los remaches). Si una zona crítica queda **más de un 5 %
-sin cubrir**, la nota se queda como mucho en **4,5 (no apto)**, aunque el resto esté bien.
+con falta de cubrición**, la nota se queda como mucho en **4,5 (no apto)**, aunque el resto esté bien.
 Es lo que pasaría en un taller: un borde sin imprimación es un punto de corrosión.
 
 **Ejemplo real** (es la captura de resultados): técnica del 97 %, espesor del 81 %… pero los
-bordes y pestañas del panel remachado quedaron un 50 % sin cubrir. Por las barras le
+bordes y pestañas del panel remachado quedaron un 50 % de falta de cubrición. Por las barras le
 habrían correspondido unos 6; la nota se limita a **4,5** y sale el aviso *NOTA LIMITADA*.
 
 ### 6.4 Defectos y sus causas
 
 El simulador busca manchas de al menos 2 cm² (según el nivel) de seis tipos; y además las
-**chorreras** (apartado 6.2). Todo se calcula al terminar la mano. Cada tipo tiene su umbral en
+**descuelgues con caída** (apartado 6.2). Todo se calcula al terminar la mano. Cada tipo tiene su umbral en
 `data/evaluacion/por_defecto.tres` (PENDIENTE VALIDAR):
 
 | Defecto | Cuándo sale | Lo que resta (severidad máxima, zona de peso 1) |
@@ -618,7 +618,7 @@ El simulador busca manchas de al menos 2 cm² (según el nivel) de seis tipos; y
 | **Descuelgue** | La película **húmeda** de una mano pasó de 2 × su húmeda objetivo (en vertical; tumbada hace falta más y con un producto poco viscoso, menos). | 0,5 del apartado *defectos* |
 | **Exceso de espesor** | Seco por encima del máximo. | 0,2 |
 | **Falta de espesor** | Seco por debajo del mínimo. | 0,2 |
-| **Zona sin cubrir** | Seco por debajo del 10 % del objetivo. | 0,4 |
+| **Zona con falta de cubrición** | Seco por debajo del 10 % del objetivo. | 0,4 |
 | **Piel de naranja** | La mitad de la pintura de la zona salió a más de 25 cm, a más de 1,5 × la velocidad correcta o con la presión por debajo del mínimo del producto. | 0,15 |
 | **Pulverizado seco** | La mitad de la película de la zona llegó seca (lejos o con mucha presión). | 0,25 |
 
@@ -652,8 +652,8 @@ Cómo está ordenado el `.csv` (columna *apartado*):
    **dificultad**, sesión y duración.
 2. **nota:** nota, nivel, *nota limitada* (si pasa) y la puntuación de cada apartado y de
    cada parte de la técnica.
-3. **especificación:** espesor objetivo, tolerancia y los umbrales de "sin cubrir" y de descuelgue.
-4. **espesor:** medio, desviación, mínimo, máximo y los % (en tolerancia, sin cubrir, bajo
+3. **especificación:** espesor objetivo, tolerancia y los umbrales de "falta de cubrición" y de descuelgue.
+4. **espesor:** medio, desviación, mínimo, máximo y los % (en tolerancia, falta de cubrición, bajo
    espesor, sobrecargado, descuelgue).
 5. **zona …** (una por zona, con "(crítica)" si lo es): peso, % del área de la pieza, espesores y %.
    Aquí se ve, por ejemplo, si el problema estaba en los remaches o en toda la chapa.
@@ -664,7 +664,7 @@ Cómo está ordenado el `.csv` (columna *apartado*):
    velocidad, ángulo y solape con la anterior **de la misma mano**. Muy útil para enseñar al
    alumno *qué* pasada falló.
 8. **consumo:** pintura emitida y depositada (ml) y eficiencia.
-9. **chorreras:** número, la más larga (cm) y puntos restados.
+9. **descuelgues con caída:** número, la más larga (cm) y puntos restados.
 10. **equipo:** boquilla (y si era adecuada), presión media (y si estaba en el rango del
     producto) y % de la pieza con pulverizado seco.
 11. **ahorro:** tiempo, pintura, disolvente, coste y COV de la práctica real equivalente.
@@ -729,10 +729,10 @@ de cambiarlos hay que **volver a generar** la versión de Windows (y la de las g
 | Gatillo y reguladores (A/B y menú de mano) | `data/ajustes_pistola/por_defecto.tres` | `umbral_apertura_pintura`, `paso_regulacion_caudal`… |
 | Distancia, velocidad (anchura de la ventana en %), ángulo, solape, tolerancia de espesor, uniformidad y defectos de cada **nivel de dificultad** | `data/dificultad/facil.tres`, `medio.tres`, `dificil.tres` | `distancia_optima_min_m`, `velocidad_tolerancia_pct`, `solape_tolerancia_inferior_pct`, `factor_tolerancia_espesor`, `factor_penalizacion_uniformidad`… |
 | Nivel con el que empieza el menú y nivel del tutorial | `data/sesion/por_defecto.tres` | `dificultad_por_defecto`, `dificultad_tutorial` |
-| Lo que restan las chorreras | `data/evaluacion/por_defecto.tres` | `puntos_chorrera`, `puntos_chorrera_por_cm`, `puntos_chorreras_maximo` |
+| Lo que restan los descuelgues con caída | `data/evaluacion/por_defecto.tres` | `puntos_chorrera`, `puntos_chorrera_por_cm`, `puntos_chorreras_maximo` |
 | Boquillas adecuadas, rango de presión, precio y COV de un producto | `data/productos/<producto>.tres` | `boquillas_adecuadas_mm`, `presion_minima_bar`, `presion_maxima_bar`, `precio_eur_litro`, `cov_g_l` |
 | Boquillas que se pueden montar y cuánto caudal dan | `data/pistolas/hvlp_gravedad_1_3.tres` | `boquillas_disponibles_mm`, `exponente_caudal_boquilla` |
-| Cuánto antes chorrea con una boquilla inadecuada | `data/ajustes_pintura/por_defecto.tres` | `factor_descuelgue_boquilla_inadecuada` |
+| Cuánto antes descuelga con una boquilla inadecuada | `data/ajustes_pintura/por_defecto.tres` | `factor_descuelgue_boquilla_inadecuada` |
 | Manos, oreo entre manos y viscosidad de un producto | `data/productos/<producto>.tres` | `manos_recomendadas`, `tiempo_oreo_s`, `viscosidad_ford4_s` |
 | Cuánto tapa un producto y qué se ve debajo | `data/productos/<producto>.tres` | `espesor_cubricion_total_um`, `opacidad_maxima`, `capa_anterior_id`, `aspecto_seco` |
 | Objetivo y tolerancia de la capa fina | `data/productos/<producto>.tres` | `capa_fina_objetivo_um`, `capa_fina_min_um`, `capa_fina_max_um` (0 = no se da en capa fina) |
@@ -840,7 +840,7 @@ termina solo y se evalúa. Afecta a **todos** los intentos, también a los de ap
 ejemplo: `peso_espesor = 0.25`, `peso_tecnica = 0.35` (el resto igual).
 
 **Hacer más exigente el tope por zona crítica.** En el mismo fichero:
-`porcentaje_sin_cubrir_zona_critica = 2.0` (tope si queda más de un 2 % sin cubrir) o
+`porcentaje_sin_cubrir_zona_critica = 2.0` (tope si queda más de un 2 % de falta de cubrición) o
 `nota_tope_zona_critica = 4.0`. Para quitar el tope: `aplicar_tope_zona_critica = false`.
 
 **Cambiar el consejo que lee el alumno en una zona.** En `data/piezas/<pieza>.tres`, cada
@@ -933,7 +933,7 @@ Para que no te pille por sorpresa en clase:
   [../pruebas-pendientes-gafas.md](../pruebas-pendientes-gafas.md).
 - **Valores provisionales:** ver [valores-pendientes-validar.md](valores-pendientes-validar.md).
 - **El pulverizado seco no resta nota** (el informe dice qué % de la pieza lo tiene, en
-  *equipo*). La segunda mano prematura sí resta si llega a descolgar (chorreras).
+  *equipo*). La segunda mano prematura sí resta si llega a descolgar (descuelgues con caída).
 - **Las pruebas de rendimiento de esta tanda son sin gafas**: los tirones que quedan se
   miden con la línea `[rendimiento]` de las gafas (ver [../rendimiento.md](../rendimiento.md)).
 - **Las manos se separan por la pausa o por volver al principio** (apartado 6.5). Si un
