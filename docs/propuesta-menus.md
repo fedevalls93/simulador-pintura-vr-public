@@ -2,7 +2,8 @@
 
 **Estado:** **aprobada por Fede el 16 nov 2026 (alternativa C)**, con los cambios del apartado
 [«Decisiones aprobadas»](#decisiones-aprobadas-16-nov-2026) y la [fase 3d](#11-fase-3d-rutina-previa-hecha-con-las-manos).
-Este documento **no cambia código ni `data/`**: la implementación va en PR aparte.
+El único cambio de `data/` de este PR es el de `productos_permitidos` en 2 piezas (tabla de abajo), con su test.
+El código de los menús y de la rutina va en PR aparte.
 
 ## Decisiones aprobadas (16 nov 2026)
 
@@ -10,18 +11,25 @@ Mandan sobre lo que diga el resto del documento (los apartados 2–10 son la pro
 
 1. **Alternativa C:** 4 pasos. El paso 3 es **«¿Qué trabajo vas a hacer?»** y el 4, **«Antes de pintar»**
    (rutina previa guiada).
-2. **Trabajos** (nombres definitivos; **sin cuatricapa**):
+2. **Trabajos** (nombres definitivos; **sin cuatricapa**). Espesores secos de `data/` (objetivo y tolerancia):
 
-   | Grupo | Trabajo | Apunta a | Nota |
-   |---|---|---|---|
-   | Fondos | **Anclaje** | producto `anclaje_wash_primer` | |
-   | Fondos | **Imprimación epoxi** | producto `imprimacion_epoxi` | |
-   | Fondos | **Aparejo** | producto `aparejo_2k` | `aparejo_2k.tres` **no se cambia** (su `tipo = "acabado"` se queda; el grupo lo da la ficha del trabajo, no el producto) |
-   | Acabados | **Monocapa** | producto `acabado_poliuretano` (esmalte monocapa 2K, una capa) | **Para revisar:** la otra lectura es el sistema `monocapa` (imprimación + esmalte). Propongo el producto, porque es lo que piden las piezas en su especificación y lo que usa el modo feria. El sistema `monocapa` se queda en `data/sistemas/`, pero ningún trabajo apunta a él |
-   | Acabados | **Bicapa** | sistema `bicapa` (base + barniz) | |
-   | Acabados | **Tricapa** | sistema `tricapa` (base + intermedia perlada + barniz) | |
-   | Acabados | **Sistema aeronáutico completo** | sistema `aeronautico` (anclaje → imprimación → aparejo → acabado) | |
+   | Grupo | Trabajo (texto del menú) | Apunta a | Espesor seco | Nota |
+   |---|---|---|---|---|
+   | Fondos | **Anclaje** | producto `anclaje_wash_primer` | 8 µm (6–10) | |
+   | Fondos | **Imprimación epoxi** | producto `imprimacion_epoxi` | 20 µm (15–23) | |
+   | Fondos | **Aparejo** | producto `aparejo_2k` | 57 µm (38–76) | `aparejo_2k.tres` **no se cambia** (su `tipo = "acabado"` se queda; el grupo lo da la ficha del trabajo, no el producto) |
+   | Acabados | **Acabado monocapa (esmalte)** | producto `acabado_poliuretano` (solo el esmalte, una capa) | 60 µm (51–76) | Decidido el 16 nov: monocapa = esmalte solo |
+   | Acabados | **Bicapa** | sistema `bicapa` | base 17,5 + barniz 55 µm | |
+   | Acabados | **Tricapa** | sistema `tricapa` | base 17,5 + intermedia 15 + barniz 55 µm | |
+   | Acabados | **Sistema aeronáutico completo** | sistema `aeronautico` | anclaje 8 + imprimación 20 + aparejo 57 + acabado 60 µm | **Por aclarar (ver abajo)** |
 
+   **Por aclarar con Fede:** dijiste que «el sistema con imprimación + esmalte es el Sistema aeronáutico
+   completo». En `data/` son dos sistemas distintos: `aeronautico` tiene **4 capas** (anclaje → imprimación →
+   aparejo → esmalte) y `monocapa` tiene **2** (imprimación → esmalte). He dejado el trabajo apuntando al de 4
+   capas, que es el que se presentó y se aprobó. Si quieres que apunte al de 2 capas, se cambia la ficha del
+   trabajo en el PR del paso 3, y la tabla de abajo cambia: el trabajo saldría en **todas** las piezas, porque
+   todas admiten imprimación y esmalte. El sistema `monocapa` se queda en `data/sistemas/`; hoy ningún trabajo
+   apunta a él.
 3. **Dónde se guardan:** carpeta nueva **`data/trabajos/`**, una ficha por trabajo con su nombre, su grupo
    (fondo / acabado), su orden en la lista y a qué producto o sistema apunta. Se crea en el PR que implemente el
    paso 3.
@@ -29,45 +37,74 @@ Mandan sobre lo que diga el resto del documento (los apartados 2–10 son la pro
    **todas** las capas del sistema) está en `productos_permitidos` de la pieza. Ver la tabla de abajo.
 5. **La rutina previa no tiene peso propio en la nota.** Si un paso se hace mal o no se hace, la consecuencia
    sale **sola**, como defecto en el mapa de espesor (descuelgue, cráteres, motas…), con su causa en el informe
-   («cráteres: no drenaste el filtro de aire»). Ese defecto resta lo que ya reste en la evaluación.
+   («cráteres: no drenaste el filtro de aire»). Lo que reste depende del nivel (apartado 11.1).
 6. **Nombres de pasos:** «**Limpiar la pistola**» y «**Drenar el filtro de aire**».
 7. **Cambio de diseño:** siempre que se pueda, los pasos de la rutina se hacen **con las manos en el
    simulador**, no con casillas: mezclar con vaso graduado, medir la viscosidad con la copa, purgar la pistola en
    un cubo, prueba de abanico en una probeta, drenar el filtro de aire, colar la pintura y desengrasar. La lista
    de «hecho» queda **solo** para lo que no se implemente. Va en una **fase 3d aparte** (apartado 11). Todo debe
    funcionar también **en modo escritorio** y **sin coste de render nuevo en las Pico**.
+8. **Sistemas en las piezas (aprobado):** se añaden productos a `productos_permitidos` para que Bicapa, Tricapa
+   y Sistema aeronáutico completo salgan en alguna pieza. **En este PR, solo el panel plano y el panel
+   remachado** (Sistema aeronáutico completo). El alerón y el panel curvo de carenado pasarían a 5 productos y
+   la pantalla «Producto y modo» de hoy no cabría sin desplazar (faltan 111 px; medido). Por eso **pasan a
+   admitir Bicapa y Tricapa en la fase 3a**, con el paso «¿Qué trabajo vas a hacer?», donde caben (ver
+   «Pendiente para la fase 3a», abajo). Decisión de Fede del 16 nov 2026.
+9. **Fase 3d: práctica rápida, feria y niveles:** ver el apartado 11.1 (reglas 5 y 7).
 
 ### Tabla pieza → trabajos (para que la revise Fede)
 
-Con los `productos_permitidos` de hoy y la regla del punto 4. ✓ = sale; — = no sale; ★ = el que pide la pieza
-(su `producto_id`), que va el primero de la lista.
+Con los `productos_permitidos` **después de este PR** y la regla del punto 4. ✓ = sale; — = no sale;
+★ = el que pide la pieza (su `producto_id`), que irá el primero de la lista. **Negrita** = nuevo en este PR;
+*3a* = lo gana en la fase 3a (aún no sale).
+La fija el test `tests/piezas/test_piezas_trabajos.gd`: si alguien cambia una pieza o un sistema, falla y dice cuál.
 
-| Pieza | Anclaje | Imprimación epoxi | Aparejo | Monocapa | Bicapa | Tricapa | Aeronáutico completo |
+| Pieza | Anclaje | Imprimación epoxi | Aparejo | Acabado monocapa (esmalte) | Bicapa | Tricapa | Sistema aeronáutico completo |
 |---|---|---|---|---|---|---|---|
-| Alerón | — | ✓ | — | ★ | — (falta barniz) | — | — |
+| Alerón | — | ✓ | — | ★ | *3a* | *3a* | — |
 | Borde de ataque (NACA 2412) | — | ★ | — | ✓ | — | — | — |
 | Capó de motor | — | ✓ | — | ★ | — | — | — |
 | Compuerta de tren | — | ★ | — | ✓ | — | — | — |
-| Panel curvo de carenado | — | ✓ | — | ★ | — (falta base) | — | — |
-| Panel plano de calibración | ✓ | ★ | — | ✓ | — | — | — (falta aparejo) |
-| Panel con pestañas, nervio y remaches | — | ★ | ✓ | ✓ | — | — | — (falta anclaje) |
+| Panel curvo de carenado | — | ✓ | — | ★ | *3a* | *3a* | — |
+| Panel plano de calibración | ✓ | ★ | **✓** | ✓ | — | — | **✓** |
+| Panel con pestañas, nervio y remaches | **✓** | ★ | ✓ | ✓ | — | — | **✓** |
 | Puerta de inspección | — | ★ | — | ✓ | — | — | — |
 | Sección de fuselaje | — | ✓ | — | ★ | — | — | — |
 
-**Lo que sale de la tabla:** con los datos de hoy, **Bicapa, Tricapa y Sistema aeronáutico completo no salen en
-ninguna pieza**. Ninguna admite a la vez la base y el barniz (ni la intermedia perlada), y ninguna admite las
-cuatro capas del aeronáutico. Hoy se pueden elegir porque los sistemas no se filtran (problema P2). Para que
-salgan hay que **ampliar `productos_permitidos`** en algunas piezas. Es un cambio de `data/`, así que no lo hago
-aquí. Propuesta para el PR del paso 3, si te parece bien:
+**Lo cambiado en `data/piezas/`** (los comentarios de cada ficha dicen por qué):
 
-| Pieza | Añadir a `productos_permitidos` | Trabajos que ganaría |
-|---|---|---|
-| Panel plano de calibración | `aparejo_2k` | Aparejo, **Aeronáutico completo** |
-| Panel con pestañas, nervio y remaches | `anclaje_wash_primer` | Anclaje, **Aeronáutico completo** |
-| Alerón | `barniz_2k`, `intermedia_perlada` | **Bicapa**, **Tricapa** |
-| Panel curvo de carenado | `base_bicapa`, `intermedia_perlada` | **Bicapa**, **Tricapa** |
+| Pieza | Añadido a `productos_permitidos` | Trabajos que gana | Queda con |
+|---|---|---|---|
+| Panel plano de calibración | `aparejo_2k` | Aparejo, Sistema aeronáutico completo | 4 productos |
+| Panel con pestañas, nervio y remaches | `anclaje_wash_primer` | Anclaje, Sistema aeronáutico completo | 4 productos |
 
-Además, el PR llevará un test que falle si algún trabajo de `data/trabajos/` no sale en ninguna pieza.
+### Pendiente para la fase 3a (paso «¿Qué trabajo vas a hacer?»)
+
+**No olvidar en la fase 3a.** Al programar el paso «trabajo», en el mismo PR:
+
+| Pieza | Añadir a `productos_permitidos` | Trabajos que gana | Por qué no va en este PR |
+|---|---|---|---|
+| Alerón | `barniz_2k`, `intermedia_perlada` | **Bicapa**, **Tricapa** | Con 5 productos, «Producto y modo» de hoy necesita desplazar 111 px |
+| Panel curvo de carenado | `base_bicapa`, `intermedia_perlada` | **Bicapa**, **Tricapa** | Igual |
+
+Hasta entonces, Bicapa y Tricapa se pueden elegir como hoy (la pantalla actual no filtra los sistemas por
+pieza). El test `tests/piezas/test_piezas_trabajos.gd` lo vigila: la lista `PENDIENTES_FASE_3A` dice qué
+trabajos aún no salen en ninguna pieza y qué piezas los ganarán. Cuando la fase 3a los añada, el test fallará
+hasta que se vacíe esa lista y se pongan en la tabla.
+
+**Comprobado (con test):**
+
+- **Espesor objetivo.** Ninguna de las 2 piezas fija su propio espesor (`espesor_seco_*_um = 0`), así que cada
+  producto se evalúa con el **suyo** y cada capa de un sistema con el **de la capa**. El test recorre todas las
+  piezas, todos sus productos y todas las capas de los sistemas que admiten, y comprueba en cada caso que hay
+  objetivo y que se cumple mínimo ≤ objetivo ≤ máximo.
+- **Modo feria.** Sigue en el panel plano con el esmalte monocapa a 60 µm. Lo comprueban el test nuevo y los que
+  ya había del arranque de la feria (`tests/feria/test_modo_feria_escena.gd`: pieza y producto del reto).
+- **El menú de hoy sin desplazar.** Mientras no llegue el paso «trabajo», los productos nuevos también salen
+  sueltos en el paso «Producto y modo» de hoy: el panel plano y el remachado pasan a 4 productos, y caben. El
+  test que ponía un máximo de 3 (medido con el panel antiguo de 800 px) se ha cambiado. Ahora la comprobación de
+  los menús (`tests/ui/recorrido_menus.gd`, dentro de `tools/check.sh`) abre ese paso con la pieza que **más
+  productos** ofrece y falla si hay que desplazar. Así se vio que 5 productos no caben (decisión 8).
 
 **Objetivo:** que el alumno entienda **qué vamos a pintar** (qué trabajo de taller hace) y **qué equipo usar**
 (y por qué), con el vocabulario del libro, sin perder lo que ya funciona en las gafas.
@@ -469,8 +506,9 @@ la letra.
 
 ---
 
-**Plan aprobado** (16 nov 2026): (1) paso 3 «trabajo», con `data/trabajos/`, el filtrado por pieza y el
-vocabulario; (2) paso 4 «Antes de pintar» como guía en el panel, con «Preparar el equipo» entre capas; (3) la
+**Plan aprobado** (16 nov 2026): (1) **fase 3a:** paso 3 «trabajo», con `data/trabajos/`, el filtrado por
+pieza, el vocabulario y **Bicapa y Tricapa en el alerón y el panel curvo de carenado** (ver «Pendiente para la
+fase 3a»); (2) paso 4 «Antes de pintar» como guía en el panel, con «Preparar el equipo» entre capas; (3) la
 **fase 3d** (apartado 11): los pasos de la rutina hechos con las manos, en varios PR.
 
 ## 10. Decisiones que necesitaba de Fede (respondidas)
@@ -538,11 +576,44 @@ pintura**, y eso se ve en el mapa de espesor, en los defectos y en su causa en e
    espesor casi cero en un anillo, y una mota es un punto con espesor de más. Así los detecta
    `evaluation/detector_defectos.gd` con su causa, igual que el descuelgue. **Cráteres y motas son defectos
    nuevos** del detector (hoy no existen): entran en esta fase.
-5. **Fuera de la rutina:** el modo feria y el tutorial de principiantes la dan por hecha (no aparece). En
-   práctica rápida, activa por defecto y apagable en `data/sesion/` (decisión pendiente, abajo).
+5. **Dónde no se pide la rutina** (decidido el 16 nov): en el **modo feria**, en la **práctica rápida** y en el
+   **tutorial de principiantes** la rutina no se pide. El equipo sale **bien preparado de partida**: mezcla y
+   viscosidad de la ficha, pistola purgada, filtro drenado, pintura colada y pieza desengrasada, así que esos
+   pasos no generan defectos. En práctica rápida hay un **botón opcional «Practicar la rutina»**, junto a
+   «Equipo», que la abre para quien quiera hacerla. Si se hace, cuenta igual que en la práctica normal: con las
+   reglas del nivel elegido.
 6. **Con un sistema de capas:** hay pasos **por sesión** (drenar el filtro, desengrasar) y pasos **por capa**
    (mezclar, colar, viscosidad, purgar, prueba de abanico, limpiar la pistola al cambiar de producto). Entre capas,
    «Preparar el equipo» lleva a los pasos por capa del producto siguiente.
+
+7. **Los pasos existen siempre; el nivel cambia la ayuda y lo que penaliza** (decidido el 16 nov). Nunca se
+   quita un paso: en todos los niveles, lo que no se hace o se hace mal **se ve en la pintura**. Lo que cambia:
+
+   | Nivel | Ayuda | Consecuencia del fallo |
+   |---|---|---|
+   | **Fácil** | **Ayuda visual en todos los pasos:** marca de la cantidad en el vaso, zona verde en el cronómetro de la copa, elipse ideal dibujada en la probeta, flecha a la llave del filtro, zonas por desengrasar resaltadas | El defecto sale en la pieza y en el informe, en versión **leve** (tamaño o número reducido por un factor de `data/rutina/`), y **no resta nota**. En el informe: «leve, sin descuento en Fácil» |
+   | **Medio** | **Sin ayuda** en mezclar, viscosidad y probeta. **Aviso al purgar:** si se aprieta el gatillo sobre la pieza sin haber purgado, un aviso («¿Has purgado la pistola?»), una vez por capa. Los demás pasos (drenar, colar, desengrasar, limpiar) con la ayuda de Fácil | **Consecuencia completa**, igual que en Difícil. **Por confirmar:** no lo dijiste expresamente; la diferencia con Difícil la pongo solo en las ayudas |
+   | **Difícil** | Sin ninguna ayuda | **Completa**: defecto a tamaño real y su descuento en la nota |
+   | **Examen** (con cualquier nivel) | Sin ninguna ayuda | **Completa** |
+
+   La guía del panel «Antes de pintar» sigue diciendo **qué paso toca** en todos los niveles, salvo en examen.
+   Lo que se quita es la ayuda para **hacerlo bien**. Todo va en `data/rutina/` (por nivel), `PENDIENTE VALIDAR (Fede)`.
+8. **Defectos proporcionales al error** (decidido el 16 nov). Ningún fallo es «todo o nada»:
+   - **Viscosidad:** se **reutiliza el modelo que ya existe**. Hoy el umbral de descuelgue se multiplica por
+     `(viscosidad ÷ viscosidad de referencia) ^ exponente` (`AjustesPintura.factor_viscosidad_descuelgue`,
+     `paint/ajustes_pintura.gd`), con la viscosidad **de la ficha**. En la fase 3d, ese cálculo usa la
+     viscosidad **de la mezcla que ha hecho el alumno**. Más diluyente → menos segundos de copa → descuelga
+     antes, en la medida exacta del error. La viscosidad de la mezcla sale de la de la ficha y de cuánto se
+     aparta la proporción de diluyente (una ley sencilla con su coeficiente en `data/`). Para la **piel de naranja
+     por viscosidad alta** (el libro, ud. 2, p. 47, y ud. 14, p. 409; hoy no se modela) se añade un término
+     **de la misma forma**: un factor `(viscosidad real ÷ la de la ficha) ^ exponente` sobre la piel de naranja
+     que ya existe.
+   - **Catalizador:** la falta de brillo crece con el error de la proporción (|real − ficha| ÷ tolerancia).
+   - **Cráteres y motas (nuevos):** su **número** crece con el tamaño del error: agua que queda en el filtro,
+     % de superficie sin desengrasar, ml sin colar, segundos que faltaron de purga. Los valores iniciales son
+     **visibles pero pequeños**: cráteres de 2–3 mm de diámetro y motas de ~1 mm, pocos por dm² con un error
+     grande y casi ninguno con uno pequeño. Todo en `data/rutina/`, `PENDIENTE VALIDAR (Fede)`, para subirlo con
+     las gafas si no se notan.
 
 ### 11.2 Los pasos, su consecuencia y su coste
 
@@ -593,6 +664,11 @@ desengrasar.
   mapa; zona sin desengrasar → cráteres solo en esa zona; pistola sin purgar → motas solo en las primeras
   pasadas; limpiar al terminar no cambia la pistola del alumno siguiente.
 - **Defectos con su causa:** cada fallo de la tabla 11.2 sale en el informe (JSON, CSV) con el texto de su causa.
+- **Niveles:** el mismo fallo da defecto leve sin descuento en Fácil y completo con descuento en Difícil y en
+  examen. En Medio no hay ayuda en mezcla, viscosidad y probeta, y sale el aviso al purgar. En práctica rápida y
+  en feria no se pide la rutina y no salen defectos de rutina.
+- **Proporcionalidad:** el doble de error da más defecto, nunca menos (descuelgue por viscosidad con el modelo de
+  `AjustesPintura`, cráteres y motas por número), y error cero no da ningún defecto.
 - **Escritorio:** un recorrido automático con el ratón simulado hace la rutina entera (como
   `tests/test_flujo_menus.gd`).
 - **Render:** el test de presupuesto (≤ 8 mallas y ≤ 3.000 triángulos más con la mesa; 0 más pintando; 1 textura
@@ -600,10 +676,12 @@ desengrasar.
 - **Con gafas** (a `docs/pruebas-pendientes-gafas.md`): 72 FPS con la mesa a la vista; verter, girar la llave y
   la copa se hacen sin frustrarse; se leen las marcas del vaso graduado y la copa a la distancia de la mesa.
 
-### 11.5 Lo que queda por decidir de la fase 3d (no bloquea los PR del menú)
+### 11.5 Decisiones de la fase 3d
 
-1. **¿Rutina activa en práctica rápida?** Propuesta: sí por defecto, apagable en `data/sesion/`.
-2. **¿Qué pasos en cada nivel?** Propuesta: Fácil, solo mezclar, purgar y limpiar (los demás, hechos solos);
-   Medio y Difícil, todos.
-3. **Cuánto defecto genera cada fallo** (cráteres por unidad de agua, motas por ml sin colar…): valores iniciales
-   inventados y razonables, marcados `PENDIENTE VALIDAR (Fede)`, para que los ajustes con gafas.
+Decidido el 16 nov 2026: **práctica rápida y feria sin rutina** (regla 5), **niveles** (regla 7) y **defectos
+proporcionales, con valores iniciales pequeños** marcados `PENDIENTE VALIDAR (Fede)` (regla 8). Queda por
+confirmar:
+
+1. **Medio:** ¿consecuencia completa (como Difícil) o intermedia? Propuesta: completa (regla 7).
+2. **Sistema aeronáutico completo:** ¿el de 4 capas o el de imprimación + esmalte? (ver «Decisiones aprobadas»,
+   punto 2).
