@@ -44,6 +44,40 @@ visto dibujado (no hay GPU en los tests): hace falta comprobarlo.
 7. **Rendimiento:** [ ] 72 FPS en tutorial, reto y resultado (con confeti). [ ] Batería: ¿cuánto dura una
    gafa en uso continuo de feria? Anotar el tiempo para planificar los relevos.
 
+## Paso «¿Qué trabajo vas a hacer?» (16 nov 2026) — probar con las gafas, 10 minutos
+
+Lo nuevo: el paso 3 del menú ya no es «Producto y modo»; el alumno elige un **trabajo de taller** (**Fondos**
+a la izquierda: Anclaje, Imprimación epoxi, Aparejo; **Acabados** a la derecha: Acabado monocapa (esmalte),
+Bicapa, Tricapa, Sistema aeronáutico completo) y el **modo** y la **dificultad** van en una franja abajo. Solo
+salen los trabajos que admite la pieza. Todo se ha comprobado en modo escritorio y en headless; con las gafas
+queda lo que depende de verlo y apuntar con el rayo. Explicación: `docs/menus.md`, «El paso «¿Qué trabajo vas a
+hacer?»».
+
+1. **Se ve y se lee con las gafas** (panel principal a 0,96 m):
+   - [ ] ¿Se ve **todo a la vez**, sin desplazar, con la pieza que más trabajos ofrece (panel plano: 5; alerón:
+     4)? Sobran solo 41 px de 642: si con las gafas algo se corta o se ve el aviso «▼ MÁS ABAJO», apuntar la pieza.
+   - [ ] ¿Se lee bien el **detalle de cada botón** (la letra pequeña: «20 µm seco (15–23 µm)», «3 capas · 87,5 µm:
+     base + intermedia + barniz»)? Es la letra de 26 px (≥ 1° con el panel a 0,96 m). Si se lee justa, decirlo:
+     no se ha reducido nada, pero tampoco hay sitio para agrandarla.
+   - [ ] ¿Se distingue el **trabajo elegido** (borde amarillo) del que **pide la pieza** («Lo que pide la
+     pieza» en su detalle)?
+2. **Apuntar con el rayo:**
+   - [ ] Los **botones de modo y dificultad** (64 px de alto, uno al lado de otro): ¿se acierta a la primera, sin
+     pulsar el de al lado? Son los más pequeños de la pantalla. Si cuesta, lo siguiente sería ponerlos en dos
+     filas, pero entonces el paso no cabría sin desplazar.
+   - [ ] **Elegir un trabajo** y volver con **Atrás** y **Siguiente**: se conserva el trabajo, el modo y la
+     dificultad.
+3. **Trabajos por pieza** (comprobar con las gafas que salen y que se pueden pintar):
+   - [ ] **Alerón** y **panel curvo de carenado**: salen **Bicapa** y **Tricapa**. Pintar la primera capa de cada
+     una y comprobar que la pieza se evalúa con el espesor de **esa capa** (base 17,5 µm, 15–20), no con el del
+     esmalte.
+   - [ ] **Panel plano** y **panel remachado**: sale el **Sistema aeronáutico completo** (4 capas) y también
+     **Anclaje** y **Aparejo** sueltos. Pintar el aparejo suelto: se evalúa con 57 µm (38–76).
+   - [ ] **Modo feria**: no pasa por este paso; sigue arrancando con el panel plano y el esmalte a 60 µm.
+4. **Rendimiento** (`adb logcat`, línea `[rendimiento]`): 72 FPS y GPU por debajo de ~11 ms con el menú en
+   este paso, y sin tirón al pasar de la pieza a este paso. No se espera diferencia con el paso de antes
+   (menos nodos, mismo panel): `docs/rendimiento.md`.
+
 ## Menús sin desplazar y panel de la práctica a un lado (13 nov 2026) — probar primero, 15 minutos
 
 Lo nuevo: **los menús ya no se desplazan** (los paneles son más grandes: principal 1,1 × 0,79 m, portada
@@ -169,10 +203,12 @@ carpeta del alumno).
    - [ ] Al **terminar cada capa** («Evaluando…») no hay un tirón mayor que al terminar una práctica normal.
      Al terminar la **última** se evalúa además el conjunto (suma de las capas): unos milisegundos más, en
      otro hilo.
-2. **Elegir el sistema.** Menú → **Producto y modo** → arriba de la columna, **Sistema de capas**.
-   - [ ] Salen los cuatro sistemas con sus capas («Imprimación epoxi 2K → Esmalte monocapa 2K · 80 µm en
-     total») y caben en el panel (si no caben, se desplaza: comprobar que se llega a todos con el joystick).
-   - [ ] **Producto suelto** vuelve a la lista de productos de la pieza.
+2. **Elegir el sistema.** Menú → **¿Qué trabajo vas a hacer?** → columna **Acabados**: **Bicapa**, **Tricapa**
+   o **Sistema aeronáutico completo** (el de 2 capas ya no sale).
+   - [ ] Con el alerón o el panel curvo salen **Bicapa** y **Tricapa**; con el panel plano o el remachado, el
+     **Sistema aeronáutico completo** (4 capas). Cada uno con sus capas en pocas palabras y su total en µm, y
+     caben en el panel sin desplazar.
+   - [ ] Elegir un trabajo de una sola capa (por ejemplo **Imprimación epoxi**) quita el sistema.
 3. **Dejar secar en el panel.** Sistema **Bicapa**, aprendizaje, **Fácil**.
    - [ ] La pantalla «elige la primera capa» marca **LA SIGUIENTE** (la base). No hay ningún reloj.
    - [ ] Pintar la base. Arriba: «Capa 1 de 2 · Base bicapa (color) · mano 1 de 2». **Dejar secar** (abajo)
@@ -343,7 +379,7 @@ apuntándolo con **cualquiera de los dos rayos**, y se lee sin acercarse.
      título de esta pantalla para que quepa.
    - [ ] **B** vuelve a la pieza y la pieza sigue elegida.
 5. **Equipo.** La lista de boquillas se baja con los dos joysticks; **A** = Empezar; **B** vuelve
-   a producto y modo con todo elegido. Los cambios de presión y abanico no se pierden al volver.
+   al paso del trabajo con todo elegido. Los cambios de presión y abanico no se pierden al volver.
 6. **Pintando** (sin menú abierto): **A/B siguen cambiando el caudal** y el joystick de la
    pistola **gira la pieza** (sección de fuselaje), como antes. Con el panel apartado, el
    joystick del mando libre sigue bajando sus listas.
@@ -434,7 +470,7 @@ Si un paso falla, copiar para Claude las líneas `[rendimiento]`, `[registro]` y
    - [ ] Los colores coinciden con lo que se ve pintado (azul falta, gris bien, rojo sobra) y
      las chorreras aparecen al poco de verlas caer.
    - [ ] **En examen no sale.** 72 FPS con el panel a la vista (paso 1).
-8. **Preparar el equipo** (nuevo paso «Equipo» tras «Producto y modo»).
+8. **Preparar el equipo** (nuevo paso «Equipo» tras «¿Qué trabajo vas a hacer?»).
    - [ ] Boquillas: las adecuadas para el producto lo dicen. Con **2,0 mm** sale claramente
      más pintura (la franja carga más) y con el acabado chorrea antes.
    - [ ] **Manómetro:** el rango del producto en verde; la aguja y el número coinciden con el

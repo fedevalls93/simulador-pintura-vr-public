@@ -102,7 +102,7 @@ func test_medir_practica_larga() -> void:
 	EventBus.pieza_seleccionada.emit(Fichas.pieza("panel_plano"))
 	await wait_process_frames(3)
 	await wait_until(func() -> bool: return not GestorSesion.preparando_pieza(), 30.0)
-	menu.ir_a_paso(MenuSesion.PASO_PRODUCTO)
+	menu.ir_a_paso(MenuSesion.PASO_TRABAJO)
 	await wait_process_frames(3)
 	GestorSesion.establecer_modo(GestorSesion.MODO_APRENDIZAJE)
 	menu.ir_a_paso(MenuSesion.PASO_EQUIPO)

@@ -85,7 +85,7 @@ vería el alumno) y la del **profesor**. Los controles están en [como-ejecutar.
 apartado 5. Haz esta lista y marca lo que funcione:
 
 - [ ] **Práctica:** escribe un nombre → **Siguiente** → elige una pieza → **Siguiente** →
-  producto y modo **aprendizaje** → **Empezar**. Pinta con el **clic izquierdo mantenido**
+  el trabajo y el modo **aprendizaje** → **Siguiente: equipo** → **Empezar**. Pinta con el **clic izquierdo mantenido**
   (rueda = distancia), con pasadas de lado a lado, y pulsa **Terminar**.
 - [ ] **Resultados:** sale la nota, los consejos y el mapa de espesor sobre la pieza
   (botones **Acabado** / **Espesor**).

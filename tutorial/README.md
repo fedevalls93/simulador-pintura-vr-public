@@ -35,7 +35,7 @@ Explicación para Fede (qué hace cada paso, cómo se cambian los umbrales):
 | `core/principal.tscn` | Nodo `Tutorial` con `controlador_tutorial.gd`. |
 | `ui/menu/menu_sesion.gd` | `PantallasTutorial.para_estado()` antes de poner cada pantalla; `abrir_tutorial(nombre)`, `tutorial_disponible()`. `ir_a_paso()` pasa por `_al_cambiar_estado()`. |
 | `ui/menu/pantalla_alumno.gd` | Botón **Tutorial** junto a **Siguiente** (solo si la escena tiene tutorial). |
-| `ui/menu/pantalla_producto_modo.gd` | No falla si el modo no es aprendizaje ni examen. |
+| `ui/menu/pantalla_trabajo.gd` | No falla si el modo no es aprendizaje ni examen. |
 
 ## Interfaz pública
 

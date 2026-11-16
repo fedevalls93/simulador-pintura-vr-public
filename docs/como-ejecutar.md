@@ -73,8 +73,9 @@ ventana del profesor).
 1. **Alumno:** en el panel de la izquierda escribe el nombre (con el teclado del ordenador o
    con el de la pantalla) y pulsa **Siguiente**.
 2. **Pieza:** elige una; aparece en el caballete. Con **−** / **+** se sube o baja.
-3. **Producto y modo:** elige el producto y *aprendizaje* (con ayudas) o *examen* (sin ayudas)
-   y pulsa **Empezar**. Tras la cuenta atrás, a pintar.
+3. **¿Qué trabajo vas a hacer?:** elige el trabajo (fondos a la izquierda, acabados a la derecha; el que pide la
+   pieza sale el primero) y, abajo, *aprendizaje* (con ayudas) o *examen* (sin ayudas) y la dificultad.
+   Pulsa **Siguiente: equipo**, ajusta el equipo y pulsa **Empezar**. Tras la cuenta atrás, a pintar.
 4. **Pintar:** la cámara mira la pieza de frente y la pistola está a unos 17 cm de ella.
    - Mueve el ratón: la pistola lo sigue, siempre perpendicular a la pieza y a la misma
      distancia (como el brazo de un pintor). La pintura sale un poco **por debajo** del

@@ -140,7 +140,7 @@ func test_atras_y_aceptar_con_el_teclado() -> void:
 	await _recorrido.mostrar(&"pieza")
 	assert_true(_interfaz().hay_menu_abierto())
 	_tecla(KEY_ENTER)
-	assert_eq(_interfaz().menu.paso, MenuSesion.PASO_PRODUCTO, "Intro = Aceptar (Siguiente)")
+	assert_eq(_interfaz().menu.paso, MenuSesion.PASO_TRABAJO, "Intro = Aceptar (Siguiente)")
 	_tecla(KEY_ESCAPE)
 	assert_eq(_interfaz().menu.paso, MenuSesion.PASO_PIEZA, "Esc = Atrás")
 	assert_false(_interfaz().pausa_abierta(), "con un menú abierto Esc no abre la pausa")
@@ -167,7 +167,7 @@ func test_atras_y_aceptar_con_los_mandos_y_el_caudal_solo_sin_menu() -> void:
 		var pistola := _rig().obtener_mando(mano)
 		await _recorrido.mostrar(&"pieza")
 		_pulsar(pistola, "ax_button")
-		assert_eq(_interfaz().menu.paso, MenuSesion.PASO_PRODUCTO, "A de la mano de la pistola (%s) = Aceptar" % mano)
+		assert_eq(_interfaz().menu.paso, MenuSesion.PASO_TRABAJO, "A de la mano de la pistola (%s) = Aceptar" % mano)
 		_pulsar(pistola, "by_button")
 		assert_eq(_interfaz().menu.paso, MenuSesion.PASO_PIEZA, "B de la mano de la pistola (%s) = Atrás" % mano)
 		# Pintando (sin menú), A/B vuelven a ser el caudal.

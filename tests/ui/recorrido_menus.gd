@@ -24,7 +24,8 @@ const MENUS := {
 	&"portada_salir": "Portada: salir",
 	&"alumno": "Alumno (nombre)",
 	&"pieza": "Selección de pieza",
-	&"producto_modo": "Producto, modo y dificultad",
+	&"trabajo_fondos": "¿Qué trabajo vas a hacer? (pieza con más fondos)",
+	&"trabajo_acabados": "¿Qué trabajo vas a hacer? (pieza con más acabados)",
 	&"equipo": "Equipo: boquilla, presión, abanico y colores",
 	&"practica_rapida": "Práctica rápida (siguiente alumno)",
 	&"recuperar": "Recuperar un intento interrumpido",
@@ -148,12 +149,14 @@ func mostrar(id: StringName) -> Dictionary:
 			GestorSesion.establecer_alumno("Alumno de ejemplo")
 			EventBus.pieza_seleccionada.emit(Fichas.pieza("panel_plano"))
 			interfaz.menu.ir_a_paso(MenuSesion.PASO_PIEZA)
-		&"producto_modo":
+		&"trabajo_fondos", &"trabajo_acabados":
 			await _con_pieza()
-			# El peor caso para que quepa sin desplazar: la pieza que más productos ofrece.
-			EventBus.pieza_seleccionada.emit(_pieza_con_mas_productos())
+			# Los peores casos de la práctica real: las piezas que más fondos y más acabados ofrecen
+			# (cada columna del paso crece con los suyos).
+			var grupo := FichaTrabajo.GRUPO_FONDO if id == &"trabajo_fondos" else FichaTrabajo.GRUPO_ACABADO
+			EventBus.pieza_seleccionada.emit(_pieza_con_mas_trabajos(grupo))
 			await _frames(1)
-			interfaz.menu.ir_a_paso(MenuSesion.PASO_PRODUCTO)
+			interfaz.menu.ir_a_paso(MenuSesion.PASO_TRABAJO)
 		&"equipo":
 			await _con_pieza()
 			interfaz.menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
@@ -286,13 +289,19 @@ func _al_menu() -> void:
 	await _frames(1)
 
 
-## La pieza de data/piezas/ con más productos_permitidos (a igualdad, la primera por nombre).
-static func _pieza_con_mas_productos() -> FichaPieza:
+## La pieza de data/piezas/ que más trabajos de ese grupo (FichaTrabajo.GRUPO_*) ofrece; a igualdad,
+## la primera por nombre.
+static func _pieza_con_mas_trabajos(grupo: String) -> FichaPieza:
 	var mejor: FichaPieza = null
+	var mas := 0
 	for id in Fichas.listar(Fichas.CARPETA_PIEZAS):
 		var ficha := Fichas.pieza(id)
-		if ficha != null and (mejor == null or ficha.productos_permitidos.size() > mejor.productos_permitidos.size()):
+		if ficha == null:
+			continue
+		var cuantos := Fichas.trabajos_de_pieza(ficha).filter(func(t: FichaTrabajo) -> bool: return t.grupo == grupo).size()
+		if cuantos > mas:
 			mejor = ficha
+			mas = cuantos
 	return mejor
 
 

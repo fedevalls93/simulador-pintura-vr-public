@@ -87,9 +87,9 @@ parametros_generador = {
 altura_trabajo_m = 1.2
 ; Productos que el alumno puede elegir con esta pieza.
 ; Un sistema de capas (data/sistemas/) encaja con la pieza cuando TODAS sus capas están aquí
-; (regla del paso «trabajo» de docs/propuesta-menus.md; hoy el menú aún no filtra los sistemas).
+; (regla del paso «¿Qué trabajo vas a hacer?»: un trabajo sale solo si la pieza lo admite; ver data/trabajos/).
 ; Añadido el 16 nov 2026: anclaje_wash_primer: con él admite las 4 capas del sistema aeronáutico completo (anclaje → imprimación → aparejo → acabado).
-; Con 4 productos cabe en el paso «Producto y modo» de hoy sin desplazar; con 5 ya no (medido el 16 nov 2026;
-; lo comprueba tests/ui/recorrido_menus.gd con la pieza que más productos ofrece).
+; Trabajos que admite: Anclaje, Imprimación epoxi, Aparejo, Acabado monocapa (esmalte) y Sistema aeronáutico
+; completo. La tabla pieza → trabajos la fija tests/piezas/test_piezas_trabajos.gd.
 productos_permitidos = PackedStringArray("imprimacion_epoxi", "acabado_poliuretano", "aparejo_2k", "anclaje_wash_primer")
 zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes"), SubResource("zona_pliegue"), SubResource("zona_remaches")])

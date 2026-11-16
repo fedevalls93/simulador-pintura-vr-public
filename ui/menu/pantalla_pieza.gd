@@ -56,7 +56,7 @@ func _init(menu: MenuSesion) -> void:
 
 	pie_centro.add_child(_controles_altura())
 	poner_atras(_menu.ir_a_paso.bind(MenuSesion.PASO_ALUMNO))
-	poner_aceptar(_menu.ir_a_paso.bind(MenuSesion.PASO_PRODUCTO), "Siguiente")
+	poner_aceptar(_menu.ir_a_paso.bind(MenuSesion.PASO_TRABAJO), "Siguiente")
 	boton_siguiente = boton_aceptar
 
 	GestorSesion.altura_soporte_cambiada.connect(_al_cambiar_altura)

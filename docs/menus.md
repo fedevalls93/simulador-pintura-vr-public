@@ -16,7 +16,7 @@ Todos los menús del simulador se manejan igual, con gafas y sin ellas:
   rayos** (antes solo valía el del mando libre). El menú de mano no se mueve: va en la muñeca.
 
 Capturas de cada menú: [`capturas/menus/`](capturas/menus/) (se rehacen con
-`tools/capturas.sh navegacion`).
+`tools/capturas.sh navegacion`; rehechas el 16 nov 2026, con los paneles ya agrandados).
 
 ## Botones y teclas
 
@@ -63,7 +63,7 @@ paneles flotantes se dibujan al 75 % de píxeles).
 | Portada: salir | Cancelar / Salir | Atrás (Cancelar) / Aceptar (Salir) | Sí → sí | No hace falta | — | Antes no → **sí** |
 | Alumno (nombre y teclado) | **No** (solo «Menú» arriba) / Siguiente | Atrás (portada; avisa si hay nombre sin aceptar) / Siguiente | Sí → sí | Sí si hiciera falta | Libre con su rayo → los dos | Sí (grip libre) |
 | Selección de pieza | Atrás / Siguiente | Atrás / Siguiente | Sí → sí | Lista de piezas, ficha y pantalla | Libre con su rayo → los dos | Sí |
-| Producto, modo, dificultad | Atrás / Siguiente | Atrás / Siguiente: equipo | **No: Atrás y «Siguiente: equipo» quedaban fuera del panel, por abajo** → sí | **Sí** (la columna de dificultad; aviso ▼) | Ninguno (no había lista) → los dos | Sí |
+| Trabajo (antes «Producto, modo, dificultad») | Atrás / Siguiente | Atrás / Siguiente: equipo | **No: Atrás y «Siguiente: equipo» quedaban fuera del panel, por abajo** → sí (y sigue sí tras el cambio del 16 nov: ver «El paso «¿Qué trabajo vas a hacer?»») | **Sí** (la columna de dificultad; aviso ▼) → no | Ninguno (no había lista) → los dos | Sí |
 | Equipo (boquilla, presión, abanico, colores, tipo de mano) | Atrás / Empezar | Atrás / Empezar | Sí → sí | Lista de boquillas y pantalla | Libre con su rayo → los dos | Sí |
 | Práctica rápida | **No** / Empezar | Atrás (portada; avisa nombre sin aceptar) / Empezar | Sí → sí | Sí si hiciera falta | — → los dos | Sí |
 | Recuperar intento | **No** / Continuar pintando | Atrás (portada; el intento sigue guardado) / Continuar pintando | Sí → sí | Sí si hiciera falta | — → los dos | Sí |
@@ -89,13 +89,13 @@ en las gafas.
 Con las gafas puestas, en algunas pantallas el contenido no cabía y había que desplazarlo. Ahora los
 paneles se han agrandado hasta lo que se puede ver **sin girar la cabeza: unos 60° de ancho × 45° de alto
 a su distancia** (la letra mide lo mismo que antes: se agranda el panel y los píxeles, no la escala), las
-listas largas se reparten en columnas (piezas, productos, boquillas, tutorial, repeticiones) y los
+listas largas se reparten en columnas (piezas, trabajos, boquillas, tutorial, repeticiones) y los
 resultados en tres zonas. Un panel que se agranda más allá de eso obligaría a mover la cabeza, así que
 no se ha hecho.
 
 | Panel | Antes | Ahora | Ojos → panel | Ocupa en la vista |
 |---|---|---|---|---|
-| Principal (alumno, pieza, producto, equipo, resultados, tutorial, editor…) | 1,0 × 0,625 m (1280 × 800 px) | **1,1 × 0,79 m** (1408 × 1011 px) | 0,96 m | 54,8° × 45,0° |
+| Principal (alumno, pieza, trabajo, equipo, resultados, tutorial, editor…) | 1,0 × 0,625 m (1280 × 800 px) | **1,1 × 0,79 m** (1408 × 1011 px) | 0,96 m | 54,8° × 45,0° |
 | Portada | 1,0 × 0,625 m | **1,2 × 0,78 m** (1536 × 998 px) | 1,12 m | 56,6° × 38,2° |
 | Pausa | 0,72 × 0,54 m (1024 × 768 px) | **0,78 × 0,60 m** (1138 × 853 px) | 0,75 m | 54,5° × 43,6° |
 | Menú de mano | 0,34 × 0,204 m (1000 × 600 px) | **0,34 × 0,316 m** (1000 × 930 px) | 0,40 m | 46° × 43° |
@@ -107,6 +107,44 @@ mientras se pinta; los botones de opción son algo más bajos; la lista de **Rep
 **8 más recientes** en dos columnas (cada una con quién, cuándo, nota y pieza); los resultados enseñan
 hasta **4 defectos** como botón (el resto, con su causa, va en el informe); y en las boquillas el detalle
 dice «Del producto» o «Chorrea antes».
+
+### El paso «¿Qué trabajo vas a hacer?» (16 nov 2026)
+
+El paso 3 ya no junta producto, modo y dificultad en tres columnas: el alumno elige un **trabajo de taller**
+(`data/trabajos/`) y el modo y la dificultad van en una **franja pequeña abajo**.
+
+```
+ ¿QUÉ TRABAJO VAS A HACER?
+ FONDOS                                         ACABADOS
+ [ Imprimación epoxi  (lo que pide la pieza) ]  [ Acabado monocapa (esmalte)          ]
+ [ Anclaje                                   ]  [ Sistema aeronáutico completo        ]
+ [ Aparejo                                   ]  [   4 capas · 145 µm: anclaje + …     ]
+ ───────────────────────────────────────────────────────────────────────────────────
+ MODO [Aprendizaje][Examen]                     DIFICULTAD [Fácil][Medio][Difícil]
+ Aprendizaje: con ayudas, …                     Fácil: Tolerancias amplias para empezar…
+ ‹ ATRÁS                  Alumno · Pieza                              SIGUIENTE: EQUIPO
+```
+
+- **Qué trabajos salen:** solo los que admite la pieza (un producto suelto, si está en sus
+  `productos_permitidos`; un sistema, si lo están todas sus capas). **El que pide la pieza va el primero** de
+  su columna y dice «Lo que pide la pieza». Sin cuatricapa y sin el sistema de 2 capas. Tabla pieza → trabajos:
+  `tests/piezas/test_piezas_trabajos.gd` y `docs/propuesta-menus.md`.
+- **Cuánto sitio ocupa** (maqueta de 1408 × 1011 px, letra en los mínimos de `data/legibilidad/`; no se ha
+  reducido nada): la zona del contenido mide 642 px de alto.
+
+  | Pieza (trabajos) | Contenido | Sobran |
+  |---|---|---|
+  | Panel plano / remachado (5: 3 fondos + 2 acabados) | 601 px | **41 px** |
+  | Alerón / panel curvo de carenado (4: 1 fondo + 3 acabados) | 601 px | **41 px** |
+  | Las demás piezas (2) | 355 px | 287 px |
+  | *Una pieza que admitiera los 7 trabajos (no existe: sería una con `productos_permitidos` vacío)* | *762 px* | ***−120 px** (se desplazaría)* |
+
+  Para que cupiera con 3 acabados, el detalle de **Tricapa** (la que más texto lleva) se ha acortado a una
+  línea («3 capas · 87,5 µm: base + intermedia + barniz»), y se ha quitado la línea «Pieza … pide …», que
+  repetía lo que ya dicen el botón marcado y el pie. Con 4 acabados en una pieza no cabe: la salida honesta
+  sería partir el paso en dos (alternativa B de `docs/propuesta-menus.md`); no se ha reducido la letra.
+- `tools/comprobar_menus.sh` comprueba el paso con la pieza que más fondos y con la que más acabados ofrece
+  (ids `trabajo_fondos` y `trabajo_acabados`), y `tests/ui/test_pantalla_trabajo.gd`, con **cada** pieza.
 
 ### Pantallas que no caben
 
@@ -166,7 +204,7 @@ Resultado del comprobador (el mínimo de cada columna entre todos los controles 
 | Menú | Ojos → panel | Texto (°) | Título (°) | Botón (°) |
 |---|---|---|---|---|
 | Portada (inicio, ajustes, salir) | 1,12 m | 1,04 | 1,99 | 2,95 |
-| Alumno, pieza, producto, equipo, práctica rápida, recuperar, repeticiones, tutorial, resultados | 0,96 m | 1,22 | 2,34 | 2,99 |
+| Alumno, pieza, trabajo, equipo, práctica rápida, recuperar, repeticiones, tutorial, resultados | 0,96 m | 1,22 | 2,34 | 2,99 |
 | Pausa (inicio, ajustes, confirmar) | 0,75 m | 1,39 | 2,67 | 4,54 |
 | Menú de mano | 0,40 m | 1,27 | — | 2,73 |
 

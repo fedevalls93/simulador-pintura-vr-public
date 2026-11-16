@@ -3,7 +3,9 @@
 **Estado:** **aprobada por Fede el 16 nov 2026 (alternativa C)**, con los cambios del apartado
 [«Decisiones aprobadas»](#decisiones-aprobadas-16-nov-2026) y la [fase 3d](#11-fase-3d-rutina-previa-hecha-con-las-manos).
 El único cambio de `data/` de este PR es el de `productos_permitidos` en 2 piezas (tabla de abajo), con su test.
-El código de los menús y de la rutina va en PR aparte.
+**Fase 3a hecha (16 nov 2026):** el paso «¿Qué trabajo vas a hacer?», `data/trabajos/` y Bicapa y Tricapa en el
+alerón y el panel curvo de carenado (ver «Pendiente para la fase 3a», ya cumplido). El paso 4 y la rutina van en
+PR aparte.
 
 ## Decisiones aprobadas (16 nov 2026)
 
@@ -52,17 +54,18 @@ Mandan sobre lo que diga el resto del documento (los apartados 2–10 son la pro
 ### Tabla pieza → trabajos (para que la revise Fede)
 
 Con los `productos_permitidos` **después de este PR** y la regla del punto 4. ✓ = sale; — = no sale;
-★ = el que pide la pieza (su `producto_id`), que irá el primero de la lista. **Negrita** = nuevo en este PR;
-*3a* = lo gana en la fase 3a (aún no sale).
+★ = el que pide la pieza (su `producto_id`), que va el primero de su columna. **Negrita** = nuevo en el PR de
+la fase 3a (Bicapa y Tricapa en el alerón y el panel curvo) o en el anterior (aparejo y anclaje, Sistema
+aeronáutico completo en los dos paneles).
 La fija el test `tests/piezas/test_piezas_trabajos.gd`: si alguien cambia una pieza o un sistema, falla y dice cuál.
 
 | Pieza | Anclaje | Imprimación epoxi | Aparejo | Acabado monocapa (esmalte) | Bicapa | Tricapa | Sistema aeronáutico completo |
 |---|---|---|---|---|---|---|---|
-| Alerón | — | ✓ | — | ★ | *3a* | *3a* | — |
+| Alerón | — | ✓ | — | ★ | **✓** | **✓** | — |
 | Borde de ataque (NACA 2412) | — | ★ | — | ✓ | — | — | — |
 | Capó de motor | — | ✓ | — | ★ | — | — | — |
 | Compuerta de tren | — | ★ | — | ✓ | — | — | — |
-| Panel curvo de carenado | — | ✓ | — | ★ | *3a* | *3a* | — |
+| Panel curvo de carenado | — | ✓ | — | ★ | **✓** | **✓** | — |
 | Panel plano de calibración | ✓ | ★ | **✓** | ✓ | — | — | **✓** |
 | Panel con pestañas, nervio y remaches | **✓** | ★ | ✓ | ✓ | — | — | **✓** |
 | Puerta de inspección | — | ★ | — | ✓ | — | — | — |
@@ -75,22 +78,22 @@ La fija el test `tests/piezas/test_piezas_trabajos.gd`: si alguien cambia una pi
 | Panel plano de calibración | `aparejo_2k` | Aparejo, Sistema aeronáutico completo | 4 productos |
 | Panel con pestañas, nervio y remaches | `anclaje_wash_primer` | Anclaje, Sistema aeronáutico completo | 4 productos |
 
-### Pendiente para la fase 3a (paso «¿Qué trabajo vas a hacer?»)
+### Fase 3a (paso «¿Qué trabajo vas a hacer?»): hecho el 16 nov 2026
 
-**No olvidar en la fase 3a.** Al programar el paso «trabajo», en el mismo PR:
+Hecho en el mismo PR que el paso «trabajo»:
 
-| Pieza | Añadir a `productos_permitidos` | Trabajos que gana | Por qué no va en este PR |
+| Pieza | Añadido a `productos_permitidos` | Trabajos que gana | Queda con |
 |---|---|---|---|
-| Alerón | `barniz_2k`, `intermedia_perlada` | **Bicapa**, **Tricapa** | Con 5 productos, «Producto y modo» de hoy necesita desplazar 111 px |
-| Panel curvo de carenado | `base_bicapa`, `intermedia_perlada` | **Bicapa**, **Tricapa** | Igual |
+| Alerón | `barniz_2k`, `intermedia_perlada` (ya tenía `base_bicapa`) | **Bicapa**, **Tricapa** | 5 productos |
+| Panel curvo de carenado | `base_bicapa`, `intermedia_perlada` (ya tenía `barniz_2k`) | **Bicapa**, **Tricapa** | 5 productos |
 
-También en la fase 3a: **decidir si el sistema de 2 capas** (`monocapa`: imprimación → esmalte) sale como
-trabajo y con qué nombre. Hoy no sale (decisión del 16 nov).
+El sistema de 2 capas (`monocapa`: imprimación → esmalte) **no sale como trabajo** (decisión del 16 nov); sigue
+en `data/sistemas/`.
 
-Hasta entonces, Bicapa y Tricapa se pueden elegir como hoy (la pantalla actual no filtra los sistemas por
-pieza). El test `tests/piezas/test_piezas_trabajos.gd` lo vigila: la lista `PENDIENTES_FASE_3A` dice qué
-trabajos aún no salen en ninguna pieza y qué piezas los ganarán. Cuando la fase 3a los añada, el test fallará
-hasta que se vacíe esa lista y se pongan en la tabla.
+Con esto, **todos** los trabajos salen en alguna pieza y la lista `PENDIENTES_FASE_3A` de
+`tests/piezas/test_piezas_trabajos.gd` ya no existe: el test fija la tabla de arriba y comprueba que
+`data/trabajos/` es exactamente la lista aprobada. El paso «trabajo» sí filtra los sistemas por pieza (antes se
+ofrecían todos).
 
 **Comprobado (con test):**
 

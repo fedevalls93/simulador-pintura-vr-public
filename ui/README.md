@@ -11,8 +11,18 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
    (tutorial/): mientras se está en él, `MenuSesion` enseña sus pantallas
    (`PantallasTutorial.para_estado()`) en lugar de las del menú, pintando y resultados.
 2. **Pieza**: lista de `data/piezas/`; al elegir, se monta en el caballete. Altura con − / +.
-3. **Producto y modo**: productos permitidos por la pieza; *aprendizaje* (con ayudas) o
-   *examen*; y el **nivel de dificultad** (`data/dificultad/`, `GestorSesion.establecer_dificultad`).
+3. **¿Qué trabajo vas a hacer?** (`menu/pantalla_trabajo.gd`, `PantallaTrabajo`): el alumno elige un **trabajo
+   de taller** de `data/trabajos/` (`FichaTrabajo`): **Fondos** (Anclaje, Imprimación epoxi, Aparejo) a la
+   izquierda y **Acabados** (Acabado monocapa (esmalte), Bicapa, Tricapa, Sistema aeronáutico completo) a la
+   derecha. Cada trabajo es un producto suelto o un sistema de `data/sistemas/` (se le dice a `GestorSesion`
+   con `seleccionar_producto` o `seleccionar_sistema`). Solo salen los que **admite la pieza**
+   (`Fichas.trabajos_de_pieza()`: el producto está en sus `productos_permitidos`, o lo están todas las capas
+   del sistema) y el que **pide la pieza** (su `producto_id`) va el primero y sale marcado. Si lo que había
+   elegido el alumno no lo admite la pieza nueva, se elige el que pide la pieza. Abajo, en una **franja**, el
+   *modo* (aprendizaje con ayudas / examen) y la **dificultad** (`data/dificultad/`,
+   `GestorSesion.establecer_dificultad`), con la descripción de lo elegido. Ningún valor técnico va en el
+   código: los espesores salen del producto, de la pieza o del sistema. Con los datos de hoy cabe sin desplazar
+   (la pieza que más ofrece deja 41 px de sobra; ver `docs/menus.md`).
 3 bis. **Equipo** (`menu/pantalla_equipo.gd`, `PantallaEquipo`): boquilla, presión con
    manómetro (rango del producto en verde), abanico y color. Ajusta la pistola de gun/ por su
    interfaz pública (`MenuSesion.pistola`, la pone core/principal): los mismos valores que el
@@ -203,7 +213,7 @@ principal con gun/, paint/ y evaluation/ de verdad.
 
 | Pantalla | Qué es |
 |---|---|
-| `menu/pantalla_producto_modo.gd` | Arriba de la columna, «Producto suelto» / «Sistema de capas». |
+| `menu/pantalla_trabajo.gd` | `PantallaTrabajo`: los trabajos de la pieza en «Fondos» y «Acabados» (los sistemas de capas ya no van tras un conmutador) y, abajo, modo y dificultad. |
 | `comun/panel_dejar_secar.gd` | `PanelDejarSecar`: «Dejar secar» con la lista de tiempos (sin teclear), la ayuda del nivel (ventana recomendada u hoja técnica) y confirmar. |
 | `menu/pantalla_entre_capas.gd` | `PantallaEntreCapas`: entre capa y capa, las capas del sistema, «Dejar secar» y elegir la capa. |
 | `menu/pantalla_pintando.gd` | «Dejar secar» (abre `PanelDejarSecar` en lugar de las ayudas) y, con un sistema, capa, mano y «Terminar capa». |

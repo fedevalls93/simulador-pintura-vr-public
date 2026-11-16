@@ -356,6 +356,31 @@ de la pintura (`SuperficiePintable.adelantar_secado`), sin recalcular nada. Si q
 sistema, además, la suma de las capas, sus métricas y el informe del sistema (JSON + CSV + PNG del conjunto
 y de cada capa), también en otro hilo (`RegistroSesion`, carril de evaluación).
 
+## Paso «¿Qué trabajo vas a hacer?» del menú (16 nov 2026)
+
+**Coste de render nuevo: ninguno.** El paso sigue dibujándose en el mismo panel (mismo SubViewport 2D, de
+1408 × 1011 px, redibujado a 36 Hz en las Pico): no hay panel nuevo, no cambia su tamaño ni su resolución,
+no hay texturas ni materiales nuevos, ni animaciones. Son botones y etiquetas de texto como antes.
+
+Medido en headless en el equipo de desarrollo (el panel plano, con la pantalla ya en el árbol; el mismo
+equipo, a la vez y con la misma carga, antes y después):
+
+| | Nodos de la pantalla | Crear la pantalla (hilo principal, incluye un frame de layout) |
+|---|---|---|
+| Antes («Producto y modo»: productos, sistemas, modo y dificultad) | 81 | 29,7 ms |
+| Ahora («¿Qué trabajo vas a hacer?») | 58 | 16,1 ms |
+
+Menos nodos que antes (ya no se construyen las dos listas, productos y sistemas, una de ellas oculta). Las
+mediciones en las Pico serán unas 3–4 veces mayores (como todo el cambio de pantalla, ver arriba); el menú
+tiene presupuesto para ello porque no pinta nada en 3D. Pasan `tests/rendimiento/` (están dentro de
+`tools/check.sh`).
+
+**Qué conviene volver a medir con las gafas** (`docs/pruebas-pendientes-gafas.md`, «Paso ¿Qué trabajo vas a
+hacer?»): la línea `[rendimiento]` de `adb logcat` (FPS y GPU ms) **mientras el menú enseña este paso** y al
+**pasar de la pieza a este paso** (el tirón al cambiar de pantalla), con la escala de render 1,0 (la medida
+del menú de 72 FPS es de antes de subir la escala y de agrandar los paneles: sigue pendiente de repetir).
+Es la única medida que falta; no se espera diferencia con el paso de antes.
+
 ## Lo que falta (fuera de este cambio)
 
 1. **paint/ — preparar pieza en GPU**: lo de *Lo que queda* arriba, medirlo con gafas.

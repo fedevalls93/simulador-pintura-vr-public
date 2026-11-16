@@ -217,10 +217,10 @@ func test_salir_deja_el_modo_de_antes() -> void:
 	assert_is(_pantalla(), PantallaAlumno)
 	assert_eq(_tutorial.indice_paso, -1)
 	# El menú normal sigue funcionando (el modo vuelve a ser uno de los suyos).
-	_menu.ir_a_paso(MenuSesion.PASO_PRODUCTO)
-	var producto_modo := _pantalla() as PantallaProductoModo
-	assert_not_null(producto_modo)
-	assert_true((producto_modo.botones_modo[GestorSesion.MODO_EXAMEN] as Button).button_pressed)
+	_menu.ir_a_paso(MenuSesion.PASO_TRABAJO)
+	var trabajo := _pantalla() as PantallaTrabajo
+	assert_not_null(trabajo)
+	assert_true((trabajo.botones_modo[GestorSesion.MODO_EXAMEN] as Button).button_pressed)
 
 
 func test_guias_segun_el_modo_y_nunca_en_examen() -> void:

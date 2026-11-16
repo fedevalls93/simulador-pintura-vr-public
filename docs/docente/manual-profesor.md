@@ -164,9 +164,11 @@ igual si se carga). Los objetivos son estimados (**PENDIENTE VALIDAR**, `capa_fi
 
 ### 2.2 quinquies Sistemas de pintado (varias capas)
 
-En el paso **Producto y modo**, arriba de la columna de productos, se elige **Producto suelto** (lo de
-siempre: una capa de un producto) o **Sistema de capas**. Un sistema es una lista **ordenada** de capas
-que se pintan una encima de otra. Vienen cuatro (`data/sistemas/`):
+En el paso **¿Qué trabajo vas a hacer?** el alumno elige un **trabajo de taller** (`data/trabajos/`):
+en la columna **Fondos**, *Anclaje*, *Imprimación epoxi* y *Aparejo* (una capa cada uno); en **Acabados**,
+*Acabado monocapa (esmalte)* (una capa), *Bicapa*, *Tricapa* y *Sistema aeronáutico completo*. Un sistema es
+una lista **ordenada** de capas que se pintan una encima de otra. Los sistemas que hay (`data/sistemas/`) son
+estos cuatro, y **el de 2 capas (Monocapa: imprimación + esmalte) no se ofrece como trabajo** por ahora:
 
 | Sistema | Capas (de abajo arriba) | Espesor total |
 |---|---|---|
@@ -177,8 +179,12 @@ que se pintan una encima de otra. Vienen cuatro (`data/sistemas/`):
 
 Cada capa tiene su **producto**, sus **manos** y su **espesor seco objetivo y tolerancia**. Cuánto hay que
 dejar secar es **del producto** (su ventana de repintado, más abajo). Los valores de partida son los de la
-hoja técnica de cada producto; todos llevan la marca **PENDIENTE VALIDAR (Fede)**. La pieza no limita los
-productos de un sistema (los trae el sistema).
+hoja técnica de cada producto; todos llevan la marca **PENDIENTE VALIDAR (Fede)**.
+
+**Qué trabajos le salen al alumno con cada pieza:** solo los que la pieza admite (un producto suelto, si está
+en sus `productos_permitidos`; un sistema, si lo están **todas** sus capas), y el que **pide la pieza** va el
+primero, marcado «Lo que pide la pieza». La tabla pieza → trabajos está en `data/trabajos/README.md` y la
+fija un test. El **modo** y la **dificultad** se eligen en la franja de abajo del mismo paso.
 
 **Cómo se pinta (capa a capa):**
 
@@ -298,7 +304,7 @@ escritorio, pero las pantallas son las mismas).
 |---|---|---|
 | 1 | **¿Quién va a pintar?** ([captura](../capturas/menu-1-alumno.png)) | Escribir el nombre con el teclado de la pantalla, o tocar uno de la lista **Recientes** (los 6 últimos). **Siguiente**. |
 | 2 | **Elige la pieza** ([captura](../capturas/menu-2-pieza.png)) | Tocar una pieza: aparece montada en el caballete. A la derecha salen su descripción, la especificación de espesor y las zonas críticas. **− / +** suben o bajan la pieza (de 0,8 a 1,7 m, de 5 en 5 cm). **Siguiente**. |
-| 3 | **¿Qué y cómo se pinta?** ([captura](../capturas/menu-3-producto-modo.png)) | Elegir el producto (el de la ficha de la pieza sale como *recomendado*), el modo y el **nivel de dificultad** (apartado 2.2 bis). **Siguiente: equipo**. |
+| 3 | **¿Qué trabajo vas a hacer?** ([captura](../capturas/menu-3-trabajo.png)) | Elegir el trabajo de taller (fondos a la izquierda, acabados a la derecha; solo salen los que admite la pieza y el que pide la pieza va el primero: apartado 2.2 quinquies). Abajo, en una franja, el **modo** y el **nivel de dificultad** (apartado 2.2 bis). **Siguiente: equipo**. |
 | 3 bis | **Prepara el equipo** | Como en el taller, antes de pintar: **boquilla** (las de la pistola; las que pide la hoja técnica del producto salen como *adecuadas*), **presión** con el manómetro (el rango del producto en verde) y **abanico**; y el **color** (de `data/colores/`). Son los mismos valores que el menú de mano. **Empezar**. |
 | 4 | **Cuenta atrás** (3 s) | El alumno se prepara. En aprendizaje, las zonas críticas se ven en color sobre la pieza. **Cancelar** vuelve al menú sin guardar nada. |
 | 5 | **Pintando** ([captura](../capturas/menu-4-pintando.png)) | El panel se aparta a un lado y se hace pequeño. Arriba, el reloj. En aprendizaje, los indicadores de distancia, velocidad y ángulo y el **panel de cobertura** (ver abajo). **Terminar** cuando acabe; **Cancelar intento** lo anula (queda en el historial como *cancelado*, sin nota). |

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FichaTrabajo" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_trabajo.gd" id="1_trabajo"]
+
+; Trabajo «Sistema aeronáutico completo» del paso «¿Qué trabajo vas a hacer?» del menú.
+; Sistema aeronáutico de 4 capas: anclaje + imprimación epoxi + aparejo + esmalte (confirmado el 16 nov 2026).
+; No lleva valores técnicos: espesores y manos salen del sistema al que apunta (data/sistemas/aeronautico.tres).
+; Explicación para Fede: data/trabajos/README.md.
+
+[resource]
+script = ExtResource("1_trabajo")
+id = "aeronautico"
+nombre = "Sistema aeronáutico completo"
+grupo = "acabado"
+orden = 4
+; Lo que se lee bajo el nombre (las capas, en pocas palabras).
+resumen = "anclaje + imprimación + aparejo + esmalte"
+sistema_id = "aeronautico"

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FichaTrabajo" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_trabajo.gd" id="1_trabajo"]
+
+; Trabajo «Imprimación epoxi» del paso «¿Qué trabajo vas a hacer?» del menú.
+; Imprimación epoxi 2K: protege contra la corrosión y es la base del aparejo. Una capa.
+; No lleva valores técnicos: espesores y manos salen del producto al que apunta (data/productos/imprimacion_epoxi.tres).
+; Explicación para Fede: data/trabajos/README.md.
+
+[resource]
+script = ExtResource("1_trabajo")
+id = "imprimacion_epoxi"
+nombre = "Imprimación epoxi"
+grupo = "fondo"
+orden = 2
+producto_id = "imprimacion_epoxi"
