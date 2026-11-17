@@ -70,6 +70,11 @@ var distancia_humeda_m: float
 var distancia_muy_humeda_m: float
 var humedad_maxima_cerca: float
 
+## Asimetría del abanico (0–1; boquilla sucia, rutina de preparación de la fase 3d): el reparto se inclina a lo largo del eje mayor, de
+## modo que un lado carga (1 + a) veces y el otro (1 − a) veces lo normal en su borde (a = 0: abanico simétrico). Una inclinación
+## lineal no cambia la masa total del abanico. Igual en shaders/deposito.glsl (par.m[4].w).
+var asimetria_abanico: float = 0.0
+
 ## Distancia de Mahalanobis² del borde del abanico (el abanico es la elipse a × b).
 var corte_mahalanobis2: float
 ## Distancia de Mahalanobis (en sigmas) donde empieza la caída del borde y donde acaba.
@@ -77,6 +82,16 @@ var inicio_borde: float
 var fin_borde: float
 ## 1 / (masa de la gaussiana recortada y suavizada): renormaliza el reparto.
 var normalizacion_recorte: float
+
+
+## Una copia con los mismos valores (para usarla en otro hilo sin compartirla con quien sigue cambiando la original: la mancha de la
+## probeta de la rutina de preparación).
+func copiar() -> ModeloPulverizacion:
+	var copia := ModeloPulverizacion.new()
+	for propiedad: Dictionary in get_property_list():
+		if int(propiedad["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			copia.set(propiedad["name"], get(propiedad["name"]))
+	return copia
 
 
 static func crear(pistola: FichaPistola, ajustes: AjustesPintura) -> ModeloPulverizacion:
@@ -223,6 +238,9 @@ func tasa_um_s(punto: Vector3, normal: Vector3, boquilla: Vector3, eje: Vector3,
 		return 0.0
 	var ventana := ventana_borde(sqrt(m2), inicio_borde, fin_borde)
 	var g := exp(-0.5 * m2) * ventana * normalizacion_recorte / (TAU * sigmas.x * sigmas.y)
+	if asimetria_abanico != 0.0:
+		# sigmas.x ÷ sigma_relativa = semieje mayor a esta distancia.
+		g *= maxf(1.0 + asimetria_abanico * x * sigma_relativa / sigmas.x, 0.0)
 	return caudal_ml_min / 60.0 * eficiencia_a(z, factor_eficiencia) * g * coseno
 
 
@@ -308,7 +326,7 @@ static func volumen_emitido_ml(subpasos_: PackedFloat32Array) -> float:
 ##   m1 = (sigma_relativa, corte_mahalanobis², normalizacion_recorte, eficiencia_base × factor)
 ##   m2 = (perdida_por_m, inicio_borde, fin_borde, ·)
 ##   m3 = (inicio_seco, fin_seco, distancia_humeda, distancia_muy_humeda)
-##   m4 = (humedad_maxima_cerca, factor_humedad, ·, ·)
+##   m4 = (humedad_maxima_cerca, factor_humedad, ·, asimetria_abanico)
 ## Los huecos (·) los rellena MotorPinturaGPU (ver shaders/deposito.glsl). Las medidas
 ## del abanico no van aquí: viajan en cada subpaso (ver FLOATS_POR_SUBPASO).
 func parametros_gpu(c: CondicionesPulverizacion) -> PackedFloat32Array:
@@ -317,5 +335,5 @@ func parametros_gpu(c: CondicionesPulverizacion) -> PackedFloat32Array:
 		sigma_relativa, corte_mahalanobis2, normalizacion_recorte, eficiencia_base * c.factor_eficiencia,
 		perdida_eficiencia_por_m, inicio_borde, fin_borde, 0.0,
 		c.inicio_seco_m, c.fin_seco_m, c.distancia_humeda_m, c.distancia_muy_humeda_m,
-		c.humedad_maxima_cerca, c.factor_humedad, 0.0, 0.0,
+		c.humedad_maxima_cerca, c.factor_humedad, 0.0, asimetria_abanico,
 	])

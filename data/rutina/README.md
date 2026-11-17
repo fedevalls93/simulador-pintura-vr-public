@@ -48,3 +48,17 @@ con más segundos que el máximo de la ficha, sale más piel de naranja. No hay 
 2. `tools/check.sh` (comprueba la ficha entera: coherencia, tests de la lógica con estos valores).
 3. En escritorio (`docs/como-ejecutar.md`): paso «Antes de pintar» → aparece la mesa. Con las gafas: lo de «Pruebas pendientes con
    gafas» (`docs/pruebas-pendientes-gafas.md`).
+
+## Purgar, limpiar, probeta y motas (PR 3d-2)
+
+| Grupo | Qué fija |
+|---|---|
+| Cubo y probeta | Sitio, tamaño y rejilla (64 × 32) del cubo de purga y de la probeta; sitio del trapo |
+| Purgar la pistola | `ml_purga` (residuo = e^(−ml ÷ ml_purga)), residuo con el que la purga es buena, factor si viene sin limpiar, distancia al cubo, vibración y aviso de Medio |
+| Limpiar la pistola | Giro de la boquilla en el cubo (720°), y el trapo (radio, frotado mínimo, velocidad máxima) |
+| Prueba de abanico | Distancia y ángulo con los que cuenta, ml mínimos, probabilidad de boquilla sucia por nivel (Fácil 0 · Medio 0,25 · Difícil 0,25), asimetría 20–40 % y cuánto reparto desigual se ve «torcido» |
+| Motas | Densidad máxima por dm², espesor de cada mota (µm) y rejilla de sitios (128 × 128, independiente de la resolución del mapa) |
+| Escritorio | Grados por muesca de la rueda al girar la boquilla (30°) |
+
+Los pesos de las motas (`penalizacion_defectos["mota"]` 0,2) y la agrupación por zona afectada (radio 3 cm, 1 por dm², al menos 2 motas) están en
+`data/evaluacion/por_defecto.tres`. La tecla de coger la pistola en escritorio (G, contexto `"rutina"`) está en `data/controles/por_defecto.tres`.

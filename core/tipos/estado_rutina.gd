@@ -72,6 +72,51 @@ const VISCOSIDAD_ALTA := 1
 ## A partir de cuántos segundos sin pintura se avisa (data/rutina/).
 @export var segundos_minimos_sin_pintura: float = 0.0
 
+@export_group("Purga y limpieza de la pistola")
+## Lo que se copia de data/rutina/ al crear el estado (así la pintura y la evaluación no tienen que cargar la ficha): ml de pintura
+## para que el residuo baje a 1/e, residuo con el que la purga es buena, cuántas veces más hay que purgar si la pistola viene sin
+## limpiar y la pintura que da la pistola a caudal máximo (ml/min; para decir cuántos segundos hacen falta).
+@export var ml_purga: float = 0.0
+@export var residuo_bueno: float = 0.0
+@export var factor_purga_sin_limpiar: float = 1.0
+@export var caudal_purga_ml_min: float = 0.0
+## Pintura (ml) y tiempo (s) que ha salido al cubo de purga con el gatillo apretado, y cuántos ml han salido fuera del cubo.
+@export var purga_ml: float = 0.0
+@export var purga_s: float = 0.0
+@export var purga_fuera_ml: float = 0.0
+## La pistola viene sin limpiar (restos del intento o de la capa anterior): hace falta purgar más. restos_de: producto de esos restos.
+@export var pistola_sin_limpiar: bool = false
+@export var restos_de: String = ""
+## true si en un sistema de capas la pistola viene de pintar otra capa (la causa dice «entre capas»).
+@export var entre_capas: bool = false
+## Se ha limpiado la pistola con el trapo con disolvente (frotado en m) y la boquilla (giro en grados) en este intento.
+@export var limpieza_trapo_hecha: bool = false
+@export var frotado_m: float = 0.0
+@export var giro_boquilla_grados: float = 0.0
+@export var boquilla_limpiada: bool = false
+
+@export_group("Boquilla y prueba de abanico")
+## La boquilla está sucia (sembrada al azar o por no limpiar la pistola en el intento anterior) y cuánto tuerce el abanico (0–1).
+@export var boquilla_sucia: bool = false
+@export var boquilla_sembrada: bool = false
+@export var boquilla_asimetria: float = 0.0
+## Prueba en la probeta: cuántas veces se ha hecho, la última distancia (m) y cuánto se desvió el centro de masas de la mancha
+## (fracción del ancho; + hacia el lado cargado) y si salió torcida.
+@export var probeta_veces: int = 0
+@export var probeta_distancia_m: float = 0.0
+@export var probeta_desviacion: float = 0.0
+@export var probeta_torcida: bool = false
+## true si la boquilla se limpió DESPUÉS de ver la mancha torcida en la probeta.
+@export var limpiada_tras_probeta: bool = false
+
+@export_group("Motas")
+## Sitios posibles de motas de este intento: semilla (repetible), densidad máxima por dm², espesor de cada mota (µm) y rejilla de
+## referencia. Lo lee paint/ (SitiosDefectos).
+@export var motas_semilla: int = 0
+@export var motas_densidad_dm2: float = 0.0
+@export var motas_espesor_um: float = 0.0
+@export var motas_rejilla: int = 0
+
 
 ## Copia de la ficha del producto lo que hace falta para juzgar la mezcla sin volver a la ficha (que no se puede
 ## cargar desde el hilo de la evaluación).
@@ -88,6 +133,105 @@ func aplicar_ficha(producto: FichaProducto) -> void:
 	viscosidad_ficha_s = producto.viscosidad_ficha_s()
 	viscosidad_min_s = producto.viscosidad_min_ford4_s
 	viscosidad_max_s = producto.viscosidad_max_ford4_s
+
+
+## Copia de data/rutina/ lo que hace falta para juzgar la purga y la probeta y repartir las motas (la pistola da el caudal máximo).
+func aplicar_configuracion(cfg: ConfiguracionRutina, pistola: FichaPistola) -> void:
+	if cfg == null:
+		return
+	ml_purga = cfg.ml_purga
+	residuo_bueno = cfg.residuo_bueno
+	factor_purga_sin_limpiar = cfg.factor_purga_sin_limpiar
+	caudal_purga_ml_min = pistola.caudal_maximo_ml_min if pistola != null else 0.0
+	motas_densidad_dm2 = cfg.densidad_maxima_motas_dm2
+	motas_espesor_um = cfg.espesor_mota_um
+	motas_rejilla = cfg.rejilla_sitios
+
+
+# --- Purgar y limpiar la pistola ---------------------------------------------------------------
+
+## ml de pintura para que el residuo baje a 1/e con la pistola que hay: más si viene sin limpiar.
+func ml_purga_efectivos() -> float:
+	return ml_purga * (factor_purga_sin_limpiar if restos_pendientes() else 1.0)
+
+
+## true si la pistola venía sin limpiar y aún no se ha limpiado con el trapo.
+func restos_pendientes() -> bool:
+	return pistola_sin_limpiar and not limpieza_trapo_hecha
+
+
+## Residuo (0 = pistola purgada; 1 = sin purgar) con la pintura que ha salido al cubo: exp(−ml ÷ ml_purga). 0 si no se pidió la rutina.
+func residuo_pistola() -> float:
+	if not pedida or ml_purga <= 0.0:
+		return 0.0
+	return exp(-purga_ml / ml_purga_efectivos())
+
+
+## Carga de suciedad `s` (0–1) cuando ya han salido ml_pintados de la pistola pintando: el residuo sigue bajando con la pintura que se
+## gasta. 0 = nada que sacar (el shader del depósito no hace nada). Con ella, los sitios de motas con u < s se activan.
+func carga_suciedad(ml_pintados: float) -> float:
+	if not pedida or ml_purga <= 0.0:
+		return 0.0
+	return residuo_pistola() * exp(-maxf(ml_pintados, 0.0) / ml_purga_efectivos())
+
+
+## true si la purga es buena (el residuo está por debajo del bueno).
+func purga_buena() -> bool:
+	return residuo_pistola() <= residuo_bueno + 1.0e-6
+
+
+## ml de pintura que hacen falta para dejar el residuo en el bueno, y los segundos con el gatillo a fondo (la pistola de serie).
+func ml_purga_necesarios() -> float:
+	if ml_purga <= 0.0 or residuo_bueno <= 0.0:
+		return 0.0
+	return ml_purga_efectivos() * log(1.0 / residuo_bueno)
+
+
+func segundos_purga_necesarios() -> float:
+	return ml_purga_necesarios() / (caudal_purga_ml_min / 60.0) if caudal_purga_ml_min > 0.0 else 0.0
+
+
+## Cuánto tuerce el abanico la boquilla (0 si está limpia, o la limpiaste).
+func asimetria_abanico() -> float:
+	return boquilla_asimetria if boquilla_sucia and not boquilla_limpiada else 0.0
+
+
+## true si en este intento se puede aplicar un defecto de la rutina sobre la pieza (hay motas que repartir).
+func hay_motas_posibles() -> bool:
+	return pedida and motas_densidad_dm2 > 0.0 and ml_purga > 0.0
+
+
+## Texto de la causa de las motas: la purga corta o la pistola sin limpiar. Vacío si no se pidió la rutina o no hay causa.
+func texto_causa_motas() -> String:
+	if not pedida:
+		return ""
+	var partes := PackedStringArray()
+	if restos_pendientes():
+		var restos := " (restos de %s)" % restos_de if not restos_de.is_empty() else ""
+		partes.append("pistola sin limpiar %s%s" % ["entre capas" if entre_capas else "tras el intento anterior", restos])
+	if not purga_buena():
+		var necesarios := "hacen falta unos %s s" % FormatoEs.num(segundos_purga_necesarios(), 0)
+		if purga_s > 0.0:
+			partes.append("pistola sin purgar (purgaste %s s; %s)" % [FormatoEs.num(purga_s, 1), necesarios])
+		else:
+			partes.append("pistola sin purgar (%s)" % necesarios)
+	if partes.is_empty():
+		partes.append("restos en la pistola (purgaste %s s)" % FormatoEs.num(purga_s, 1))
+	return "; ".join(partes)
+
+
+## Paso de la rutina del que salen las motas (para el informe): «limpieza» si la pistola venía sin limpiar y «purga» si no.
+func paso_de_las_motas() -> String:
+	return "limpieza" if restos_pendientes() else "purga"
+
+
+## Texto de la causa del abanico torcido (vacío si la boquilla no tuerce el abanico en este intento).
+func texto_causa_abanico() -> String:
+	if asimetria_abanico() <= 0.0:
+		return ""
+	if probeta_veces <= 0:
+		return "abanico torcido (boquilla sucia); no hiciste la prueba de abanico"
+	return "abanico torcido (boquilla sucia); hiciste la prueba de abanico pero no limpiaste la boquilla"
 
 
 # --- Lo que sale de la mezcla ----------------------------------------------------------------
@@ -216,10 +360,47 @@ func lineas_informe() -> PackedStringArray:
 		lineas.append("Medida con la copa no válida: %s." % medida_motivo)
 	else:
 		lineas.append("Viscosidad: no la mediste con la copa (la mezcla tenía %s s)." % FormatoEs.num(viscosidad_s, 1))
+	lineas.append_array(lineas_pistola())
 	for aviso in avisos():
 		lineas.append(aviso)
 	if sin_descuento:
 		lineas.append("Los defectos de la rutina no restan nota en este nivel.")
+	return lineas
+
+
+## Líneas del informe de la pistola: purga, limpieza y prueba de abanico (en el estilo de docs/propuesta-fase-3d.md).
+func lineas_pistola() -> PackedStringArray:
+	var lineas := PackedStringArray()
+	if not pedida or ml_purga <= 0.0:
+		return lineas
+	var necesarios := FormatoEs.num(segundos_purga_necesarios(), 0)
+	if purga_ml <= 0.0:
+		lineas.append("Purga: no purgaste la pistola en el cubo; hacen falta unos %s s." % necesarios)
+	elif purga_buena():
+		lineas.append("Purga: %s s en el cubo (%s ml): bien." % [FormatoEs.num(purga_s, 1), FormatoEs.num(purga_ml, 0)])
+	else:
+		lineas.append("Purga: %s s en el cubo (%s ml); hacen falta unos %s s." % [FormatoEs.num(purga_s, 1),
+				FormatoEs.num(purga_ml, 0), necesarios])
+	if pistola_sin_limpiar:
+		var restos := " (restos de %s)" % restos_de if not restos_de.is_empty() else ""
+		if limpieza_trapo_hecha:
+			lineas.append("Limpieza: la pistola venía sin limpiar%s y la limpiaste con el trapo." % restos)
+		else:
+			lineas.append("Limpieza: la pistola venía sin limpiar%s y no la limpiaste." % restos)
+	elif limpieza_trapo_hecha:
+		lineas.append("Limpieza: limpiaste la pistola con el trapo.")
+	if probeta_veces > 0:
+		var texto := "Prueba de abanico: hecha (%s %s a %s cm)." % [probeta_veces, "vez" if probeta_veces == 1 else "veces",
+				FormatoEs.num(probeta_distancia_m * 100.0, 0)]
+		if boquilla_sucia:
+			texto += " La boquilla estaba sucia y %s." % (("la limpiaste después de ver la mancha torcida" if limpiada_tras_probeta
+					else "la limpiaste") if boquilla_limpiada else "no la limpiaste")
+		lineas.append(texto)
+	elif boquilla_sucia:
+		lineas.append("Prueba de abanico: no la hiciste y la boquilla estaba sucia%s." % (
+				" (la limpiaste igualmente)" if boquilla_limpiada else ""))
+	else:
+		lineas.append("Prueba de abanico: no la hiciste (la boquilla estaba limpia: esta vez no ha tenido consecuencia).")
 	return lineas
 
 
@@ -299,6 +480,32 @@ func a_diccionario() -> Dictionary:
 			"motivo": medida_motivo,
 			"veces": medidas,
 		},
+		"purga": {
+			"hecha": purga_ml > 0.0,
+			"segundos": purga_s,
+			"ml": purga_ml,
+			"fuera_del_cubo_ml": purga_fuera_ml,
+			"residuo": residuo_pistola(),
+			"buena": purga_buena(),
+			"necesarios_s": segundos_purga_necesarios(),
+			"sin_limpiar": pistola_sin_limpiar,
+		},
+		"limpieza": {
+			"trapo": limpieza_trapo_hecha,
+			"frotado_m": frotado_m,
+			"boquilla": boquilla_limpiada,
+			"giro_grados": giro_boquilla_grados,
+		},
+		"probeta": {
+			"hecha": probeta_veces > 0,
+			"veces": probeta_veces,
+			"distancia_m": probeta_distancia_m,
+			"desviacion": probeta_desviacion,
+			"torcida": probeta_torcida,
+			"boquilla_sucia": boquilla_sucia,
+			"sembrada": boquilla_sembrada,
+			"asimetria": boquilla_asimetria,
+		},
 		"deposito": {
 			"ml": deposito_ml,
 			"necesaria_ml": pintura_necesaria_ml,
@@ -308,3 +515,16 @@ func a_diccionario() -> Dictionary:
 	}
 	d["avisos"] = Array(avisos())
 	return d
+
+
+## Lo que la mesa necesita saber de la pistola al abrirse (se vuelve a «Antes de pintar» en el mismo intento): lo purgado, lo limpiado,
+## la prueba de abanico y cuánto tuerce el abanico la boquilla (si está sucia).
+func previa_pistola() -> Dictionary:
+	return {
+		"purga_ml": purga_ml, "purga_s": purga_s, "purga_fuera_ml": purga_fuera_ml,
+		"frotado_m": frotado_m, "giro_grados": giro_boquilla_grados,
+		"probeta_veces": probeta_veces, "probeta_distancia_m": probeta_distancia_m,
+		"probeta_desviacion": probeta_desviacion, "probeta_torcida": probeta_torcida,
+		"asimetria": boquilla_asimetria if boquilla_sucia else 0.0,
+		"sin_limpiar": pistola_sin_limpiar,
+	}

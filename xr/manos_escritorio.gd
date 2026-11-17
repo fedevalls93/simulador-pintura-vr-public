@@ -10,12 +10,20 @@ extends RefCounted
 ##   Espacio (o la tecla de data/rutina/) .... cronómetro: el gatillo de la otra mano
 ##   Clic derecho + ratón, WASD ... mirar y moverse, como siempre
 ##
+## Con la pistola cogida del gancho (tecla G, contexto «rutina» de data/controles/; fase 3d-2) el clic y la rueda dejan de ser de la mano: son de la
+## pistola, como al pintar (apuntar con el ratón, clic = gatillo, rueda = distancia), salvo la rueda con la boquilla dentro del cubo, que la gira
+## (con el trapo en la mano, arrastrar el ratón es frotar: es solo mover la mano).
+##
 ## La mano del ratón es la mano &"derecha" y el gatillo de la otra mano (el cronómetro), la &"izquierda". Los
 ## valores (altura, grados por muesca, tecla) salen de data/rutina/. Lo usa ControlEscritorio (xr/control_escritorio.gd).
 
 ## Dice si esa mano lleva algo ahora (-> bool): lo pone quien monta la escena (core/principal) con la rutina. Con él,
 ## un clic que no ha cogido nada no deja el agarre apretado (el siguiente clic vuelve a intentarlo).
 var consulta_lleva: Callable = Callable()
+## Dice si la boquilla de la pistola está dentro del cubo de purga (-> bool): con ella, la rueda gira la boquilla.
+var consulta_boquilla_en_cubo: Callable = Callable()
+## true mientras la pistola está en la mano del ratón: el clic y la rueda son de la pistola.
+var modo_pistola: bool = false
 
 var activo: bool = false
 ## Altura de la mano (m, global) y lo que se ha inclinado (grados; + hacia la derecha de la pantalla).
@@ -28,6 +36,7 @@ var _altura_mesa_m: float = 0.0
 var _posicion := Vector3.ZERO
 var _hay_posicion: bool = false
 var _desde_clic_s: float = 0.0
+var _giro_pendiente_grados: float = 0.0
 
 
 func _init(cfg: ConfiguracionRutina = null) -> void:
@@ -43,17 +52,30 @@ func activar(altura_mesa_m: float) -> void:
 	agarre = 0.0
 	_hay_posicion = false
 	_desde_clic_s = 0.0
+	modo_pistola = false
+	_giro_pendiente_grados = 0.0
 
 
 func desactivar() -> void:
 	activo = false
 	agarre = 0.0
+	modo_pistola = false
+	_giro_pendiente_grados = 0.0
+
+
+## La pistola pasa a la mano del ratón (true: el agarre queda apretado y el clic y la rueda son de la pistola) o se cuelga (false).
+func forzar_agarre(pistola_en_mano: bool) -> void:
+	modo_pistola = pistola_en_mano and activo
+	agarre = 1.0 if modo_pistola else 0.0
+	_desde_clic_s = 0.0
 
 
 ## Un botón del ratón. Devuelve true si lo ha atendido (clic izquierdo y rueda); el resto, para quien mira y mueve.
 func al_pulsar_raton(boton: InputEventMouseButton) -> bool:
 	if not activo:
 		return false
+	if modo_pistola:
+		return _al_pulsar_con_pistola(boton)
 	match boton.button_index:
 		MOUSE_BUTTON_LEFT:
 			if boton.pressed:
@@ -73,6 +95,17 @@ func al_pulsar_raton(boton: InputEventMouseButton) -> bool:
 	return false
 
 
+## Con la pistola en la mano: el clic es el gatillo (no es de la mano) y la rueda gira la boquilla solo si está en el cubo (si no, es la distancia).
+func _al_pulsar_con_pistola(boton: InputEventMouseButton) -> bool:
+	if boton.button_index != MOUSE_BUTTON_WHEEL_UP and boton.button_index != MOUSE_BUTTON_WHEEL_DOWN:
+		return false
+	if not (consulta_boquilla_en_cubo.is_valid() and bool(consulta_boquilla_en_cubo.call())):
+		return false
+	if boton.pressed:
+		_giro_pendiente_grados += _cfg.escritorio_grados_giro_boquilla_por_muesca * maxf(boton.factor, 1.0)
+	return true
+
+
 ## La entrada de una mano en este fotograma. camara y posicion_raton: de dónde sale el rayo del cursor.
 func entrada(mano: StringName, camara: Camera3D, posicion_raton: Vector2, delta: float) -> EntradaMano:
 	if mano == &"izquierda":
@@ -87,7 +120,10 @@ func entrada(mano: StringName, camara: Camera3D, posicion_raton: Vector2, delta:
 	adelante = adelante.normalized() if not adelante.is_zero_approx() else Vector3.FORWARD
 	var base := Basis(adelante, deg_to_rad(inclinacion_grados))
 	_actualizar_agarre(delta)
-	return EntradaMano.crear(mano, Transform3D(base, posicion), agarre, 0.0, Vector3.ZERO, activo)
+	var entrada_derecha := EntradaMano.crear(mano, Transform3D(base, posicion), agarre, 0.0, Vector3.ZERO, activo)
+	entrada_derecha.giro_grados = _giro_pendiente_grados
+	_giro_pendiente_grados = 0.0
+	return entrada_derecha
 
 
 ## El punto en que el rayo del cursor corta el plano horizontal de la mano (si no lo corta, el último).

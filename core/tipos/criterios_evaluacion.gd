@@ -15,8 +15,10 @@ extends Resource
 ##   superficies verticales y con productos poco viscosos; lo calcula paint/).
 ## "piel_naranja": la pintura de esa zona se echó lejos, demasiado deprisa o con poca presión.
 ## "pulverizado_seco": buena parte de la pintura llegó seca (pistola lejos o presión alta).
+## "mota": granos en la película (rutina de preparación, fase 3d: pistola sin purgar ni limpiar). Cada mota mide ~1 mm, así que se
+##   agrupan por ZONA AFECTADA (agrupacion_*): lo que cuenta es el área de esa zona frente a area_minima_defecto_cm2.
 const TIPOS_DEFECTO := ["descuelgue", "exceso_espesor", "falta_espesor", "sin_cubrir", "piel_naranja",
-		"pulverizado_seco"]
+		"pulverizado_seco", "mota"]
 ## Tipo de mano que se evalúa (se elige antes de pintar): normal o capa fina (mano de niebla
 ## o capa abierta), cada una con su espesor objetivo (FichaProducto).
 const MANO_NORMAL := "normal"
@@ -80,6 +82,12 @@ var velocidad_optima_max_m_s: float:
 ## Cuánto resta de la puntuación de defectos (0–1) un defecto de severidad 1 en una
 ## zona de peso 1. Una clave por cada tipo de TIPOS_DEFECTO.
 @export var penalizacion_defectos: Dictionary = {}
+## Defectos pequeños y dispersos (motas): una mota suelta mide mucho menos que area_minima_defecto_cm2, así que se agrupan por zona
+## afectada. La densidad (defectos por dm²) se suaviza con un radio de agrupación; es zona afectada donde la densidad pasa del
+## mínimo y hay al menos `agrupacion_numero_minimo` defectos en ese radio; cada zona conectada es UN defecto (con su área y su número).
+@export var agrupacion_radio_m: float = 0.0
+@export var agrupacion_densidad_minima_dm2: float = 0.0
+@export var agrupacion_numero_minimo: int = 0
 ## Velocidad por debajo de la cual se considera que la pistola está parada (m/s).
 @export var velocidad_parada_m_s: float = 0.0
 ## Tiempo parado encima de una zona que se señala como causa (s).
@@ -283,6 +291,8 @@ func validar() -> PackedStringArray:
 		errores.append("El área mínima de defecto debe ser mayor que 0.")
 	if area_severidad_maxima_pct <= 0.0:
 		errores.append("El área de severidad máxima debe ser mayor que 0.")
+	if agrupacion_radio_m <= 0.0 or agrupacion_densidad_minima_dm2 <= 0.0 or agrupacion_numero_minimo < 1:
+		errores.append("La agrupación de defectos por zona afectada necesita radio, densidad mínima y número mínimo mayores que 0.")
 	if maximo_defectos_por_tipo <= 0:
 		errores.append("El máximo de defectos por tipo debe ser mayor que 0.")
 	for tipo: String in TIPOS_DEFECTO:

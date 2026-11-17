@@ -90,6 +90,8 @@ var reguladores_bloqueados: bool = false
 ## Dice si hay un menú abierto (-> bool): los botones y teclas de contexto "menu" mandan
 ## sobre los de "juego" (ver MapaControles). La pone core/principal; sin ella, nunca.
 var consulta_menu_abierto: Callable = Callable()
+## Dice si la mesa de preparación está a la vista (-> bool; la pone core/principal): valen las teclas del contexto «rutina».
+var consulta_rutina_abierta: Callable = Callable()
 ## Estado de la sesión de las gafas (null sin OpenXR).
 var ciclo_sesion: CicloSesionXR = null
 ## true en las Pico (APK): al pararse la sesión no hay escritorio al que pasar. Los
@@ -125,6 +127,7 @@ func _ready() -> void:
 		push_error("RigAlumno: data/controles incorrecto: %s" % error)
 	_escritorio.mapa_controles = mapa_controles
 	_escritorio.consulta_menu_abierto = menu_abierto
+	_escritorio.consulta_rutina_abierta = rutina_abierta
 	_mando_derecho.button_pressed.connect(_al_cambiar_boton.bind(_mando_derecho, true))
 	_mando_derecho.button_released.connect(_al_cambiar_boton.bind(_mando_derecho, false))
 	_mando_izquierdo.button_pressed.connect(_al_cambiar_boton.bind(_mando_izquierdo, true))
@@ -247,6 +250,22 @@ func obtener_eje(accion: StringName) -> Vector2:
 	if not mando.get_is_active():
 		return Vector2.ZERO
 	return mapa_controles.aplicar_zona_muerta(mando.get_vector2(entrada["entrada"]))
+
+
+## true si la mesa de preparación está a la vista (ver consulta_rutina_abierta).
+func rutina_abierta() -> bool:
+	return consulta_rutina_abierta.is_valid() and bool(consulta_rutina_abierta.call())
+
+
+## Sin gafas: la pistola pasa a la mano del ratón (el clic dispara y la rueda la aleja o gira la boquilla) o se cuelga. Con gafas no hace nada.
+func activar_pistola_escritorio(en_mano: bool) -> void:
+	if not _es_vr:
+		_escritorio.manos.forzar_agarre(en_mano)
+
+
+## Sin gafas: dice si la boquilla está dentro del cubo de purga (-> bool): con ella, la rueda gira la boquilla.
+func establecer_consulta_boquilla_en_cubo(consulta: Callable) -> void:
+	_escritorio.manos.consulta_boquilla_en_cubo = consulta
 
 
 ## true si hay un menú abierto (ver consulta_menu_abierto).

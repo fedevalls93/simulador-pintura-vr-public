@@ -144,3 +144,14 @@ presencia que se haya quedado sin su vuelta: funciona en cualquier orden.
   Los valores salen de `data/rutina/`. El mismo código de `rutina/` decide el resultado con los dos manejos.
 - `activar_manos_escritorio(activas, altura_mesa_m)`, `establecer_consulta_agarre(consulta)`, `vibrar_mano(mano, amplitud)`.
 - Con la mesa a la vista, sin gafas, el clic izquierdo y la rueda son de las manos y no de la pistola (que cuelga de su gancho).
+
+## Pistola, trapo y contexto «rutina» (fase 3d-2)
+
+- Con la mesa a la vista, la **pistola es un objeto más** de `rutina/` (`AgarreObjetos`, solo la coge la mano de la pistola, con el agarre cerca del
+  gancho): `core/principal.gd` la pasa a la mano (`sujetar_herramienta`) al cogerla y la cuelga al soltarla.
+- **Sin gafas** (`ManosEscritorio`): la tecla **G** (acción `pistola_mesa`, **contexto `"rutina"`** de `data/controles/`, solo con la mesa a la vista)
+  coge o cuelga la pistola. Con la pistola en la mano, el clic es el gatillo y la rueda aleja la pistola, **salvo con la boquilla dentro del cubo de
+  purga, donde la rueda gira la boquilla** (30° por muesca; `EntradaMano.giro_grados`). Sin la pistola, el ratón es la mano (clic = coger / soltar, rueda =
+  inclinar) y **arrastrar el ratón con el trapo** en la mano es frotar.
+- `MapaControles`: contexto nuevo `CONTEXTO_RUTINA` (`vale_en(a, menu_abierto, rutina_abierta)`); `RigAlumno.consulta_rutina_abierta`,
+  `activar_pistola_escritorio()`, `establecer_consulta_boquilla_en_cubo()`. Con gafas el giro sale de la pose de la muñeca (alrededor del eje de la pistola).

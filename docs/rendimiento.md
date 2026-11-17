@@ -421,6 +421,22 @@ GPU ms; las medidas de hoy —72 FPS, GPU 4,5 ms en el menú— son **sin la mes
 
 Si no llega a 72 FPS, **se recorta la mesa antes de seguir con el PR 3d-2** (menos objetos, menos triángulos, la escala del vaso sin etiqueta).
 
+## Cubo, probeta y trapo de la mesa (fase 3d, PR 3d-2, 17 nov 2026)
+
+Al purgar, limpiar y hacer la prueba de abanico, la mesa suma: el **cubo de purga**, el **papel de la probeta** (un plano con **una textura de
+64 × 32 = 8 KB** que se actualiza cada 0,2 s) con su soporte, el **trapo** y la **barra de «limpio»** (Fácil). Pintando sigue siendo **0** (la mesa se oculta).
+Medido con `CosteEscena` (peor caso, mismo test): **+16 mallas** (antes +11; tope 18), **+1.454 triángulos** (tope 3.000), **4 materiales solo la mesa**
+y hasta **6** con el chorro de la purga (papel con textura y chorro gris → color del producto; el test pasa de 4 a 6) y **6 etiquetas 3D** (la barra de
+«limpio»). Sin luces, sombras ni partículas nuevas. El chorro de la purga es el cilindro compartido de siempre.
+
+- **La mancha de la probeta no pesa en el hilo de las gafas:** se calcula en otro hilo (`TareaSegundoPlano`, un lote cada 0,2 s) solo en las celdas que toca el
+  abanico. En el hilo principal solo se apunta la muestra: **~0,2 ms el peor fotograma** (medido en un PC; `test_probeta.gd`). El cálculo en el hilo principal
+  costaba ~2 ms por fotograma.
+- **Motas en el depósito (GPU):** el shader solo lee la textura de sitios si hay carga de suciedad (condición uniforme en las constantes; coste 0 en feria, práctica
+  rápida y rutina bien hecha). Con carga, una lectura de un canal por texel y unas comparaciones, frente a lo que ya hace el depósito por texel (leer punto, normal y
+  área horneados). **Hay que medirlo con gafas** (GPU pintando hoy: 8–12 ms de 13,9 en las Pico) y repetir `test_motor_gpu.gd` con GPU.
+- Una **textura más por pieza** en el motor de GPU (sitios, R32F: 1 MB con el mapa de 512 de las Pico, 16 MB con el de 2048 del PC).
+
 ## Lo que falta (fuera de este cambio)
 
 1. **paint/ — preparar pieza en GPU**: lo de *Lo que queda* arriba, medirlo con gafas.

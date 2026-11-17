@@ -20,6 +20,11 @@ var _exceso_max := PackedFloat32Array()
 var _seco := PackedFloat32Array()
 var _previo := PackedFloat32Array()
 var _manos := PackedFloat32Array()
+## Motas que han salido en cada texel (0 o 1) y sitios posibles (u de cada texel; vacío = no hay): ver MotorPintura.establecer_sitios_motas.
+var _motas := PackedFloat32Array()
+var _sitios := PackedFloat32Array()
+var _espesor_mota_um: float = 0.0
+var _carga_motas: float = 0.0
 ## Factor de bordes y cantos (fijo).
 var _factor := PackedFloat32Array()
 var _visual := PackedFloat32Array()
@@ -47,7 +52,7 @@ func preparar(geometria_: MapaGeometria, modelo_: ModeloPulverizacion, configura
 	configuracion = configuracion_
 	var n := geometria.ancho * geometria.alto
 	for capa: PackedFloat32Array in [_espesor, _ultimo_deposito, _fluido, _fluido_t, _longitud, _exceso_max,
-			_seco, _previo, _manos, _visual, _aplicacion]:
+			_seco, _previo, _manos, _motas, _visual, _aplicacion]:
 		capa.resize(n)
 	_acabado.resize(n * 4)
 	_indices.clear()
@@ -133,12 +138,27 @@ func depositar(subpasos: PackedFloat32Array, tiempo_s: float, condiciones: Condi
 		_fluido[i] += fluido * f
 		if configuracion.umbral_descuelgue_um > 0.0:
 			_exceso_max[i] = maxf(_exceso_max[i], _fluido[i] - configuracion.umbral_descuelgue_um)
-		_espesor[i] += incremento
+		# Motas (ver SitiosDefectos): a un sitio con u < s al que llega pintura le sale una mota, una sola vez. Igual en deposito.glsl.
+		var mota_um := 0.0
+		if _carga_motas > 0.0 and not _sitios.is_empty() and incremento > configuracion.incremento_minimo_humedo_um \
+				and _motas[i] < 0.5 and _sitios[i] < _carga_motas:
+			_motas[i] = 1.0
+			mota_um = _espesor_mota_um
+		_espesor[i] += incremento + mota_um
 		_seco[i] += seco * f
 		# µm × m² = ml
 		volumen_ml += incremento * _areas[k]
 	_espesor_cambiado = true
 	al_terminar.call(volumen_ml)
+
+
+func establecer_sitios_motas(u_por_texel: PackedFloat32Array, espesor_mota_um: float) -> void:
+	_sitios = u_por_texel.duplicate() if u_por_texel.size() == _espesor.size() else PackedFloat32Array()
+	_espesor_mota_um = espesor_mota_um
+
+
+func establecer_carga_motas(s: float) -> void:
+	_carga_motas = s
 
 
 func actualizar_acabado(tiempo_s: float) -> void:
@@ -159,32 +179,32 @@ func leer_espesor() -> PackedFloat32Array:
 
 
 func leer_capas() -> Dictionary:
-	return _capas_de(_seco, _previo, _manos, _exceso_max, _longitud, _fluido, _indices, _pendientes, configuracion)
+	return _capas_de(_seco, _previo, _manos, _motas, _exceso_max, _longitud, _fluido, _indices, _pendientes, configuracion)
 
 
 ## Copia el estado ahora (unos ms en el hilo principal); lo que cuesta, calcular la
 ## caída final de cada descuelgue, va en `leer`, en otro hilo.
 func pedir_datos_mapa(al_terminar: Callable, _ligera: bool = false) -> void:
 	al_terminar.call(_trabajo_datos_mapa(_espesor.duplicate(), _seco.duplicate(), _previo.duplicate(),
-			_manos.duplicate(), _exceso_max.duplicate(), _longitud.duplicate(), _fluido.duplicate(),
+			_manos.duplicate(), _motas.duplicate(), _exceso_max.duplicate(), _longitud.duplicate(), _fluido.duplicate(),
 			_indices.duplicate(), _pendientes.duplicate(), configuracion))
 
 
 static func _trabajo_datos_mapa(espesor: PackedFloat32Array, seco: PackedFloat32Array,
-		previo: PackedFloat32Array, manos: PackedFloat32Array, exceso_max: PackedFloat32Array,
+		previo: PackedFloat32Array, manos: PackedFloat32Array, motas: PackedFloat32Array, exceso_max: PackedFloat32Array,
 		longitud: PackedFloat32Array, fluido: PackedFloat32Array, indices: PackedInt32Array,
 		pendientes: PackedFloat32Array, configuracion_: ConfiguracionMotor) -> Callable:
 	return func() -> Dictionary:
 		return {
 			"espesor": espesor,
-			"capas": _capas_de(seco, previo, manos, exceso_max, longitud, fluido, indices, pendientes, configuracion_),
+			"capas": _capas_de(seco, previo, manos, motas, exceso_max, longitud, fluido, indices, pendientes, configuracion_),
 		}
 
 
 ## Las capas de leer_capas() a partir del estado de la película. Solo datos (también
 ## en otro hilo): descuelgue_m es lo que habrá caído cuando la película oree.
 static func _capas_de(seco: PackedFloat32Array, previo: PackedFloat32Array, manos: PackedFloat32Array,
-		exceso_max: PackedFloat32Array, longitud: PackedFloat32Array, fluido: PackedFloat32Array,
+		motas: PackedFloat32Array, exceso_max: PackedFloat32Array, longitud: PackedFloat32Array, fluido: PackedFloat32Array,
 		indices: PackedInt32Array, pendientes: PackedFloat32Array, configuracion_: ConfiguracionMotor) -> Dictionary:
 	var final := longitud.duplicate()
 	for k in indices.size():
@@ -195,6 +215,7 @@ static func _capas_de(seco: PackedFloat32Array, previo: PackedFloat32Array, mano
 		"pulverizado_seco_um": seco.duplicate(),
 		"fluido_previo_um": previo.duplicate(),
 		"manos": manos.duplicate(),
+		"motas": motas.duplicate(),
 		"exceso_fluido_max_um": exceso_max.duplicate(),
 		"descuelgue_m": final,
 	}
@@ -218,13 +239,14 @@ func escribir_espesor(datos: PackedFloat32Array, capas: Dictionary = {}) -> void
 	_seco = leer.call("pulverizado_seco_um")
 	_previo = leer.call("fluido_previo_um")
 	_manos = leer.call("manos")
+	_motas = leer.call("motas")
 	_exceso_max = leer.call("exceso_fluido_max_um")
 	_longitud = leer.call("descuelgue_m")
 	_espesor_cambiado = true
 
 
 func reiniciar() -> void:
-	for capa: PackedFloat32Array in [_espesor, _longitud, _exceso_max, _fluido, _seco, _previo, _manos,
+	for capa: PackedFloat32Array in [_espesor, _longitud, _exceso_max, _fluido, _seco, _previo, _manos, _motas,
 			_visual, _aplicacion, _acabado]:
 		capa.fill(0.0)
 	_ultimo_deposito.fill(NUNCA_S)

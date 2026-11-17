@@ -92,6 +92,43 @@ de abajo se ha visto con las gafas ni dibujado** (no hay GPU en los tests). Expl
 8. **Práctica rápida, modo feria y tutorial**: no piden la rutina (el equipo sale como dice la ficha) y **la feria arranca igual que antes**.
    En la práctica rápida, el botón **«Rutina»** abre «Antes de pintar» con la mesa.
 
+## Purgar y limpiar la pistola, probeta y motas (fase 3d, PR 3d-2, 17 nov 2026) — probar con el APK y en el PC, 40 minutos
+
+Lo nuevo: en **«Antes de pintar»** la **pistola se coge del gancho** (agarre de la mano de la pistola, acercándola), se **apunta al cubo de purga** y se
+dispara hasta que sale limpia; se **limpia** girando la muñeca con la boquilla dentro del cubo (720°) y frotando la boquilla con el **trapo con
+disolvente**; y se hace una **pasada o un disparo sobre la probeta** (papel en un soporte) para ver el abanico. Si se purga poco, si la pistola viene
+sin limpiar o si la boquilla está sucia, salen **motas** (de ~1 mm, en las primeras pasadas) o un **abanico torcido**. Está probado en headless y con
+gestos sintéticos; **nada de lo de abajo se ha visto con las gafas ni dibujado** (no hay GPU). El shader de depósito (`deposito.glsl`) lleva un cambio
+(motas y asimetría del abanico) que solo compila aquí: **hay que repetir `tests/paint/test_motor_gpu.gd` en el Mac / PC con GPU**. Explicación:
+`rutina/README.md`, `data/rutina/README.md`.
+
+1. **Coger y dejar la pistola** (agarre ≥ 0,7 a menos de 8 cm del gancho; solo la mano de la pistola):
+   - [ ] Coger la pistola del gancho y volver a dejarla es **cómodo** (¿el gancho está a buena altura? ¿se ve la pistola colgada?).
+   - [ ] Con la pistola en la mano **dispara** y **vibra**; al dejarla vuelve al gancho. «Rellenar» (pintando) **no** deja cogerla.
+2. **Purgar** (`ml_purga` 3 ml → ~4 s a caudal máximo; cubo de 9 cm de radio a 25 cm):
+   - [ ] **Apuntar al cubo** desde ~15 cm con el pulso es fácil. ¿Se ve la boca del cubo desde donde se dispara? ¿Se necesita un cubo más grande?
+   - [ ] El **chorro** (cilindro gris que pasa al color del producto) y la **vibración** se notan; **la barra de «limpio»** de Fácil se lee a 50 cm.
+   - [ ] Con 4 s de purga, ¿tiene sentido? (la pistola real purga en ~1–2 s). Ajustar `ml_purga`.
+   - [ ] Disparar a la pieza con la mesa abierta avisa «Aún no estás pintando» y no pinta.
+3. **Limpiar la boquilla y la pistola** (720°; 50 cm de frotado):
+   - [ ] **Girar la muñeca dos vueltas** con la pistola en la mano (soltando y volviendo a coger si hace falta) **no cansa** ni da giros falsos del seguimiento
+     (¿el giro acumulado sube solo?). ¿Es mejor menos de 720°? (`giro_limpiar_boquilla_grados`).
+   - [ ] **El trapo**: se coge y se frota la boquilla del gancho o de la mano sin que haga falta puntería fina (radio de 6 cm); la vibración se nota.
+4. **Probeta** (papel de 30 × 20 cm, mancha de 64 × 32 celdas de ~5 mm):
+   - [ ] **La mancha se lee** a 60 cm (celdas de 5 mm: ¿se aprecia la forma del abanico y que un lado carga más?). En Fácil, **la elipse ideal** verde ayuda.
+   - [ ] Con la boquilla sucia (Medio y Difícil, 1 de cada 4) la **asimetría se nota** en la probeta (20–40 %) **pero no es tan exagerada** que salte a la
+     vista en la pieza. Tras limpiar la boquilla, **papel nuevo** y mancha recta.
+   - [ ] **No hay tirones** al disparar a la probeta (el cálculo va en otro hilo; medir `[rendimiento]` con `adb logcat`).
+5. **Motas** (3 por dm² como máximo, ~1 mm, 80 µm):
+   - [ ] **Cuánto se ve una mota de ~1 mm en la Pico** (a 12 cm, ~2 mm de ancho de pixel en pantalla). En el PC (mapa de 2048) son varios texels; en la Pico
+     (mapa de 512) uno o dos: ¿se distinguen de la suciedad del texel? Si no se ven, subir `espesor_mota_um` o `densidad_maxima_motas_dm2`.
+   - [ ] Sin purgar (o con la pistola sin limpiar) salen motas **en las primeras pasadas**; con la purga buena, **ninguna** o casi.
+   - [ ] El **informe** («Antes de pintar») dice cuánto purgaste y la causa de las motas («pistola sin purgar (purgaste 0,9 s; hacen falta unos 4 s)…»).
+6. **Escritorio**: tecla **G** coge o cuelga la pistola con la mesa a la vista; ratón + clic para disparar; la **rueda gira la boquilla** solo dentro del cubo;
+   el trapo se coge con clic y se frota **arrastrando** el ratón sobre la boquilla (Mayús + rueda para subirlo hasta el gancho, a 1,15 m).
+7. **Rendimiento**: con la mesa a la vista y disparando a la probeta, **72 FPS**. La mesa suma ahora **+16 mallas** y ~1.450 triángulos (tope 18 y 3.000) y
+   **6 materiales** (papel con textura de 8 KB y chorro de la purga): si no llega, recortar el soporte de la probeta y la barra de «limpio» antes del 3d-3.
+
 ## «Antes de pintar», equipo entre capas y ayuda de oreo (16 nov 2026) — probar con las gafas, 20 minutos
 
 Lo nuevo: el paso 4 («Equipo») ahora es **«Antes de pintar»**, la rutina previa del libro en **6 pasos numerados**

@@ -126,6 +126,85 @@ escritorio_inclinacion_max_grados = 120.0
 escritorio_tecla_cronometro = "Space"
 escritorio_segundos_clic = 0.25
 
+; --- Cubo de purga, probeta y trapo (fase 3d-2: purgar, limpiar la pistola y prueba de abanico) ---
+; PENDIENTE VALIDAR (Fede): el cubo de purga (boca de 9 cm de radio, 22 cm de alto) está en el extremo de la tapa más cercano
+; a la pieza; la probeta (papel de enmascarar de 30 × 20 cm en un soporte vertical, a 8 cm de la tapa) al fondo a un lado, y el
+; trapo con disolvente en el borde de delante. Posiciones como las de las latas (x a lo largo, z hacia el alumno, origen en el centro
+; de la tapa, para quien tiene la pistola en la derecha; con la izquierda se espeja). Provisional: hay que probarlo con las gafas.
+sitio_cubo_m = Vector2(0.3, -0.14)
+radio_cubo_m = 0.09
+alto_cubo_m = 0.22
+sitio_probeta_m = Vector2(-0.25, -0.22)
+altura_probeta_m = 0.08
+tamano_probeta_m = Vector2(0.3, 0.2)
+; La mancha de la probeta se calcula en la CPU en una rejilla de 64 × 32 celdas (~5 mm por celda; 8 KB de textura) y se sube
+; a la textura cada 0,2 s. Es la única textura nueva de la fase (docs/propuesta-fase-3d.md, apartado 3.7).
+rejilla_probeta = Vector2i(64, 32)
+periodo_textura_probeta_s = 0.2
+sitio_trapo_m = Vector2(-0.18, 0.19)
+
+; --- Purgar la pistola ---
+; PENDIENTE VALIDAR (Fede): el residuo de la pistola baja como exp(−ml ÷ 3) con la pintura que sale al cubo (3 ml = 1/e; con la
+; pistola de serie, ~1,3 s a caudal máximo). La purga es buena con un residuo de 0,05 o menos (unos 9 ml, ~4 s). Con la pistola
+; sin limpiar (restos del intento o de la capa anterior) hace falta purgar el doble. Se apunta al cubo desde menos de 25 cm.
+; Provisional (docs/propuesta-fase-3d.md, apartado 4, paso 3); purgar con disolvente: libro, ud. 3, p. 77.
+ml_purga = 3.0
+residuo_bueno = 0.05
+factor_purga_sin_limpiar = 2.0
+distancia_maxima_cubo_m = 0.25
+vibracion_purga = 0.3
+; Decidido (docs/propuesta-menus.md, apartado 11.1, regla 7): en Medio, aviso «¿Has purgado la pistola?» una vez por capa. PENDIENTE
+; VALIDAR (Fede): se enseña 8 s. En Fácil hay una barra de «limpio» en el cubo y en Difícil y examen, nada.
+niveles_con_aviso_purga = PackedStringArray("medio")
+segundos_aviso_purga = 8.0
+
+; --- Limpiar la pistola ---
+; PENDIENTE VALIDAR (Fede, taller): la boquilla se limpia metida en el cubo girando la muñeca 2 vueltas (720°); la pistola se
+; limpia frotando la boquilla y la cabeza con el trapo con disolvente (50 cm de frotado, a menos de 1 m/s; más deprisa cuenta la
+; mitad) con el trapo a menos de 6 cm de la boquilla. Provisional.
+giro_limpiar_boquilla_grados = 720.0
+distancia_boquilla_cubo_m = 0.2
+radio_trapo_m = 0.06
+frotado_minimo_m = 0.5
+velocidad_maxima_frotado_m_s = 1.0
+vibracion_frotado = 0.2
+
+; --- Prueba de abanico en la probeta ---
+; PENDIENTE VALIDAR (Fede): la prueba cuenta si la pasada o el disparo se hace a entre 8 y 20 cm (la distancia aceptable de
+; data/evaluacion/) con la pistola a menos de 10° de la perpendicular y echando al menos 0,3 ml sobre la probeta.
+distancia_minima_probeta_m = 0.08
+distancia_maxima_probeta_m = 0.2
+angulo_maximo_probeta_grados = 10.0
+ml_minimos_probeta = 0.3
+; Un disparo o una pasada = una prueba; con 0,5 s sin disparar empieza otra.
+segundos_entre_pruebas_probeta = 0.5
+; Decidido (decisión 3 de docs/propuesta-fase-3d.md): la boquilla sale sucia en 1 de cada 4 intentos en Medio y Difícil y nunca
+; en Fácil (la feria no pide la rutina). La que se queda sucia por no limpiar la pistola en el intento anterior del mismo
+; alumno sale en cualquier nivel (es su propio fallo). PENDIENTE VALIDAR (Fede): la asimetría del abanico es del 20 al 40 %
+; (un lado carga hasta un 30 % más y el otro un 30 % menos) y la mancha de la probeta se ve «torcida» con un reparto desigual
+; del 5 % o más entre sus dos lados (una boquilla limpia da ~0 %; con el 20 % de asimetría, ~6 %).
+probabilidad_boquilla_sucia = {
+"facil": 0.0,
+"medio": 0.25,
+"dificil": 0.25
+}
+asimetria_boquilla_min = 0.2
+asimetria_boquilla_max = 0.4
+desviacion_mancha_torcida = 0.05
+
+; --- Motas (defecto que sale con el chorro) ---
+; Decidido «pequeñas» (decisión 6) / PENDIENTE VALIDAR (Fede): una mota es un grano de ~1 mm. Hay como mucho 3 sitios posibles
+; por dm² de pieza; con una carga de suciedad s, salen motas en una fracción s de ellos, solo donde llega pintura. Cada mota
+; añade 80 µm húmedos en su texel. Los sitios se reparten en una rejilla de 128 × 128 celdas en UV (no dependen de la resolución
+; del mapa: el PC con 2048 y las Pico con 512 tienen los mismos). Si no se ven con las gafas, se sube la densidad o el espesor.
+densidad_maxima_motas_dm2 = 3.0
+espesor_mota_um = 80.0
+rejilla_sitios = 128
+
+; --- Escritorio: giro de la boquilla ---
+; PENDIENTE VALIDAR (Fede): con la boquilla dentro del cubo, la rueda la gira 30° por muesca (24 muescas = 2 vueltas).
+escritorio_grados_giro_boquilla_por_muesca = 30.0
+
 ; --- Ayuda visual de Fácil ---
 ; PENDIENTE VALIDAR (Fede): la marca del vaso sugiere 260 ml de mezcla en total (lo bastante para poder medir con la copa y
 ; pintar la pieza) y se pone verde a ± 6 ml. Un componente se da por echado al llegar al 95 % de lo que pide la marca (pasa a la siguiente).

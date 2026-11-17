@@ -65,6 +65,8 @@ var mapa_controles: MapaControles = null
 ## Dice si hay un menú abierto (-> bool; la pone el rig): entonces Esc = Atrás e
 ## Intro = Aceptar (data/controles/).
 var consulta_menu_abierto: Callable = Callable()
+## Dice si la mesa de preparación está a la vista (-> bool; la pone el rig): entonces valen las teclas de contexto «rutina» (data/controles/).
+var consulta_rutina_abierta: Callable = Callable()
 
 ## Cada cuánto se refresca el texto de la pantalla (s).
 const _PERIODO_TEXTO_S := 0.1
@@ -229,7 +231,8 @@ func _al_pulsar_raton(boton: InputEventMouseButton) -> void:
 func _al_pulsar_tecla(tecla: InputEventKey) -> void:
 	var codigo := tecla.physical_keycode if tecla.physical_keycode != KEY_NONE else tecla.keycode
 	var menu := consulta_menu_abierto.is_valid() and bool(consulta_menu_abierto.call())
-	var accion := mapa_controles.accion_de_tecla(codigo, menu)
+	var rutina := consulta_rutina_abierta.is_valid() and bool(consulta_rutina_abierta.call())
+	var accion := mapa_controles.accion_de_tecla(codigo, menu, rutina)
 	if accion != &"":
 		if tecla.pressed:
 			accion_pedida.emit(accion)

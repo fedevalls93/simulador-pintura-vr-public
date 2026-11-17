@@ -317,3 +317,22 @@ La viscosidad de la mezcla que ha hecho el alumno llega en el producto de `sesio
 ficha → más piel de naranja, el mismo uniforme del material que la presión baja) y `fraccion_mala_por_viscosidad()` (para el detector). Con
 la mezcla de la ficha todos valen 1. Valores: `data/ajustes_pintura/por_defecto.tres` (`exponente_viscosidad_piel_naranja`,
 `exceso_viscosidad_piel_naranja_completo`).
+
+## Motas y abanico torcido (rutina de preparación, fase 3d-2)
+
+Dos cosas nuevas que salen de `EstadoRutina` (`EventBus.rutina_aplicada`, antes de `sesion_iniciada`; `SuperficiePintable.aplicar_rutina()`):
+
+- **Abanico torcido** (boquilla sucia): `ModeloPulverizacion.asimetria_abanico` (0–1) inclina el reparto del abanico a lo largo de su eje mayor:
+  un lado carga `(1 + a)` veces y el otro `(1 − a)` veces lo normal en su borde. Una inclinación lineal **no cambia la masa** del abanico. Igual en CPU
+  (`tasa_um_s`) y en GPU (`deposito.glsl`, `par.m[4].w`). La misma asimetría la usa la probeta de la mesa (`rutina/probeta_abanico.gd`).
+- **Motas** (camino B de `docs/propuesta-fase-3d.md`, 3.6): `SitiosDefectos` reparte al azar (con la semilla del intento) **sitios posibles** por celdas de
+  una rejilla de referencia en UV (128 × 128), con un número de sitios por celda que sale de su superficie: **no dependen de la resolución del mapa**
+  (PC 2048 y Pico 512 tienen los mismos). Cada sitio lleva `u` entre 0 y 1. Mientras se pinta, `EstadoRutina.carga_suciedad(ml_gastados)` (`s`, baja
+  con la pintura que sale: la purga) se manda al motor (`MotorPintura.establecer_carga_motas`); un sitio se convierte en mota **si le llega pintura
+  mientras `s > u`**, una sola vez, y suma `espesor_mota_um` al espesor de su texel. Resultado: el número de motas es proporcional a `s`, solo hay
+  donde se ha pintado y, si `s` baja con la purga, salen en las primeras pasadas. La cuenta va en una **capa nueva `"motas"`** (`CapasPintura`; 0 o 1
+  por texel; al agrupar en bloques **se suma**, no se hace la media: `CapasPintura.CAPAS_CONTADAS`) y evaluation/ la lee (`DetectorMotas`).
+- **Coste en GPU:** `s` y el espesor de la mota viajan en las constantes del depósito (`pc.c0.z`, `pc.c0.w`); con `s = 0` (feria, práctica rápida,
+  rutina bien hecha) el shader **se salta todo con una condición uniforme** (no lee los sitios). La textura de sitios (R32F, una por pieza) es la
+  única textura nueva; la cuenta de motas va en el canal libre de `aplicacion` (A). `tests/paint/test_motor_gpu.gd` (CPU = GPU) hay que repetirlo
+  con GPU (aquí no hay): `docs/pruebas-pendientes-gafas.md`.

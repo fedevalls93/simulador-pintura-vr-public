@@ -10,7 +10,9 @@ extends RefCounted
 ##
 ## Contexto (AsignacionControl.contexto): con un menú abierto valen las asignaciones de
 ## contexto &"menu" y las de siempre; sin menú, las de &"juego" y las de siempre. Si un
-## botón o una tecla tiene una de contexto y otra de siempre, gana la de contexto.
+## botón o una tecla tiene una de contexto y otra de siempre, gana la de contexto. El contexto &"rutina"
+## vale solo mientras la mesa de preparación está a la vista (fase 3d: coger o colgar la pistola, etc.; además
+## de lo que valga por el menú abierto, que en «Antes de pintar» lo está).
 
 const ACCION_PINTAR := &"pintar"
 const ACCION_PAUSA := &"pausa"
@@ -34,7 +36,10 @@ const ACCION_DESPLAZAR_PISTOLA := &"desplazar_pistola"
 const CONTEXTO_SIEMPRE := &""
 const CONTEXTO_MENU := &"menu"
 const CONTEXTO_JUEGO := &"juego"
-const CONTEXTOS: Array[StringName] = [CONTEXTO_SIEMPRE, CONTEXTO_MENU, CONTEXTO_JUEGO]
+const CONTEXTO_RUTINA := &"rutina"
+const CONTEXTOS: Array[StringName] = [CONTEXTO_SIEMPRE, CONTEXTO_MENU, CONTEXTO_JUEGO, CONTEXTO_RUTINA]
+## Coger la pistola del gancho de la mesa (o colgarla) sin acercar la mano: la tecla de escritorio. Con gafas se coge con el agarre.
+const ACCION_PISTOLA_MESA := &"pistola_mesa"
 
 ## Acciones que son un joystick (se leen con eje(), no con botones).
 const ACCIONES_EJE: Array[StringName] = [ACCION_DESPLAZAR, ACCION_DESPLAZAR_PISTOLA, ACCION_GIRAR_PIEZA]
@@ -89,30 +94,32 @@ func entrada_de(accion: StringName, mano_pistola: StringName) -> Dictionary:
 
 
 ## true si la asignación vale con el menú abierto (o cerrado).
-static func vale_en(a: AsignacionControl, menu_abierto: bool) -> bool:
+static func vale_en(a: AsignacionControl, menu_abierto: bool, rutina_abierta: bool = false) -> bool:
 	match a.contexto:
 		CONTEXTO_MENU:
 			return menu_abierto
 		CONTEXTO_JUEGO:
 			return not menu_abierto
+		CONTEXTO_RUTINA:
+			return rutina_abierta
 	return true
 
 
 ## true si la acción se usa ahora (según su contexto). Una acción que no está, false.
-func accion_activa(accion: StringName, menu_abierto: bool) -> bool:
+func accion_activa(accion: StringName, menu_abierto: bool, rutina_abierta: bool = false) -> bool:
 	var a := asignacion(accion)
-	return a != null and vale_en(a, menu_abierto)
+	return a != null and vale_en(a, menu_abierto, rutina_abierta)
 
 
 ## Acción de un botón (no joystick) de un mando físico, o &"" si no tiene ninguna.
 ## menu_abierto: si hay un menú abierto (A/B pasan a ser Aceptar/Atrás).
 func accion_de_boton(mano: StringName, entrada: StringName, mano_pistola: StringName,
-		menu_abierto: bool = false) -> StringName:
+		menu_abierto: bool = false, rutina_abierta: bool = false) -> StringName:
 	var de_siempre := &""
 	for a: AsignacionControl in configuracion.asignaciones:
 		if a == null or a.entrada_xr != entrada or ACCIONES_EJE.has(a.accion) or a.accion == ACCION_PINTAR:
 			continue
-		if mano_fisica(a.mano, mano_pistola) != mano or not vale_en(a, menu_abierto):
+		if mano_fisica(a.mano, mano_pistola) != mano or not vale_en(a, menu_abierto, rutina_abierta):
 			continue
 		if a.contexto != CONTEXTO_SIEMPRE:
 			return a.accion
@@ -122,10 +129,10 @@ func accion_de_boton(mano: StringName, entrada: StringName, mano_pistola: String
 
 
 ## Acción de una tecla (o del botón central del ratón con RATON_CENTRAL), o &"".
-func accion_de_tecla(tecla: Key, menu_abierto: bool = false) -> StringName:
+func accion_de_tecla(tecla: Key, menu_abierto: bool = false, rutina_abierta: bool = false) -> StringName:
 	var de_siempre := &""
 	for a: AsignacionControl in configuracion.asignaciones:
-		if a == null or ACCIONES_EJE.has(a.accion) or not vale_en(a, menu_abierto):
+		if a == null or ACCIONES_EJE.has(a.accion) or not vale_en(a, menu_abierto, rutina_abierta):
 			continue
 		for nombre_tecla in a.teclas:
 			if not nombre_tecla.is_empty() and nombre_tecla != RATON_CENTRAL \
@@ -221,14 +228,14 @@ func validar() -> PackedStringArray:
 			errores.append("Falta la acción '%s'." % accion)
 	for a: AsignacionControl in configuracion.asignaciones:
 		if a != null and not CONTEXTOS.has(a.contexto):
-			errores.append("'%s': contexto '%s' desconocido (vacío, menu o juego)." % [a.accion, a.contexto])
+			errores.append("'%s': contexto '%s' desconocido (vacío, menu, juego o rutina)." % [a.accion, a.contexto])
 	# Ningún botón ni tecla hace dos cosas a la vez: con el menú abierto y cerrado, y con la
 	# pistola en cada mano. Una asignación de contexto sí puede tapar a una de siempre.
 	for menu_abierto in [false, true]:
 		for mano_pistola in [MANO_DERECHA, MANO_IZQUIERDA]:
 			var usados := {}
 			for a: AsignacionControl in configuracion.asignaciones:
-				if a == null or a.entrada_xr == &"" or not vale_en(a, menu_abierto):
+				if a == null or a.entrada_xr == &"" or not vale_en(a, menu_abierto, true):
 					continue
 				var clave := "%s/%s/%s" % [mano_fisica(a.mano, mano_pistola), a.entrada_xr, a.contexto]
 				if usados.has(clave) and usados[clave] != a.accion:
@@ -239,7 +246,7 @@ func validar() -> PackedStringArray:
 	for menu_abierto in [false, true]:
 		var teclas_usadas := {}
 		for a: AsignacionControl in configuracion.asignaciones:
-			if a == null or not vale_en(a, menu_abierto):
+			if a == null or not vale_en(a, menu_abierto, true):
 				continue
 			for nombre_tecla in a.teclas:
 				if nombre_tecla.is_empty():

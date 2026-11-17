@@ -138,3 +138,18 @@ segundos con el gatillo apretado y el depósito vacío (`TelemetriaPistola.sin_p
   examen**) se enseñan a tamaño real pero **no restan** (`sin_descuento = true`, penalización 0 y la chorrera no resta puntos): *«… (sin
   descuento en Fácil)»*. Solo los **defectos** (y las chorreras) quedan sin descuento; las métricas de espesor (en tolerancia, sin cubrir)
   cuentan lo que hay en la pieza.
+
+## Motas por zona afectada (rutina de preparación, fase 3d-2)
+
+`DetectorMotas` (`evaluation/detector_motas.gd`) lee la capa `"motas"` del mapa (un conteo por bloque) y las agrupa por **zona afectada**, porque una
+mota mide ~1 mm (0,01 cm²), muy por debajo del área mínima de defecto de cualquier nivel (1–4 cm²): (1) mapa de densidad (motas por dm²) suavizado
+con un radio de agrupación (`agrupacion_radio_m`, con imágenes integrales); (2) zona afectada donde hay al menos `agrupacion_numero_minimo` motas en ese
+radio y la densidad pasa de `agrupacion_densidad_minima_dm2`; (3) cada zona conectada es **un** defecto con su área, su número de motas y su causa;
+(4) solo cuenta si el área llega a `area_minima_defecto_cm2` del nivel y resta `penalizacion_defectos["mota"]` (0,2) × `factor_penalizacion_defectos` ×
+gravedad (área y densidad) × peso de la zona. Los tres valores de agrupación y el peso están en `data/evaluacion/por_defecto.tres`. El defecto lleva
+`origen = "rutina"`, `paso` (`purga`, o `limpieza` si la pistola venía sin limpiar) y su causa en el estilo del libro: *«pistola sin purgar (purgaste
+0,9 s; hacen falta unos 4 s). Salen en las primeras pasadas»*. En Fácil (`niveles_sin_descuento`) se enseña igual y resta 0; en examen resta siempre.
+
+La **boquilla sucia** (abanico torcido) no es un defecto nuevo: la carga irregular sale por las métricas de siempre y a la causa de la falta o el exceso
+de espesor se le añade *«abanico torcido (boquilla sucia); no hiciste la prueba de abanico»* (`paso = "probeta"`). El informe (JSON y CSV) lleva los pasos
+`purga`, `limpieza` y `probeta` (`EstadoRutina.a_diccionario()`), y la pantalla de resultados sus líneas (`lineas_pistola()`).

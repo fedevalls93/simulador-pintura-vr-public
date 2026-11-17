@@ -10,7 +10,7 @@ extends MotorPintura
 ##   ultimo        R32F     instante del último depósito (s): aspecto húmedo y manos
 ##   fluido        RG32F    película fluida (µm) y su instante (s)
 ##   descuelgue    RG32F    lo que ha caído el descuelgue (m) y el mayor exceso (µm)
-##   aplicacion    RGBA32F  pulverizado seco (µm), película fluida previa (µm), manos
+##   aplicacion    RGBA32F  pulverizado seco (µm), película fluida previa (µm), manos, motas
 ##   visual        R32F     espesor con descuelgues (intermedia; también se usa de
 ##                          trabajo al preparar los bordes y al leer las capas)
 ##   acabado       RGBA16F  lo que lee el material (ver MotorPintura.textura_acabado)
@@ -67,6 +67,8 @@ var _tex_aplicacion: RID
 var _tex_visual: RID
 var _tex_acabado: RID
 var _tex_aplicacion_visual: RID
+## `u` de los sitios de motas de cada texel (R32F; 2,0 = sin sitio): lo lee el depósito solo si hay carga de suciedad.
+var _tex_sitios: RID
 var _buffer_subpasos: RID
 var _buffer_parametros: RID
 var _buffer_profundidad: RID
@@ -87,6 +89,9 @@ var _textura_espesor: Texture2DRD
 var _grupos_x := 1
 var _grupos_y := 1
 var _lado_medio_m := 0.0
+## Carga de suciedad y espesor de cada mota (µm) que van al shader de depósito en las constantes (0 = se salta las motas).
+var _carga_motas := 0.0
+var _espesor_mota_um := 0.0
 var _pendientes := 0
 ## Cambia en cada reinicio: los volúmenes de depósitos anteriores se descartan.
 var _generacion := 0
@@ -144,13 +149,14 @@ func preparar(geometria_: MapaGeometria, modelo_: ModeloPulverizacion, configura
 	_tex_visual = _crear_textura(RenderingDevice.DATA_FORMAT_R32_SFLOAT, uso_estado)
 	_tex_acabado = _crear_textura(RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, muestreable)
 	_tex_aplicacion_visual = _crear_textura(RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT, muestreable)
+	_tex_sitios = _crear_textura(RenderingDevice.DATA_FORMAT_R32_SFLOAT, uso_estado)
 	_buffer_subpasos = _rd.storage_buffer_create(SUBPASOS_MAXIMOS_GPU * BYTES_SUBPASO)
 	_buffer_parametros = _rd.storage_buffer_create(VEC4_PARAMETROS * 16)
 	var celdas := configuracion.resolucion_oclusion * configuracion.resolucion_oclusion
 	# Sin oclusión el buffer no se usa, pero el shader de depósito necesita uno enlazado.
 	_buffer_profundidad = _rd.storage_buffer_create(maxi(celdas, 4) * 4)
 	for rid: RID in [_tex_geo_posicion, _tex_geo_normal, _tex_factor, _tex_espesor, _tex_ultimo, _tex_fluido,
-			_tex_descuelgue, _tex_aplicacion, _tex_visual, _tex_acabado, _tex_aplicacion_visual,
+			_tex_descuelgue, _tex_aplicacion, _tex_visual, _tex_acabado, _tex_aplicacion_visual, _tex_sitios,
 			_buffer_subpasos, _buffer_parametros, _buffer_profundidad]:
 		if not rid.is_valid():
 			push_error("MotorPinturaGPU: no se pudieron crear las texturas del mapa de espesor.")
@@ -169,6 +175,7 @@ func preparar(geometria_: MapaGeometria, modelo_: ModeloPulverizacion, configura
 		_uniform_buffer(8, _buffer_subpasos),
 		_uniform_buffer(9, _buffer_parametros),
 		_uniform_buffer(10, _buffer_profundidad),
+		_uniform_imagen(11, _tex_sitios),
 	], _shaders["deposito"], 0)
 	_set_oclusion = _rd.uniform_set_create([
 		_uniform_imagen(0, _tex_geo_posicion),
@@ -212,6 +219,8 @@ func preparar(geometria_: MapaGeometria, modelo_: ModeloPulverizacion, configura
 	_textura_espesor.texture_rd_rid = _tex_espesor
 	_calcular_factor_geometria()
 	reiniciar()
+	# Sin sitios de motas (u = 2): nada puede salir aunque haya carga de suciedad.
+	_rd.texture_clear(_tex_sitios, Color(2.0, 0, 0, 0), 0, 1, 0, 1)
 	return true
 
 
@@ -236,7 +245,7 @@ func depositar(subpasos: PackedFloat32Array, tiempo_s: float, condiciones: Condi
 		var trozo := subpasos.slice(inicio * ModeloPulverizacion.FLOATS_POR_SUBPASO,
 				(inicio + n) * ModeloPulverizacion.FLOATS_POR_SUBPASO).to_byte_array()
 		_rd.buffer_update(_buffer_subpasos, 0, trozo.size(), trozo)
-		var constantes := PackedFloat32Array([float(n), tiempo_s, 0.0, 0.0]).to_byte_array()
+		var constantes := PackedFloat32Array([float(n), tiempo_s, _carga_motas, _espesor_mota_um]).to_byte_array()
 		var lista := _rd.compute_list_begin()
 		_rd.compute_list_bind_compute_pipeline(lista, _pipelines["deposito"])
 		_rd.compute_list_bind_uniform_set(lista, _set_deposito, 0)
@@ -247,6 +256,18 @@ func depositar(subpasos: PackedFloat32Array, tiempo_s: float, condiciones: Condi
 		inicio += n
 	_pendientes += 1
 	_rd.buffer_get_data_async(contador, _al_leer_contador.bind(contador, _generacion, al_terminar), 0, 8)
+
+
+func establecer_sitios_motas(u_por_texel: PackedFloat32Array, espesor_mota_um: float) -> void:
+	if _liberado:
+		return
+	_espesor_mota_um = espesor_mota_um
+	if u_por_texel.size() == geometria.ancho * geometria.alto:
+		_rd.texture_update(_tex_sitios, 0, u_por_texel.to_byte_array())
+
+
+func establecer_carga_motas(s: float) -> void:
+	_carga_motas = s
 
 
 func actualizar_acabado(tiempo_s: float) -> void:
@@ -345,11 +366,13 @@ static func _capas_de_texturas(bytes_aplicacion: PackedByteArray, bytes_descuelg
 	var seco: PackedFloat32Array = capas["pulverizado_seco_um"]
 	var previo: PackedFloat32Array = capas["fluido_previo_um"]
 	var manos: PackedFloat32Array = capas["manos"]
+	var motas: PackedFloat32Array = capas["motas"]
 	var exceso: PackedFloat32Array = capas["exceso_fluido_max_um"]
 	for i in seco.size():
 		seco[i] = aplicacion[i * 4]
 		previo[i] = aplicacion[i * 4 + 1]
 		manos[i] = aplicacion[i * 4 + 2]
+		motas[i] = aplicacion[i * 4 + 3]
 		exceso[i] = descuelgue[i * 2 + 1]
 	capas["descuelgue_m"] = bytes_visual.to_float32_array()
 	return capas
@@ -411,6 +434,7 @@ func escribir_espesor(datos: PackedFloat32Array, capas: Dictionary = {}) -> void
 	var seco: PackedFloat32Array = leer.call("pulverizado_seco_um")
 	var previo: PackedFloat32Array = leer.call("fluido_previo_um")
 	var manos: PackedFloat32Array = leer.call("manos")
+	var motas: PackedFloat32Array = leer.call("motas")
 	var exceso: PackedFloat32Array = leer.call("exceso_fluido_max_um")
 	var longitud: PackedFloat32Array = leer.call("descuelgue_m")
 	var aplicacion := PackedFloat32Array()
@@ -421,6 +445,7 @@ func escribir_espesor(datos: PackedFloat32Array, capas: Dictionary = {}) -> void
 		aplicacion[i * 4] = seco[i]
 		aplicacion[i * 4 + 1] = previo[i]
 		aplicacion[i * 4 + 2] = manos[i]
+		aplicacion[i * 4 + 3] = motas[i]
 		descuelgue[i * 2] = longitud[i]
 		descuelgue[i * 2 + 1] = exceso[i]
 	_rd.texture_update(_tex_espesor, 0, datos.to_byte_array())
@@ -474,7 +499,7 @@ func liberar() -> void:
 		if conjunto.is_valid() and _rd.uniform_set_is_valid(conjunto):
 			_rd.free_rid(conjunto)
 	var recursos: Array[RID] = [_tex_geo_posicion, _tex_geo_normal, _tex_factor, _tex_espesor, _tex_ultimo,
-			_tex_fluido, _tex_descuelgue, _tex_aplicacion, _tex_visual, _tex_acabado, _tex_aplicacion_visual,
+			_tex_fluido, _tex_descuelgue, _tex_aplicacion, _tex_visual, _tex_acabado, _tex_aplicacion_visual, _tex_sitios,
 			_buffer_subpasos, _buffer_parametros, _buffer_profundidad]
 	recursos.append_array(_sets_contador.keys())
 	# Los shaders son compartidos (ver precalentar()): no se liberan aquí.

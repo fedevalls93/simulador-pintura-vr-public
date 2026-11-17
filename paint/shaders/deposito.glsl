@@ -31,8 +31,11 @@ layout(r32f, set = 0, binding = 4) uniform restrict image2D ultimo_deposito;
 layout(rg32f, set = 0, binding = 5) uniform restrict image2D fluido;
 // Descuelgue: (lo que ha caído L en m, mayor exceso Emax en µm).
 layout(rg32f, set = 0, binding = 6) uniform restrict image2D descuelgue;
-// Aplicación: (pulverizado seco µm, película fluida previa µm, manos, —).
+// Aplicación: (pulverizado seco µm, película fluida previa µm, manos, motas: 1 si ha salido una mota en el texel).
 layout(rgba32f, set = 0, binding = 7) uniform restrict image2D aplicacion;
+
+// Sitios de motas (rutina de preparación, SitiosDefectos): u de cada texel (2,0 = sin sitio). Solo se lee con carga de suciedad.
+layout(r32f, set = 0, binding = 11) uniform restrict readonly image2D sitios;
 
 // Subpasos: 3 vec4 cada uno (ver ModeloPulverizacion.FLOATS_POR_SUBPASO):
 //   (boquilla.xyz, dt_s), (eje.xyz, caudal_ml_min), (eje_mayor.xyz × semieje_ref_m, aspecto)
@@ -45,7 +48,7 @@ layout(std430, set = 0, binding = 8) restrict readonly buffer Subpasos {
 //   m[1] = (sigma_relativa, corte_mahalanobis², normalizacion_recorte, eficiencia_base × presión)
 //   m[2] = (perdida_por_m, inicio_borde, fin_borde, separacion_manos_s)
 //   m[3] = (inicio_seco, fin_seco, distancia_humeda, distancia_muy_humeda)
-//   m[4] = (humedad_maxima_cerca, factor_humedad, unidades_por_ml, —)
+//   m[4] = (humedad_maxima_cerca, factor_humedad, unidades_por_ml, asimetria_abanico)
 //   m[5] = (umbral_descuelgue U, constante_fluidez τ, coeficiente_descuelgue k, metros_por_micra_exceso)
 //   m[6] = (longitud_maxima_descuelgue, pendiente_minima, lado_medio, oclusion_activa)
 //   m[7] = (gravedad.xyz, exponente_pendiente_descuelgue)
@@ -68,7 +71,7 @@ layout(std430, set = 1, binding = 0) restrict buffer Contador {
 } contador;
 
 layout(push_constant, std430) uniform Constantes {
-	vec4 c0; // numero_subpasos, tiempo_s, —, —
+	vec4 c0; // numero_subpasos, tiempo_s, carga_suciedad (0 = sin motas), espesor_mota_um
 } pc;
 
 shared float suma_grupo[64];
@@ -108,6 +111,10 @@ float tasa_um_s(vec3 punto, vec3 normal, vec3 boquilla, vec3 eje, vec3 eje_mayor
 		return 0.0;
 	}
 	float g = exp(-0.5 * m2) * ventana_borde(sqrt(m2)) * par.m[1].z / (TAU * sigma_mayor * sigma_menor);
+	if (par.m[4].w != 0.0) {
+		// Abanico torcido (boquilla sucia): ver ModeloPulverizacion.asimetria_abanico.
+		g *= max(1.0 + par.m[4].w * x / semieje, 0.0);
+	}
 	float eficiencia = clamp(par.m[1].w * exp(-par.m[2].x * (z - par.m[0].x)), 0.0, 1.0);
 	return caudal_ml_min / 60.0 * eficiencia * g * coseno;
 }
@@ -243,7 +250,14 @@ void main() {
 					de.y = max(de.y, fl.x - par.m[5].x);
 				}
 				ap.x += seco * f;
-				imageStore(espesor, texel, vec4(imageLoad(espesor, texel).r + incremento, 0.0, 0.0, 0.0));
+				// Motas: a un sitio con u < s al que llega pintura le sale una mota, una sola vez (MotorPinturaCPU.depositar).
+				// Con la carga a 0 (nada que sacar) la condición uniforme se salta la lectura de sitios: coste 0.
+				float mota_um = 0.0;
+				if (pc.c0.z > 0.0 && incremento > par.m[0].w && ap.w < 0.5 && imageLoad(sitios, texel).r < pc.c0.z) {
+					ap.w = 1.0;
+					mota_um = pc.c0.w;
+				}
+				imageStore(espesor, texel, vec4(imageLoad(espesor, texel).r + incremento + mota_um, 0.0, 0.0, 0.0));
 				imageStore(fluido, texel, vec4(fl, 0.0, 0.0));
 				imageStore(descuelgue, texel, vec4(de, 0.0, 0.0));
 				imageStore(aplicacion, texel, ap);

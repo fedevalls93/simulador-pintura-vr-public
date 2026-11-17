@@ -48,8 +48,18 @@ penalizacion_defectos = {
 "falta_espesor": 0.2,
 "sin_cubrir": 0.4,
 "piel_naranja": 0.15,
-"pulverizado_seco": 0.25
+"pulverizado_seco": 0.25,
+"mota": 0.2
 }
+; --- Defectos pequeños y dispersos (motas de la rutina de preparación, fase 3d) ---
+; Decidido (decisión 6 de docs/propuesta-fase-3d.md): las motas restan 0,2 (un descuelgue grave resta 0,5); PENDIENTE VALIDAR (Fede).
+; Una mota mide ~1 mm (0,01 cm²), muy por debajo de area_minima_defecto_cm2 de cualquier nivel (1–4 cm²): si se midiera cada una por
+; separado, ninguna contaría nunca. Por eso se agrupan por zona afectada: la densidad de motas (por dm²) se suaviza con un radio de
+; 3 cm y es zona afectada donde pasa de 1 por dm² y hay al menos 2 motas dentro de ese radio; cada zona conectada es un defecto, y es
+; su área lo que se compara con area_minima_defecto_cm2 del nivel. PENDIENTE VALIDAR (Fede): provisional.
+agrupacion_radio_m = 0.03
+agrupacion_densidad_minima_dm2 = 1.0
+agrupacion_numero_minimo = 2
 ; --- Piel de naranja y pulverizado seco (se calculan al terminar, con la telemetría y el mapa) ---
 ; PENDIENTE VALIDAR (Fede): hay piel de naranja donde al menos la mitad de la pintura salió en malas
 ; condiciones: a más de 25 cm (empieza el pulverizado seco de data/ajustes_pintura/), a más de 1,5 veces la
