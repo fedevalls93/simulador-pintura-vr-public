@@ -119,3 +119,22 @@ recomendaciones, resolución del mapa de evaluación (256) y carpeta de informes
   normales del alumno.
 - `RegistroSesion` escucha `EventBus.sistema_terminado`, evalúa y exporta en otro hilo y publica
   `EventBus.evaluacion_sistema_lista`. Explicación para Fede: docs/evaluacion.md («Sistemas de pintado»).
+
+## Rutina de preparación (fase 3d)
+
+`RegistroSesion` guarda la rutina del intento (`EventBus.rutina_aplicada` → `DatosSesionEvaluacion.rutina`, un `EstadoRutina` copiado), cuenta los
+segundos con el gatillo apretado y el depósito vacío (`TelemetriaPistola.sin_pintura`) y anota los rellenos. El resultado lleva:
+
+- **`rutina`** (JSON y CSV, `ResultadoEvaluacionCompleto.rutina`): si se pidió, el nivel, la temperatura del taller y un apartado por paso
+  (mezcla: ml, relación, diluyente, viscosidad frente a la ficha; viscosidad: lo medido con la copa; depósito: ml, rellenos, tiempo sin
+  pintura) más los **avisos** (el endurecedor mal dosificado y la mezcla corta salen solo aquí). `rutina_lineas` son las del apartado
+  «Antes de pintar» de la pantalla de resultados. Sin rutina: `{"pedida": false}`.
+- **Causas con el vocabulario del libro** (`DetectorDefectos`): un descuelgue o una chorrera con la mezcla por debajo del rango de la ficha →
+  *«la mezcla estaba muy diluida (11,2 s de copa; la ficha pide 12–16 s): descuelga antes»*; piel de naranja con la mezcla por encima del
+  máximo → *«viscosidad alta (19,4 s; …): mala atomización»* (la pintura cuenta como «salida en malas condiciones» en proporción a lo que
+  la viscosidad pasa del máximo, `AjustesPintura.fraccion_mala_por_viscosidad`); zonas sin cubrir con el depósito vacío → *«te quedaste sin
+  pintura: mezclaste X ml y la pieza pedía unos Y ml»*.
+- Esos defectos llevan `origen = "rutina"` y `paso = "mezcla"`. En los niveles de `niveles_sin_descuento` de `data/rutina/` (Fácil; **nunca en
+  examen**) se enseñan a tamaño real pero **no restan** (`sin_descuento = true`, penalización 0 y la chorrera no resta puntos): *«… (sin
+  descuento en Fácil)»*. Solo los **defectos** (y las chorreras) quedan sin descuento; las métricas de espesor (en tolerancia, sin cubrir)
+  cuentan lo que hay en la pieza.

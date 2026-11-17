@@ -78,6 +78,8 @@ func activar() -> void:
 	if activo or _principal == null:
 		return
 	activo = true
+	# El modo feria no pide la rutina de preparación (el equipo sale preparado): ver GestorSesion.rutina_pedida().
+	GestorSesion.en_feria = true
 	estado.establecer_activo(true)
 	_preparar_ajustes()
 	_poner_guardado(false)
@@ -114,6 +116,7 @@ func desactivar() -> void:
 	if not activo:
 		return
 	activo = false
+	GestorSesion.en_feria = false
 	set_process(false)
 	estado.establecer_activo(false)
 	_conducir_a_menu()
@@ -150,6 +153,7 @@ func salir() -> void:
 ## Si la escena se va con el modo activo (cambio de escena), lo global se deja como estaba.
 func _exit_tree() -> void:
 	if activo:
+		GestorSesion.en_feria = false
 		_restaurar_global()
 		if monitor != null and EventBus.telemetria_pistola_actualizada.is_connected(monitor.registrar_telemetria):
 			EventBus.telemetria_pistola_actualizada.disconnect(monitor.registrar_telemetria)

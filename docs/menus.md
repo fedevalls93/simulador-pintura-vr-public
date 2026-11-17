@@ -64,7 +64,7 @@ paneles flotantes se dibujan al 75 % de píxeles).
 | Alumno (nombre y teclado) | **No** (solo «Menú» arriba) / Siguiente | Atrás (portada; avisa si hay nombre sin aceptar) / Siguiente | Sí → sí | Sí si hiciera falta | Libre con su rayo → los dos | Sí (grip libre) |
 | Selección de pieza | Atrás / Siguiente | Atrás / Siguiente | Sí → sí | Lista de piezas, ficha y pantalla | Libre con su rayo → los dos | Sí |
 | Trabajo (antes «Producto, modo, dificultad») | Atrás / Siguiente | Atrás / Siguiente: equipo | **No: Atrás y «Siguiente: equipo» quedaban fuera del panel, por abajo** → sí (y sigue sí tras el cambio del 16 nov: ver «El paso «¿Qué trabajo vas a hacer?»») | **Sí** (la columna de dificultad; aviso ▼) → no | Ninguno (no había lista) → los dos | Sí |
-| Antes de pintar (antes «Equipo»: la rutina en 6 pasos) | Atrás / Empezar | Atrás / Empezar (entre capas: Atrás / Listo) | Sí → sí, en cada uno de los 6 pasos | No hace falta | Libre con su rayo → los dos | Sí |
+| Antes de pintar (antes «Equipo»: la rutina en 7 pasos, con la mesa de preparación) | Atrás / Empezar | Atrás / Empezar (entre capas: Atrás / Listo) | Sí → sí, en cada uno de los 7 pasos | No hace falta | Libre con su rayo → los dos | Sí |
 | Práctica rápida | **No** / Empezar | Atrás (portada; avisa nombre sin aceptar) / Empezar | Sí → sí | Sí si hiciera falta | — → los dos | Sí |
 | Recuperar intento | **No** / Continuar pintando | Atrás (portada; el intento sigue guardado) / Continuar pintando | Sí → sí | Sí si hiciera falta | — → los dos | Sí |
 | Repetir sesiones (lista) | **No** («Ir a la práctica») / — | Atrás (portada; con una repetición abierta, la cierra) / — (se elige de la lista) | Sí → sí | Lista de prácticas | Libre con su rayo → los dos | Sí |
@@ -194,6 +194,15 @@ letra). Medido con `tools/comprobar_menus.sh` y las comprobaciones de `tests/ui/
 | Entre capas, elegir la primera capa (aeronáutico, 4 capas, con «Preparar el equipo») | 680 px | 615 px | 65 px |
 | Entre capas, después de la capa 1 (aeronáutico) | 680 px | 654 px | **26 px** |
 | Antes de pintar entre capas | 680 px | 612 px | 68 px |
+
+**Fase 3d, PR 3d-1 (16 nov 2026): 7 pasos.** Se añade el paso **3 «Mezcla»** (con la mesa de preparación; el 3 «Viscosidad» pasa a ser el 4, que
+ahora se mide con la copa). Para que sigan cabiendo los 7 pasos, «Siguiente paso ›» y la franja de «hecho» a la vez, **la nota de debajo de la
+franja de «hecho»** («Márcalos cuando los hagas: el simulador no los comprueba y no cuentan para la nota») **pasa al rótulo** («ANTES DE EMPEZAR ·
+MÁRCALOS TÚ») **y al tooltip de cada botón**; los botones y la letra no cambian. En la práctica rápida, la fila de abajo lleva un cuarto
+botón, **«Rutina»** («Practicar la rutina»). Pintando, con la rutina pedida, el pie lleva **«Rellenar»** (170 px) y, para que la línea de oreo
+siga cabiendo en dos líneas, «Cancelar intento» pasa de 300 a 250 px, «Dejar secar» de 280 a 220 y «Terminar» de 330 a 270 (solo con «Rellenar»;
+sin él, como antes). `tools/comprobar_menus.sh`: todas las pantallas caben y se leen (Antes de pintar 3,04° en botones; Pintando con
+«Rellenar» y oreo 3,95°); la pantalla de resultados añade el apartado «Antes de pintar» dentro de su lista desplazable.
 
 Para que quepan los 6 pasos a la vez: los botones de la lista y los de «hecho» miden **64 px de alto** (el mínimo para el
 rayo, 2,99°–3,04° a 0,96 m) en lugar de los 87 px de un botón normal del tema (menos aire arriba y abajo, **misma letra**) y

@@ -43,6 +43,23 @@ extends Resource
 ## (AjustesPintura.viscosidad_referencia_ford4_s y exponente_viscosidad_descuelgue).
 @export var viscosidad_ford4_s: float = 0.0
 
+@export_group("Mezcla y viscosidad (rutina de preparación, fase 3d)")
+## Relación de mezcla en volumen: base : endurecedor (p. ej. 3 : 1). Sin endurecedor (la base bicapa solo lleva
+## diluyente): mezcla_endurecedor = 0.
+@export var mezcla_base: float = 0.0
+@export var mezcla_endurecedor: float = 0.0
+## Diluyente en % sobre base + endurecedor: el recomendado (con él, a 20 °C, sale la viscosidad de la ficha) y el
+## rango que da la hoja técnica.
+@export var diluyente_recomendado_pct: float = 0.0
+@export var diluyente_min_pct: float = 0.0
+@export var diluyente_max_pct: float = 0.0
+## Cuánto se puede apartar el endurecedor de la relación de la ficha sin que se avise (± %).
+@export var tolerancia_endurecedor_pct: float = 0.0
+## Rango de viscosidad de pulverización en copa Ford 4 (s). Con una mezcla fuera de él, descuelga antes (por debajo)
+## o sale piel de naranja (por encima). 0 = la ficha no da el rango.
+@export var viscosidad_min_ford4_s: float = 0.0
+@export var viscosidad_max_ford4_s: float = 0.0
+
 @export_group("Poder cubriente (lo que se ve)")
 ## Espesor seco (µm) con el que la película tapa del todo el fondo (sustrato o capa
 ## anterior). Con menos, el color del producto se mezcla con el del fondo según la curva de
@@ -83,6 +100,17 @@ extends Resource
 @export var precio_eur_litro: float = 0.0
 ## Compuestos orgánicos volátiles de la mezcla lista para aplicar (g/l).
 @export var cov_g_l: float = 0.0
+
+
+## Metadato de la copia de la ficha con la que se pinta (GestorSesion.producto_de_sesion): la viscosidad de la ficha, porque
+## viscosidad_ford4_s pasa a ser la de la mezcla del alumno.
+const META_VISCOSIDAD_FICHA := &"viscosidad_ficha_ford4_s"
+
+
+## Viscosidad de la ficha (s, Ford 4): el centro del rango. En la copia con la que se pinta (donde viscosidad_ford4_s es la
+## de la mezcla del alumno), la que tenía la ficha.
+func viscosidad_ficha_s() -> float:
+	return float(get_meta(META_VISCOSIDAD_FICHA, viscosidad_ford4_s))
 
 
 ## true si la boquilla (mm) es una de las de la hoja técnica (o si no pide ninguna).
@@ -196,6 +224,14 @@ func validar() -> PackedStringArray:
 		errores.append("Ventana de repintado: el máximo no puede ser menor que el mínimo ni que el oreo entre manos.")
 	if viscosidad_ford4_s <= 0.0:
 		errores.append("La viscosidad (copa Ford 4) debe ser mayor que 0.")
+	if mezcla_base < 0.0 or mezcla_endurecedor < 0.0 or tolerancia_endurecedor_pct < 0.0:
+		errores.append("La relación de mezcla y la tolerancia del endurecedor no pueden ser negativas.")
+	if mezcla_endurecedor > 0.0 and mezcla_base <= 0.0:
+		errores.append("Con endurecedor, la base de la relación de mezcla debe ser mayor que 0.")
+	if diluyente_min_pct < 0.0 or diluyente_recomendado_pct < 0.0 or diluyente_max_pct < diluyente_min_pct:
+		errores.append("Diluyente: porcentajes no negativos y el máximo no menor que el mínimo.")
+	if viscosidad_min_ford4_s < 0.0 or viscosidad_max_ford4_s < viscosidad_min_ford4_s:
+		errores.append("Rango de viscosidad: no negativo y el máximo no menor que el mínimo.")
 	if espesor_cubricion_total_um <= 0.0:
 		errores.append("El espesor de cubrición total debe ser mayor que 0.")
 	if not aspecto_seco in ["", "brillante", "mate"]:

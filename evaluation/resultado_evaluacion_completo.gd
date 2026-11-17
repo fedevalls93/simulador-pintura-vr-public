@@ -38,6 +38,14 @@ extends ResultadoEvaluacion
 ## regulacion_caudal y regulacion_abanico (medias de los pomos mientras salía pintura).
 @export var equipo: Dictionary = {}
 
+@export_group("Rutina de preparación")
+## Lo que pasó en la mesa de preparación (EstadoRutina.a_diccionario): si se pidió, el nivel, la temperatura del taller y un
+## apartado por paso (mezcla, viscosidad, depósito) con lo que hizo el alumno y lo medido, más los avisos. Con {"pedida": false}
+## la rutina no se pidió (práctica rápida, modo feria, tutorial o desactivada).
+@export var rutina: Dictionary = {}
+## Las líneas del apartado «Antes de pintar» de la pantalla de resultados (una por paso y los avisos). Vacío sin rutina.
+@export var rutina_lineas: PackedStringArray = PackedStringArray()
+
 @export_group("Ahorro")
 ## Lo ahorrado frente a pintar de verdad (ResumenAhorro.calcular).
 @export var ahorro: Dictionary = {}
@@ -141,6 +149,7 @@ func a_diccionario() -> Dictionary:
 	datos["chorreras"] = chorreras.duplicate(true)
 	datos["equipo"] = equipo.duplicate(true)
 	datos["ahorro"] = ahorro.duplicate(true)
+	datos["rutina"] = rutina.duplicate(true)
 	datos["espesor_objetivo_um"] = espesor_objetivo_um
 	datos["espesor_tolerancia_min_um"] = espesor_tolerancia_min_um
 	datos["espesor_tolerancia_max_um"] = espesor_tolerancia_max_um

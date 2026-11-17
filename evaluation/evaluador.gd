@@ -84,6 +84,10 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 		for clave: String in ["descripcion", "zona", "zona_id", "area_cm2", "area_pct", "espesor_medio_um",
 				"espesor_extremo_um", "momento_s", "penalizacion", "longitud_m"]:
 			guardado[clave] = defecto[clave]
+		# Los defectos que salen de la rutina de preparación dicen de qué paso (y si no restan nota).
+		for clave: String in ["origen", "paso", "sin_descuento"]:
+			if defecto.has(clave):
+				guardado[clave] = defecto[clave]
 
 	# 5. Nota y nivel.
 	r.puntuaciones_tecnica = Calificador.puntuaciones_tecnica(resumen, tecnica["pasadas"], criterios)
@@ -113,6 +117,11 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 		"puntos": calificacion["puntos_chorreras"],
 	}
 	r.equipo = _equipo(sesion, mapa)
+	if sesion.rutina != null:
+		r.rutina = sesion.rutina.a_diccionario()
+		r.rutina_lineas = sesion.rutina.lineas_informe()
+	else:
+		r.rutina = {"pedida": false}
 	r.velocidad_correcta_m_s = criterios.velocidad_correcta_m_s
 	r.velocidad_tolerancia_pct = criterios.velocidad_tolerancia_pct
 	r.ahorro = ResumenAhorro.calcular(sesion.producto, r.pintura_emitida_ml, r.duracion_s,

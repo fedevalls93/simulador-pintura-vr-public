@@ -1,0 +1,142 @@
+[gd_resource type="Resource" script_class="ConfiguracionRutina" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/configuracion_rutina.gd" id="1_rutina"]
+
+; Rutina física de preparación (fase 3d, docs/propuesta-fase-3d.md): la mesa con las latas, el vaso graduado y la copa de
+; viscosidad. Aquí está TODO lo técnico de esa rutina: cómo se coge y se suelta, dónde está la mesa, cómo se vierte, cómo
+; la mezcla da una viscosidad, cómo se mide con la copa y qué ayuda y qué penalización lleva cada nivel.
+; Todos los números son provisionales y llevan «PENDIENTE VALIDAR (Fede)»: se ajustan con las gafas puestas.
+; Explicación para Fede: data/rutina/README.md. Se edita con un editor de texto (si se guarda desde Godot, se borran los
+; comentarios). La lee core/tipos/configuracion_rutina.gd (que también la valida).
+
+[resource]
+script = ExtResource("1_rutina")
+id = "por_defecto"
+
+; --- Agarre (con las gafas: el botón de agarre del mando; con el ratón: clic) ---
+; PENDIENTE VALIDAR (Fede, con gafas): se coge con el agarre por encima de 0,7 y se suelta por debajo de 0,3 (la diferencia
+; evita que se caiga lo que se lleva por apretar un poco menos), con la mano a menos de 8 cm del punto de agarre del objeto.
+; Un objeto soltado vuelve solo a su sitio de la mesa en 0,3 s (nada se cae al suelo). Provisional (comodidad).
+umbral_coger = 0.7
+umbral_soltar = 0.3
+radio_agarre_m = 0.08
+segundos_volver_al_sitio = 0.3
+
+; --- Mesa (metros, en el sistema del caballete: origen en el suelo bajo la pieza, +Z hacia el alumno) ---
+; PENDIENTE VALIDAR (Fede): la mesa va en el lado de la mano libre (la contraria a la pistola), a 65 cm de la línea de la
+; pieza y 95 cm hacia el alumno: un paso a un lado. Hace falta ~1 m² libre en ese lado dentro del área de juego de las
+; gafas. Si no cabe en el aula, se cambia aquí. La tapa está a 0,9 m (la cadera) y mide 80 × 50 cm.
+lado_mesa_m = 0.65
+delante_mesa_m = 0.95
+altura_mesa_m = 0.9
+tamano_mesa_m = Vector2(0.8, 0.5)
+; Gancho de la pistola: en el lado de la pistola (50 cm), a 1,15 m de altura y 85 cm hacia el alumno.
+posicion_gancho_m = Vector3(0.5, 1.15, 0.85)
+; Sitio de cada objeto en la tapa (x a lo largo, z hacia el alumno; origen en el centro de la tapa). Para quien tiene la
+; pistola en la derecha; con la izquierda se espeja.
+sitio_lata_base_m = Vector2(-0.3, 0.08)
+sitio_lata_endurecedor_m = Vector2(-0.18, 0.08)
+sitio_lata_diluyente_m = Vector2(-0.06, 0.08)
+sitio_vaso_m = Vector2(0.1, 0.05)
+sitio_copa_m = Vector2(0.27, 0.1)
+; Cuadro del termómetro y el cronómetro: de pie al fondo de la tapa, a 30 cm de altura y de 30 × 16 cm.
+sitio_cuadro_m = Vector2(0.0, -0.2)
+altura_cuadro_m = 0.3
+tamano_cuadro_m = Vector2(0.3, 0.16)
+
+; --- Objetos (metros) ---
+; PENDIENTE VALIDAR (Fede): latas de 1 l (11 cm de diámetro y 17 de alto); vaso de mezcla graduado de 7 cm de diámetro y 18 de
+; alto (650 ml útiles; una marca corta cada 50 ml y una larga cada 100); copa de viscosidad Ford 4 de 4,4 cm de diámetro y
+; 6 cm de alto.
+radio_lata_m = 0.055
+alto_lata_m = 0.17
+radio_vaso_m = 0.035
+alto_vaso_m = 0.18
+capacidad_vaso_ml = 650.0
+marca_vaso_ml = 50.0
+marca_larga_vaso_ml = 100.0
+radio_copa_m = 0.022
+alto_copa_m = 0.06
+
+; --- Vertido (una lata inclinada sobre el vaso) ---
+; PENDIENTE VALIDAR (Fede, con gafas): cada lata es de 1 l. Con la lata llena empieza a caer a los 50° de inclinación; con la
+; lata casi vacía hacen falta 110° (como una lata de verdad). Con 40° más de inclinación cae el máximo, 30 ml/s. El pico de la lata
+; cuenta como «dentro del vaso» si está a menos de 5 cm del eje del vaso (tolera la puntería). El mando vibra con el caudal
+; hasta un 60 %. Provisional: hay que sentirlo con las gafas (que dosificar no frustre).
+volumen_lata_ml = 1000.0
+inclinacion_lata_llena_grados = 50.0
+inclinacion_lata_vacia_grados = 110.0
+rango_inclinacion_grados = 40.0
+caudal_vertido_max_ml_s = 30.0
+tolerancia_vertido_m = 0.05
+vibracion_vertido = 0.6
+
+; --- Mezcla y viscosidad ---
+; PENDIENTE VALIDAR (Fede): la viscosidad de la mezcla es la de la ficha × exp(−2 × (diluyente − recomendado)) × exp(−0,5 ×
+; (endurecedor − el de la ficha)) × exp(−0,025 × (temperatura − 20 °C)), con las fracciones en volumen sobre base +
+; endurecedor. Con k = 2, un 10 % más de diluyente baja la viscosidad un 18 % (una epoxi de 14 s pasa a 11,5 s); con 0,025, un
+; 2,5 % por grado (a 14 °C la epoxi de 14 s sale a 16,3 s, justo por encima de su máximo). La ley exponencial es de taller
+; (una pintura de disolvente baja de forma aproximadamente exponencial con el diluyente); los coeficientes, provisionales.
+; Libro: la viscosidad se mide a 20 °C (ud. 2, p. 47) y el diluyente se elige según la temperatura (ud. 11, pp. 328 y 337).
+k_diluyente = 2.0
+k_endurecedor = 0.5
+k_temperatura = 0.025
+temperatura_referencia_c = 20.0
+; Decidido (decisión 2): la temperatura del taller sale al azar entre 15 y 25 °C en cada intento, con termómetro visible.
+temperatura_min_c = 15.0
+temperatura_max_c = 25.0
+; PENDIENTE VALIDAR (Fede): con menos de 20 ml de base no cuenta como mezcla.
+base_minima_ml = 20.0
+; PENDIENTE VALIDAR (Fede): la pintura que pide la pieza (para el aviso «mezclaste X ml y la pieza pedía unos Y») es la
+; superficie × la película húmeda del producto ÷ la eficiencia de la pistola × 1,5 (manos, rebote y desperdicio). La superficie
+; es la mitad de las seis caras de la caja que envuelve la pieza (un panel plano cuenta una cara). Es una estimación: no es lo
+; que se gasta de verdad.
+margen_pintura_necesaria = 1.5
+fraccion_superficie_pieza = 0.5
+; PENDIENTE VALIDAR (Fede): a partir de 0,5 s con el gatillo apretado y el depósito vacío se avisa en el informe de que se
+; quedó sin pintura.
+segundos_minimos_sin_pintura = 0.5
+
+; --- Copa de viscosidad (Ford 4, decisión 9: la de las fichas; si en clase se usa otra, hay que revisarlo) ---
+; PENDIENTE VALIDAR (Fede): la copa se llena con el 70 % de su alto bajo el líquido durante 1 s (con el vaso de 7 cm, hacen falta
+; unos 160 ml de mezcla). El chorro dura la viscosidad de la mezcla en segundos. La medida vale si la copa se mantiene derecha
+; (menos de 10° de inclinación) y encima del vaso (se toleran 0,3 s fuera); el cronómetro es el gatillo de la mano que no
+; lleva la copa (se pulsa por encima de 0,5); una medida es buena con un error de hasta 0,5 s. Tras cortarse el chorro caen
+; gotas 0,8 s (6 por segundo). Taller y provisional.
+inmersion_llenado = 0.7
+segundos_llenado = 1.0
+inclinacion_maxima_copa_grados = 10.0
+segundos_fuera_tolerancia = 0.3
+umbral_gatillo_cronometro = 0.5
+error_maximo_medida_s = 0.5
+segundos_gotas = 0.8
+gotas_por_segundo = 6.0
+grosor_chorro_m = 0.004
+
+; --- Escritorio (ratón y teclado, sin gafas) ---
+; PENDIENTE VALIDAR (Fede): la mano del ratón flota a 6 cm de la tapa (se sube y se baja con Mayús + rueda, entre 2 y 45 cm
+; con pasos de 2 cm); la rueda inclina 5° por muesca hasta 120° a cada lado; el cronómetro es la barra espaciadora; un clic
+; que no coge nada se suelta solo a los 0,25 s para poder volver a intentarlo. Provisional.
+escritorio_altura_inicial_m = 0.06
+escritorio_altura_min_m = 0.02
+escritorio_altura_max_m = 0.45
+escritorio_paso_altura_m = 0.02
+escritorio_grados_por_muesca = 5.0
+escritorio_inclinacion_max_grados = 120.0
+escritorio_tecla_cronometro = "Space"
+escritorio_segundos_clic = 0.25
+
+; --- Ayuda visual de Fácil ---
+; PENDIENTE VALIDAR (Fede): la marca del vaso sugiere 260 ml de mezcla en total (lo bastante para poder medir con la copa y
+; pintar la pieza) y se pone verde a ± 6 ml. Un componente se da por echado al llegar al 95 % de lo que pide la marca (pasa a la siguiente).
+volumen_mezcla_sugerido_ml = 260.0
+tolerancia_marca_ml = 6.0
+fraccion_marca_cumplida = 0.95
+
+; --- Niveles (ids de data/dificultad/) ---
+; Decidido (docs/propuesta-menus.md, apartado 11.1, regla 7): en Fácil hay ayuda visual en la mesa; en Medio, Difícil y examen,
+; ninguna. En Fácil los defectos de la rutina se enseñan a tamaño real pero no restan nota; en Medio restan con los parámetros
+; de data/dificultad/medio.tres (factor_penalizacion_defectos y area_minima_defecto_cm2), y en Difícil, con los de dificil.tres.
+; En examen restan siempre, con los del nivel elegido.
+niveles_con_ayuda = PackedStringArray("facil")
+niveles_sin_descuento = PackedStringArray("facil")

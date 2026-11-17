@@ -192,6 +192,11 @@ static func _fraccion_piel_naranja(mapa: MapaEspesor, sesion: DatosSesionEvaluac
 	var presion_baja := sesion.producto != null and sesion.producto.presion_minima_bar > 0.0 \
 			and presion > 0.0 and presion < sesion.producto.presion_minima_bar - 0.001
 	var v_max := criterios.piel_naranja_factor_velocidad * criterios.velocidad_correcta_m_s
+	# Una mezcla más espesa que el máximo de la ficha atomiza mal: una parte de la pintura (en proporción a lo que se pasa del
+	# máximo) cuenta como salida en malas condiciones, igual que la presión baja (rutina de preparación, fase 3d).
+	var fraccion_viscosa := 0.0
+	if sesion.ajustes_pintura != null:
+		fraccion_viscosa = sesion.ajustes_pintura.fraccion_mala_por_viscosidad(sesion.producto)
 	for k in sesion.muestras.size():
 		var m := sesion.muestras[k]
 		var uv := uv_muestras[k]
@@ -205,6 +210,8 @@ static func _fraccion_piel_naranja(mapa: MapaEspesor, sesion: DatosSesionEvaluac
 		if presion_baja or m.distancia_superficie_m > criterios.piel_naranja_distancia_m \
 				or (v_max > 0.0 and m.rapidez_m_s() > v_max):
 			mala[i] += peso
+		elif fraccion_viscosa > 0.0:
+			mala[i] += peso * fraccion_viscosa
 	# Lo que echa cada muestra cae en una franja del tamaño del abanico (medio abanico a cada lado, a
 	# la distancia de referencia): así las pasadas vecinas se juntan y no quedan rayas sin dato.
 	var semieje := sesion.pistola.anchura_abanico_m * 0.5
@@ -398,6 +405,9 @@ static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesor, zonas:
 		var equipo := _causa_equipo(sesion, presion)
 		if not equipo.is_empty():
 			causa += "; " + equipo
+	var paso := _paso_de_rutina(tipo, sesion)
+	if paso == "mezcla" and (tipo == "sin_cubrir" or tipo == "falta_espesor"):
+		causa += "; %s" % sesion.rutina.texto_sin_pintura()
 	var detalle := "%s cm²" % FormatoEs.num(area_cm2, 1)
 	if tipo == "chorrera":
 		detalle = "cae %s cm" % FormatoEs.num(longitud * 100.0, 1)
@@ -408,10 +418,12 @@ static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesor, zonas:
 		detalle += ", hasta %s" % FormatoEs.um(extremo)
 	elif tipo == "falta_espesor":
 		detalle += ", media %s" % FormatoEs.um(float(comp["medio"]))
-	return {
+	var penalizacion := 0.0 if tipo == CriteriosEvaluacion.TIPO_CHORRERA else criterios.penalizacion(tipo) * severidad * zonas.peso(zona)
+	var descripcion := "%s en %s (%s): %s" % [NOMBRES[tipo], nombre_zona.to_lower(), detalle, causa]
+	var defecto := {
 		"tipo": tipo,
 		"causa": causa,
-		"descripcion": "%s en %s (%s): %s" % [NOMBRES[tipo], nombre_zona.to_lower(), detalle, causa],
+		"descripcion": descripcion,
 		"posicion_uv": Vector2((centro.x + 0.5) / mapa.ancho, (centro.y + 0.5) / mapa.alto),
 		"severidad": severidad,
 		"zona": nombre_zona,
@@ -422,9 +434,34 @@ static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesor, zonas:
 		"espesor_extremo_um": extremo,
 		"momento_s": influencia["momento_s"],
 		# Las chorreras restan puntos de nota aparte (Calificador): aquí no penalizan.
-		"penalizacion": 0.0 if tipo == CriteriosEvaluacion.TIPO_CHORRERA else criterios.penalizacion(tipo) * severidad * zonas.peso(zona),
+		"penalizacion": penalizacion,
 		"longitud_m": longitud,
 	}
+	if not paso.is_empty():
+		# Sale de la rutina de preparación. En los niveles sin descuento (Fácil; nunca en examen) se enseña a tamaño real pero no resta.
+		defecto["origen"] = "rutina"
+		defecto["paso"] = paso
+		if sesion.rutina.sin_descuento:
+			defecto["sin_descuento"] = true
+			defecto["penalizacion"] = 0.0
+			defecto["descripcion"] = descripcion + " (sin descuento en %s)" % (sesion.dificultad_nombre if not sesion.dificultad_nombre.is_empty() else "este nivel")
+	return defecto
+
+
+## El paso de la rutina de preparación del que sale un defecto, o vacío si no sale de ella: un descuelgue con la mezcla muy diluida,
+## una piel de naranja con la mezcla muy espesa, o zonas sin cubrir porque la pistola se quedó sin pintura (mezcla de menos).
+static func _paso_de_rutina(tipo: String, sesion: DatosSesionEvaluacion) -> String:
+	var r := sesion.rutina
+	if r == null or not r.pedida:
+		return ""
+	match tipo:
+		"descuelgue", "chorrera":
+			return "mezcla" if r.estado_viscosidad() == EstadoRutina.VISCOSIDAD_BAJA else ""
+		"piel_naranja":
+			return "mezcla" if r.estado_viscosidad() == EstadoRutina.VISCOSIDAD_ALTA else ""
+		"sin_cubrir", "falta_espesor":
+			return "mezcla" if r.se_quedo_sin_pintura() else ""
+	return ""
 
 
 ## Causa de la piel de naranja o del pulverizado seco: lo que hacía la pistola encima (la
@@ -456,6 +493,10 @@ static func _causa_aspecto(tipo: String, inf: Dictionary, sesion: DatosSesionEva
 	if producto != null and presion > 0.0 and producto.presion_minima_bar > 0.0 and presion < producto.presion_minima_bar - 0.001:
 		causas.append("presión baja (%s bar; el producto pide %s–%s): mala atomización" % [FormatoEs.num(presion, 1),
 				FormatoEs.num(producto.presion_minima_bar, 1), FormatoEs.num(producto.presion_maxima_bar, 1)])
+	if sesion.rutina != null:
+		var espesa := sesion.rutina.texto_causa_espesa()
+		if not espesa.is_empty():
+			causas.append(espesa)
 	if causas.is_empty():
 		causas.append("parte de la pintura salió lejos, deprisa o con poca presión")
 	return "; ".join(causas)
@@ -500,7 +541,11 @@ static func _causa_equipo(sesion: DatosSesionEvaluacion, presion_bar: Variant) -
 		partes.append("presión baja (%s bar; el producto pide %s–%s)" % [FormatoEs.num(float(presion_bar), 1),
 				FormatoEs.num(producto.presion_minima_bar, 1), FormatoEs.num(producto.presion_maxima_bar, 1)])
 	var ajustes := sesion.ajustes_pintura
-	if producto != null and ajustes != null and ajustes.factor_viscosidad_descuelgue(producto) < 0.95:
+	var diluida := sesion.rutina.texto_causa_diluida() if sesion.rutina != null else ""
+	if not diluida.is_empty():
+		# La mezcla del alumno estaba fuera del rango de la ficha: se dice con sus cifras (rutina de preparación, fase 3d).
+		partes.append(diluida)
+	elif producto != null and ajustes != null and ajustes.factor_viscosidad_descuelgue(producto) < 0.95:
 		partes.append("producto poco viscoso (%s s en copa Ford 4): descuelga con menos película" %
 				FormatoEs.num(producto.viscosidad_ford4_s, 0))
 	return "; ".join(partes)

@@ -56,6 +56,12 @@ extends Resource
 ## y el modo y solo se pide el nombre. Al arrancar se recuerdan los del último intento.
 @export var practica_rapida: bool = true
 
+@export_group("Rutina de preparación")
+## La mesa de preparación (fase 3d): mezclar y medir la viscosidad con las manos, antes de pintar. Con false, nada de
+## eso existe: el equipo sale preparado como dice la ficha (útil para probar o si hay un puesto sin sitio para la mesa).
+## La práctica rápida, el modo feria y el tutorial no la piden nunca, con esto activado o no.
+@export var rutina_fisica_activa: bool = false
+
 @export_group("Robustez")
 ## Carpeta del guardado automático del intento en curso (para recuperarlo si el
 ## programa se cierra de golpe).

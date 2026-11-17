@@ -44,6 +44,54 @@ visto dibujado (no hay GPU en los tests): hace falta comprobarlo.
 7. **Rendimiento:** [ ] 72 FPS en tutorial, reto y resultado (con confeti). [ ] Batería: ¿cuánto dura una
    gafa en uso continuo de feria? Anotar el tiempo para planificar los relevos.
 
+## Mesa de preparación: mezclar y medir la viscosidad (fase 3d, PR 3d-1, 16 nov 2026) — probar con el APK, 30 minutos
+
+Lo nuevo: en **«Antes de pintar»** aparece una **mesa** junto al caballete (lado de la mano libre) con tres latas (base, endurecedor y
+diluyente), un **vaso graduado**, una **copa de viscosidad Ford 4**, un **termómetro** y un **cronómetro**; la **pistola cuelga de su gancho**.
+Se mezcla **cogiendo las latas con el botón de agarre e inclinándolas** sobre el vaso; se mide **metiendo la copa en el vaso, sacándola derecha y
+arrancando el cronómetro con el gatillo de la otra mano** (se para al cortarse el chorro). Lo mezclado pasa **solo** al depósito al empezar; si
+se mezcla poco, la pistola se queda sin pintura (**«Rellenar»** abre la mesa pintando, con el reloj en marcha). La temperatura del taller
+(15–25 °C, al azar en cada intento) cambia la viscosidad. En el Mac está probado en headless y en modo escritorio (ratón y teclado); **nada de lo
+de abajo se ha visto con las gafas ni dibujado** (no hay GPU en los tests). Explicación: `rutina/README.md` y `data/rutina/README.md`.
+
+1. **La mesa y el sitio** (hace falta ~1 m² libre al lado de la mano libre, dentro del área de juego):
+   - [ ] La mesa aparece al **lado de la mano libre**, a la altura de la cadera, **al alcance con un paso** y sin salirse del área de juego. Si no
+     cabe o queda lejos, ajustar `lado_mesa_m`, `delante_mesa_m` y `altura_mesa_m` en `data/rutina/por_defecto.tres` (y los `sitio_*`).
+   - [ ] Con la pistola en la **izquierda** (zurdos) todo se espeja: mesa a la derecha, gancho a la izquierda.
+   - [ ] La mesa **no tapa el panel** de «Antes de pintar» (que está a la izquierda del caballete): ¿se ven los dos a la vez?
+   - [ ] La pistola cuelga bien del gancho (¿al derecho? ¿se ve cómo cuelga?) y **no dispara** aunque se apriete el gatillo.
+2. **Coger y soltar** (agarre, `umbral_coger` 0,7 · `umbral_soltar` 0,3 · `radio_agarre_m` 8 cm):
+   - [ ] Coger una lata y la copa con el **agarre** se siente natural; no se coge sin querer al pasar la mano; no se cae al apretar un poco menos.
+   - [ ] Soltar deja el objeto **volver solo** a su sitio (0,3 s) sin que parezca un fallo.
+   - [ ] **El agarre de la mano libre**: si hay un objeto al alcance coge el objeto (no el panel); si no, el panel como siempre.
+   - [ ] Con **mando sin señal** (tapar el mando), se suelta lo que se lleva.
+3. **Verter** (`inclinacion_lata_llena_grados` 50° · `inclinacion_lata_vacia_grados` 110° · `rango_inclinacion_grados` 40° · `caudal_vertido_max_ml_s` 30):
+   - [ ] **Dosificar** con la muñeca es controlable (frenar al acercarse a una marca) y no frustra. ¿Cae demasiado deprisa o hay que inclinar
+     demasiado? Anotar qué cambiar.
+   - [ ] El **chorro se ve** a la distancia de la mano y **la marca de la relación** (Fácil) y las **escalas del vaso** se leen a 50 cm
+     (una marca de 50 ml mide 1 cm: unos 22 píxeles). ¿Se leen los números de la escala?
+   - [ ] La **vibración** del mando al verter se nota y no molesta (`vibracion_vertido` 0,6).
+   - [ ] **Tolerancia de puntería** (`tolerancia_vertido_m` 5 cm): ¿se derrama sin querer? ¿se entra en el vaso con facilidad?
+4. **Medir con la copa** (`inmersion_llenado` 70 % · `segundos_llenado` 1 s · `inclinacion_maxima_copa_grados` 10° · `error_maximo_medida_s` 0,5):
+   - [ ] Sumergir la copa **llena** (hacen falta unos 160 ml en el vaso) y sacarla derecha es natural; el **corte del chorro se ve** (hilo de
+     4 mm a 40 cm: ~10 píxeles) y las **gotas** se distinguen.
+   - [ ] El **cronómetro** (gatillo de la mano que no lleva la copa; sale en el cuadro de la mesa) se lee y se para a tiempo con comodidad.
+     **¿Mejor en la muñeca?** (la propuesta lo ponía en la muñeca; aquí va en el cuadro de la mesa).
+   - [ ] Sostener la copa quieta con una mano y pulsar con la otra **no cansa**. Una copa inclinada >10° da «medida no válida».
+   - [ ] **En Fácil**: la zona verde del cronómetro y el «añade unos X ml de diluyente» tras medir ayudan de verdad.
+5. **Temperatura y consecuencias**:
+   - [ ] El **termómetro** se lee a distancia y cambia de un intento a otro (15–25 °C). Con frío (< 17 °C) y la mezcla justa de la ficha, ¿sale piel de
+     naranja en la pieza y el informe lo dice? Con mucho diluyente, ¿descuelga antes?
+   - [ ] **Sin mezclar nada** («Empezar» con el vaso vacío): la pistola **no echa pintura** (solo aire); aviso en el pie de «Antes de pintar» en
+     aprendizaje. **«Rellenar»** mezcla y pasa al depósito con el reloj en marcha.
+   - [ ] El **informe** («Antes de pintar» en resultados, JSON y CSV) cuenta bien la mezcla, la viscosidad, lo medido y las causas.
+6. **Niveles**: Fácil con la marca del vaso, las cifras y la zona verde; Medio y Difícil, **sin ninguna ayuda** (solo las marcas del vaso); en
+   examen, nada. En Fácil los defectos de la rutina salen en el informe pero **no restan nota**.
+7. **Rendimiento (obligatorio antes del PR 3d-2)**: medir los FPS con la mesa a la vista (quieto, vertiendo, con la copa) y al «Rellenar»:
+   **72 FPS sin tirones**; apuntar el GPU ms. Detalle y qué recortar si no llega: `docs/rendimiento.md`, «Mesa de preparación».
+8. **Práctica rápida, modo feria y tutorial**: no piden la rutina (el equipo sale como dice la ficha) y **la feria arranca igual que antes**.
+   En la práctica rápida, el botón **«Rutina»** abre «Antes de pintar» con la mesa.
+
 ## «Antes de pintar», equipo entre capas y ayuda de oreo (16 nov 2026) — probar con las gafas, 20 minutos
 
 Lo nuevo: el paso 4 («Equipo») ahora es **«Antes de pintar»**, la rutina previa del libro en **6 pasos numerados**

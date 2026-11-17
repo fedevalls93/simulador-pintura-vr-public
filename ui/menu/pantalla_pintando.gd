@@ -21,6 +21,9 @@ const REFRESCOS_POR_SEGUNDO := 15.0
 var reloj: Label = null
 ## Sistema de pintado: «Capa 2 de 3 · … · mano 1 de 2» (null sin sistema).
 var etiqueta_capa: Label = null
+## «Rellenar» (solo si este intento pide la rutina): abre la mesa con el reloj en marcha para mezclar más pintura; al cerrarla, la mezcla
+## nueva pasa al depósito de la pistola.
+var boton_rellenar: Button = null
 ## «Dejar secar»: abre o cierra el panel con la lista de tiempos.
 var boton_secar: Button = null
 var panel_secado: PanelDejarSecar = null
@@ -113,7 +116,8 @@ func _init() -> void:
 
 	var pie := HBoxContainer.new()
 	var cancelar := ComponentesUI.boton("Cancelar intento", "BotonPeligro")
-	cancelar.custom_minimum_size.x = 300.0
+	# Con «Rellenar» en el pie, los botones se estrechan un poco para que la línea de oreo siga cabiendo en dos líneas.
+	cancelar.custom_minimum_size.x = 250.0 if GestorSesion.puede_rellenar() else 300.0
 	cancelar.pressed.connect(func() -> void: GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA))
 	pie.add_child(cancelar)
 	var zona_aviso := HBoxContainer.new()
@@ -123,14 +127,20 @@ func _init() -> void:
 	else:
 		zona_aviso.add_child(ComponentesUI.expansor())
 	pie.add_child(zona_aviso)
+	if GestorSesion.puede_rellenar():
+		boton_rellenar = ComponentesUI.boton("Rellenar", "", 96.0)
+		boton_rellenar.custom_minimum_size.x = 170.0
+		boton_rellenar.toggle_mode = true
+		boton_rellenar.toggled.connect(_al_alternar_relleno)
+		pie.add_child(boton_rellenar)
 	boton_secar = ComponentesUI.boton("Dejar secar", "", 96.0)
-	boton_secar.custom_minimum_size.x = 280.0
+	boton_secar.custom_minimum_size.x = 220.0 if boton_rellenar != null else 280.0
 	boton_secar.toggle_mode = true
 	boton_secar.toggled.connect(mostrar_secado)
 	pie.add_child(boton_secar)
 	pie.add_child(ComponentesUI.separador_vertical(10.0))
 	var terminar := ComponentesUI.boton("Terminar capa" if GestorSesion.sistema_en_marcha() else "Terminar", "BotonPrimario", 96.0)
-	terminar.custom_minimum_size.x = 330.0
+	terminar.custom_minimum_size.x = 270.0 if boton_rellenar != null else 330.0
 	terminar.pressed.connect(func() -> void: GestorSesion.terminar_sesion(GestorSesion.MOTIVO_COMPLETADA))
 	pie.add_child(terminar)
 	boton_terminar = terminar
@@ -141,6 +151,7 @@ func _init() -> void:
 
 
 func _exit_tree() -> void:
+	# Si el panel se va con el relleno abierto (fin del intento), la mesa se cierra sola (GestorSesion).
 	if GestorSesion.sistema_cambiado.is_connected(_refrescar_capa):
 		GestorSesion.sistema_cambiado.disconnect(_refrescar_capa)
 	# El monitor es RefCounted: hay que soltar sus conexiones al EventBus a mano.
@@ -159,6 +170,18 @@ func _process(delta: float) -> void:
 		_refrescar_indicadores()
 		_refrescar_aviso_oreo()
 
+
+
+## «Rellenar»: abre la mesa (la pistola cuelga de su gancho, el reloj sigue) o, al cerrar, pasa la mezcla nueva al depósito.
+func _al_alternar_relleno(abierto: bool) -> void:
+	if abierto:
+		if not GestorSesion.abrir_relleno():
+			boton_rellenar.set_pressed_no_signal(false)
+			return
+		boton_rellenar.text = "Listo"
+	else:
+		GestorSesion.cerrar_relleno()
+		boton_rellenar.text = "Rellenar"
 
 
 ## Abre (o cierra) «Dejar secar» en lugar de las ayudas.

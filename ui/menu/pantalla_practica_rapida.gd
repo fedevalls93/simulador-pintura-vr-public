@@ -13,6 +13,9 @@ var boton_empezar: Button = null
 var boton_cambiar: Button = null
 ## Abre la preparación del equipo (boquilla, presión, abanico, color).
 var boton_equipo: Button = null
+## «Practicar la rutina» (fase 3d): abre «Antes de pintar» con la mesa para mezclar y medir con las manos. Opcional: la práctica
+## rápida no pide la rutina. Solo se ve si la rutina existe en esta instalación.
+var boton_rutina: Button = null
 ## Entra en el tutorial para principiantes (solo se ve si la escena lo tiene).
 var boton_tutorial: Button = null
 var _menu: MenuSesion = null
@@ -65,6 +68,12 @@ func _init(menu: MenuSesion) -> void:
 	boton_equipo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton_equipo.pressed.connect(_menu.mostrar_equipo)
 	fila.add_child(boton_equipo)
+	boton_rutina = ComponentesUI.boton("Rutina", "", 62.0)
+	boton_rutina.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	boton_rutina.tooltip_text = "Practicar la rutina: mezclar y medir la viscosidad con las manos"
+	boton_rutina.visible = GestorSesion.rutina_activa()
+	boton_rutina.pressed.connect(_practicar_rutina)
+	fila.add_child(boton_rutina)
 	boton_tutorial = ComponentesUI.boton("Tutorial", "", 62.0)
 	boton_tutorial.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	boton_tutorial.pressed.connect(_abrir_tutorial)
@@ -176,6 +185,15 @@ func _al_cambiar_altura(altura_m: float) -> void:
 func _empezar() -> void:
 	if GestorSesion.establecer_alumno(campo.text):
 		GestorSesion.iniciar_sesion()
+
+
+## «Practicar la rutina»: este intento sí pide mezclar y medir, con las reglas del nivel elegido.
+func _practicar_rutina() -> void:
+	if campo.text.strip_edges().is_empty() and GestorSesion.alumno.is_empty():
+		return
+	GestorSesion.establecer_alumno(campo.text if not campo.text.strip_edges().is_empty() else GestorSesion.alumno)
+	GestorSesion.practicar_rutina(true)
+	_menu.mostrar_equipo()
 
 
 func _cambiar() -> void:

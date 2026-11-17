@@ -164,3 +164,15 @@ en `tools/check.sh` salen como *pendientes* (es normal). Ver `paint/README.md`.
 - Copia el texto completo del Terminal o de la pestaña **Salida** de Godot y pásaselo a Claude.
 - Si `tools/check.sh` dice que no encuentra Godot o que la versión no es la 4.7, vuelve al
   apartado 1 (o deja que el propio `tools/check.sh` descargue el 4.7.2 en `tools/bin/`).
+
+
+## Probar la mesa de preparación en escritorio (fase 3d)
+
+1. ▶ `core/principal.tscn`, elegir alumno, pieza y trabajo. En **«Antes de pintar»** aparece la mesa y la cámara se acerca a ella (la pistola
+   cuelga de su gancho). La rutina no se pide en la práctica rápida (botón **«Rutina»** para practicarla), el modo feria ni el tutorial.
+2. **Coger** una lata: clic izquierdo sobre ella. **Subirla** con Mayús + rueda y **llevarla** sobre el vaso con el ratón. **Inclinarla** con
+   la rueda (5° por muesca) hasta que caiga el chorro; otro clic la suelta y vuelve a su sitio.
+3. Con unos 200 ml en el vaso: coger la copa, **bajarla** al vaso (Mayús + rueda), esperar 1 s, **subirla** y pulsar **espacio** para arrancar el
+   cronómetro; **espacio** otra vez cuando se corte el chorro. El resultado sale en el paso «Viscosidad» (una copa inclinada no vale).
+4. **Empezar**: la mesa se oculta, la pistola vuelve a la mano y el depósito tiene lo que mezclaste. Con poco, la pistola se queda sin pintura:
+   **«Rellenar»** (pintando) abre la mesa con el reloj en marcha.

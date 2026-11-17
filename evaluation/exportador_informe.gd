@@ -276,6 +276,7 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 					FormatoEs.num(float(e.get("presion_maxima_producto_bar", 0.0)), 1)])
 		if e.has("pulverizado_seco_pct"):
 			_fila(filas, "equipo", "pieza con pulverizado seco", float(e["pulverizado_seco_pct"]), "%")
+	_filas_rutina(filas, r)
 	var a := r.ahorro
 	if not a.is_empty():
 		_fila(filas, "ahorro", "tiempo de la práctica real", float(a.get("tiempo_real_min", 0.0)), "min")
@@ -293,6 +294,44 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 	for campos: Array in filas:
 		lineas.append(_linea_csv(campos))
 	return "\n".join(lineas) + "\n"
+
+
+## Filas de la rutina de preparación (mesa de la fase 3d): una por dato de cada paso, con el apartado «rutina». Sin nada si no se pidió.
+static func _filas_rutina(filas: Array, r: ResultadoEvaluacionCompleto) -> void:
+	var rutina := r.rutina
+	if rutina.is_empty() or not bool(rutina.get("pedida", false)):
+		return
+	_fila(filas, "rutina", "temperatura del taller", float(rutina.get("temperatura_taller_c", 0.0)), "°C")
+	_fila(filas, "rutina", "sin descuento en este nivel", "sí" if bool(rutina.get("sin_descuento", false)) else "no")
+	var pasos: Dictionary = rutina.get("pasos", {})
+	var mezcla: Dictionary = pasos.get("mezcla", {})
+	if not mezcla.is_empty():
+		_fila(filas, "rutina: mezcla", "base", float(mezcla.get("base_ml", 0.0)), "ml")
+		_fila(filas, "rutina: mezcla", "endurecedor", float(mezcla.get("endurecedor_ml", 0.0)), "ml")
+		_fila(filas, "rutina: mezcla", "diluyente", float(mezcla.get("diluyente_ml", 0.0)), "ml")
+		_fila(filas, "rutina: mezcla", "derramado", float(mezcla.get("derramado_ml", 0.0)), "ml")
+		_fila(filas, "rutina: mezcla", "relación (la ficha pide %s)" % str(mezcla.get("relacion_ficha", "")), str(mezcla.get("relacion", "")))
+		_fila(filas, "rutina: mezcla", "diluyente sobre base + endurecedor", float(mezcla.get("diluyente_pct", 0.0)), "%")
+		_fila(filas, "rutina: mezcla", "viscosidad de la mezcla", float(mezcla.get("viscosidad_s", 0.0)), "s (copa Ford 4)")
+		var rango: Array = mezcla.get("viscosidad_ficha_s", [0.0, 0.0])
+		_fila(filas, "rutina: mezcla", "viscosidad que pide la ficha", "%s–%s" % [FormatoEs.num(float(rango[0]), 0), FormatoEs.num(float(rango[1]), 0)], "s")
+		_fila(filas, "rutina: mezcla", "viscosidad frente a la ficha", str(mezcla.get("viscosidad_estado", "")))
+	var viscosidad: Dictionary = pasos.get("viscosidad", {})
+	if not viscosidad.is_empty():
+		_fila(filas, "rutina: viscosidad", "medida con la copa", "sí" if bool(viscosidad.get("medida", false)) else "no")
+		if bool(viscosidad.get("medida", false)):
+			_fila(filas, "rutina: viscosidad", "medido", float(viscosidad.get("medido_s", 0.0)), "s")
+			_fila(filas, "rutina: viscosidad", "tenía de verdad", float(viscosidad.get("real_s", 0.0)), "s")
+			_fila(filas, "rutina: viscosidad", "medida válida", "sí" if bool(viscosidad.get("valida", false)) else "no: %s" % str(viscosidad.get("motivo", "")))
+	var deposito: Dictionary = pasos.get("deposito", {})
+	if not deposito.is_empty():
+		_fila(filas, "rutina: depósito", "mezcla que pasó al depósito", float(deposito.get("ml", 0.0)), "ml")
+		_fila(filas, "rutina: depósito", "pintura que pedía la pieza (estimada)", float(deposito.get("necesaria_ml", 0.0)), "ml")
+		_fila(filas, "rutina: depósito", "rellenos", (deposito.get("rellenos", []) as Array).size())
+		_fila(filas, "rutina: depósito", "tiempo sin pintura con el gatillo apretado", float(deposito.get("segundos_sin_pintura", 0.0)), "s")
+	var avisos: Array = rutina.get("avisos", [])
+	for k in avisos.size():
+		_fila(filas, "rutina: aviso %d" % (k + 1), "", str(avisos[k]))
 
 
 ## Modo legible ("examen (sin ayudas)"…); "desconocido" si no se sabe.

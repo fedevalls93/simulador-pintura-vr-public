@@ -24,17 +24,20 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
    código: los espesores salen del producto, de la pieza o del sistema. Con los datos de hoy cabe sin desplazar
    (la pieza que más ofrece deja 41 px de sobra; ver `docs/menus.md`).
 4. **Antes de pintar** (`menu/pantalla_equipo.gd`, `PantallaEquipo`): el equipo como **rutina guiada** (apartado 6.2 de
-   `docs/docente/base-libro.md`). A la izquierda, **6 pasos numerados**: 1 Lee la ficha → 2 Boquilla → 3 Viscosidad
-   → 4 Presión de aire → 5 Abanico → 6 Mano y color; a la derecha, el paso elegido con los datos de la ficha del
+   `docs/docente/base-libro.md`). A la izquierda, **7 pasos numerados**: 1 Lee la ficha → 2 Boquilla → 3 Mezcla → 4 Viscosidad
+   → 5 Presión de aire → 6 Abanico → 7 Mano y color (fase 3d: **Mezcla** y **Viscosidad** se hacen con las manos en la **mesa de
+   preparación** de `rutina/`, que se ve mientras esta pantalla está abierta; la marca ✓ sale cuando el simulador ve el paso hecho, en
+   examen no hay marcas; la nota de la franja de «hecho» pasó al rótulo y al tooltip para que quepan los siete pasos y «Siguiente paso»); a la
+   derecha, el paso elegido con los datos de la ficha del
    producto y su ajuste (boquilla, manómetro con el rango del producto, abanico, mano y color). Cada paso lleva su
    marca (`RutinaPrevia`, core/): **✓ en verde** lo que cumple la ficha (`boquillas_adecuadas_mm`, presión,
    viscosidad), **⚠** lo que no (se puede pintar igual: sale el defecto), **·** lo que no se compara. Abajo, la lista de
    **«hecho»**: «Limpiar la pistola» y «Drenar el filtro de aire» (lo que el simulador no puede comprobar; no cuentan
-   para la nota; provisionales hasta la fase 3d de `docs/propuesta-menus.md`). Ajusta la pistola de gun/ por su
+   para la nota; provisionales hasta los PR 3d-2 y 3d-3 de `docs/propuesta-fase-3d.md`). Ajusta la pistola de gun/ por su
    interfaz pública (`MenuSesion.pistola`, la pone core/principal): los mismos valores que el menú de mano. **No
    bloquea Empezar**; en aprendizaje, el pie avisa de lo que no cumple la ficha y de lo que falta marcar; en **examen,
    sin pistas** (la ficha se ve, las marcas y los avisos no). **Práctica rápida**: no la pide; su botón **Equipo** la
-   abre, opcional. **Modo feria** y **tutorial**: nunca pasan por aquí. Entre capas de un sistema, **«Preparar el
+   abre, opcional, y su botón **Rutina** («Practicar la rutina») la abre **con la mesa** para mezclar y medir. **Modo feria** y **tutorial**: nunca pasan por aquí. Entre capas de un sistema, **«Preparar el
    equipo»** (`PantallaEntreCapas`) la abre para el producto de la capa elegida (`PantallaEquipo.new(menu, capa)`;
    `MenuSesion.mostrar_equipo_entre_capas()`): se puede cambiar de boquilla, presión, abanico y color antes de la capa
    siguiente; **Atrás** y **Listo** vuelven a las capas con la misma capa elegida.
@@ -45,6 +48,8 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
    y calculado en otro hilo; su lado en texels sale del preset de calidad) → **Terminar**. **Ayuda de oreo**
    (solo aprendizaje): en el pie, entre «Cancelar» y «Dejar secar», «Mano húmeda: espera 10 min antes de repasar» mientras
    la mano anterior siga húmeda (`GestorSesion.aviso_oreo()`, `AyudaOreo`; el tiempo es el `tiempo_oreo_s` del producto).
+   Con la rutina pedida, el pie lleva también **«Rellenar»** (`PantallaPintando.boton_rellenar`): abre la mesa con el reloj en marcha para
+   mezclar más pintura; pulsado otra vez («Listo»), la mezcla nueva pasa al depósito de la pistola.
 6. **Resultados**: nota (con el motivo si se ha limitado por una zona crítica sin cubrir),
    apartados, 8 métricas con semáforo, los 3 consejos de evaluation/ y el mapa de espesor
    sobre la propia pieza (alterna solo con el acabado; los botones lo fijan). La leyenda usa

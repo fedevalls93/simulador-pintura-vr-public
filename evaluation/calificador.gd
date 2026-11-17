@@ -119,7 +119,8 @@ static func calificar(espesor: Dictionary, puntuaciones_tec: Dictionary, eficien
 	# Chorreras: restan directamente, según cuántas son y lo largas.
 	var longitudes := PackedFloat32Array()
 	for defecto: Dictionary in defectos:
-		if str(defecto.get("tipo", "")) == CriteriosEvaluacion.TIPO_CHORRERA:
+		# Las chorreras que salen de la rutina de preparación en un nivel sin descuento (Fácil) se enseñan pero no restan.
+		if str(defecto.get("tipo", "")) == CriteriosEvaluacion.TIPO_CHORRERA and not bool(defecto.get("sin_descuento", false)):
 			longitudes.append(float(defecto.get("longitud_m", 0.0)))
 	var puntos_chorreras := criterios.puntos_por_chorreras(longitudes)
 	nota -= puntos_chorreras

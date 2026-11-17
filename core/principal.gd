@@ -15,6 +15,9 @@ extends Node3D
 ##   Tutorial (tutorial/)          tutorial por pasos y guías visuales (se engancha solo).
 ##   GuardadoIntento (core/robustez/) guarda el intento en curso y lo recupera si el
 ##                                 programa se cerró de golpe.
+##   Rutina (rutina/)              la mesa de preparación con las latas, el vaso y la copa: se ve en «Antes de
+##                                 pintar» (y al «Rellenar» pintando) y se oculta al empezar la cuenta atrás. La
+##                                 pistola cuelga de su gancho mientras tanto.
 ##   Feria (feria/)                modo feria para ferias y exposiciones: sus propias pantallas
 ##                                 en el panel, sin menús avanzados, sin guardar nada. Si está
 ##                                 activo, las acciones de los mandos que llevan a menús no
@@ -40,6 +43,9 @@ extends Node3D
 ##     pistola no pinta hasta que se suelte el gatillo;
 ##   - al recuperar un intento, la pistola se suspende mientras se repite lo guardado
 ##     y después sigue su reloj desde donde se quedó;
+##   - rutina de preparación: GestorSesion dice cuándo se ve la mesa (mesa_cambiada); el rig le da las manos (mandos o
+##     ratón); lo que cuenta (mezcla y medida) vuelve a GestorSesion; la pistola cuelga del gancho y vibra el mando al verter;
+##     sin gafas, la cámara se acerca a la mesa;
 ##   - F10 (teclado del PC): vuelta de emergencia al menú desde cualquier fase.
 
 ## Tecla de emergencia: vuelve al menú desde cualquier fase (GestorSesion.forzar_menu).
@@ -69,6 +75,7 @@ var ajustes: AjustesJugador = null
 @onready var registro: RegistroSesion = $RegistroSesion
 @onready var guardado: GuardadoIntento = $GuardadoIntento
 @onready var feria: ControladorFeria = $Feria
+@onready var rutina: ControladorRutina = $Rutina
 
 ## Rayos de menú de cada mano (solo con gafas): mano -> PunteroMando.
 var _punteros_mando: Dictionary = {}
@@ -132,6 +139,7 @@ func _ready() -> void:
 	_anclar_menu_mano()
 	# La pistola como toca en la fase actual (normalmente, el menú).
 	_al_cambiar_estado(GestorSesion.estado)
+	_preparar_rutina()
 	# Si el modo feria está guardado como activo, arranca en feria.
 	feria.vincular(self)
 
@@ -176,6 +184,10 @@ func _exit_tree() -> void:
 func establecer_mano_pistola(mano: String) -> void:
 	rig.establecer_mano_pistola(mano)
 	_anclar_menu_mano()
+	# Con la mesa abierta, la mesa y el gancho cambian de lado (la mesa va en el de la mano libre).
+	if rutina != null and rutina.abierta:
+		rutina.colocar(puesto.global_transform, mano == String(RigAlumno.MANO_DERECHA))
+		_colgar_pistola_si_hace_falta()
 
 
 ## Lo llama la portada (portada/arranque.gd) al entrar desde una de sus opciones:
@@ -244,6 +256,77 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 		interfaz.cerrar_pausa()
 		GestorSesion.forzar_menu()
 		get_viewport().set_input_as_handled()
+
+
+# --- Rutina de preparación (la mesa) -------------------------------------------------
+
+## Conecta la mesa (rutina/) con quien manda en ella (GestorSesion) y con las manos (rig): GestorSesion dice cuándo se ve, el rig
+## da las manos y lo que cuenta la mesa vuelve a GestorSesion.
+func _preparar_rutina() -> void:
+	if rutina == null or rutina.configuracion == null:
+		return
+	rutina.establecer_fuente_manos(rig)
+	rig.establecer_consulta_agarre(func(mano: StringName) -> bool: return rutina.objeto_llevado_por(mano))
+	rutina.mezcla_cambiada.connect(GestorSesion.registrar_mezcla)
+	rutina.medida_hecha.connect(GestorSesion.registrar_medida)
+	rutina.vibracion_pedida.connect(_vibrar_mano)
+	GestorSesion.mesa_cambiada.connect(_al_cambiar_mesa)
+	rig.anclaje_herramienta_cambiado.connect(func(_a: Node3D) -> void: _colgar_pistola_si_hace_falta())
+	if GestorSesion.mesa_visible():
+		_al_cambiar_mesa(true)
+
+
+## GestorSesion pide ver (o ocultar) la mesa. Visible: la mesa se coloca junto al caballete (en el lado de la mano libre), la pistola
+## cuelga de su gancho y, sin gafas, la cámara mira la mesa. Oculta: la pistola vuelve a la mano y la cámara, a su sitio.
+func _al_cambiar_mesa(visible_: bool) -> void:
+	if rutina == null or rutina.configuracion == null:
+		return
+	# Al irse la escena (vuelta a la portada) la pantalla se va con la mesa abierta: el rig ya no está para recolocar nada.
+	if not is_inside_tree() or not rig.is_inside_tree():
+		return
+	if not visible_:
+		rutina.cerrar()
+		rig.activar_manos_escritorio(false)
+		pistola.establecer_colgada(false)
+		rig.sujetar_herramienta(pistola)
+		if not rig.es_vr():
+			encuadrar_escritorio()
+		return
+	var estado := GestorSesion.estado_mesa()
+	var producto := GestorSesion.producto_mesa()
+	if estado == null or producto == null:
+		return
+	rutina.colocar(puesto.global_transform, rig.obtener_mano_pistola() == String(RigAlumno.MANO_DERECHA))
+	rutina.abrir(producto, estado.temperatura_c, estado.ayuda_visual, {"base": estado.base_ml, "endurecedor": estado.endurecedor_ml,
+			"diluyente": estado.diluyente_ml, "derramado": estado.derramado_ml})
+	_colgar_pistola_si_hace_falta()
+	rig.activar_manos_escritorio(true, rutina.altura_tapa_m())
+	if not rig.es_vr():
+		_encuadrar_mesa()
+
+
+## La pistola cuelga de su gancho mientras la mesa está abierta (y no sale pintura aunque se apriete el gatillo).
+func _colgar_pistola_si_hace_falta() -> void:
+	if rutina == null or not rutina.abierta:
+		return
+	pistola.establecer_colgada(true)
+	var gancho := rutina.punto_gancho()
+	if gancho != null and pistola.get_parent() != gancho:
+		pistola.reparent(gancho, false)
+	pistola.transform = Transform3D.IDENTITY
+	pistola.reiniciar_seguimiento()
+
+
+## Sin gafas: la cámara se acerca a la mesa, por encima y desde el lado del alumno, mirando a su centro.
+func _encuadrar_mesa() -> void:
+	var centro := rutina.centro_mesa()
+	var desde := centro + puesto.global_transform.basis * Vector3(0.5, 0.55, 0.6)
+	rig.encuadrar_escritorio(desde, (centro - desde).normalized(), 0.45)
+
+
+func _vibrar_mano(mano: StringName, amplitud: float) -> void:
+	# El mando de la mano que vierte vibra con el caudal (sin gafas no hace nada).
+	rig.vibrar_mano(mano, amplitud)
 
 
 # --- Acciones de los mandos y del teclado -------------------------------------------
@@ -344,6 +427,9 @@ func _al_cambiar_modo(es_vr: bool) -> void:
 	rig.establecer_gatillo_bloqueado(false)
 	interfaz.soltar_panel()
 	_anclar_menu_mano()
+	# Con la mesa abierta, las manos son los mandos (con gafas) o el ratón (sin ellas).
+	if rutina != null and rutina.abierta:
+		rig.activar_manos_escritorio(not es_vr, rutina.altura_tapa_m())
 	if es_vr:
 		# Las gafas han vuelto (o han llegado después de arrancar).
 		_hubo_gafas = true

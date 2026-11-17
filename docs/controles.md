@@ -147,3 +147,19 @@ y desde el simulador no se puede impedir que lo escriba.
 
 Si algún día un botón del simulador no responde, comprobar primero que su acción está en
 `data/controles/` y que en `adb logcat` no hay otros errores además de este.
+
+
+## Mesa de preparación (fase 3d)
+
+Con la mesa a la vista (paso «Antes de pintar» y «Rellenar»), la pistola cuelga de su gancho y los mandos (o el ratón) son las manos de la rutina.
+
+| | Con gafas | En escritorio |
+|---|---|---|
+| Coger una lata o la copa | Botón de **agarre** de cualquier mano, con la mano cerca | **Clic izquierdo** sobre el objeto; otro clic lo suelta |
+| Verter (inclinar la lata) | Inclinar la muñeca (el mando vibra con el caudal) | **Rueda**: inclina 5° por muesca (hacia el otro lado, al revés) |
+| Subir o bajar lo que se lleva (meter y sacar la copa) | Mover la mano | **Mayús + rueda** |
+| Cronómetro (arranca y para) | **Gatillo de la mano que no lleva la copa** | **Espacio** |
+| Mirar y moverse | Cabeza y piernas | Clic derecho + ratón, W A S D (la cámara se acerca a la mesa al abrirla) |
+
+El agarre de la mano libre coge un objeto si lo tiene al alcance; si no, y el rayo apunta a un panel, coge el panel. Los valores (umbrales
+del agarre, grados por muesca, tecla del cronómetro) están en `data/rutina/por_defecto.tres`.

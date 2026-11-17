@@ -83,3 +83,117 @@ func test_en_el_pc_sigue_la_iluminacion_completa() -> void:
 	assert_eq(r.direccionales, 0, "sin la luz simple de las Pico")
 	assert_eq(r.sondas_reflejos, 0, "los reflejos salen de la panorámica de la cabina, sin sonda")
 	assert_gt(r.luces_con_sombra, 0, "con sombras")
+
+
+# --- Mesa de preparación (fase 3d, PR 3d-1) -----------------------------------------------------
+# docs/propuesta-fase-3d.md, apartado 3.7: durante la rutina, ≤ 18 mallas y ≤ 3.000 triángulos MÁS que el menú de hoy, material sin
+# sombreado, pocos materiales y ninguna luz, sombra ni partícula nuevas; y PINTANDO, 0 más (la mesa se oculta al empezar la cuenta atrás).
+const MAX_MALLAS_MESA := 18
+const MAX_TRIANGULOS_MESA := 3000
+## Materiales de la mesa: de vértices (todo lo opaco), vidrio, líquido y marca de Fácil.
+const MAX_MATERIALES_MESA := 4
+## Etiquetas 3D (Label3D: no las cuenta CosteEscena): termómetro, cronómetro, escala del vaso y cifras de Fácil.
+const MAX_ETIQUETAS_MESA := 5
+
+
+func _montar_principal(id_preset: String) -> Node3D:
+	Calidad.aplicar(Calidad.cargar_preset(id_preset))
+	var vista := SubViewport.new()
+	vista.size = Vector2i(320, 180)
+	add_child_autofree(vista)
+	var principal := ESCENA.instantiate()
+	(principal.get_node("InterfazSesion") as InterfazSesion).mostrar_panel_profesor = false
+	vista.add_child(principal)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	GestorSesion.descartar_intento_recuperable()
+	return principal
+
+
+func _etiquetas_visibles(raiz: Node) -> int:
+	var total := 0
+	for nodo: Node in raiz.find_children("*", "Label3D", true, false):
+		if (nodo as Label3D).is_visible_in_tree() and not (nodo as Label3D).text.is_empty():
+			total += 1
+	return total
+
+
+func test_la_mesa_de_preparacion_cabe_en_el_presupuesto_de_las_pico() -> void:
+	GestorSesion.restablecer()
+	var principal := await _montar_principal(Calidad.PRESET_PICO)
+	var mesa := principal.get("rutina") as ControladorRutina
+	assert_eq(CosteEscena.contar(mesa).mallas, 0, "en el menú de hoy, la mesa no dibuja nada")
+	# El menú de hoy, con su pieza en el caballete (lo que ya se dibuja sin la mesa).
+	GestorSesion.establecer_alumno("Prueba")
+	EventBus.pieza_seleccionada.emit(Fichas.pieza("panel_plano"))
+	GestorSesion.seleccionar_producto("imprimacion_epoxi")
+	GestorSesion.establecer_dificultad("facil")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var antes := CosteEscena.contar(principal)
+	var interfaz := principal.get("interfaz") as InterfazSesion
+	interfaz.menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(mesa.abierta, "«Antes de pintar» enseña la mesa")
+	# Peor caso: Fácil (marca y cifras), el vaso con líquido y una lata vertiendo.
+	var cfg := mesa.configuracion
+	mesa.abrir(GestorSesion.producto_mesa(), 20.0, true, {"base": 200.0, "endurecedor": 66.0})
+	var lata := mesa.objeto(ControladorRutina.ID_LATA_BASE)
+	var punto := mesa.pose_objeto(ControladorRutina.ID_LATA_BASE) * lata.punto_agarre
+	mesa.procesar(0.014, [EntradaMano.crear(&"derecha", Transform3D(Basis.IDENTITY, punto), 0.0)])
+	mesa.procesar(0.014, [EntradaMano.crear(&"derecha", Transform3D(Basis.IDENTITY, punto), 1.0)])
+	var inclinada := Basis(Vector3.BACK, -deg_to_rad(90.0))
+	var pico := Vertido.punto_pico(Transform3D(inclinada, Vector3.ZERO), cfg.radio_lata_m, cfg.alto_lata_m)
+	var objetivo := Transform3D(inclinada, mesa.centro_vaso() + Vector3(0.0, 0.12, 0.0) - pico)
+	mesa.procesar(0.014, [EntradaMano.crear(&"derecha", objetivo * lata.desfase.affine_inverse(), 1.0)])
+	var con_mesa := CosteEscena.contar(principal)
+	# Solo la mesa y sus objetos: sin la pistola, que cuelga del gancho pero ya se dibujaba en la mano.
+	var pistola := principal.get("pistola") as Pistola
+	pistola.visible = false
+	var solo_mesa := CosteEscena.contar(mesa)
+	pistola.visible = true
+	gut.p("Menú de las Pico: %s" % str(antes))
+	gut.p("Con la mesa (peor caso): %s" % str(con_mesa))
+	gut.p("Solo la mesa: %s · etiquetas 3D visibles: %d" % [str(solo_mesa), _etiquetas_visibles(mesa)])
+	assert_lte(con_mesa.mallas - antes.mallas, MAX_MALLAS_MESA, "≤ 18 mallas más que el menú de hoy")
+	assert_lte(con_mesa.triangulos - antes.triangulos, MAX_TRIANGULOS_MESA, "≤ 3.000 triángulos más")
+	assert_lte(con_mesa.materiales - antes.materiales, MAX_MATERIALES_MESA, "pocos materiales nuevos")
+	assert_eq(con_mesa.luces, antes.luces, "ni una luz más")
+	assert_eq(con_mesa.luces_con_sombra, antes.luces_con_sombra, "ni una sombra más")
+	assert_eq(con_mesa.particulas, antes.particulas, "ni una partícula más")
+	assert_eq(con_mesa.decals, antes.decals)
+	assert_eq(con_mesa.sondas_reflejos, antes.sondas_reflejos)
+	assert_eq(solo_mesa.materiales_por_pixel, 0, "los objetos de la mesa, sin sombreado")
+	assert_lte(_etiquetas_visibles(mesa), MAX_ETIQUETAS_MESA, "pocas etiquetas 3D")
+	assert_eq(solo_mesa.subvistas, 0, "sin subvistas nuevas")
+
+
+func test_pintando_la_mesa_no_dibuja_nada() -> void:
+	GestorSesion.restablecer()
+	var principal := await _montar_principal(Calidad.PRESET_PICO)
+	var config := GestorSesion.configuracion
+	var cuenta := config.segundos_cuenta_atras
+	var espera := config.segundos_max_espera_preparacion
+	config.segundos_cuenta_atras = 0.0
+	config.segundos_max_espera_preparacion = 0.0
+	var mesa := principal.get("rutina") as ControladorRutina
+	GestorSesion.establecer_alumno("Prueba")
+	EventBus.pieza_seleccionada.emit(Fichas.pieza("panel_plano"))
+	GestorSesion.seleccionar_producto("imprimacion_epoxi")
+	(principal.get("interfaz") as InterfazSesion).menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
+	await get_tree().process_frame
+	assert_true(mesa.abierta)
+	GestorSesion.registrar_mezcla(100.0, 33.0, 0.0, 0.0)
+	assert_true(GestorSesion.iniciar_sesion())
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_PINTANDO)
+	assert_false(mesa.abierta, "pintando, la mesa está cerrada")
+	var r := CosteEscena.contar(mesa)
+	assert_eq(r.mallas, 0, "0 mallas de la mesa pintando")
+	assert_eq(r.triangulos, 0, "0 triángulos de la mesa pintando")
+	assert_eq(_etiquetas_visibles(mesa), 0, "ni una etiqueta 3D")
+	GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA)
+	config.segundos_cuenta_atras = cuenta
+	config.segundos_max_espera_preparacion = espera

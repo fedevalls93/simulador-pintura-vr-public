@@ -107,8 +107,14 @@ func test_flujo_completo() -> void:
 	assert_eq(GestorSesion.vista_pieza, GestorSesion.VISTA_ESPESOR)
 
 	pantalla_resultados.boton_repetir.pressed.emit()
-	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_CUENTA_ATRAS)
+	# Con la rutina de preparación (fase 3d), otro intento pide pintura nueva: se vuelve a «Antes de pintar», con la mesa.
+	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_MENU)
+	assert_is(_pantalla(), PantallaEquipo, "repetir vuelve a «Antes de pintar»")
+	assert_true(GestorSesion.mesa_visible(), "con la mesa para mezclar de nuevo")
 	assert_eq(GestorSesion.vista_pieza, GestorSesion.VISTA_ACABADO, "al repetir se vuelve a ver el acabado")
+	(_pantalla() as PantallaEquipo).boton_empezar.pressed.emit()
+	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_CUENTA_ATRAS)
+	assert_false(GestorSesion.mesa_visible(), "al empezar la cuenta atrás, la mesa se oculta")
 
 
 func test_examen_sin_ayudas_y_cambiar_pieza() -> void:

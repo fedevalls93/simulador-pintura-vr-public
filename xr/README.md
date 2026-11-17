@@ -135,3 +135,12 @@ presencia que se haya quedado sin su vuelta: funciona en cualquier orden.
   (X/Y y A/B), `grip_click`, `primary` (joystick) y `haptic`. No se ha tocado: si una sola ruta
   del perfil fuera incorrecta, el runtime rechazaría el perfil entero y los mandos se
   quedarían sin señal (como pasó con OpenXR 1.1).
+
+## Manos para la rutina de preparación (fase 3d)
+
+- `RigAlumno.entrada_mano(mano)` → `EntradaMano` (`core/tipos/`): pose, velocidad, agarre (squeeze) y gatillo de cada mando. Sin gafas, lo
+  fabrica `xr/manos_escritorio.gd` (`ManosEscritorio`) con el ratón y el teclado: la mano **derecha** es la del ratón (flota sobre la mesa;
+  clic = coger / soltar; rueda = inclinar, 5° por muesca; Mayús + rueda = subir y bajar) y la **izquierda** es el gatillo del cronómetro (espacio).
+  Los valores salen de `data/rutina/`. El mismo código de `rutina/` decide el resultado con los dos manejos.
+- `activar_manos_escritorio(activas, altura_mesa_m)`, `establecer_consulta_agarre(consulta)`, `vibrar_mano(mano, amplitud)`.
+- Con la mesa a la vista, sin gafas, el clic izquierdo y la rueda son de las manos y no de la pistola (que cuelga de su gancho).

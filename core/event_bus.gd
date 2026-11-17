@@ -22,6 +22,7 @@ extends Node
 ##   secado_adelantado / sistema_terminado -> core/ (GestorSesion, sistemas de pintado)
 ##   evaluacion_sistema_lista             -> evaluation/
 ##   mapa_calor_elegido                   -> core/ (GestorSesion: qué mapa de calor se ve en la pieza)
+##   rutina_aplicada / deposito_rellenado -> core/ (GestorSesion; rutina de preparación, fase 3d)
 ##   boton_pulsado                        -> ui/ (y las pantallas de tutorial/ y replay/,
 ##                                           que usan los botones de ui/)
 ##   portada_* / menu_* / ajustes_jugador_cambiados -> portada/ (portada y menú principal)
@@ -103,6 +104,16 @@ signal evaluacion_sistema_lista(resultado: ResultadoSistema)
 ## Qué mapa de calor se ve sobre la pieza en resultados (el de una capa o el del conjunto).
 ## pieces/ lo pinta en la vista «espesor». null = ninguno.
 signal mapa_calor_elegido(imagen: Image)
+
+# --- Rutina de preparación (fase 3d) --------------------------------------------------------
+
+## La rutina de este intento, justo antes de empezar a pintar (antes de sesion_iniciada): la mezcla del alumno, la
+## viscosidad que sale de ella y los ml que pasan al depósito de la pistola. gun/ pone el depósito (estado.pedida = false:
+## sin límite), RegistroSesion la lleva al informe. La pintura recibe la viscosidad en el producto de sesion_iniciada.
+signal rutina_aplicada(estado: EstadoRutina)
+
+## Se ha rellenado el depósito de la pistola con la mesa abierta y el reloj en marcha: ml de la mezcla nueva y su viscosidad (s).
+signal deposito_rellenado(volumen_ml: float, viscosidad_s: float)
 
 ## Se ha pulsado un botón de la interfaz (lo emite ComponentesUI de ui/).
 ## texto: el del botón (para diagnóstico). ventana_profesor: true si el botón está
