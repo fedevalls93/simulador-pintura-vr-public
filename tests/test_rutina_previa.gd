@@ -5,9 +5,12 @@ extends GutTest
 
 func before_each() -> void:
 	GestorSesion.restablecer()
+	# La lista de «hecho» a mano es la de sin rutina física: con ella (fase 3d-2) «limpiar la pistola» lo ve el simulador.
+	GestorSesion.configuracion.rutina_fisica_activa = false
 
 
 func after_each() -> void:
+	GestorSesion.configuracion.rutina_fisica_activa = true
 	GestorSesion.restablecer()
 
 
