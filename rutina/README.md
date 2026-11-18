@@ -1,6 +1,6 @@
 # rutina/ — la mesa de preparación y los gestos de la rutina física (fase 3d)
 
-**Responsabilidad:** que el alumno **prepare la pintura con las manos** antes de pintar, en una mesa junto al caballete, y que
+**Responsabilidad:** que el alumno **prepare la pintura con las manos** antes de pintar, en un puesto de preparación pegado a la pared izquierda de la cabina (bajo el cartel de titulaciones), y que
 lo que haga (cuánto vierte de cada lata, qué mide con la copa) cuente de verdad en la pintura. Diseño completo en
 [`docs/propuesta-fase-3d.md`](../docs/propuesta-fase-3d.md); este es el **PR 3d-1** (la mesa, «Mezclar» y «Medir la viscosidad con
 la copa»). Purgar, limpiar, probeta, filtro de aire, colar y desengrasar llegan en los PR 3d-2 y 3d-3.
@@ -9,6 +9,16 @@ No decide qué pasa con la pintura: **cuenta** lo que hace el alumno y lo cuenta
 viscosidad, depósito y defectos. Tampoco sabe de gafas ni de ratón: recibe las manos como `EntradaMano` (`core/tipos/`) de quien se
 las dé (el rig de `xr/`, que las fabrica con los mandos o con el ratón), así que **el mismo código decide el resultado con los dos
 manejos**.
+
+## Dónde está el puesto
+
+Un solo bloque pegado a la **pared izquierda** de la cabina, **debajo del cartel de titulaciones**: la mesa (con el cubo de purga y la probeta
+encima), el gancho de la pistola (unido a la pared por un brazo) y el sitio reservado del filtro de aire (PR 3d-3). El alumno prepara la mezcla
+**de cara al cartel**. Su sitio sale de la pared y del cartel (`Cabina.obtener_punto_cartel()`), no del caballete, y de `data/rutina/`
+(`distancia_pared_mesa_m`, `desplazamiento_cartel_m`, `altura_mesa_m`, `posicion_gancho_m`, `sitio_filtro_m`…). Con la pistola en la otra mano el
+puesto **no cambia de pared**: solo se espeja el orden de los objetos sobre la mesa y el lado del gancho. Medidas, distancias a la pieza y a la
+zona de juego: [`docs/colocacion-cabina.md`](../docs/colocacion-cabina.md). **Rellenar** pintando abre la mesa igual y avisa en el panel de la práctica de
+que hay que ir al puesto de la pared (`textos.aviso_relleno`).
 
 ## Qué hace el alumno
 
@@ -36,6 +46,7 @@ La temperatura del taller (al azar entre 15 y 25 °C en cada intento) se ve en e
 | `liquido_vaso.gdshader` | El líquido del vaso cónico: ensancha el cilindro con el nivel (un parámetro por instancia, sin tocar el material) |
 | `modelo_mezcla.gd` | `ModeloMezcla`: de la mezcla a una **viscosidad** (ley de dilución, endurecedor y temperatura) |
 | `copa_viscosidad.gd` | `CopaViscosidad`: máquina de estados de la copa sobre su trípode (orificio tapado, llenado hasta rebosar, hilo, cronómetro, medida válida o no) |
+| `colocacion_puesto.gd` | `ColocacionPuesto`: lógica pura de **dónde está el puesto** (marco a partir de la pared y del cartel, sitio del gancho y del filtro, lo que ocupa en el suelo, de pie y alcance de cada mano); la usan `core/principal.gd` y los tests |
 | `mallas_simples.gd` | `MallasSimples`: junta cajas, cilindros, rectángulos y textos (enrollados en un cilindro si hace falta) en una sola malla con color por vértice |
 
 En otros módulos (la interfaz pública de cada uno, no sus nodos):
@@ -48,7 +59,7 @@ En otros módulos (la interfaz pública de cada uno, no sus nodos):
 - `gun/`: depósito de la pistola (`establecer_deposito_ml`, `establecer_colgada`).
 - `paint/` y `evaluation/`: la viscosidad de la mezcla entra en el modelo de viscosidad que ya había; causas y defectos en el informe.
 - `core/principal.gd`: conecta todo (la mesa se ve/oculta con `GestorSesion.mesa_cambiada`, la pistola cuelga del gancho, el rig da
-  las manos, la cámara de escritorio se acerca a la mesa).
+  las manos, la cámara de escritorio se acerca a la mesa). Calcula el marco del puesto con `ColocacionPuesto.marco(cabina.obtener_punto_cartel(), …)`.
 
 ## Qué pasa con lo que hace el alumno
 

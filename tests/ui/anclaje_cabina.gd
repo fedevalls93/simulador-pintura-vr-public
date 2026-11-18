@@ -3,7 +3,7 @@ extends RefCounted
 ## (core/principal.tscn). Las usan tests/ui/test_anclaje_paneles.gd y tools/comprobar_menus.sh:
 ##   - el panel acoplado CABE en su pared (no pasa del chaflán del techo ni del suelo, ni se sale
 ##     de la pared por los lados);
-##   - NINGUNO queda detrás de la pieza, del caballete o de la mesa de preparación: ni su centro ni
+##   - NINGUNO queda detrás de la pieza, del caballete o del puesto de preparación: ni su centro ni
 ##     sus cuatro rincones, vistos desde los ojos del alumno de pie.
 ## Sin nodos propios.
 
@@ -49,6 +49,13 @@ static func problemas_de_encaje(id: StringName, transformacion: Transform3D, tam
 		if not contexto.interior.grow(0.001).has_point(borde):
 			salida.append("%s: se sale de la cabina por un lado (%s)." % [id, borde])
 	return salida
+
+
+## El marco del puesto de preparación (pared izquierda, bajo el cartel) de la escena principal montada.
+static func marco_del_puesto(principal: Node3D) -> Transform3D:
+	var cabina: Cabina = principal.get("cabina")
+	var rutina: ControladorRutina = principal.get("rutina")
+	return ColocacionPuesto.marco(cabina.obtener_punto_cartel(), cabina.obtener_aabb_interior().position.y, rutina.configuracion)
 
 
 ## Las cajas de lo que puede taparle un panel al alumno: la pieza y el caballete (todo el puesto) y la

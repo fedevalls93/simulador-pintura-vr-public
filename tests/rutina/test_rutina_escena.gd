@@ -121,13 +121,31 @@ func test_pintando_no_se_dibuja_nada_nuevo() -> void:
 	assert_eq(CosteEscena.contar(_mesa).triangulos, 0)
 
 
-func test_la_mesa_se_pone_en_el_lado_de_la_mano_libre_junto_al_caballete() -> void:
+func test_la_mesa_se_pone_en_la_pared_izquierda_bajo_el_cartel_sea_cual_sea_la_mano() -> void:
 	await _abrir_equipo()
-	var puesto := _principal.get("puesto") as Node3D
-	var local := puesto.global_transform.affine_inverse() * _mesa.centro_mesa()
-	assert_lt(local.x, 0.0, "pistola a la derecha: la mesa a la izquierda del caballete")
-	assert_gt(local.z, 0.0, "hacia el alumno")
-	assert_almost_eq(local.y, _mesa.configuracion.altura_mesa_m, 0.001)
+	var cabina := _principal.get("cabina") as Cabina
+	var cartel := cabina.obtener_punto_cartel()
+	var centro := _mesa.centro_mesa()
+	var cfg := _mesa.configuracion
+	assert_almost_eq(centro.x, cartel.origin.x + cfg.desplazamiento_cartel_m, 0.001, "centrada bajo el cartel")
+	assert_almost_eq(centro.z, cartel.origin.z + cfg.distancia_pared_mesa_m + cfg.tamano_mesa_m.y * 0.5, 0.001, "pegada a la pared del cartel")
+	assert_almost_eq(centro.y, cfg.altura_mesa_m, 0.001)
+	assert_lt(centro.z, cabina.obtener_punto_alumno().origin.z, "a la izquierda del alumno que mira a la pieza")
+	# Con la pistola en la otra mano la mesa no se mueve: se espeja lo de encima y el lado del gancho.
+	var gancho_derecha := _mesa.punto_gancho().global_position
+	_principal.call("establecer_mano_pistola", "izquierda")
+	assert_eq(_mesa.centro_mesa(), centro, "el puesto sigue en el mismo sitio")
+	assert_almost_eq(_mesa.punto_gancho().global_position.x - centro.x, -(gancho_derecha.x - centro.x), 0.001, "pero el gancho pasa al otro lado")
+
+
+func test_sin_gafas_la_camara_de_antes_de_pintar_se_acerca_al_puesto_de_la_pared() -> void:
+	await _abrir_equipo()
+	var camara := _rig.obtener_camara()
+	var centro := _mesa.centro_mesa()
+	assert_lt(camara.global_position.distance_to(centro), 1.2, "se acerca a la mesa")
+	var hacia := (centro - camara.global_position).normalized()
+	assert_gt((-camara.global_transform.basis.z).dot(hacia), 0.9, "y la mira")
+	assert_gt(camara.global_position.z, centro.z, "desde el lado del alumno, no desde detrás de la pared")
 
 
 func test_sin_gafas_las_manos_son_el_raton_y_la_pistola_no_pinta_colgada() -> void:
@@ -156,15 +174,19 @@ func test_la_mesa_de_rellenar_se_abre_pintando_con_la_pistola_colgada() -> void:
 	assert_eq(_pistola.deposito_ml(), 40.0, "la mezcla del vaso pasa sola al depósito")
 	var panel := _interfaz.menu.pantalla_actual as PantallaPintando
 	assert_not_null(panel.boton_rellenar, "el panel ofrece «Rellenar»")
+	assert_false(panel.aviso_relleno.visible, "sin la mesa abierta, no hay aviso")
 	panel.boton_rellenar.button_pressed = true
 	await wait_physics_frames(3)
 	assert_true(_mesa.abierta, "con el reloj en marcha, la mesa a la vista")
+	assert_true(panel.aviso_relleno.visible, "el panel avisa de que hay que ir al puesto de la pared")
+	assert_string_contains(panel.aviso_relleno.text, "puesto")
 	assert_true(_pistola.esta_colgada(), "la pistola, parada en su gancho")
 	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_PINTANDO)
 	GestorSesion.registrar_mezcla(100.0, 33.0, 0.0, 0.0)
 	panel.boton_rellenar.button_pressed = false
 	await wait_physics_frames(3)
 	assert_false(_mesa.abierta)
+	assert_false(panel.aviso_relleno.visible, "y el aviso se quita al cerrar")
 	assert_false(_pistola.esta_colgada())
 	assert_eq(_pistola.deposito_ml(), 40.0 + 133.0, "la mezcla nueva pasa al depósito")
 

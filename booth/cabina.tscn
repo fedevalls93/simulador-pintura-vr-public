@@ -1,13 +1,17 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://booth/cabina.gd" id="1_cabina"]
 [ext_resource type="PackedScene" path="res://booth/cabina_modelada.tscn" id="2_modelada"]
 [ext_resource type="Environment" path="res://booth/entorno_cabina.tres" id="3_entorno"]
+[ext_resource type="Script" path="res://booth/cartel_titulaciones.gd" id="4_cartel"]
 
 [node name="Cabina" type="Node3D"]
 script = ExtResource("1_cabina")
 
 [node name="Geometria" parent="." instance=ExtResource("2_modelada")]
+
+[node name="Cartel" type="Node3D" parent="."]
+script = ExtResource("4_cartel")
 
 [node name="Entorno" type="WorldEnvironment" parent="."]
 environment = ExtResource("3_entorno")

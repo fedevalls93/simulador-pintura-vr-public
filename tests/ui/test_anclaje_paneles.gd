@@ -101,14 +101,15 @@ func _apuntar(estado: Dictionary, origen: Vector3, objetivo: Vector3) -> void:
 	estado["pose"] = Transform3D(Basis.looking_at((objetivo - origen).normalized(), Vector3.UP), origen)
 
 
-## Coge el panel con una mano que lo apunta desde los ojos, y la mueve hasta que se suelta de la pared.
-func _coger_y_despegar(panel: PanelMenu3D) -> Dictionary:
+## Coge el panel con una mano que lo apunta desde los ojos, y la mueve hasta que se suelta de la pared. `mover_punto` es lo que se
+## desplaza el punto apuntado desde el panel (por defecto hacia el alumno y a un lado: el panel llevado queda a más de radio_iman_m de su
+## zona; con los menús 0,8 m más atrás, la pared queda más cerca de la mano y el imán llegaría antes).
+func _coger_y_despegar(panel: PanelMenu3D, mover_punto := Vector3(-1.0, 0.0, -1.5)) -> Dictionary:
 	var ojos := _contexto().ojos()
 	var estado := _mano(ojos + Vector3(0.0, -0.3, 0.0), panel.global_position)
 	assert_true(panel.anclaje.coger(estado["fuente"]))
 	var origen: Vector3 = estado["pose"].origin
-	# Mueve el punto apuntado 0,5 m a un lado.
-	_apuntar(estado, origen, panel.global_position + Vector3(0.0, 0.0, -0.5))
+	_apuntar(estado, origen, panel.global_position + mover_punto)
 	panel.anclaje._process(0.1)
 	for k in 8:
 		panel.anclaje._process(0.1)
@@ -204,7 +205,7 @@ func test_ningun_panel_queda_detras_de_la_pieza_el_caballete_ni_la_mesa() -> voi
 	var contexto := _contexto()
 	var acoplados := Geometria.acoplados(_interfaz())
 	for derecha in [true, false]:
-		rutina.call("colocar", puesto.global_transform, derecha)
+		rutina.call("colocar", Geometria.marco_del_puesto(_principal), derecha)
 		for pieza_id in Fichas.listar(Fichas.CARPETA_PIEZAS):
 			puesto.montar_pieza(Fichas.pieza(pieza_id))
 			await wait_physics_frames(1)
@@ -506,7 +507,8 @@ func test_el_boton_de_menu_y_atras_cierran_la_pausa_sin_apuntar_aunque_este_acop
 
 func test_el_doble_clic_de_la_rueda_sobre_el_panel_lo_devuelve_a_la_pared() -> void:
 	var panel := _interfaz().panel
-	await _coger_y_despegar(panel)
+	# El panel suelto queda delante de la cámara (a su derecha), a la vista del ratón.
+	await _coger_y_despegar(panel, Vector3(0.3, 0.0, -1.6))
 	panel.anclaje.soltar()
 	assert_false(panel.anclaje.acoplado)
 	var camara := _rig().obtener_camara()
