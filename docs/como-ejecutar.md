@@ -174,5 +174,8 @@ en `tools/check.sh` salen como *pendientes* (es normal). Ver `paint/README.md`.
    la rueda (5° por muesca) hasta que caiga el chorro; otro clic la suelta y vuelve a su sitio.
 3. Con unos 200 ml en el vaso: coger la copa, **bajarla** al vaso (Mayús + rueda), esperar 1 s, **subirla** y pulsar **espacio** para arrancar el
    cronómetro; **espacio** otra vez cuando se corte el chorro. El resultado sale en el paso «Viscosidad» (una copa inclinada no vale).
-4. **Empezar**: la mesa se oculta, la pistola vuelve a la mano y el depósito tiene lo que mezclaste. Con poco, la pistola se queda sin pintura:
-   **«Rellenar»** (pintando) abre la mesa con el reloj en marcha.
+4. **Llenar el depósito de la pistola** (ya no pasa solo): clic en el vaso, **Mayús + rueda** hasta la altura de la boca de la taza de la pistola
+   (la que cuelga del gancho, ~1,24 m; la cámara muestra la mesa y el gancho), llevar el ratón hasta que el pico del vaso quede sobre ella e **inclinar con la rueda**.
+   **Ctrl + rueda** gira lo que llevas (para leer las columnas del vaso). El nivel del depósito se ve con su anillo y su borde pasa a verde al llenarse.
+5. **Empezar**: la mesa se oculta, la pistola vuelve a la mano y el depósito tiene lo que **vertiste** en él (si no, la pistola echa solo aire; si es poco, se acaba antes):
+   **«Rellenar»** (pintando) abre la mesa con el reloj en marcha y se llena con el mismo gesto.

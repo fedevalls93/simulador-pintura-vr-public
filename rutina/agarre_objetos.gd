@@ -33,6 +33,9 @@ class Objeto extends RefCounted:
 	var solo_mano: StringName = &""
 	## false = no se puede coger ahora (la pistola mientras se rellena pintando).
 	var disponible: bool = true
+	## Distancia máxima (m) de la mano a su punto de agarre para cogerlo; 0 o menos = la de data/rutina/ (radio_agarre_m). La pistola colgada tiene
+	## un radio más generoso.
+	var radio_agarre: float = 0.0
 	var _desde: Transform3D = Transform3D.IDENTITY
 	var _avance: float = 0.0
 
@@ -47,6 +50,10 @@ class Objeto extends RefCounted:
 
 	func esta_llevado() -> bool:
 		return mano != &""
+
+	## El radio con el que se coge este objeto (m).
+	func radio_efectivo(radio_por_defecto: float) -> float:
+		return radio_agarre if radio_agarre > 0.0 else radio_por_defecto
 
 
 var objetos: Dictionary = {}
@@ -82,13 +89,15 @@ func llevado_por(mano: StringName) -> Objeto:
 ## nadie). null si ninguno.
 func al_alcance(entrada: EntradaMano) -> Objeto:
 	var mejor: Objeto = null
-	var distancia_mejor := _cfg.radio_agarre_m
+	var mejor_relativa := INF
 	for o: Objeto in objetos.values():
 		if o.esta_llevado() or not o.disponible or (o.solo_mano != &"" and o.solo_mano != entrada.mano):
 			continue
+		var radio := o.radio_efectivo(_cfg.radio_agarre_m)
 		var distancia := entrada.pose.origin.distance_to(o.punto_agarre_global())
-		if distancia <= distancia_mejor:
-			distancia_mejor = distancia
+		# El más cercano, medido sobre su propio radio: un objeto con un radio generoso (la pistola) no le quita el agarre a otro que se tiene al lado.
+		if distancia <= radio and distancia / radio < mejor_relativa:
+			mejor_relativa = distancia / radio
 			mejor = o
 	return mejor
 

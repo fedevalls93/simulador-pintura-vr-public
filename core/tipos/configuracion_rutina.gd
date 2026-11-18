@@ -7,6 +7,14 @@ extends Resource
 ## data/rutina/README.md). La usan rutina/ (los gestos), core/ (GestorSesion) y evaluation/ (por EstadoRutina).
 
 const RUTA_POR_DEFECTO := "res://data/rutina/por_defecto.tres"
+## Cuánta guía lleva el cuadro de la mesa (modo_guia()).
+const GUIA_NINGUNA := 0
+const GUIA_TITULO := 1
+const GUIA_COMPLETA := 2
+## Textos de la mesa que tiene que haber en `textos` (validar()).
+const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_diluyente", "disolvente", "pulsador", "copa",
+		"cartel_gancho", "cartel_gancho_escritorio", "cartel_mano_equivocada", "mano_derecha", "mano_izquierda", "pistola_en_mano", "pistola_en_mano_escritorio",
+		"deposito_lleno", "sobrante"]
 
 ## Identificador; debe coincidir con el nombre del fichero .tres.
 @export var id: String = ""
@@ -103,7 +111,7 @@ const RUTA_POR_DEFECTO := "res://data/rutina/por_defecto.tres"
 @export var distancia_dedo_pulsador_m: float = 0.0
 @export var alcance_rayo_pulsador_m: float = 0.0
 ## Textos de la mesa (etiquetas de los botes, pulsador y rótulo de la copa). «{producto}» se cambia por el nombre del producto elegido.
-## Claves: lata_base, lata_endurecedor, lata_diluyente, disolvente, pulsador, copa, copa_serie.
+## Claves: lata_base, lata_endurecedor, lata_diluyente, disolvente, pulsador, copa y los carteles (ver CLAVES_TEXTOS).
 @export var textos: Dictionary = {}
 ## Nombre corto de cada producto (clave = id de data/productos/) en la etiqueta del bote de pintura; si falta, su nombre.
 @export var nombres_etiqueta: Dictionary = {}
@@ -176,6 +184,8 @@ const RUTA_POR_DEFECTO := "res://data/rutina/por_defecto.tres"
 ## Grados que inclina (o gira) cada muesca de la rueda y máximo de inclinación hacia cada lado.
 @export var escritorio_grados_por_muesca: float = 0.0
 @export var escritorio_inclinacion_max_grados: float = 0.0
+## Grados que gira lo que se lleva sobre su eje vertical cada muesca de Ctrl + rueda (para leer las columnas de las escalas del vaso, que dan la vuelta entera).
+@export var escritorio_grados_giro_vertical_por_muesca: float = 0.0
 ## Tecla del cronómetro (el gatillo de la otra mano): nombre de tecla de Godot.
 @export var escritorio_tecla_cronometro: String = ""
 ## Si un clic no coge nada, el agarre se suelta solo a los pocos segundos (para poder volver a intentarlo).
@@ -274,6 +284,85 @@ const RUTA_POR_DEFECTO := "res://data/rutina/por_defecto.tres"
 ## Fracción (0–1) de lo que pide la marca a partir de la cual el componente se da por echado y la marca pasa al siguiente.
 @export var fraccion_marca_cumplida: float = 0.0
 
+@export_group("Nivel legible: líquido, anillos y bordes (cualquier color de producto)")
+## El líquido de la rutina (en el vaso, la copa, el vaso de recogida, el depósito de la pistola y el chorro) NO tiene el color del producto
+## (con pintura blanca no se vería hasta dónde llega): se dibuja con este tono oscuro de contraste.
+@export var color_liquido: Color = Color(0.0, 0.0, 0.0, 1.0)
+## Anillo fino sobre la superficie del líquido: color normal y color con el recipiente lleno (copa y depósito de la pistola).
+@export var color_anillo_nivel: Color = Color(0.0, 0.0, 0.0, 1.0)
+@export var color_anillo_lleno: Color = Color(0.0, 0.0, 0.0, 1.0)
+## Borde marcado de la boca de los recipientes (vaso, copa y su canal del rebosadero, vaso de recogida, depósito de la pistola).
+@export var color_borde_recipientes: Color = Color(0.0, 0.0, 0.0, 1.0)
+## La zona del orificio de la copa se ilumina con este color mientras una mano lo tapa.
+@export var color_orificio_tapado: Color = Color(0.0, 0.0, 0.0, 1.0)
+## Grosor (alto) del anillo de nivel y del borde marcado de las bocas (m), y cuánto sobresale el anillo del líquido, en fracción del radio.
+@export var grosor_anillo_nivel_m: float = 0.0
+@export var grosor_borde_m: float = 0.0
+@export var ancho_anillo_relativo: float = 0.0
+
+@export_group("Escalas del vaso: porcentajes de diluyente")
+## Marcas de diluyente sobre cada columna, en % del volumen de la mezcla (base + endurecedor): una marca por cada valor, con su rótulo.
+@export var porcentajes_diluyente: PackedFloat32Array = PackedFloat32Array()
+## Columnas con diluyente en la propia relación de la ficha (como 2 : 1 : 1): la relación n de base : endurecedor (n : 1), el diluyente
+## en % de base + endurecedor y el volumen V de la base (ml). Llevan tres marcas: V, V × (1 + 1/n) y V × (1 + 1/n) × (1 + pct/100).
+@export var columnas_diluyente_razon: PackedFloat32Array = PackedFloat32Array()
+@export var columnas_diluyente_pct: PackedFloat32Array = PackedFloat32Array()
+@export var columnas_diluyente_base_ml: PackedFloat32Array = PackedFloat32Array()
+## Alto de las letras de los porcentajes (m) y diferencia (puntos de %) con la que la ficha «encaja» en una marca o columna con diluyente.
+@export var alto_letra_porcentajes_m: float = 0.0
+@export var tolerancia_porcentaje_pt: float = 0.0
+
+@export_group("Coger la pistola: indicadores de mano, gancho y cartel")
+## Hasta qué distancia (m) de su punto de agarre se coge la pistola del gancho (más generoso que el de los demás objetos) y cuántos grados
+## gira sobre el eje X al colgarla (0 = derecha, con la taza hacia arriba: así se llena el depósito colgada).
+@export var radio_agarre_pistola_m: float = 0.0
+@export var giro_pistola_colgada_grados: float = 0.0
+## Bola de cada mando (marca su punto de agarre): radio (m) y colores (con transparencia): sin nada al alcance, con algo al alcance de esa mano.
+@export var radio_bola_mano_m: float = 0.0
+@export var color_bola_mano: Color = Color(0.0, 0.0, 0.0, 0.0)
+@export var color_bola_alcance: Color = Color(0.0, 0.0, 0.0, 0.0)
+## Zona de agarre de la pistola colgada (esfera del radio de agarre): colores sin la mano y con la mano que puede cogerla dentro.
+@export var color_halo_pistola: Color = Color(0.0, 0.0, 0.0, 0.0)
+@export var color_halo_alcance: Color = Color(0.0, 0.0, 0.0, 0.0)
+## Vibración corta (0–1) al tener algo al alcance de la mano o al intentar coger la pistola con la otra mano, y cuántos segundos dura el aviso.
+@export var vibracion_alcance: float = 0.0
+@export var vibracion_aviso_mano: float = 0.0
+@export var segundos_aviso_mano: float = 0.0
+## Cartel junto al gancho: sitio respecto al gancho (m), tamaño de letra de la primera línea (m) y ancho máximo del texto (m).
+@export var sitio_cartel_gancho_m: Vector3 = Vector3.ZERO
+@export var alto_letra_cartel_m: float = 0.0
+@export var ancho_cartel_m: float = 0.0
+## Escritorio (sin gafas): dónde se pone la cámara respecto al punto medio entre la mesa y el gancho (en el sistema del caballete).
+@export var escritorio_encuadre_m: Vector3 = Vector3.ZERO
+
+@export_group("Depósito de la pistola (se llena a mano con el vaso)")
+## Lo que cabe en el depósito de la pistola (ml; 0,61 l en las de gravedad según el libro) y su forma interior: radio y alto (m). Lo que no cabe se derrama.
+@export var capacidad_deposito_ml: float = 0.0
+@export var radio_deposito_m: float = 0.0
+@export var alto_deposito_m: float = 0.0
+## Dónde está el centro de la boca del depósito respecto a la punta de la boquilla, en el sistema de la pistola (x derecha, y arriba, z atrás).
+@export var boca_deposito_desde_boquilla_m: Vector3 = Vector3.ZERO
+## Lo mismo con la pistola colgada del gancho, respecto a su agarre (el origen del modelo de la pistola), en el sistema del gancho.
+@export var boca_deposito_desde_agarre_m: Vector3 = Vector3.ZERO
+## Hasta qué distancia (m) del eje de la boca cuenta como «dentro» el pico de lo que se vierte.
+@export var tolerancia_vertido_deposito_m: float = 0.0
+## Cuánto (m) puede quedar el pico por debajo del borde de la boca y seguir echando dentro (tolera la puntería).
+@export var margen_pico_bajo_borde_m: float = 0.0
+## En cuántos escalones se dibuja el nivel del vaso de recogida (igual que el del depósito).
+@export var pasos_nivel_recogida: int = 0
+## En cuántos escalones se dibuja el nivel del depósito (cada escalón es una malla ya hecha: ninguna se rehace en el fotograma).
+@export var pasos_nivel_deposito: int = 0
+## Con menos pintura que esta fracción de la capacidad, el depósito se considera «casi vacío» en la guía.
+@export var fraccion_deposito_minima: float = 0.0
+
+@export_group("Guía de la rutina (cuadro de la mesa)")
+## Los pasos de la guía, en orden (ids), y el texto de cada uno: id → {"titulo": …, "texto": …}. El paso actual se deduce de lo que ya hizo el alumno.
+@export var guia_orden: PackedStringArray = PackedStringArray()
+@export var guia_pasos: Dictionary = {}
+## Niveles (ids de data/dificultad/) con la guía completa (título y qué hacer) y con solo el título. En el resto y en examen, sin guía.
+@export var niveles_guia_completa: PackedStringArray = PackedStringArray()
+@export var niveles_guia_titulo: PackedStringArray = PackedStringArray()
+
 @export_group("Niveles")
 ## Niveles (ids de data/dificultad/) con ayuda visual en la mesa: la marca de la relación en el vaso, las cifras
 ## de cada componente, la zona verde del cronómetro y lo que hay que añadir.
@@ -314,6 +403,17 @@ static func por_defecto() -> ConfiguracionRutina:
 ## true si en ese nivel (id de data/dificultad/) hay ayuda visual en la mesa. En examen nunca.
 func tiene_ayuda(nivel: String, examen: bool) -> bool:
 	return not examen and niveles_con_ayuda.has(nivel)
+
+
+## Cuánta guía lleva el cuadro de la mesa en ese nivel: GUIA_COMPLETA (título y qué hacer), GUIA_TITULO (solo el título) o GUIA_NINGUNA. En examen, nunca.
+func modo_guia(nivel: String, examen: bool) -> int:
+	if examen:
+		return GUIA_NINGUNA
+	if niveles_guia_completa.has(nivel):
+		return GUIA_COMPLETA
+	if niveles_guia_titulo.has(nivel):
+		return GUIA_TITULO
+	return GUIA_NINGUNA
 
 
 ## true si los defectos de la rutina no restan nota en ese nivel. En examen restan siempre.
@@ -381,7 +481,7 @@ func validar() -> PackedStringArray:
 		errores.append("Vaso de recogida: radio y alto mayores que 0, cabe lo de la copa y cabe debajo de ella.")
 	if radio_pulsador_m <= 0.0 or distancia_dedo_pulsador_m <= 0.0 or alcance_rayo_pulsador_m <= 0.0:
 		errores.append("Pulsador: radio, distancia del dedo y alcance del rayo mayores que 0.")
-	for clave in ["lata_base", "lata_endurecedor", "lata_diluyente", "disolvente", "pulsador", "copa", "copa_serie"]:
+	for clave in CLAVES_TEXTOS:
 		if String(textos.get(clave, "")).strip_edges().is_empty():
 			errores.append("Falta el texto «%s» de la mesa." % clave)
 	if alto_letra_etiquetas_m <= 0.0 or alto_numeros_vaso_m <= 0.0:
@@ -407,8 +507,9 @@ func validar() -> PackedStringArray:
 	if not (0.0 < escritorio_altura_min_m and escritorio_altura_min_m <= escritorio_altura_inicial_m
 			and escritorio_altura_inicial_m <= escritorio_altura_max_m) or escritorio_paso_altura_m <= 0.0:
 		errores.append("Escritorio: debe cumplirse 0 < altura mínima ≤ inicial ≤ máxima y un paso de altura mayor que 0.")
-	if escritorio_grados_por_muesca <= 0.0 or escritorio_inclinacion_max_grados <= 0.0 or escritorio_segundos_clic <= 0.0:
-		errores.append("Escritorio: grados por muesca, inclinación máxima y segundos del clic mayores que 0.")
+	if escritorio_grados_por_muesca <= 0.0 or escritorio_inclinacion_max_grados <= 0.0 or escritorio_segundos_clic <= 0.0 \
+			or escritorio_grados_giro_vertical_por_muesca <= 0.0:
+		errores.append("Escritorio: grados por muesca (de inclinar y de girar), inclinación máxima y segundos del clic mayores que 0.")
 	if OS.find_keycode_from_string(escritorio_tecla_cronometro) == KEY_NONE:
 		errores.append("Escritorio: la tecla del cronómetro «%s» no existe." % escritorio_tecla_cronometro)
 	if umbral_gatillo_cronometro <= 0.0 or umbral_gatillo_cronometro > 1.0:
@@ -442,4 +543,59 @@ func validar() -> PackedStringArray:
 		errores.append("Ayuda de Fácil: volumen sugerido y tolerancia de la marca mayores que 0 y la fracción cumplida entre 0 y 1.")
 	if segundos_gotas < 0.0 or gotas_por_segundo <= 0.0 or grosor_chorro_m <= 0.0:
 		errores.append("Copa: gotas y grosor del chorro mayores que 0.")
+	errores.append_array(_validar_nivel_legible())
+	errores.append_array(_validar_escalas_y_pistola())
+	errores.append_array(_validar_deposito_y_guia())
+	return errores
+
+
+func _validar_nivel_legible() -> PackedStringArray:
+	var errores := PackedStringArray()
+	for color: Color in [color_liquido, color_anillo_nivel, color_anillo_lleno, color_borde_recipientes, color_orificio_tapado]:
+		if color.a <= 0.0:
+			errores.append("Nivel legible: los colores del líquido, el anillo, el borde y el orificio no pueden ser transparentes del todo.")
+			break
+	if grosor_anillo_nivel_m <= 0.0 or grosor_borde_m <= 0.0 or ancho_anillo_relativo <= 0.0:
+		errores.append("Nivel legible: el grosor del anillo y del borde y el ancho relativo del anillo deben ser mayores que 0.")
+	return errores
+
+
+func _validar_escalas_y_pistola() -> PackedStringArray:
+	var errores := PackedStringArray()
+	for p in porcentajes_diluyente:
+		if p <= 0.0 or p > 100.0:
+			errores.append("Vaso: los porcentajes de diluyente deben estar entre 0 y 100.")
+			break
+	if columnas_diluyente_razon.size() != columnas_diluyente_pct.size() or columnas_diluyente_razon.size() != columnas_diluyente_base_ml.size():
+		errores.append("Vaso: cada columna con diluyente necesita relación, porcentaje y volumen de base.")
+	else:
+		for k in columnas_diluyente_razon.size():
+			var total := columnas_diluyente_base_ml[k] * (1.0 + 1.0 / maxf(columnas_diluyente_razon[k], 0.001)) * (1.0 + columnas_diluyente_pct[k] / 100.0)
+			if columnas_diluyente_razon[k] <= 0.0 or columnas_diluyente_pct[k] <= 0.0 or columnas_diluyente_base_ml[k] <= 0.0 or total > capacidad_vaso_ml:
+				errores.append("Vaso: la columna con diluyente %d (valores mayores que 0 y la última marca dentro del vaso)." % (k + 1))
+	if alto_letra_porcentajes_m <= 0.0 or tolerancia_porcentaje_pt < 0.0:
+		errores.append("Vaso: el alto de letra de los porcentajes debe ser mayor que 0 (y la tolerancia, no negativa).")
+	if radio_agarre_pistola_m < radio_agarre_m:
+		errores.append("Pistola: el radio de agarre de la pistola no puede ser menor que el de los demás objetos.")
+	if radio_bola_mano_m <= 0.0 or ancho_cartel_m <= 0.0 or alto_letra_cartel_m <= 0.0 or segundos_aviso_mano <= 0.0:
+		errores.append("Pistola: bola de la mano, cartel y aviso mayores que 0.")
+	if vibracion_alcance < 0.0 or vibracion_alcance > 1.0 or vibracion_aviso_mano < 0.0 or vibracion_aviso_mano > 1.0:
+		errores.append("Pistola: las vibraciones deben estar entre 0 y 1.")
+	return errores
+
+
+func _validar_deposito_y_guia() -> PackedStringArray:
+	var errores := PackedStringArray()
+	if capacidad_deposito_ml <= 0.0 or radio_deposito_m <= 0.0 or alto_deposito_m <= 0.0 or tolerancia_vertido_deposito_m <= 0.0 \
+			or margen_pico_bajo_borde_m < 0.0 or pasos_nivel_deposito < 4 or pasos_nivel_recogida < 4 or fraccion_deposito_minima < 0.0 or fraccion_deposito_minima > 1.0:
+		errores.append("Depósito de la pistola: capacidad, forma y tolerancia mayores que 0, al menos 4 escalones de nivel (la fracción mínima entre 0 y 1).")
+	elif capacidad_deposito_ml > PI * radio_deposito_m * radio_deposito_m * alto_deposito_m * 1.0e6 + 1.0:
+		errores.append("Depósito de la pistola: su capacidad no cabe en su forma (radio y alto).")
+	for id in guia_orden:
+		var paso: Variant = guia_pasos.get(id)
+		if not (paso is Dictionary) or String((paso as Dictionary).get("titulo", "")).strip_edges().is_empty() \
+				or String((paso as Dictionary).get("texto", "")).strip_edges().is_empty():
+			errores.append("Guía: el paso «%s» necesita título y texto." % id)
+	if guia_orden.is_empty():
+		errores.append("Guía: falta el orden de los pasos.")
 	return errores

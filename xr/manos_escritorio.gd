@@ -6,7 +6,8 @@ extends RefCounted
 ##   Ratón .............. la mano flota sobre la mesa donde apunta el cursor (a la altura de la mano)
 ##   Clic izquierdo ..... coger lo que hay bajo la mano; otro clic lo suelta
 ##   Rueda .............. inclinar lo que se lleva (verter); hacia el otro lado, inclina al contrario
-##   Mayús + rueda ...... subir o bajar la mano (meter y sacar la copa del vaso)
+##   Mayús + rueda ...... subir o bajar la mano (meter y sacar la copa del vaso, o llegar a la boca del depósito de la pistola)
+##   Ctrl + rueda ....... girar lo que se lleva sobre su eje (leer las columnas de las escalas del vaso, que dan la vuelta entera)
 ##   Espacio (o la tecla de data/rutina/) .... cronómetro: el gatillo de la otra mano
 ##   T .................. la otra mano tapa (o destapa) el orificio de la copa: se pone justo debajo de él
 ##   R .................. el pulsador «Empezar la mezcla de nuevo» (también un clic sobre él)
@@ -35,6 +36,8 @@ var activo: bool = false
 ## Altura de la mano (m, global) y lo que se ha inclinado (grados; + hacia la derecha de la pantalla).
 var altura_m: float = 0.0
 var inclinacion_grados: float = 0.0
+## Lo que se ha girado lo que se lleva sobre su eje vertical (grados; Ctrl + rueda).
+var giro_grados_vertical: float = 0.0
 var agarre: float = 0.0
 
 var _cfg: ConfiguracionRutina = null
@@ -55,6 +58,7 @@ func activar(altura_mesa_m: float) -> void:
 	_altura_mesa_m = altura_mesa_m
 	altura_m = altura_mesa_m + (_cfg.escritorio_altura_inicial_m if _cfg != null else 0.0)
 	inclinacion_grados = 0.0
+	giro_grados_vertical = 0.0
 	agarre = 0.0
 	_hay_posicion = false
 	_desde_clic_s = 0.0
@@ -98,7 +102,9 @@ func al_pulsar_raton(boton: InputEventMouseButton) -> bool:
 			if boton.pressed:
 				var sentido := 1.0 if boton.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
 				var muescas := maxf(boton.factor, 1.0)
-				if boton.shift_pressed:
+				if boton.ctrl_pressed:
+					giro_grados_vertical = fposmod(giro_grados_vertical + sentido * _cfg.escritorio_grados_giro_vertical_por_muesca * muescas, 360.0)
+				elif boton.shift_pressed:
 					altura_m = clampf(altura_m + sentido * _cfg.escritorio_paso_altura_m * muescas,
 							_altura_mesa_m + _cfg.escritorio_altura_min_m, _altura_mesa_m + _cfg.escritorio_altura_max_m)
 				else:
@@ -130,12 +136,15 @@ func entrada(mano: StringName, camara: Camera3D, posicion_raton: Vector2, delta:
 			pose_otra.origin = Vector3(consulta_orificio_copa.call()) + Vector3(0.0, -0.01, 0.0)
 		var aux := EntradaMano.crear(mano, pose_otra, 0.0, 1.0 if pulsada else 0.0)
 		aux.activa = activo
+		# No es una mano de verdad: solo el gatillo del cronómetro y quien tapa el orificio (sin bola que marque su punto de agarre).
+		aux.con_marca = false
 		return aux
 	var posicion := _punto_del_cursor(camara, posicion_raton)
 	var adelante := -camara.global_transform.basis.z if camara != null else Vector3.FORWARD
 	adelante.y = 0.0
 	adelante = adelante.normalized() if not adelante.is_zero_approx() else Vector3.FORWARD
-	var base := Basis(adelante, deg_to_rad(inclinacion_grados))
+	# Primero gira sobre su propio eje y después se inclina: el vertido sigue yendo hacia el mismo lado.
+	var base := Basis(adelante, deg_to_rad(inclinacion_grados)) * Basis(Vector3.UP, deg_to_rad(giro_grados_vertical))
 	_actualizar_agarre(delta)
 	var entrada_derecha := EntradaMano.crear(mano, Transform3D(base, posicion), agarre, 0.0, Vector3.ZERO, activo)
 	entrada_derecha.giro_grados = _giro_pendiente_grados

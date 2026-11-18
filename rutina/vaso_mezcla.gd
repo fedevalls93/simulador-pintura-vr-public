@@ -42,6 +42,12 @@ static func recogida(cfg: ConfiguracionRutina) -> VasoMezcla:
 			cfg.capacidad_recogida_ml)
 
 
+## El depósito de la pistola (una taza cilíndrica, data/rutina/). El origen es el fondo de la taza; su boca queda a alto_deposito_m.
+static func deposito(cfg: ConfiguracionRutina) -> VasoMezcla:
+	return VasoMezcla.new(cfg, PackedVector2Array([Vector2(0.0, cfg.radio_deposito_m), Vector2(cfg.alto_deposito_m, cfg.radio_deposito_m)]),
+			cfg.capacidad_deposito_ml)
+
+
 func vaciar() -> void:
 	base_ml = 0.0
 	endurecedor_ml = 0.0

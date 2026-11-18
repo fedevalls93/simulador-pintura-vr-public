@@ -160,13 +160,18 @@ Si algún día un botón del simulador no responde, comprobar primero que su acc
 
 ## Mesa de preparación (fase 3d)
 
-Con la mesa a la vista (paso «Antes de pintar» y «Rellenar»), la pistola cuelga de su gancho y los mandos (o el ratón) son las manos de la rutina.
+Con la mesa a la vista (paso «Antes de pintar» y «Rellenar»), la pistola cuelga de su gancho (con la taza hacia arriba) y los mandos (o el ratón) son las manos de la
+rutina. Cada mando lleva una **bola** que marca su punto de agarre (verde con algo al alcance y vibra un pulso) y el cartel sobre el gancho dice con qué mano se coge
+la pistola («G» sin gafas).
 
 | | Con gafas | En escritorio |
 |---|---|---|
 | Coger un bote, el vaso de mezcla o el de recogida | Botón de **agarre** de cualquier mano, con la mano cerca | **Clic izquierdo** sobre el objeto; otro clic lo suelta |
 | Verter (inclinar lo que se lleva) | Inclinar la muñeca (el mando vibra con el caudal) | **Rueda**: inclina 5° por muesca (hacia el otro lado, al revés) |
 | Subir o bajar lo que se lleva | Mover la mano | **Mayús + rueda** |
+| Girar lo que se lleva sobre su eje (leer las columnas del vaso) | Girar la muñeca | **Ctrl + rueda** (15° por muesca) |
+| Coger la pistola del gancho / colgarla | Agarre de la **mano de la pistola** a menos de 15 cm del gancho; soltar el agarre la cuelga (con la otra mano, el cartel avisa de cuál toca) | Tecla **G** (también la cuelga) |
+| Llenar el depósito de la pistola | Verter el vaso en la boca de su taza (colgada o en la mano) inclinando la muñeca | Clic en el vaso, **Mayús + rueda** hasta la altura de la boca (~1,24 m) y **rueda** para inclinar sobre ella |
 | Tapar o destapar el orificio de la copa | La mano libre justo debajo del orificio | **T** |
 | Cronómetro (arranca y para) | **Gatillo** de una mano que no lleva la pistola | **Espacio** |
 | Empezar la mezcla de nuevo | Pulsador de la mesa: bajar el mando sobre la seta, agarre o gatillo junto a ella, o rayo + gatillo | Clic sobre la seta o **R** |

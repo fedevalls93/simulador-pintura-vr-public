@@ -317,8 +317,13 @@ func _al_cambiar_mesa(visible_: bool) -> void:
 	rutina.configurar_equipo(GestorSesion.pistola, AjustesPintura.por_defecto())
 	rutina.establecer_presion(pistola.obtener_presion_bar())
 	rutina.establecer_pistola_permitida(not GestorSesion.mesa_rellenando())
+	rutina.establecer_modo_escritorio(not rig.es_vr())
+	rutina.modo_guia = GestorSesion.modo_guia_mesa()
+	# Al rellenar pintando, el depósito de la pistola ya lleva la pintura que queda: solo cabe lo que falta.
+	var previo := maxf(pistola.deposito_ml(), 0.0) if GestorSesion.mesa_rellenando() else 0.0
 	rutina.abrir(producto, estado.temperatura_c, estado.ayuda_visual, {"base": estado.base_ml, "endurecedor": estado.endurecedor_ml,
-			"diluyente": estado.diluyente_ml, "derramado": estado.derramado_ml, "mesa": estado.mesa_previa, "pistola": estado.previa_pistola()})
+			"diluyente": estado.diluyente_ml, "derramado": estado.derramado_ml, "mesa": estado.mesa_previa, "pistola": estado.previa_pistola(),
+			"deposito_previo_ml": previo})
 	_colgar_pistola_si_hace_falta()
 	rig.activar_manos_escritorio(true, rutina.altura_tapa_m())
 	if not rig.es_vr():
@@ -327,7 +332,8 @@ func _al_cambiar_mesa(visible_: bool) -> void:
 
 ## La pistola cuelga de su gancho mientras la mesa está abierta (y no sale pintura aunque se apriete el gatillo).
 func _colgar_pistola_si_hace_falta() -> void:
-	if rutina == null or not rutina.abierta:
+	# Con la pistola en la mano (cogida del gancho) no se cuelga: coger la pistola cambia el anclaje del rig, y eso no puede volver a colgarla.
+	if rutina == null or not rutina.abierta or rutina.pistola_en_mano():
 		return
 	pistola.establecer_colgada(true)
 	var gancho := rutina.punto_gancho()
@@ -353,10 +359,11 @@ func _al_soltar_pistola() -> void:
 	_colgar_pistola_si_hace_falta()
 
 
-## Sin gafas: la cámara se acerca a la mesa, por encima y desde el lado del alumno, mirando a su centro.
+## Sin gafas: la cámara se acerca a la mesa, por encima y desde el lado del alumno, mirando al punto medio entre la mesa y el gancho de la pistola.
 func _encuadrar_mesa() -> void:
-	var centro := rutina.centro_mesa()
-	var desde := centro + puesto.global_transform.basis * Vector3(0.5, 0.55, 0.6)
+	# Mirando al punto medio entre la mesa y el gancho de la pistola, para que se vean los dos (el depósito de la pistola se llena colgada).
+	var centro := (rutina.centro_mesa() + rutina.punto_gancho().global_position) * 0.5
+	var desde := centro + puesto.global_transform.basis * rutina.configuracion.escritorio_encuadre_m
 	rig.encuadrar_escritorio(desde, (centro - desde).normalized(), 0.45)
 
 
@@ -481,6 +488,8 @@ func _al_cambiar_modo(es_vr: bool) -> void:
 	# Con la mesa abierta, las manos son los mandos (con gafas) o el ratón (sin ellas).
 	if rutina != null and rutina.abierta:
 		rig.activar_manos_escritorio(not es_vr, rutina.altura_tapa_m())
+		# El cartel del gancho dice «G» sin gafas y la mano con gafas.
+		rutina.establecer_modo_escritorio(not es_vr)
 	if es_vr:
 		# Las gafas han vuelto (o han llegado después de arrancar).
 		_hubo_gafas = true

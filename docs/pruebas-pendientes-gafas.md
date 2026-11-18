@@ -9,6 +9,43 @@ recorrido una práctica completa (ver `docs/como-ejecutar.md`). Con gafas, de mo
 el APK en una Pico 4 Enterprise (5 nov 2026: arranca, 72 FPS en el menú; ver *Cabina,
 calidad y exportación*).
 
+## Mesa de preparación, 2.ª tanda (18 nov 2026) — probar con el APK, 30 minutos
+
+Lo nuevo (`rutina/README.md`): **el nivel del líquido se lee con cualquier color**, el vaso lleva **porcentajes de diluyente**, **coger la pistola se ve y se
+entiende**, el **depósito de la pistola se llena a mano** con el vaso y el cuadro de la mesa **guía por pasos**. Todo probado en headless y con el ratón; **nada
+se ha visto con las gafas ni dibujado** (no hay GPU en los tests). Antes de mirar lo nuevo, **si coger la pistola con el mando no funcionaba** (se volvía a colgar
+al instante), era un fallo de `core/principal.gd` ya corregido: comprobar que ahora se coge y se cuelga.
+
+1. **El nivel se lee con pintura blanca** (producto blanco, p. ej. el esmalte):
+   - [ ] **A 50 cm** se ve hasta dónde llega el líquido en el **vaso de mezcla**, la **copa**, el **vaso de recogida** y el **depósito de la pistola** (gris azulado
+     oscuro + anillo amarillo). Si el tono no contrasta bien con la cabina, `color_liquido` en `data/rutina/`.
+   - [ ] El **borde de la boca** (rojo anaranjado) de cada recipiente se ve y ayuda a apuntar; el de la copa y el de su canal también.
+   - [ ] La copa **llena** se distingue (el anillo pasa a verde y se ve el exceso en el canal y el hilo hacia la bandeja) y se ve la zona del **orificio iluminada**
+     al taparlo. ¿Es suficiente o falta una marca más clara de «tapado» (vibración)?
+2. **Marcas del vaso** (letras de 5 mm los porcentajes, 7 mm los números y los rótulos):
+   - [ ] Se leen **5 %, 10 % y 20 %** sobre cada columna y la **2:1:1** a 50 cm. ¿Se distinguen las marcas pegadas (a 2–9 mm entre sí)? Si no, subir
+     `alto_letra_porcentajes_m` o agrandar el vaso (`data/rutina/`).
+   - [ ] Las **tiras de papel** (cinco columnas de 34° y la escala de ml) no tapan el nivel del líquido; se **gira el vaso con la muñeca** para leer cada columna y es cómodo.
+   - [ ] En **Fácil** el vaso nace con la columna de la ficha de cara y su tira se ilumina (verde al llegar a la marca); en **Medio y Difícil**, nada y el vaso derecho.
+3. **Coger la pistola**, con la **mano derecha** y con la **izquierda** como mano de la pistola:
+   - [ ] La **bola** de cada mando se ve (azul claro), **no molesta** y se pone verde con algo al alcance; el mando da **un pulso corto** al llegar.
+   - [ ] La **zona de agarre** (esfera de 15 cm) se ve tenue alrededor del gancho y se aclara al meter la mano de la pistola. ¿Es demasiado grande o se solapa con la
+     mesa? `radio_agarre_pistola_m`.
+   - [ ] El **cartel** sobre el gancho se lee («Mano de la pistola: DERECHA…») y **cambia de lado** al cambiar la mano en Ajustes. Con la otra mano, el **aviso**
+     («¡Con esa mano no!») sale y el mando vibra.
+   - [ ] **Coger y colgar la pistola es natural** con cada mano (se coge a 15 cm del gancho, se cuelga soltando el agarre); el gancho (95 cm de altura, a 35 cm de la
+     línea de la pieza) queda **al alcance sin dar un paso**. Si no, `posicion_gancho_m`.
+4. **Llenar el depósito de la pistola con el vaso** (la pistola colgada, taza hacia arriba; 600 ml):
+   - [ ] **Verter el vaso en la boca** de la taza es cómodo con la mano libre y con la de la pistola (boca a ~1,24 m de altura); el chorro se ve y se nota la
+     vibración; el **nivel** del depósito se lee y la marca de **lleno** (borde verde) también.
+   - [ ] Con la **pistola en la mano** también se puede (la boca sigue a la pistola). ¿Estorba el cable o el mando?
+   - [ ] Lo que se derrama se avisa («Depósito lleno…») y el informe dice «te sobraron X ml en el vaso». Al **empezar sin llenar**, la pistola echa solo aire.
+   - [ ] **«Rellenar»** pintando usa el mismo gesto (la pistola parada en el gancho) y solo cabe lo que falta.
+5. **Guía del cuadro**: [ ] en Fácil se lee **el título y qué hacer** desde donde se mezcla y **cambia sola** al hacer cada paso; en Medio solo el título; en Difícil nada.
+6. **Rendimiento (Pico)**: [ ] **72 FPS** en «Antes de pintar» con todo a la vista (bolas, zona de agarre, niveles, 10 textos 3D): quieto, vertiendo el vaso en la
+   copa y en el depósito, y cogiendo la pistola. La transparencia por tramado de la zona de agarre (esfera de 15 cm) puede costar GPU: si baja, quitarla
+   (`color_halo_pistola` con alfa 0 la oculta).
+
 ## Menús anclados a la pared (18 nov 2026) — probar primero, 20 minutos
 
 Lo nuevo: **todos los paneles** (portada, menú, panel de la práctica, feria y pausa) nacen acoplados a la pared

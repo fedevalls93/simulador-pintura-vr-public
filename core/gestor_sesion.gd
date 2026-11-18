@@ -913,6 +913,14 @@ func rutina_practicada() -> bool:
 	return _rutina_practicada
 
 
+## Cuánta guía lleva el cuadro de la mesa en el nivel de este intento (ConfiguracionRutina.GUIA_*): completa en Fácil, solo el título en Medio, ninguna en
+## Difícil y en examen (data/rutina/).
+func modo_guia_mesa() -> int:
+	if configuracion_rutina == null:
+		return ConfiguracionRutina.GUIA_NINGUNA
+	return configuracion_rutina.modo_guia(nivel_dificultad_efectivo(), modo == MODO_EXAMEN)
+
+
 ## true si la mesa está a la vista.
 func mesa_visible() -> bool:
 	return _mesa_visible
@@ -1002,6 +1010,14 @@ func registrar_recipientes(estado_mesa_: Dictionary) -> void:
 	est.recogida_ml = total
 	est.rebosado_copa_ml = float(estado_mesa_.get("rebosado_ml", 0.0))
 	est.devuelto_copa_ml = float(estado_mesa_.get("devuelto_ml", 0.0))
+	# El depósito de la pistola (lo que el alumno ha vertido a mano) y lo que queda en el vaso.
+	var deposito: Dictionary = estado_mesa_.get("deposito", {})
+	est.deposito_base_ml = float(deposito.get(ModeloMezcla.BASE, 0.0))
+	est.deposito_endurecedor_ml = float(deposito.get(ModeloMezcla.ENDURECEDOR, 0.0))
+	est.deposito_diluyente_ml = float(deposito.get(ModeloMezcla.DILUYENTE, 0.0))
+	est.deposito_previo_ml = float(estado_mesa_.get("deposito_previo_ml", 0.0))
+	var vaso_: Dictionary = estado_mesa_.get("vaso", {})
+	est.vaso_ml = float(vaso_.get(ModeloMezcla.BASE, 0.0)) + float(vaso_.get(ModeloMezcla.ENDURECEDOR, 0.0)) + float(vaso_.get(ModeloMezcla.DILUYENTE, 0.0))
 
 
 ## Lo que cuenta rutina/ al pulsar «Empezar la mezcla de nuevo»: lo tirado (ml) se suma a lo desperdiciado del intento (resumen de ahorro) y
@@ -1112,18 +1128,21 @@ func abrir_relleno() -> bool:
 	return true
 
 
-## Cierra el relleno: la mezcla nueva pasa al depósito (EventBus.deposito_rellenado). Devuelve los ml que se han añadido.
+## Cierra el relleno: lo que el alumno ha vertido en el depósito de la pistola cuenta como pintura nueva (EventBus.deposito_rellenado). Devuelve los ml
+## que se han añadido.
 ## La viscosidad de la pintura del intento sigue siendo la de la primera mezcla (paint/ fija la suya al empezar); lo mezclado de
 ## nuevo queda anotado en el informe.
 func cerrar_relleno() -> float:
 	if not _mesa_rellenando:
 		return 0.0
-	var ml := _relleno.total_ml() if _relleno != null else 0.0
-	var viscosidad := _relleno.viscosidad_s if _relleno != null else 0.0
+	# Solo lo que el alumno ha vertido en el depósito de la pistola (a mano) pasa a la pistola; lo que sobre en el vaso se anota.
+	var ml := _relleno.deposito_mesa_ml() if _relleno != null else 0.0
+	var viscosidad := _relleno.viscosidad_deposito_s(producto, configuracion_rutina) if _relleno != null else 0.0
+	var sobrante := _relleno.vaso_ml if _relleno != null else 0.0
 	_cerrar_mesa()
 	_relleno = null
 	if ml > 0.0 and _rutina_aplicada != null:
-		_rutina_aplicada.rellenos.append({"ml": ml, "viscosidad_s": viscosidad})
+		_rutina_aplicada.rellenos.append({"ml": ml, "viscosidad_s": viscosidad, "sobrante_ml": sobrante})
 		EventBus.deposito_rellenado.emit(ml, viscosidad)
 	rutina_cambiada.emit()
 	return ml
@@ -1136,11 +1155,13 @@ func aviso_rutina(capa: int = -1) -> String:
 	var est := estado_preparando(capa)
 	if est == null or est.total_ml() <= 0.0:
 		return "Aún no has mezclado nada: sin pintura en el depósito no saldrá nada (con «Rellenar» puedes mezclar más pintando)."
+	if est.deposito_mesa_ml() <= 0.0:
+		return "Aún no has llenado el depósito de la pistola: vierte el vaso en su boca (sin pintura en el depósito no saldrá nada)."
 	var prod := _producto_de_mesa(capa)
 	if prod != null and est.pintura_necesaria_ml <= 0.0:
 		est.pintura_necesaria_ml = configuracion_rutina.pintura_necesaria_ml(pieza, prod, pistola)
-	if est.pintura_necesaria_ml > 0.0 and est.total_ml() < est.pintura_necesaria_ml:
-		return "Llevas %s ml: la pieza pide unos %s ml." % [FormatoEs.num(est.total_ml(), 0), FormatoEs.num(est.pintura_necesaria_ml, 0)]
+	if est.pintura_necesaria_ml > 0.0 and est.deposito_mesa_ml() < est.pintura_necesaria_ml:
+		return "Llevas %s ml en el depósito: la pieza pide unos %s ml." % [FormatoEs.num(est.deposito_mesa_ml(), 0), FormatoEs.num(est.pintura_necesaria_ml, 0)]
 	return ""
 
 
@@ -1220,7 +1241,10 @@ func _estado_para_pintar() -> EstadoRutina:
 	if est == null or est.producto_id != producto.id:
 		est = _estado_nuevo(producto, clave)
 	_preparar_estado(est)
-	est.deposito_ml = est.total_ml()
+	# Solo lo que el alumno ha vertido en el depósito de la pistola es pintura disponible (el vaso ya no pasa solo al depósito): con la pintura que
+	# sale, la viscosidad es la de lo que hay en el depósito.
+	est.deposito_ml = est.deposito_mesa_ml()
+	est.viscosidad_s = est.viscosidad_deposito_s(producto, configuracion_rutina)
 	est.pintura_necesaria_ml = configuracion_rutina.pintura_necesaria_ml(pieza, producto, pistola)
 	est.rellenos = []
 	est.segundos_sin_pintura = 0.0

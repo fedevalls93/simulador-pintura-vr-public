@@ -8,7 +8,7 @@ probeta, el filtro de aire, colar y desengrasar llegan después (PR 3d-2 y 3d-3)
 
 - En el paso **«Antes de pintar»** aparece la **mesa**, al lado de la mano libre (la contraria a la pistola): un bote de **PINTURA** de 1 l (con el nombre
   del producto), uno de **ENDURECEDOR** de 0,5 l, una botella de **DILUYENTE**, un **vaso de mezcla con escalas** (ml y columnas 2:1, 3:1, 4:1, 5:1), una
-  **copa Ford 4 sobre su trípode** con un vaso de recogida debajo, un **termómetro** con la temperatura del taller, un **cronómetro** y el pulsador
+  **copa Ford 4 sobre su trípode** con un vaso de recogida debajo (el vaso lleva, sobre cada columna, las marcas del **5, 10 y 20 % de diluyente** y la columna **2:1:1** del esmalte), un **termómetro** con la temperatura del taller, un **cronómetro** y el pulsador
   **«Empezar la mezcla de nuevo»**. La **pistola cuelga de su gancho**.
 - **Mezclar:** coge un bote con el botón de agarre y lo **inclina** sobre el vaso. Cuanto más lo inclina, más cae; un bote más vacío necesita más
   inclinación (como uno de verdad). Lo que cae fuera del vaso se derrama. En el vaso, como en el de taller: en la columna de la relación (por ejemplo 3:1),
@@ -18,6 +18,15 @@ probeta, el filtro de aire, colar y desengrasar llegan después (PR 3d-2 y 3d-3)
   el **cronómetro con el gatillo**; lo para cuando se **corta el hilo**. Vale si estuvo tapada al menos 1 s antes de soltar. Los 100 ml caen al vaso de
   recogida: hay que **volcarlo otra vez en el vaso de mezcla** (si no, la pistola lleva 100 ml menos). Si no son los segundos de la ficha, corrige la mezcla
   y vuelve a medir.
+- **Llenar el depósito de la pistola:** el vaso **ya no pasa solo** a la pistola. La pistola cuelga de su gancho con la taza hacia arriba; el alumno **vierte el vaso en la
+  boca de la taza** (el mismo gesto de inclinar la muñeca, con la pistola colgada o en la mano). Solo lo que llega a la taza es pintura (caben 600 ml: lo que sobra se
+  derrama); lo que queda en el vaso se ve y el informe lo dice («te sobraron X ml en el vaso»). Si no lo llena, **la pistola solo echa aire**; si lo llena de menos, se acaba antes.
+- **Coger la pistola:** cada mando lleva una **bola** que marca dónde agarra (se pone verde con algo al alcance); el **cartel sobre el gancho** dice con qué mano se coge la
+  pistola y cambia de lado si eliges zurdo; con la otra mano avisa («¡Con esa mano no!»). Se coge con el agarre a menos de 15 cm y se cuelga soltándolo.
+- **El nivel se lee con cualquier pintura:** el líquido de la rutina es siempre gris azulado oscuro (no el color del producto, que con pintura blanca no se vería), con un
+  anillo amarillo en su superficie (verde con la copa o el depósito llenos) y el borde de las bocas marcado.
+- **Guía en el cuadro de la mesa:** en **Fácil** dice en qué paso estás (mezcla, viscosidad, llenar el depósito, purgar, prueba de abanico) y qué toca; en **Medio**, solo el
+  título del paso; en **Difícil y examen**, nada. El paso se deduce de lo que ya has hecho: no hace falta pulsar nada ni se obliga a un orden.
 - **Equivocarse no es grave:** el pulsador **«Empezar la mezcla de nuevo»** lo tira todo y vuelve a empezar (también en examen). Lo tirado cuenta como pintura
   desperdiciada en el resumen de ahorro («tiraste X ml al reiniciar»).
 - **El taller no siempre está a 20 °C:** la temperatura sale **al azar entre 15 y 25 °C** en cada intento y el termómetro la enseña. Con frío, la
@@ -34,10 +43,10 @@ para el cronómetro (`docs/controles.md`).
 | Mezcla **demasiado diluida** (menos segundos de copa que el mínimo de la ficha) | La pintura **descuelga antes**, en proporción al error | «Descuelgue: la mezcla estaba muy diluida (11,2 s de copa; la ficha pide 12–16 s): descuelga antes» |
 | Mezcla **demasiado espesa** (más segundos que el máximo; o frío y sin medir) | Más **piel de naranja**, en proporción al error | «Piel de naranja: viscosidad alta (19,4 s; la ficha pide 12–16 s): mala atomización» |
 | **Endurecedor** de más o de menos | Cambia un poco la viscosidad; el efecto de verdad (curado, brillo) **no se dibuja** | Solo un **aviso**: «Endurecedor de menos: en el taller la pintura quedaría blanda y sin brillo» |
-| **Mezcla poco** | La pistola **se queda sin pintura** y solo echa aire: zonas sin cubrir | «Zonas sin cubrir: te quedaste sin pintura: mezclaste X ml y la pieza pedía unos Y ml» |
+| **Echa poco al depósito** (o no lo llena) | La pistola **se queda sin pintura** y solo echa aire: zonas sin cubrir | «Zonas sin cubrir: te quedaste sin pintura: echaste X ml en el depósito y la pieza pedía unos Y ml» |
 
 Con la mezcla de la ficha a 20 °C, la viscosidad es exactamente la de la ficha: **error cero → ningún defecto**. Si se queda sin pintura, el botón
-**«Rellenar»** (en el panel, pintando) abre la mesa **con el reloj en marcha** (la mano sigue oreando): mezcla más y la mezcla nueva pasa al depósito.
+**«Rellenar»** (en el panel, pintando) abre la mesa **con el reloj en marcha** (la mano sigue oreando): mezcla más y lo vierte a mano en el depósito (solo cabe lo que falta).
 
 ## Los niveles
 

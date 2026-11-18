@@ -21,15 +21,20 @@ con la copa y qué ayuda y qué penalización lleva cada nivel. Nada de esto est
 | Grupo | Qué fija |
 |---|---|
 | Agarre | Con qué fuerza se aprieta el agarre para coger y para soltar (con histéresis), a qué distancia, y cuánto tarda en volver un objeto soltado |
-| Mesa y objetos | Dónde está la mesa respecto al caballete, su tamaño, el sitio de cada objeto, el cuadro del termómetro y el gancho de la pistola; medidas de latas, vaso y copa |
+| Mesa y objetos | Dónde está la mesa respecto al caballete, su tamaño, el sitio de cada objeto, el cuadro de la guía, el termómetro y el cronómetro (30 × 28 cm), y el gancho de la pistola (95 cm de altura, con la taza hacia arriba); medidas de latas, vaso y copa |
 | Vertido | A qué inclinación empieza a caer una lata llena y una vacía, cuánto caudal da al inclinar más, tolerancia de puntería y vibración |
 | Mezcla y viscosidad | Coeficientes de la ley de la viscosidad (diluyente, endurecedor, temperatura), rango de la temperatura del taller (15–25 °C), base mínima, y cómo se estima la pintura que pide la pieza |
 | Objetos | Medidas de los botes (lata de 1 l, lata de 0,5 l, botella), del vaso de mezcla (tronco de cono), de sus escalas (ml y columnas 2:1–5:1 con su V), de la copa Ford 4 sobre trípode y del vaso de recogida; sitio del disolvente y del pulsador; textos de las etiquetas y nombres cortos de los productos |
 | Copa de viscosidad | Distancia a la que la mano tapa el orificio, tiempo tapado mínimo (1 s), error de una buena medida, gotas, y si los 100 ml vuelven solos a la mezcla (`devolver_copa_sola`) |
 | Rendimiento de la mesa | Cada cuánto se avisa de los cambios y se reescriben los textos (0,1 s) y cada cuánto se repite la vibración (no son valores de pintura) |
-| Escritorio | Altura de la mano del ratón sobre la mesa, grados por muesca de la rueda, tecla del cronómetro |
+| Escritorio | Altura de la mano del ratón sobre la mesa (hasta 55 cm: llega a la boca del depósito de la pistola), grados por muesca de la rueda (5°) y de Ctrl + rueda (15°, gira lo que se lleva), tecla del cronómetro |
 | Ayuda visual de Fácil | Se ilumina la columna del vaso con la relación de la ficha; sin columna, volumen de mezcla sugerido; tolerancia |
 | Niveles | Qué niveles llevan ayuda visual (`["facil"]`) y en cuáles no restan nota los defectos de la rutina (`["facil"]`; en examen restan siempre) |
+| Nivel legible | El tono oscuro del líquido de la rutina (sea cual sea el color del producto), el color del anillo de nivel (normal y de «lleno»), del borde de las bocas y de la zona del orificio iluminada, y su grosor |
+| Porcentajes de diluyente | Los % de las marcas del vaso (5, 10 y 20), las columnas con diluyente en la propia relación (2 : 1 : 1: relación, % y volumen de base), el alto de la letra y cuánto se aparta una ficha de una marca para «encajar» en ella |
+| Coger la pistola | Radio de agarre de la pistola (15 cm), giro al colgarla, bola de la mano (radio y colores), zona de agarre y su resalte, vibraciones, segundos del aviso, sitio y tamaño del cartel del gancho y dónde se pone la cámara sin gafas |
+| Depósito de la pistola | Capacidad (600 ml), forma de la taza, dónde está su boca respecto a la boquilla y al agarre, tolerancia del vertido, escalones del dibujo del nivel y qué es «casi vacío» |
+| Guía de la rutina | El orden de los pasos, el título y el texto de cada uno, y qué niveles llevan la guía completa (`facil`) o solo el título (`medio`) |
 
 ## La viscosidad de la mezcla
 
@@ -65,11 +70,11 @@ con más segundos que el máximo de la ficha, sale más piel de naranja. No hay 
 Los pesos de las motas (`penalizacion_defectos["mota"]` 0,2) y la agrupación por zona afectada (radio 3 cm, 1 por dm², al menos 2 motas) están en
 `data/evaluacion/por_defecto.tres`. La tecla de coger la pistola en escritorio (G, contexto `"rutina"`) está en `data/controles/por_defecto.tres`.
 
-## Escalas del vaso de mezcla (arreglos de la mezcla, 18 nov 2026)
+## Escalas del vaso de mezcla (arreglos de la mezcla, 18 nov 2026; con los porcentajes de diluyente en la 2.ª tanda)
 
 El vaso es un tronco de cono (8,6 cm de diámetro en el fondo, 10 en la boca, 11,5 de alto: 782 ml hasta el borde). Las marcas no se ponen a
-ojo: la altura de cada una sale del volumen (`VasoMezcla.altura_de_ml`). Columna n : 1 con base V: la primera marca a V ml y la segunda a
-V × (1 + 1/n) ml. Con los valores de hoy:
+ojo: la altura de cada una sale del volumen (`VasoMezcla.altura_de_ml`). Columna n : 1 con base V: la primera marca a V ml, la segunda a
+V × (1 + 1/n) ml (base + endurecedor) y, encima, las de **diluyente al 5, 10 y 20 %** de esa mezcla: V × (1 + 1/n) × (1 + p/100). Con los valores de hoy:
 
 | Columna | 1.ª marca (base) | 2.ª marca (+ endurecedor) |
 |---|---|---|
@@ -78,4 +83,15 @@ V × (1 + 1/n) ml. Con los valores de hoy:
 | 4 : 1 | 200 ml | 250 ml |
 | 5 : 1 | 200 ml | 240 ml |
 
-Lo comprueba `tests/rutina/test_mezcla.gd` (el volumen hasta cada marca y que base ÷ endurecedor dé n).
+| 2 : 1 : 1 (esmalte) | 200 ml | 300 ml, y 400 ml con todo el diluyente (33,3 %) |
+
+Los porcentajes de la columna 2 : 1 son 315, 330 y 360 ml (5, 10 y 20 % de 300). Lo comprueban `tests/rutina/test_mezcla.gd` (el volumen hasta cada
+marca y que base ÷ endurecedor dé n) y `tests/rutina/test_escalas_vaso.gd` (los porcentajes, la columna 2 : 1 : 1, que el volumen hasta cada marca sea
+el del rótulo y qué columna pide cada ficha). Si se cambia la forma del vaso, las marcas se mueven solas.
+
+## Depósito de la pistola y guía (arreglos de la mezcla, 2.ª tanda)
+
+El vaso ya no pasa solo al depósito: se vierte a mano en la boca de la taza (`capacidad_deposito_ml`, `radio_deposito_m`, `alto_deposito_m`). La boca está a
+`boca_deposito_desde_boquilla_m` de la punta de la boquilla (con la pistola en la mano, de su telemetría) o a `boca_deposito_desde_agarre_m` de su agarre
+(colgada); ambas se midieron en el modelo de la pistola (`assets/pistola/`): si se cambia el modelo, hay que volver a medirlas. La guía del cuadro está
+en `guia_orden`, `guia_pasos`, `niveles_guia_completa` y `niveles_guia_titulo`.
