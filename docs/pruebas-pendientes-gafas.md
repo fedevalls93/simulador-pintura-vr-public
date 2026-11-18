@@ -20,11 +20,11 @@ distancias: [`docs/colocacion-cabina.md`](colocacion-cabina.md). Todo se cambia 
    - [ ] ¿Algún menú queda tapado por la puerta, el caballete o la pieza (el alerón)?
    - [ ] La **pausa**: ahora sale pegada a la pared con la pared hasta a 80° de la mirada (`angulo_pared_visible_max_grados`). ¿Mejor delante de la cara (bajar a 70°)?
 2. **Cartel de titulaciones** (`data/cabina/cartel.tres`, textos provisionales):
-   - [ ] ¿Se **lee** a la distancia (2 m desde donde empieza el alumno, y a 3 m)? Letras de 13 y 7,5 cm; si se lee justo, subir `alto_letra_titulaciones_m`.
-   - [ ] ¿El **contraste** (fondo oscuro, texto claro, banda amarilla) es bueno con la luz de la cabina? ¿Deslumbra o se ve apagado?
+   - [ ] ¿Se **lee** a la distancia (2 m desde donde empieza el alumno, y a 3 m)? Letras (mayúsculas) de 13 y 7,5 cm; si se lee justo, subir `alto_letra_titulaciones_m` (y ensanchar `tamano_m`).
+   - [ ] ¿El **contraste** (fondo azul marino y letras amarillas, como los menús) es bueno con la luz de la cabina? ¿Deslumbra o se ve apagado?
    - [ ] ¿No tapa la puerta de personal ni el panel de mandos? ¿Se ve **también en la portada y en feria**?
-   - [ ] ¿Los 72 FPS se mantienen con el cartel a la vista (3.437 triángulos planos, una malla)?
-   - [ ] Cambiar los textos por los definitivos de las titulaciones.
+   - [ ] ¿Los 72 FPS se mantienen con el cartel a la vista (10.565 triángulos planos, una malla)?
+   - [ ] ¿Se lee la línea más larga (2,8 m de ancho, 3 m de cartel) a 3 m? Si no, bajar el texto o partir líneas con `\n`.
 3. **Puesto de preparación pegado al cartel** (`data/rutina/por_defecto.tres`):
    - [ ] **Alcance:** de pie delante de la mesa (a 25 cm del borde), ¿se llega **sin dar un paso** a las tres latas, el vaso, la copa, el pulsador, el cubo, la probeta
      y al **gancho** (con la pistola en la derecha y en la izquierda)? Si no, `distancia_de_pie_m`, `posicion_gancho_m` o los `sitio_*`.

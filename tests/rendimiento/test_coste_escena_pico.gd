@@ -19,7 +19,8 @@ const MAX_MALLAS := 110
 ## 18 nov 2026: 14000 → 14500 con el cartel de titulaciones de la pared izquierda (booth/cartel_titulaciones.gd: UNA malla más, letras planas
 ## sin sombreado, sin luces ni transparencia; 3.437 triángulos). Medido: 20 mallas y ~13.340 triángulos. PENDIENTE VALIDAR (gafas): FPS con el
 ## cartel a la vista (docs/pruebas-pendientes-gafas.md).
-const MAX_TRIANGULOS := 14500
+## 18 nov 2026 (2): con los cuatro ciclos y el centro completos el cartel pasa a 10.565 triángulos: 14500 → 21000 (medido ~20.500).
+const MAX_TRIANGULOS := 21000
 
 var _preset_original: PresetCalidad
 
