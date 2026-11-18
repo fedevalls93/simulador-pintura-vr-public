@@ -4,7 +4,7 @@
 
 ; Cartel de titulaciones de la pared IZQUIERDA de la cabina (la de la puerta de personal; los menús van en la derecha), encima del puesto
 ; de preparación. booth/cartel_titulaciones.gd lo dibuja con mallas simples en UNA sola malla sin sombreado y con el texto en negrita.
-; Textos: los que dio Fede (centro y ciclos con su sigla GM/GS), tal cual. Colores: fondo azul marino y letras amarillas de los menús.
+; Textos: los que dio Fede (centro y ciclos con su sigla GM/GS), tal cual. Sin tablero: letras y banda en el azul marino de los menús (#101316) directamente sobre la pared; ciclos justificados a la izquierda.
 ; PENDIENTE VALIDAR (Fede): sitio, tamaño, colores y letra, con las gafas puestas.
 ; Se edita con un editor de texto (si se guarda desde Godot se borran los comentarios).
 ;
@@ -28,8 +28,12 @@ distancia_lectura_max_m = 3.0
 ; Una sola malla: título + 4 ciclos son ~300 letras de ~35 triángulos cada una (10.565 hoy). Planos y sin sombreado: casi no rellenan
 ; píxeles; tests/rendimiento/test_coste_escena_pico.gd cuenta con ellos. Si con gafas pesara, hornear el texto en una textura.
 triangulos_max = 11000
+; Sin tablero: las letras y la banda van directamente sobre la pared (decidido por Fede tras ver las capturas).
+mostrar_tablero = false
+; Los ciclos (líneas bajo el título), justificados a la izquierda con el borde de la banda.
+ciclos_a_la_izquierda = true
 ruta_fuente = "res://ui/estilo/fuentes/barlow-condensed-latin-700-normal.woff2"
-titulo = "IES Vall d'Alba - Aeropuerto de Castellón"
+titulo = "IES la Vall d'Alba - Aeropuerto de Castellón"
 ; Un «\n» parte una línea en dos (hoy cada ciclo cabe en una).
 titulaciones = PackedStringArray("GM Montaje de Estructuras e Instalación de Sistemas Aeronáuticos", "GS Mantenimiento Aeromecánico de Aviones con Motor de Turbina", "GS Mantenimiento Aeromecánico de Helicópteros con Motor de Turbina", "GS Mantenimiento de Sistemas Electrónicos y Aviónicos de Aeronaves")
 alto_letra_titulo_m = 0.13
@@ -40,6 +44,6 @@ separacion_titulo_m = 0.08
 grosor_acento_m = 0.012
 margen_m = 0.04
 color_fondo = Color(0.0627451, 0.0745098, 0.0862745, 1)
-color_titulo = Color(0.9490196, 0.7176471, 0.0196078, 1)
-color_texto = Color(0.9490196, 0.7176471, 0.0196078, 1)
-color_acento = Color(0.9490196, 0.7176471, 0.0196078, 1)
+color_titulo = Color(0.0627451, 0.0745098, 0.0862745, 1)
+color_texto = Color(0.0627451, 0.0745098, 0.0862745, 1)
+color_acento = Color(0.0627451, 0.0745098, 0.0862745, 1)

@@ -5,6 +5,8 @@ extends GutTest
 ## el manómetro. Con la cabina sola (booth/cabina.tscn); el cartel en el modo feria está en tests/test_colocacion_cabina.gd.
 
 const ESCENA_CABINA := preload("res://booth/cabina.tscn")
+## Color aproximado de la pared de la cabina (chapa blanca horneada): contra él se mide el contraste cuando no hay tablero.
+const PARED_CLARA := Color(0.8, 0.8, 0.8)
 
 var _cabina: Cabina
 var _cartel: CartelTitulaciones
@@ -33,7 +35,7 @@ func test_el_cartel_existe_en_la_cabina_y_su_texto_sale_de_data() -> void:
 	for linea in _cartel.lineas_dibujadas:
 		dibujado.append(String(linea["texto"]))
 	assert_eq(dibujado, esperado, "una línea dibujada por cada línea de data/cabina/cartel.tres")
-	assert_eq(_ficha.titulo, "IES Vall d'Alba - Aeropuerto de Castellón")
+	assert_eq(_ficha.titulo, "IES la Vall d'Alba - Aeropuerto de Castellón")
 	assert_eq(_ficha.titulaciones.size(), 4, "un ciclo de grado medio y tres de grado superior")
 	assert_true(_ficha.titulaciones.has("GS Mantenimiento de Sistemas Electrónicos y Aviónicos de Aeronaves"))
 
@@ -109,11 +111,47 @@ func test_se_lee_a_la_distancia_real_y_a_3_m_con_los_minimos_de_legibilidad() ->
 
 
 func test_el_contraste_es_alto_y_los_colores_son_los_de_los_menus() -> void:
-	assert_gte(_contraste(_ficha.color_texto, _ficha.color_fondo), 7.0, "texto claro sobre fondo oscuro (WCAG AAA)")
-	assert_gte(_contraste(_ficha.color_titulo, _ficha.color_fondo), 7.0, "el título también")
-	assert_true(_ficha.color_fondo.is_equal_approx(TemaIndustrial.FONDO), "fondo de los menús")
-	assert_true(_ficha.color_texto.is_equal_approx(TemaIndustrial.ACENTO), "letras del amarillo de los menús")
-	assert_true(_ficha.color_titulo.is_equal_approx(TemaIndustrial.ACENTO), "el título también")
+	# Sin tablero las letras van sobre la pared de la cabina (clara); con él, sobre su fondo.
+	var fondo := _ficha.color_fondo if _ficha.mostrar_tablero else PARED_CLARA
+	assert_gte(_contraste(_ficha.color_texto, fondo), 7.0, "letras y fondo con mucho contraste (WCAG AAA)")
+	assert_gte(_contraste(_ficha.color_titulo, fondo), 7.0, "el título también")
+	assert_true(_ficha.color_texto.is_equal_approx(TemaIndustrial.FONDO), "letras en el azul marino de los menús")
+	assert_true(_ficha.color_titulo.is_equal_approx(TemaIndustrial.FONDO), "el título también")
+	assert_true(_ficha.color_acento.is_equal_approx(TemaIndustrial.FONDO), "y la banda")
+	assert_false(_ficha.mostrar_tablero, "sin tablero: directamente sobre la pared")
+
+
+func test_los_ciclos_van_justificados_a_la_izquierda_y_el_titulo_centrado() -> void:
+	assert_true(_ficha.ciclos_a_la_izquierda)
+	var izquierda := -(_ficha.tamano_m.x * 0.5 - _ficha.margen_m)
+	# El borde izquierdo de la tinta de cada ciclo: x del mínimo de la malla de su línea.
+	var cartel := CartelTitulaciones.new()
+	cartel.ficha = _ficha
+	add_child_autofree(cartel)
+	cartel.construir()
+	var minimos: Array[float] = []
+	var centro_titulo := INF
+	for parte: Dictionary in cartel.partes():
+		var malla := parte["malla"] as Mesh
+		if malla is TextMesh:
+			var caja := (parte["pose"] as Transform3D) * (malla as TextMesh).get_aabb()
+			minimos.append(caja.position.x)
+			if is_inf(centro_titulo):
+				centro_titulo = caja.get_center().x
+	assert_eq(minimos.size(), 5, "título y cuatro ciclos")
+	assert_almost_eq(centro_titulo, 0.0, 0.01, "el título sigue centrado")
+	for k in range(1, minimos.size()):
+		assert_almost_eq(minimos[k], izquierda, 0.01, "el ciclo %d empieza en el borde izquierdo" % k)
+	var centrado := _ficha.duplicate() as FichaCartel
+	centrado.ciclos_a_la_izquierda = false
+	cartel.ficha = centrado
+	cartel.construir()
+	var centros: Array[float] = []
+	for parte: Dictionary in cartel.partes():
+		if parte["malla"] is TextMesh:
+			centros.append(((parte["pose"] as Transform3D) * (parte["malla"] as TextMesh).get_aabb()).get_center().x)
+	for c in centros:
+		assert_almost_eq(c, 0.0, 0.01, "con la opción apagada, todo centrado")
 
 
 func test_es_negrita() -> void:

@@ -39,16 +39,17 @@ empieza el alumno (a lo largo de la pared, hacia la pieza); ahora **0,8 m menos*
 ## 2. Cartel de titulaciones (pared izquierda)
 
 Busqué en el historial de git si hubo antes algún cartel de titulaciones: **no existió** (solo el cartel del pulsador de la mesa). Los textos son los que
-dio Fede: «IES Vall d'Alba - Aeropuerto de Castellón» (título) y, debajo, «GM Montaje de Estructuras e Instalación de Sistemas Aeronáuticos»,
+dio Fede: «IES la Vall d'Alba - Aeropuerto de Castellón» (título) y, debajo, «GM Montaje de Estructuras e Instalación de Sistemas Aeronáuticos»,
 «GS Mantenimiento Aeromecánico de Aviones con Motor de Turbina», «GS Mantenimiento Aeromecánico de Helicópteros con Motor de Turbina» y
 «GS Mantenimiento de Sistemas Electrónicos y Aviónicos de Aeronaves» (GM = grado medio, GS = grado superior).
 
 | Qué | Valor | Dónde se cambia |
 |---|---|---|
 | Sitio | centrado en `x = 0,4 m` (el alumno empieza en 0,1), de 1,42 a 2,18 m de altura | `data/cabina/cartel.tres` (`posicion_x_m`, `altura_centro_m`) |
-| Tamaño | 3,0 × 0,76 m, sobre la pared (la línea más larga mide 2,8 m) | `tamano_m` |
+| Tamaño | zona de 3,0 × 0,76 m en la pared (la línea más larga mide 2,9 m); sin tablero de fondo (`mostrar_tablero`) |
+| Alineación | título centrado; ciclos justificados a la izquierda (`ciclos_a_la_izquierda`) | `tamano_m` |
 | Letra | negrita (Barlow Condensed 700, la de los títulos de los menús); mayúsculas de 13 cm (título) y 7,5 cm (titulaciones) | `alto_letra_titulo_m`, `alto_letra_titulaciones_m` |
-| Colores | fondo azul marino (`#101316`) y letras y banda amarillas (`#f2b705`): los de los menús (contraste ~9:1) | `color_fondo`, `color_texto`, `color_titulo`, `color_acento` |
+| Colores | **sin tablero**: letras y banda en el azul marino de los menús (`#101316`) directamente sobre la pared blanca (contraste ~11:1) | `color_fondo`, `color_texto`, `color_titulo`, `color_acento` |
 | Textos | los de arriba (un `\n` parte una línea en dos) | `titulo`, `titulaciones` (un `\n` parte una línea) |
 
 **Por qué ahí.** En la pared izquierda la puerta de personal (con su marco) ocupa de `x = −3,14` a `−2,06 m` y el panel de mandos con su manómetro y
