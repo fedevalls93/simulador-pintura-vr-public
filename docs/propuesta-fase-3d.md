@@ -840,9 +840,10 @@ desengrasar.
   `data/productos/`; pasos 1 y 2; guía del panel «Antes de pintar» (marca lo que el simulador **ve** hecho; en examen, nada);
   sección `"rutina"` del informe; ocultar la mesa al pintar y test de presupuesto.
 - **Temperatura del taller** (decisión 2): al azar entre 15 y 25 °C en cada intento, con el termómetro de la pared.
-- **Depósito de la pistola** (decisión 4): al empezar, toda la mezcla del vaso pasa sola al depósito (verterla a mano
-  llega en el PR 3d-3, con el colador). Si se acaba, la pistola echa solo aire → zonas sin cubrir con la causa «te
-  quedaste sin pintura». **«Rellenar»** abre la mesa **con el reloj en marcha**: se mezcla más (pasos 1 y 2) y se añade.
+- **Depósito de la pistola** (decisión 4): ~~al empezar, toda la mezcla del vaso pasa sola al depósito~~ el alumno **lo llena a mano** vertiendo el
+  vaso en su boca (arreglos del 18 nov, 2.ª tanda: ver el final de este documento; el colador del paso 6 llega en el PR 3d-3). Si se acaba, la pistola
+  echa solo aire → zonas sin cubrir con la causa «te quedaste sin pintura». **«Rellenar»** abre la mesa **con el reloj en marcha**: se mezcla más
+  (pasos 1 y 2) y se vierte en el depósito.
 - **Copa Ford 4** (decisión 9), la de las fichas: los rangos de viscosidad que se añaden a `data/productos/` son de copa
   Ford 4 y llevan `PENDIENTE VALIDAR (Fede)` por si en clase se usa otra copa.
 - **Reutiliza:** `AjustesPintura.factor_viscosidad_descuelgue` (con la viscosidad de la mezcla), la piel de naranja de hoy,
@@ -1048,3 +1049,57 @@ números cada 100 hasta 550 y columnas 2:1–5:1 con dos marcas, V y V × (1 + 1
 5. **Se tapa el orificio con cualquier mano libre** (la que no lleva nada), no solo la contraria a la pistola; el cronómetro es el gatillo de cualquier mano que no
    lleve la pistola (la que tapaba, normalmente).
 6. **Rellenar** (pintando) abre la mesa como antes: botes llenos y vasos vacíos.
+
+
+## Arreglos de la mezcla tras la prueba de Fede con las Pico, 2.ª tanda (18 nov 2026)
+
+**Qué ya existía en `main`** (se comprobó antes de empezar y no se ha rehecho): el pulsador **«Empezar la mezcla de nuevo»**, las **etiquetas de los botes**,
+la **escala de ml** del vaso (cada 50 con números cada 100) y las **columnas 2 : 1 a 5 : 1 con dos marcas**, y la **copa Ford 4 sobre su trípode** con canal de
+rebosadero. Lo que faltaba y entra ahora:
+
+1. **Nivel legible con cualquier color.** El líquido de la rutina (vaso, copa, vaso de recogida, depósito de la pistola y el chorro) es gris azulado oscuro
+   de `data/rutina/` (`color_liquido`); un **anillo fino** sobre la superficie (amarillo; verde con la copa o el depósito llenos); el **borde de las bocas
+   marcado**; en la copa, la **zona del orificio iluminada** al taparlo y, **llena, el exceso en el canal** y el hilo que cae, con el mismo tono. Cada estado
+   es una malla ya hecha y se cambia de una a otra: nada se rehace en el fotograma.
+2. **Vaso con porcentajes de diluyente.** Sobre cada columna, las marcas del **5, 10 y 20 %** del volumen de la mezcla (base + endurecedor) con su rótulo, y la
+   columna **2 : 1 : 1** para el esmalte (200 → 300 → 400 ml). Las alturas salen de la forma del vaso (`EscalasVaso`); números y posiciones en
+   `data/rutina/`. Cada escala va sobre una tira de papel claro (con el líquido oscuro, la tinta negra sobre el cristal no se leería). En **Fácil** el vaso
+   nace con la columna de la ficha de cara al alumno y su tira se ilumina (verde al llegar a la marca); en Medio, Difícil y examen, nada.
+3. **Coger la pistola.** Bola translúcida en cada mando (azul / verde con algo al alcance, y un pulso corto de vibración), zona de agarre de la pistola de
+   **15 cm** que se ve y se resalta, cartel sobre el gancho con la mano que la coge (y «G» sin gafas) que cambia de lado con la elección, y aviso con la otra
+   mano (texto y vibración). **Bug encontrado y corregido:** coger la pistola con el mando la volvía a colgar al instante (`core/principal.gd`: cambiar el anclaje
+   del rig disparaba «colgar la pistola si hace falta», que no miraba si estaba en la mano). Tests con gestos sintéticos con la mano derecha y con la izquierda
+   (`tests/rutina/test_coger_pistola.gd`) y en la escena principal, y que el gancho está al alcance real desde el sitio del alumno en las dos configuraciones.
+4. **Rellenar la pistola con un gesto físico.** El vaso ya no pasa solo al depósito: se **vierte a mano** en la boca de la taza (colgada o en la mano; la boca sale de
+   la telemetría de la pistola), con el mismo sistema de vertido (inclinar la muñeca; con el ratón, clic, Mayús + rueda para subir la mano y rueda para inclinar;
+   Ctrl + rueda gira lo que se lleva). El depósito tiene **nivel visible** con el mismo tono de contraste, anillo y marca de «lleno» (el borde de la boca, que pasa a
+   verde). **Solo lo que llega a la taza cuenta** como pintura disponible; **lo que se derrama o no cabe** (600 ml) cuenta como derrame; **lo que queda en el vaso**
+   se ve y se anota en el informe (*«te sobraron X ml en el vaso»*). Sin llenarlo, la pistola echa solo aire; llenado de menos, se acaba antes. **«Rellenar»**
+   usa el mismo gesto y solo cabe lo que falta. La viscosidad con la que se pinta es la de **lo que hay en el depósito**.
+5. **Guía de la rutina** en el cuadro de la mesa (no es una lista de casillas): título y qué hacer del paso en que estás, deducido de lo hecho, sin bloquear ni
+   obligar a un orden. Fácil: completa; Medio: solo el título; Difícil y examen: sin guía. Textos en `data/rutina/`.
+
+**Hueco para el colador (paso 6 del PR 3d-3, NO implementado).** Hoy el vertido llega al depósito por un único punto: `ControladorRutina._destino()` devuelve
+`DESTINO_DEPOSITO` cuando el pico del recipiente está sobre la boca (`pose_boca_deposito()`, a menos de `tolerancia_vertido_deposito_m`) y `_echar()` suma lo que
+cabe en `_deposito` (un `VasoMezcla`). El colador será **un objeto más** de `AgarreObjetos` (como el trapo) que se encaja cuando su sitio queda a menos de 4 cm de
+`pose_boca_deposito()` y cuya malla se coloca allí; con él encajado, `_destino()` devolverá `DESTINO_COLADOR` (nuevo) en vez de `DESTINO_DEPOSITO`, y `_echar()` hará
+pasar al depósito lo que deje pasar el colador por segundo (capacidad y caudal en `data/rutina/`; lo que rebose se derrama). Para contar lo «sin colar»
+(`motas`, camino B) bastará con que `_deposito` guarde, además de los ml de cada componente, cuántos entraron **sin colador** (un campo más en `VasoMezcla` o en un
+diccionario aparte), que `estado_mesa()` ya envía a `GestorSesion.registrar_recipientes()` dentro de `"deposito"`. Nada de lo de ahora se tendrá que rehacer.
+
+**En qué se aparta de lo pedido** (para que Fede lo sepa y lo cambie si no le gusta; las decisiones, como preguntas numeradas en el PR):
+
+1. **El líquido es opaco, no translúcido.** La mesa solo admite un objeto con transparencia visible a la vez (apartado 3.7): el vidrio del vaso. Las bolas de las manos
+   y la zona de agarre de la pistola sí son «translúcidas», pero **por tramado** (`ALPHA_HASH`), que se dibuja en la pasada opaca, en **un solo multimalla**.
+2. **La pistola cuelga con la taza hacia arriba** (giro 0°), no con la boquilla hacia abajo y la taza hacia la pieza (−90°): así la boca del depósito queda arriba y se
+   puede verter dentro colgada. El gancho baja a 95 cm de altura (antes 1,15 m) y se acerca al alumno 10 cm del centro del fondo de la mesa del puesto de la pared.
+3. **Presupuesto de dibujo** (apartado 3.7: ≤ 18 mallas y ≤ 3.000 triángulos): estaba al límite (15 mallas y 2.943 triángulos). Para caber: se quita el número de
+   serie de la copa y la línea «PINTURA» de la etiqueta del bote (que lleva solo el nombre del producto), los rótulos del vaso pasan a una **fuente de segmentos**
+   (4–14 triángulos por cifra), el líquido del vaso de recogida va en la malla del propio vaso, la copa y las cajas llevan menos lados y las bolas son esferas de 6 × 3. Las
+   etiquetas 3D suben de 8 a 10 (la propuesta no las limita; cada una es una llamada de dibujo en la pasada opaca). `CosteEscena` cuenta ahora los multimallas.
+4. **La purga y la prueba de abanico no gastan pintura del depósito** (hoy tampoco: salen de una pistola «virtual» ilimitada mientras la mesa está abierta). Gastarla
+   sería más real pero obligaría a llenar el depósito antes de purgar.
+5. **Las fichas sin columna** (las bases sin endurecedor y el wash primer, 4 : 1 con el 50 % de diluyente) usan la escala de ml; solo el esmalte (2 : 1 : 1) tiene columna
+   propia con diluyente.
+6. **Las columnas dan la vuelta entera al vaso** (cinco de 34°): para leer cada una hay que girar el vaso con la muñeca (con el ratón, Ctrl + rueda). En Fácil el vaso
+   nace con la de la ficha de cara.

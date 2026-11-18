@@ -462,6 +462,21 @@ Todos `PENDIENTE VALIDAR (Fede)`. No había fotos de referencia: son medidas de 
 | Etiquetas | Letra de 1,2 cm («ENDURECEDOR», ~0,9 cm) · textos y nombres cortos de producto en `textos` y `nombres_etiqueta` | Que se lean a 50 cm |
 | Rendimiento (no es de pintura) | Avisos y textos 10 veces por segundo · vibración cada 0,1 s | FPS al verter |
 
+## 14. Valores nuevos: arreglos de la mezcla, 2.ª tanda (18 nov 2026) — `data/rutina/por_defecto.tres`
+
+Todos `PENDIENTE VALIDAR (Fede)`; ajustar con las gafas puestas.
+
+| Qué | Valor de hoy | Para qué sirve |
+|---|---|---|
+| Líquido de la rutina | Gris azulado oscuro (0,09 · 0,17 · 0,28), **opaco** · anillo de nivel amarillo (verde con el recipiente lleno) de 3 mm · borde de las bocas rojo anaranjado de 2 mm · orificio de la copa iluminado en verde | Que el nivel se lea con cualquier color de pintura (también la blanca) |
+| Porcentajes de diluyente del vaso | 5, 10 y 20 % del volumen de la mezcla (base + endurecedor), letras de 5 mm · columna 2:1:1 (200 → 300 → 400 ml con el 33,3 %) · una ficha «encaja» en una marca a ±1,5 puntos | Las marcas de los vasos Würth y Novol; las alturas salen de la forma del vaso |
+| Columnas del vaso | Cinco de 34° (−68°, −34°, 0°, 34°, 68°) y la escala de ml a −106°; cada una sobre una tira de papel claro | Lo que hace falta para rotular los porcentajes a los dos lados de cada columna; se gira el vaso para leerlas |
+| Coger la pistola | Radio de agarre **15 cm** (el de los demás objetos: 8 cm) · bola de la mano de 1,2 cm · zona de agarre visible de 15 cm de radio · vibración 25 % al tener algo al alcance y 40 % con la mano equivocada · aviso de 3 s | Que coger la pistola sea cómodo y se vea |
+| Gancho de la pistola | 50 cm del centro de la mesa, **95 cm** de altura, 10 cm del centro del fondo hacia el alumno · la pistola cuelga con la taza hacia arriba | Que se alcance sin dar un paso y se pueda verter en su taza (antes 50 cm, 1,15 m y taza hacia la pieza) |
+| Depósito de la pistola | **600 ml** (0,61 l en las de gravedad, libro ud. 3 p. 72) en una taza de Ø 7,8 × 12,6 cm · boca a 16,8 cm por encima y 12 cm por detrás de la boquilla · se vierte a 4,5 cm del eje de la boca como mucho | Cuánto cabe y dónde se vierte (medido en el modelo de la pistola) |
+| Guía del cuadro | Fácil: título y qué hacer · Medio: solo el título · Difícil y examen: nada · «casi vacío» = menos del 30 % de la capacidad | Orientar sin obligar a un orden |
+| Escritorio | **Ctrl + rueda** gira lo que se lleva 15° por muesca · la mano llega hasta 55 cm sobre la mesa (antes 45) | Leer las columnas del vaso y llegar a la boca del depósito sin gafas |
+
 ## Apéndice A. Otros valores provisionales (sin la marca exacta)
 
 No llevan la marca `PENDIENTE VALIDAR (Fede)`, pero también los puso Claude y conviene

@@ -48,7 +48,7 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
    (solo aprendizaje): en el pie, entre «Cancelar» y «Dejar secar», «Mano húmeda: espera 10 min antes de repasar» mientras
    la mano anterior siga húmeda (`GestorSesion.aviso_oreo()`, `AyudaOreo`; el tiempo es el `tiempo_oreo_s` del producto).
    Con la rutina pedida, el pie lleva también **«Rellenar»** (`PantallaPintando.boton_rellenar`): abre la mesa con el reloj en marcha para
-   mezclar más pintura; pulsado otra vez («Listo»), la mezcla nueva pasa al depósito de la pistola.
+   mezclar más pintura y verterla a mano en el depósito de la pistola; pulsado otra vez («Listo»), lo que se haya vertido pasa a la pistola.
 6. **Resultados**: nota (con el motivo si se ha limitado por una zona crítica sin cubrir),
    apartados, 8 métricas con semáforo, los 3 consejos de evaluation/ y el mapa de espesor
    sobre la propia pieza (alterna solo con el acabado; los botones lo fijan). La leyenda usa

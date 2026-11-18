@@ -495,6 +495,36 @@ de nuevo». Apuntar FPS y GPU ms de cada uno y si sale alguna línea «Tirón de
 es la GPU (el chorro y el vidrio del vaso tapan píxeles): se prueba a quitar el vidrio; si el GPU ms no sube, es la CPU y hay que mirar el tirón que diga la
 línea. Lista en `docs/pruebas-pendientes-gafas.md`, «Arreglos de la mezcla».
 
+## Mesa: nivel legible, bolas de las manos, depósito y guía (2.ª tanda, 18 nov 2026)
+
+El presupuesto de la mesa (apartado 3.7 de `docs/propuesta-fase-3d.md`: ≤ 18 mallas y ≤ 3.000 triángulos más que el menú, un solo objeto con transparencia visible,
+textos 3D a 10 Hz como mucho) estaba al límite (15 mallas, 2.943 triángulos). Lo nuevo: anillos y bordes de nivel, el depósito de la pistola, los avisos de la copa,
+las bolas de las manos con la zona de agarre, los porcentajes del vaso, el cartel del gancho y la guía. **Peor caso medido** (`test_coste_escena_pico.gd`: Fácil, vaso con
+líquido, copa llena y tapada, depósito con pintura, pistola colgada con su zona de agarre, bolas y un chorro): **18 mallas** (tope 18), **2.973 triángulos más** que el menú
+(tope 3.000), **6 materiales** (tope 7) y **10 textos 3D** (tope 10; antes 8) y **1 objeto con transparencia con mezcla** (el vidrio).
+
+Cómo se ha cabido:
+
+- **Mallas**: la columna iluminada de Fácil ya no es una malla: es una variante de la malla de las escalas (tres mallas ya hechas: sin tira, amarilla y verde, que se
+  cambian); el líquido del vaso de recogida va **dentro de la malla del propio vaso** (una por escalón de nivel, 30); el disco del líquido de la copa y su anillo son
+  **una sola malla** (dos variantes: normal y llena);
+  los avisos de la copa son una malla con dos variantes (orificio; orificio + rebose); el nivel del depósito, una con 40 escalones ya hechos (se cambia de malla al pasar de
+  escalón, nada se rehace en el fotograma); y las **dos bolas y la zona de agarre son tres instancias de un `MultiMesh`** (una llamada de dibujo; `CosteEscena` cuenta un
+  multimalla como una malla con los triángulos de todas sus instancias).
+- **Cajas de los paneles** (`tests/ui/comprobar_menus.gd`): el soporte del gancho sigue siendo una malla aparte colgada del nodo «Gancho» (esa prueba no la cuenta como lo que
+  tapa los paneles; dentro de la malla fija de la mesa la ensanchaba hasta el gancho); el cuadro de la mesa no pasa de la altura del de antes (30 × 28 cm con su centro a
+  24 cm: arriba a 38 cm, como el de 30 × 16 cm a 30 cm); y las mallas «de una unidad» (el anillo del vaso, el disco de la copa) nacen ya con su radio, no con el
+  de 1 m. Con eso la prueba de los paneles sube de 80 a 86 % de superficie visible (y arregla los dos suspensos que ya tenía `main`).
+- **Triángulos**: ~ −770 (número de serie de la copa, línea «PINTURA» de la etiqueta del bote, menos lados en la copa y los botes, sin el estante bajo la mesa, arco del asa de 3
+  tramos) y los rótulos de las escalas, de **segmentos** (4–14 triángulos por cifra; con la fuente del sistema, 20–30). Las escalas con porcentajes cuestan ~676 (las de antes, 695).
+- **Materiales**: el líquido, el chorro de la purga y el chorro de lo que se vierte comparten un solo material (solo cambia su color si cambia); las bolas y la zona de agarre,
+  otro con transparencia por tramado (`ALPHA_HASH`: pasada opaca, sin ordenar ni mezclar).
+- **CPU por fotograma**: solo se escribe lo que cambia (poses y colores del multimalla, la malla del nivel del depósito, la variante de las escalas, los textos a 10 Hz). Sin
+  recursos nuevos en el fotograma: las mallas por escalón se hacen la primera vez que se piden.
+
+**Qué tiene que medir Fede con las gafas**: lo de «Rendimiento (Pico)» de la sección «Mesa de preparación, 2.ª tanda» de `docs/pruebas-pendientes-gafas.md`. En especial el coste en GPU de
+la esfera tenue de 15 cm (tramado) cuando se pone delante de la pantalla, que no se puede medir sin tarjeta gráfica.
+
 ## Lo que falta (fuera de este cambio)
 
 1. **paint/ — preparar pieza en GPU**: lo de *Lo que queda* arriba, medirlo con gafas.

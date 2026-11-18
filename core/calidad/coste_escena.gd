@@ -65,6 +65,17 @@ static func contar(raiz: Node) -> Dictionary:
 				var material := malla.get_active_material(i)
 				if material != null:
 					materiales[material] = true
+		elif nodo is MultiMeshInstance3D:
+			# Un multimalla es UNA llamada de dibujo con todas sus instancias: cuenta como una malla y sus triángulos son los de la malla por las instancias.
+			var multi := (nodo as MultiMeshInstance3D).multimesh
+			if multi == null or multi.mesh == null:
+				continue
+			var instancias := multi.visible_instance_count if multi.visible_instance_count >= 0 else multi.instance_count
+			r.mallas += 1
+			r.triangulos += multi.mesh.get_faces().size() / 3 * instancias
+			var material_multi := (nodo as MultiMeshInstance3D).material_override
+			if material_multi != null:
+				materiales[material_multi] = true
 		elif nodo is SubViewport:
 			var vista := nodo as SubViewport
 			if vista.render_target_update_mode == SubViewport.UPDATE_DISABLED:

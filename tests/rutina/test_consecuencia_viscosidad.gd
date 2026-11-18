@@ -229,7 +229,7 @@ func test_quedarse_sin_pintura_da_zonas_sin_cubrir_con_la_causa() -> void:
 	var r := Evaluador.evaluar(_sesion(estado), mapa)
 	var d := _defecto(r, "sin_cubrir")
 	assert_false(d.is_empty())
-	assert_string_contains(str(d["causa"]), "te quedaste sin pintura: mezclaste 16 ml y la pieza pedía unos 19 ml")
+	assert_string_contains(str(d["causa"]), "te quedaste sin pintura: echaste 16 ml en el depósito y la pieza pedía unos 19 ml")
 	assert_eq(d["origen"], "rutina")
 	# Con la pistola sin quedarse sin pintura, la misma zona sin cubrir no es de la rutina.
 	estado.segundos_sin_pintura = 0.0

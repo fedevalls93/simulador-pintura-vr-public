@@ -81,6 +81,12 @@ func _abrir_equipo() -> void:
 	await wait_physics_frames(2)
 
 
+## El alumno ha vertido esos ml en el depósito de la pistola (lo que le cuenta la mesa a GestorSesion).
+func _echar_en_el_deposito(base: float, endurecedor: float) -> void:
+	GestorSesion.registrar_recipientes({"vaso": {}, "deposito": {ModeloMezcla.BASE: base, ModeloMezcla.ENDURECEDOR: endurecedor},
+			"deposito_previo_ml": 0.0})
+
+
 func test_la_mesa_solo_se_ve_en_antes_de_pintar() -> void:
 	assert_false(_mesa.abierta, "en el menú de la pieza no hay mesa")
 	_interfaz.menu.ir_a_paso(MenuSesion.PASO_TRABAJO)
@@ -167,11 +173,12 @@ func test_sin_gafas_las_manos_son_el_raton_y_la_pistola_no_pinta_colgada() -> vo
 func test_la_mesa_de_rellenar_se_abre_pintando_con_la_pistola_colgada() -> void:
 	await _abrir_equipo()
 	GestorSesion.registrar_mezcla(30.0, 10.0, 0.0, 0.0)
+	_echar_en_el_deposito(30.0, 10.0)
 	GestorSesion.iniciar_sesion()
 	GestorSesion.avanzar(3.1)
 	await wait_physics_frames(3)
 	assert_true(GestorSesion.puede_rellenar())
-	assert_eq(_pistola.deposito_ml(), 40.0, "la mezcla del vaso pasa sola al depósito")
+	assert_eq(_pistola.deposito_ml(), 40.0, "lo que se vertió en el depósito es lo que lleva la pistola")
 	var panel := _interfaz.menu.pantalla_actual as PantallaPintando
 	assert_not_null(panel.boton_rellenar, "el panel ofrece «Rellenar»")
 	assert_false(panel.aviso_relleno.visible, "sin la mesa abierta, no hay aviso")
@@ -183,12 +190,13 @@ func test_la_mesa_de_rellenar_se_abre_pintando_con_la_pistola_colgada() -> void:
 	assert_true(_pistola.esta_colgada(), "la pistola, parada en su gancho")
 	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_PINTANDO)
 	GestorSesion.registrar_mezcla(100.0, 33.0, 0.0, 0.0)
+	_echar_en_el_deposito(100.0, 33.0)
 	panel.boton_rellenar.button_pressed = false
 	await wait_physics_frames(3)
 	assert_false(_mesa.abierta)
 	assert_false(panel.aviso_relleno.visible, "y el aviso se quita al cerrar")
 	assert_false(_pistola.esta_colgada())
-	assert_eq(_pistola.deposito_ml(), 40.0 + 133.0, "la mezcla nueva pasa al depósito")
+	assert_eq(_pistola.deposito_ml(), 40.0 + 133.0, "lo que se vierte en el depósito al rellenar se suma a lo que quedaba")
 
 
 func test_el_tablero_de_antes_de_pintar_marca_lo_que_ve_hecho() -> void:
@@ -224,11 +232,85 @@ func test_rutina_entera_con_las_manos_del_raton_y_se_pinta_con_la_mezcla_del_alu
 	assert_gt(estado.base_ml, 100.0, "la lata ha echado en el vaso (la mesa se lo cuenta a GestorSesion por señales)")
 	assert_gt(estado.viscosidad_s, 0.0)
 	assert_true(GestorSesion.paso_de_rutina_hecho(RutinaPrevia.PASO_MEZCLA) == false, "sin endurecedor aún no está hecha la mezcla")
+	# El depósito de la pistola se llena a mano: el vaso se coge y se vierte en su boca (la pistola cuelga del gancho con la taza hacia arriba).
+	var boca := _mesa.pose_boca_deposito().origin
+	var mano_vaso := GestosMesa.verter(_mesa, ControladorRutina.ID_VASO, 140.0, boca + Vector3(0.0, 0.04, 0.0), 12.0)
+	GestosMesa.soltar(_mesa, &"derecha", mano_vaso)
+	var echado := GestorSesion.estado_mesa().deposito_mesa_ml()
+	assert_gt(echado, 100.0, "el vaso ha echado su mezcla en el depósito (la mesa se lo cuenta a GestorSesion por señales)")
 	# Se empieza a pintar: la pintura recibe la viscosidad de ESA mezcla y el depósito, sus ml.
 	GestorSesion.iniciar_sesion()
 	GestorSesion.avanzar(3.1)
 	await wait_physics_frames(2)
 	var rutina := GestorSesion.estado_rutina_actual()
 	assert_true(rutina.pedida)
-	assert_almost_eq(_pistola.deposito_ml(), rutina.base_ml, 0.01)
+	assert_almost_eq(_pistola.deposito_ml(), echado, 0.01, "la pistola lleva lo que el alumno vertió en su depósito")
+	assert_almost_eq(rutina.deposito_ml, rutina.base_ml - rutina.vaso_ml, 0.5, "y lo que sobró en el vaso se anota")
 	assert_almost_eq(GestorSesion.producto_de_sesion().viscosidad_ford4_s, rutina.viscosidad_s, 0.0001)
+
+
+# --- Coger la pistola con cada mano, y que el gancho esté al alcance (arreglos de la mesa, 2.ª tanda) --------------------------
+
+## Alcance desde donde se trabaja (ColocacionPuesto, con las medidas de data/rutina/: hombros a ±20 cm y 20 cm bajo los ojos, brazo de 70 cm): el alumno
+## de 1,70 m (data/jugador/) de pie a 25 cm del borde de la mesa. Todo en el marco del puesto.
+func test_el_gancho_esta_al_alcance_del_alumno_desde_su_sitio_con_la_pistola_en_cada_mano() -> void:
+	await _abrir_equipo()
+	var cfg := _mesa.configuracion
+	var jugador := ConfiguracionJugador.por_defecto()
+	var ojos := jugador.estatura_defecto_m * jugador.proporcion_ojos_estatura
+	for mano in ["derecha", "izquierda"]:
+		_principal.establecer_mano_pistola(mano)
+		await wait_physics_frames(2)
+		var marco := _mesa.marco_puesto()
+		var agarre: Vector3 = marco.affine_inverse() * _mesa.objeto(ControladorRutina.ID_PISTOLA).punto_agarre_global()
+		var boca: Vector3 = marco.affine_inverse() * _mesa.pose_boca_deposito().origin
+		var hombro_pistola := ColocacionPuesto.hombro(cfg, ojos, mano == "derecha")
+		assert_true(ColocacionPuesto.alcanza(cfg, hombro_pistola, agarre),
+				"pistola en la %s: la mano de la pistola llega al gancho sin dar un paso (%.2f m del hombro)" % [mano, hombro_pistola.distance_to(agarre)])
+		assert_true(ColocacionPuesto.alcanza(cfg, hombro_pistola, boca),
+				"y a la boca del depósito, para verter el vaso con esa mano (%.2f m)" % hombro_pistola.distance_to(boca))
+		# El gancho está del lado de la pistola, en la pared del puesto, y la boca de la taza no pasa de la altura que alcanza el ratón.
+		assert_eq(agarre.x > 0.0, mano == "derecha", "pistola en la %s: el gancho, de ese lado" % mano)
+		assert_lt(boca.y, cfg.altura_mesa_m + cfg.escritorio_altura_max_m, "la boca se alcanza con la mano del ratón (Mayús + rueda)")
+
+
+func test_con_cada_mano_se_coge_y_se_cuelga_la_pistola_en_la_escena_de_verdad() -> void:
+	await _abrir_equipo()
+	for mano in ["derecha", "izquierda"]:
+		_principal.establecer_mano_pistola(mano)
+		await wait_physics_frames(2)
+		var propia := StringName(mano)
+		var otra := &"izquierda" if propia == &"derecha" else &"derecha"
+		var punto := _mesa.objeto(ControladorRutina.ID_PISTOLA).punto_agarre_global()
+		assert_true(_pistola.esta_colgada())
+		assert_eq(_pistola.get_parent(), _mesa.punto_gancho(), "%s: colgada del gancho" % mano)
+		# Con la otra mano no se coge.
+		_mesa.procesar(DT, [EntradaMano.crear(otra, Transform3D(Basis.IDENTITY, punto), 0.0)])
+		_mesa.procesar(DT, [EntradaMano.crear(otra, Transform3D(Basis.IDENTITY, punto), 1.0)])
+		assert_true(_pistola.esta_colgada(), "%s: con la otra mano, no" % mano)
+		_mesa.procesar(DT, [EntradaMano.crear(otra, Transform3D(Basis.IDENTITY, punto), 0.0)])
+		# Con la suya, sí: la pistola pasa a la mano y puede disparar.
+		_mesa.procesar(DT, [EntradaMano.crear(propia, Transform3D(Basis.IDENTITY, punto), 0.0)])
+		_mesa.procesar(DT, [EntradaMano.crear(propia, Transform3D(Basis.IDENTITY, punto), 1.0)])
+		assert_false(_pistola.esta_colgada(), "%s: con su mano, la coge" % mano)
+		assert_eq(_pistola.get_parent(), _rig.obtener_anclaje_herramienta())
+		# Y se cuelga al soltar el agarre.
+		_mesa.procesar(DT, [EntradaMano.crear(propia, Transform3D(Basis.IDENTITY, punto), 0.0)])
+		assert_true(_pistola.esta_colgada(), "%s: al soltar, vuelve al gancho" % mano)
+		assert_eq(_pistola.get_parent(), _mesa.punto_gancho())
+
+
+func test_el_cartel_y_la_guia_de_la_mesa_siguen_el_nivel_y_el_modo_de_la_escena() -> void:
+	GestorSesion.establecer_dificultad("facil")
+	await _abrir_equipo()
+	assert_eq(_mesa.modo_guia, ConfiguracionRutina.GUIA_COMPLETA, "Fácil: guía completa")
+	assert_string_contains(_mesa.estado_visual()["cartel"], "tecla G", "sin gafas el cartel dice G")
+	_mesa.procesar(1.0, [])
+	assert_eq(_mesa.paso_guia(), GuiaRutina.PASO_MEZCLAR)
+	GestorSesion.establecer_dificultad("dificil")
+	_interfaz.menu.ir_a_paso(MenuSesion.PASO_TRABAJO)
+	await wait_physics_frames(2)
+	await _abrir_equipo()
+	assert_eq(_mesa.modo_guia, ConfiguracionRutina.GUIA_NINGUNA, "Difícil: sin guía")
+	_mesa.procesar(1.0, [])
+	assert_eq(_mesa.paso_guia(), &"", "y sin paso que enseñar")

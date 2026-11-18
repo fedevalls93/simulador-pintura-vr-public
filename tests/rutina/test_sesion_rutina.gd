@@ -68,6 +68,15 @@ func _mezclar(base: float = 240.0, diluyente: float = 0.0) -> void:
 	_gestor.registrar_mezcla(base, base / 3.0, diluyente, 0.0)
 
 
+## El alumno vierte esos ml en el depósito de la pistola (lo que cuenta rutina/ al cambiar los recipientes: el depósito con su contenido y el vaso con lo
+## que le sobra). El vaso de mezcla ya no pasa solo al depósito.
+func _verter_en_el_deposito(base: float, endurecedor: float, diluyente: float = 0.0, sobra_en_el_vaso: float = 0.0) -> void:
+	_gestor.registrar_recipientes({
+			"vaso": {ModeloMezcla.BASE: sobra_en_el_vaso, ModeloMezcla.ENDURECEDOR: 0.0, ModeloMezcla.DILUYENTE: 0.0},
+			"deposito": {ModeloMezcla.BASE: base, ModeloMezcla.ENDURECEDOR: endurecedor, ModeloMezcla.DILUYENTE: diluyente},
+			"deposito_previo_ml": 0.0})
+
+
 func _empezar_a_pintar() -> void:
 	assert_true(_gestor.iniciar_sesion())
 	_gestor.avanzar(_config.segundos_cuenta_atras + 0.01)
@@ -224,6 +233,7 @@ func test_rutina_aplicada_llega_antes_que_la_sesion_con_todo_lo_que_hizo_el_alum
 	EventBus.sesion_iniciada.connect(al_iniciar)
 	_gestor.pedir_mesa(true)
 	_mezclar(240.0, 0.0)
+	_verter_en_el_deposito(240.0, 80.0, 0.0, 15.0)
 	_gestor.registrar_medida(14.2, 14.0, true, "")
 	_empezar_a_pintar()
 	EventBus.rutina_aplicada.disconnect(al_aplicar)
@@ -232,10 +242,46 @@ func test_rutina_aplicada_llega_antes_que_la_sesion_con_todo_lo_que_hizo_el_alum
 	var estado := _aplicadas[0]
 	assert_true(estado.pedida)
 	assert_eq(estado.nivel, "medio")
-	assert_eq(estado.deposito_ml, 320.0, "toda la mezcla del vaso pasa sola al depósito")
+	assert_eq(estado.deposito_ml, 320.0, "solo lo que el alumno ha vertido en el depósito de la pistola es pintura disponible")
+	assert_eq(estado.vaso_ml, 15.0, "lo que sobra en el vaso se anota")
+	assert_string_contains("\n".join(estado.lineas_informe()), "te sobraron 15 ml en el vaso")
 	assert_true(estado.medida_hecha and estado.medida_valida)
 	assert_eq(estado.medidas, 1)
 	assert_gt(estado.pintura_necesaria_ml, 0.0)
+
+
+func test_mezclar_sin_llenar_el_deposito_deja_la_pistola_sin_pintura() -> void:
+	_gestor.pedir_mesa(true)
+	_mezclar(240.0, 0.0)
+	_gestor.registrar_recipientes({"vaso": {ModeloMezcla.BASE: 240.0, ModeloMezcla.ENDURECEDOR: 80.0}, "deposito": {}})
+	assert_string_contains(_gestor.aviso_rutina(), "Aún no has llenado el depósito")
+	_empezar_a_pintar()
+	assert_eq(_aplicadas[0].deposito_ml, 0.0, "el vaso ya no pasa solo al depósito: sin gesto, la pistola echa solo aire")
+	assert_eq(_aplicadas[0].vaso_ml, 320.0, "y todo lo mezclado se queda en el vaso")
+	assert_string_contains("\n".join(_aplicadas[0].lineas_informe()), "no llenaste el depósito de la pistola")
+
+
+func test_llenar_de_menos_se_acaba_antes_y_el_informe_lo_dice() -> void:
+	_gestor.pedir_mesa(true)
+	_mezclar(240.0, 0.0)
+	_verter_en_el_deposito(12.0, 4.0, 0.0, 300.0)
+	_empezar_a_pintar()
+	var estado: EstadoRutina = _aplicadas[0]
+	assert_eq(estado.deposito_ml, 16.0)
+	assert_true(estado.mezcla_corta())
+	assert_eq(estado.avisos().size() >= 1, true)
+
+
+func test_la_viscosidad_con_la_que_se_pinta_es_la_del_deposito() -> void:
+	_gestor.pedir_mesa(true)
+	_mezclar(240.0, 0.0)
+	# Lo vertido al depósito es más espeso que lo que había en el vaso (después se diluyó el vaso, pero el depósito no lo supo).
+	_verter_en_el_deposito(240.0, 80.0, 0.0)
+	_mezclar(240.0, 120.0)
+	_verter_en_el_deposito(240.0, 80.0, 0.0)
+	_empezar_a_pintar()
+	var producto := Fichas.producto("imprimacion_epoxi")
+	assert_almost_eq(_aplicadas[0].viscosidad_s, ModeloMezcla.viscosidad_s(producto, _cfg, 240.0, 80.0, 0.0, _aplicadas[0].temperatura_c), 0.001)
 
 
 func test_sin_mezclar_nada_el_deposito_sale_vacio() -> void:
@@ -254,6 +300,7 @@ func test_si_nunca_se_abrio_la_mesa_tambien_sale_vacio_con_temperatura_del_talle
 func test_mezcla_corta_para_la_pieza_avisa_en_el_pie_y_en_el_informe() -> void:
 	_gestor.pedir_mesa(true)
 	_gestor.registrar_mezcla(12.0, 4.0, 0.0, 0.0)
+	_verter_en_el_deposito(12.0, 4.0)
 	assert_string_contains(_gestor.aviso_rutina(), "pide unos")
 	_empezar_a_pintar()
 	var estado: EstadoRutina = _aplicadas[0]
@@ -308,9 +355,10 @@ func test_facil_lleva_ayuda_y_no_resta_medio_y_dificil_no_y_examen_nunca() -> vo
 
 # --- Rellenar ----------------------------------------------------------------------------------
 
-func test_rellenar_abre_la_mesa_con_el_reloj_en_marcha_y_la_mezcla_pasa_al_deposito() -> void:
+func test_rellenar_abre_la_mesa_con_el_reloj_en_marcha_y_lo_vertido_pasa_al_deposito() -> void:
 	_gestor.pedir_mesa(true)
 	_mezclar(30.0)
+	_verter_en_el_deposito(30.0, 10.0)
 	_empezar_a_pintar()
 	assert_true(_gestor.puede_rellenar())
 	var rellenos: Array = []
@@ -324,6 +372,7 @@ func test_rellenar_abre_la_mesa_con_el_reloj_en_marcha_y_la_mezcla_pasa_al_depos
 	_gestor.avanzar(2.0)
 	assert_almost_eq(_gestor.tiempo_pintando_s, reloj + 2.0, 0.0001, "el reloj sigue en marcha con la mesa abierta")
 	_gestor.registrar_mezcla(150.0, 50.0, 0.0, 3.0)
+	_verter_en_el_deposito(150.0, 50.0, 0.0, 40.0)
 	var ml: float = _gestor.cerrar_relleno()
 	EventBus.deposito_rellenado.disconnect(al_rellenar)
 	assert_eq(ml, 200.0)
@@ -331,6 +380,7 @@ func test_rellenar_abre_la_mesa_con_el_reloj_en_marcha_y_la_mezcla_pasa_al_depos
 	assert_eq(rellenos.size(), 1)
 	assert_eq(rellenos[0][0], 200.0)
 	assert_gt(rellenos[0][1], 0.0, "con su viscosidad")
+	assert_eq(_gestor.estado_rutina_actual().rellenos[0]["sobrante_ml"], 40.0, "lo que sobra en el vaso se anota también al rellenar")
 	assert_eq(_gestor.estado_rutina_actual().rellenos.size(), 1)
 	assert_eq(_gestor.estado_rutina_actual().pintura_total_ml(), 30.0 + 10.0 + 200.0)
 	assert_eq(_gestor.estado_rutina_actual().base_ml, 30.0, "la mezcla del intento sigue siendo la primera")
@@ -383,6 +433,7 @@ func test_repetir_sin_rutina_sigue_empezando_directamente() -> void:
 func test_reiniciar_la_pieza_conserva_la_misma_mezcla_con_el_deposito_lleno() -> void:
 	_gestor.pedir_mesa(true)
 	_mezclar(240.0, 20.0)
+	_verter_en_el_deposito(240.0, 80.0, 20.0)
 	_empezar_a_pintar()
 	var temperatura: float = _gestor.estado_rutina_actual().temperatura_c
 	assert_true(_gestor.reiniciar_pieza())

@@ -468,3 +468,21 @@ func _rueda(arriba: bool, con_mayus: bool) -> InputEventMouseButton:
 	e.factor = 1.0
 	e.shift_pressed = con_mayus
 	return e
+
+
+func test_con_el_raton_ctrl_mas_rueda_gira_lo_que_se_lleva_sobre_su_eje_y_el_vertido_sigue_igual() -> void:
+	_abrir()
+	var manos := ManosEscritorio.new(cfg)
+	manos.activar(cfg.altura_mesa_m)
+	var antes := manos.entrada(&"derecha", null, Vector2.ZERO, DT).pose.basis
+	var rueda := _rueda(true, false)
+	rueda.ctrl_pressed = true
+	for k in 6:
+		manos.al_pulsar_raton(rueda)
+	assert_almost_eq(manos.giro_grados_vertical, 6.0 * cfg.escritorio_grados_giro_vertical_por_muesca, 0.0001, "Ctrl + rueda gira (15° por muesca)")
+	var despues := manos.entrada(&"derecha", null, Vector2.ZERO, DT).pose.basis
+	assert_almost_eq(despues.y.dot(antes.y), 1.0, 0.0001, "su eje no se inclina: solo gira sobre sí mismo")
+	assert_lt(despues.x.dot(antes.x), 0.5, "y las escalas dan la vuelta (90° de 6 muescas de 15°)")
+	manos.al_pulsar_raton(_rueda(true, false))
+	assert_almost_eq(manos.inclinacion_grados, cfg.escritorio_grados_por_muesca, 0.0001, "la rueda sola sigue inclinando")
+	assert_almost_eq(manos.entrada(&"derecha", null, Vector2.ZERO, 0.0).pose.basis.y.dot(Vector3.UP), cos(deg_to_rad(cfg.escritorio_grados_por_muesca)), 0.0001)

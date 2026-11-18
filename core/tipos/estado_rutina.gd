@@ -44,7 +44,7 @@ const VISCOSIDAD_ALTA := 1
 @export var viscosidad_max_s: float = 0.0
 
 @export_group("Mezcla")
-## ml de cada componente que han llegado al vaso y ml que se han derramado fuera.
+## Lo mezclado: ml de cada componente que hay en el vaso más lo que ya se ha vertido en el depósito de la pistola, y ml que se han derramado fuera.
 @export var base_ml: float = 0.0
 @export var endurecedor_ml: float = 0.0
 @export var diluyente_ml: float = 0.0
@@ -75,6 +75,13 @@ const VISCOSIDAD_ALTA := 1
 @export var medidas: int = 0
 
 @export_group("Depósito de la pistola")
+## El depósito de la pistola lo llena el alumno a mano, vertiendo el vaso (rutina/): solo lo que llega ahí es pintura disponible. ml de cada componente
+## que se han vertido en él, lo que ya llevaba al abrir la mesa (al rellenar pintando) y lo que queda en el vaso de mezcla («te sobraron X ml»).
+@export var deposito_base_ml: float = 0.0
+@export var deposito_endurecedor_ml: float = 0.0
+@export var deposito_diluyente_ml: float = 0.0
+@export var deposito_previo_ml: float = 0.0
+@export var vaso_ml: float = 0.0
 ## ml de mezcla que han pasado al depósito al empezar, lo que pedía la pieza (estimado) y lo que se ha rellenado después.
 @export var deposito_ml: float = 0.0
 @export var pintura_necesaria_ml: float = 0.0
@@ -249,7 +256,7 @@ func texto_causa_abanico() -> String:
 
 # --- Lo que sale de la mezcla ----------------------------------------------------------------
 
-## ml que hay en el vaso.
+## ml mezclados (lo que hay en el vaso más lo vertido en el depósito de la pistola).
 func total_ml() -> float:
 	return base_ml + endurecedor_ml + diluyente_ml
 
@@ -293,6 +300,19 @@ func estado_viscosidad() -> int:
 ## true si el endurecedor está fuera de la tolerancia de la ficha (solo sale como aviso en el informe).
 func endurecedor_fuera_de_tolerancia() -> bool:
 	return ficha_endurecedor > 0.0 and absf(error_endurecedor_pct()) > ficha_tolerancia_endurecedor_pct
+
+
+## ml que se han vertido en el depósito de la pistola (lo que llevaba ya al abrir la mesa no cuenta: no lo ha echado el alumno ahora).
+func deposito_mesa_ml() -> float:
+	return deposito_base_ml + deposito_endurecedor_ml + deposito_diluyente_ml
+
+
+## Viscosidad (s en copa Ford 4) de lo que hay en el depósito, con la temperatura del taller; es la de la pintura que sale. Sin pintura vertida, la de la
+## mezcla del vaso.
+func viscosidad_deposito_s(producto: FichaProducto, cfg: ConfiguracionRutina) -> float:
+	if producto == null or cfg == null or deposito_base_ml <= 0.0:
+		return viscosidad_s
+	return ModeloMezcla.viscosidad_s(producto, cfg, deposito_base_ml, deposito_endurecedor_ml, deposito_diluyente_ml, temperatura_c)
 
 
 ## true si en el depósito entró menos de lo que pide la pieza.
@@ -374,6 +394,7 @@ func lineas_informe() -> PackedStringArray:
 	else:
 		lineas.append("Viscosidad: no la mediste con la copa (la mezcla tenía %s s)." % FormatoEs.num(viscosidad_s, 1))
 	lineas.append_array(lineas_copa())
+	lineas.append_array(lineas_deposito())
 	if reinicios > 0:
 		lineas.append("Empezaste la mezcla de nuevo %s: tiraste %s ml al reiniciar." % [
 				"1 vez" if reinicios == 1 else "%d veces" % reinicios, FormatoEs.num(tirado_reinicio_ml, 0)])
@@ -382,6 +403,22 @@ func lineas_informe() -> PackedStringArray:
 		lineas.append(aviso)
 	if sin_descuento:
 		lineas.append("Los defectos de la rutina no restan nota en este nivel.")
+	return lineas
+
+
+## Líneas del informe del depósito de la pistola: cuánto se echó a mano, y lo que sobró en el vaso.
+func lineas_deposito() -> PackedStringArray:
+	var lineas := PackedStringArray()
+	if not pedida:
+		return lineas
+	var echado := deposito_mesa_ml()
+	if echado <= 0.0:
+		lineas.append("Depósito: no llenaste el depósito de la pistola (sin pintura en el depósito, solo sale aire).")
+		return lineas
+	var texto := "Depósito: echaste %s ml en el depósito de la pistola" % FormatoEs.num(echado, 0)
+	if vaso_ml >= 0.5:
+		texto += "; te sobraron %s ml en el vaso" % FormatoEs.num(vaso_ml, 0)
+	lineas.append(texto + ".")
 	return lineas
 
 
@@ -448,16 +485,16 @@ func avisos() -> PackedStringArray:
 				"menos" if error < 0.0 else "más", FormatoEs.num(error, 0),
 				"blanda y sin brillo" if error < 0.0 else "quebradiza y con riesgo de cuarteado"])
 	if mezcla_corta():
-		lista.append("Mezclaste %s ml y la pieza pedía unos %s ml." % [FormatoEs.num(pintura_total_ml(), 0),
+		lista.append("Echaste %s ml en el depósito y la pieza pedía unos %s ml." % [FormatoEs.num(pintura_total_ml(), 0),
 				FormatoEs.num(pintura_necesaria_ml, 0)])
 	return lista
 
 
-## Texto de la causa «te quedaste sin pintura: mezclaste X ml y la pieza pedía unos Y» (vacío si no pasó).
+## Texto de la causa «te quedaste sin pintura: echaste X ml en el depósito y la pieza pedía unos Y» (vacío si no pasó).
 func texto_sin_pintura() -> String:
 	if not se_quedo_sin_pintura():
 		return ""
-	return "te quedaste sin pintura: mezclaste %s ml y la pieza pedía unos %s ml" % [
+	return "te quedaste sin pintura: echaste %s ml en el depósito y la pieza pedía unos %s ml" % [
 			FormatoEs.num(pintura_total_ml(), 0), FormatoEs.num(pintura_necesaria_ml, 0)]
 
 
@@ -549,6 +586,8 @@ func a_diccionario() -> Dictionary:
 		},
 		"deposito": {
 			"ml": deposito_ml,
+			"vertido_ml": deposito_mesa_ml(),
+			"sobrante_ml": vaso_ml,
 			"necesaria_ml": pintura_necesaria_ml,
 			"rellenos": rellenos.duplicate(true),
 			"segundos_sin_pintura": segundos_sin_pintura,

@@ -93,13 +93,14 @@ func test_en_el_pc_sigue_la_iluminacion_completa() -> void:
 # sombreado, pocos materiales y ninguna luz, sombra ni partícula nuevas; y PINTANDO, 0 más (la mesa se oculta al empezar la cuenta atrás).
 const MAX_MALLAS_MESA := 18
 const MAX_TRIANGULOS_MESA := 3000
-## Materiales de la mesa: de vértices (todo lo opaco, con las escalas y etiquetas de los botes como geometría), vidrio, líquido del vaso (shader
-## que ensancha el tronco de cono), líquido de la copa, del vaso de recogida y del chorro, columna de Fácil, el papel de la probeta (con su textura de
-## 64 × 32) y el chorro de la purga (gris → color del producto).
+## Materiales de la mesa: de vértices (todo lo opaco, con las escalas, los niveles y las etiquetas de los botes como geometría), vidrio, líquido del
+## vaso (shader que ensancha el tronco de cono), el chorro (del líquido y de la purga: un solo material que cambia de color), el papel de la probeta
+## (con su textura de 64 × 32) y las bolas de las manos con la zona de agarre de la pistola (transparencia por tramado).
 const MAX_MATERIALES_MESA := 7
 ## Etiquetas 3D (Label3D: no las cuenta CosteEscena): termómetro, cronómetro y cifras de Fácil, la barra de «limpio» de Fácil, las etiquetas planas de
-## la botella de diluyente y la de disolvente y el cartel del pulsador (las de los botes redondos y las escalas del vaso son geometría).
-const MAX_ETIQUETAS_MESA := 8
+## la botella de diluyente y la de disolvente, el cartel del pulsador, el cartel del gancho y el título y el texto de la guía (las de los botes
+## redondos y las escalas del vaso son geometría). La propuesta (3.7) no limita las etiquetas: cada una es una llamada de dibujo en la pasada opaca.
+const MAX_ETIQUETAS_MESA := 10
 ## Objetos con transparencia visibles a la vez (docs/propuesta-fase-3d.md, apartado 3.7): solo el vaso de mezcla. Los textos 3D van en la pasada opaca.
 const MAX_TRANSPARENTES_MESA := 1
 
@@ -123,9 +124,11 @@ func _montar_principal(id_preset: String) -> Node3D:
 func _transparentes_visibles(raiz: Node) -> int:
 	var total := 0
 	for nodo: Node in raiz.find_children("*", "", true, false):
-		if nodo is MeshInstance3D and (nodo as MeshInstance3D).is_visible_in_tree():
-			var m := (nodo as MeshInstance3D).material_override as BaseMaterial3D
-			if m != null and m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		if (nodo is MeshInstance3D or nodo is MultiMeshInstance3D) and (nodo as Node3D).is_visible_in_tree():
+			var m := (nodo as GeometryInstance3D).material_override as BaseMaterial3D
+			# Solo la transparencia con mezcla (ordenada y con lectura del fondo). El tramado (alpha hash) y el recorte (scissor) se dibujan en la
+			# pasada opaca: no cuestan eso.
+			if m != null and (m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA or m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS):
 				total += 1
 		elif nodo is Label3D and (nodo as Label3D).is_visible_in_tree() and not (nodo as Label3D).text.is_empty():
 			if (nodo as Label3D).alpha_cut == Label3D.ALPHA_CUT_DISABLED:
@@ -159,19 +162,24 @@ func test_la_mesa_de_preparacion_cabe_en_el_presupuesto_de_las_pico() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(mesa.abierta, "«Antes de pintar» enseña la mesa")
-	# Peor caso: Fácil (columna iluminada y cifras), el vaso con líquido, la copa medio llena, el vaso de recogida con mezcla y una lata
-	# vertiendo (chorro visible).
+	# Peor caso: Fácil (columna iluminada y cifras), el vaso con líquido (con su anillo), la copa llena y tapada (el orificio iluminado y el exceso
+	# en el canal), el vaso de recogida con mezcla, el depósito de la pistola con pintura, las bolas de las manos con la zona de agarre de la pistola
+	# y una lata vertiendo (chorro visible). Con la pistola colgada del gancho (con el cartel).
 	var cfg := mesa.configuracion
 	mesa.abrir(GestorSesion.producto_mesa(), 20.0, true, {"base": 200.0, "endurecedor": 66.0, "mesa": {
+			"vaso": {ModeloMezcla.BASE: 100.0, ModeloMezcla.ENDURECEDOR: 33.0}, "deposito": {ModeloMezcla.BASE: 150.0, ModeloMezcla.ENDURECEDOR: 50.0},
 			"copa": {ModeloMezcla.BASE: 40.0, ModeloMezcla.ENDURECEDOR: 13.0}, "recogida": {ModeloMezcla.BASE: 30.0, ModeloMezcla.ENDURECEDOR: 10.0}}})
+	mesa.copa().recibir({ModeloMezcla.BASE: 150.0})
 	var lata := mesa.objeto(ControladorRutina.ID_LATA_BASE)
 	var punto := mesa.pose_objeto(ControladorRutina.ID_LATA_BASE) * lata.punto_agarre
-	mesa.procesar(0.014, [EntradaMano.crear(&"derecha", Transform3D(Basis.IDENTITY, punto), 0.0)])
-	mesa.procesar(0.014, [EntradaMano.crear(&"derecha", Transform3D(Basis.IDENTITY, punto), 1.0)])
+	var tapa := EntradaMano.crear(&"izquierda", Transform3D(Basis.IDENTITY, mesa.orificio_copa()), 0.0)
+	mesa.procesar(0.014, [EntradaMano.crear(&"derecha", Transform3D(Basis.IDENTITY, punto), 0.0), tapa])
+	mesa.procesar(0.014, [EntradaMano.crear(&"derecha", Transform3D(Basis.IDENTITY, punto), 1.0), tapa])
 	var inclinada := Basis(Vector3.BACK, -deg_to_rad(90.0))
 	var pico := Vertido.punto_pico(Transform3D(inclinada, Vector3.ZERO), cfg.radio_lata_m, cfg.alto_lata_m)
 	var objetivo := Transform3D(inclinada, mesa.centro_vaso() + Vector3(0.0, 0.12, 0.0) - pico)
-	mesa.procesar(0.014, [EntradaMano.crear(&"derecha", objetivo * lata.desfase.affine_inverse(), 1.0)])
+	mesa.procesar(0.014, [EntradaMano.crear(&"derecha", objetivo * lata.desfase.affine_inverse(), 1.0), tapa])
+	assert_true(mesa.copa().esta_llena() and mesa.copa().tapada, "el peor caso tiene la copa llena y tapada (avisos de la copa a la vista)")
 	var con_mesa := CosteEscena.contar(principal)
 	# Solo la mesa y sus objetos: sin la pistola, que cuelga del gancho pero ya se dibujaba en la mano.
 	var pistola := principal.get("pistola") as Pistola

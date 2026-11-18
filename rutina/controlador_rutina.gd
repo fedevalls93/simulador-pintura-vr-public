@@ -26,6 +26,13 @@ extends Node3D
 ## La pistola cuelga de su gancho y se COGE con la mano de la pistola: la purga, la limpieza y la probeta llegan por procesar_pistola(muestra)
 ## (la telemetría de gun/, que conecta core/principal): rutina/ no toca nodos de gun/.
 ##
+## El nivel se lee siempre (arreglos del 18 nov, 2.ª tanda): el líquido NO lleva el color del producto sino un tono oscuro de contraste (data/rutina/),
+## con un anillo fino sobre su superficie (amarillo; verde con el recipiente lleno), los bordes de las bocas marcados y, en la copa, la zona del
+## orificio que se ilumina al taparlo y el exceso que rebosa al canal. Las manos llevan una bola que marca su punto de agarre; la pistola colgada,
+## una zona de agarre generosa y un cartel que dice con qué mano se coge. El depósito de la pistola se llena a mano: el vaso se vierte en su boca
+## (la posición sale de la telemetría de la pistola) y solo lo que llega ahí es pintura disponible. El cuadro de la mesa guía por pasos (GuiaRutina).
+## Los objetos con transparencia: solo el vidrio del vaso (las bolas y la zona de agarre se dibujan con transparencia por tramado: pasada opaca).
+##
 ## Interfaz pública: abrir() / cerrar(), establecer_fuente_manos(), procesar() (los tests lo llaman con gestos sintéticos), procesar_pistola(),
 ## reiniciar_mezcla(), hay_objeto_al_alcance(), punto_gancho(), mezcla(), estado_mesa(), señales de abajo. Ver rutina/README.md.
 
@@ -50,6 +57,8 @@ signal probeta_cambiada(veces: int, distancia_m: float, desviacion: float, torci
 ## La mano de la pistola ha cogido la pistola del gancho / la ha vuelto a dejar (core/principal la cuelga o se la da a la mano).
 signal pistola_cogida(mano: StringName)
 signal pistola_soltada
+## Se ha intentado coger la pistola con la mano que no es la suya (el cartel y el mando avisan de cuál toca).
+signal aviso_mano_pistola(mano: StringName)
 
 const ID_LATA_BASE := &"lata_base"
 const ID_LATA_ENDURECEDOR := &"lata_endurecedor"
@@ -68,14 +77,25 @@ const COMPONENTE_DE_LATA := {
 }
 ## Dónde cae lo que se vierte (además de fuera).
 const DESTINO_COPA := &"copa"
+const DESTINO_DEPOSITO := &"deposito"
 const DESTINO_NINGUNO := &""
 
-## Cuadro de números de las ayudas y del termómetro: tamaño de letra y píxel.
-const TAMANO_LETRA := 48
+## Letra del cuadro de la mesa (termómetro y cronómetro, y título y texto de la guía) y lo que mide un píxel de los textos 3D.
+const TAMANO_LETRA_CUADRO := 30
+const TAMANO_LETRA_TITULO_GUIA := 40
+const TAMANO_LETRA_TEXTO_GUIA := 28
 const PIXEL_TEXTO_M := 0.0006
 const LIQUIDO_VASO := preload("res://rutina/liquido_vaso.gdshader")
 const AMARILLO_AYUDA := Color(1.0, 0.8, 0.1)
 const VERDE_AYUDA := Color(0.3, 1.0, 0.45)
+## Las tres piezas del multimalla de las manos: la derecha, la izquierda y la zona de agarre de la pistola.
+const BOLA_DERECHA := 0
+const BOLA_IZQUIERDA := 1
+const HALO_PISTOLA := 2
+## Las variantes de la malla de las escalas del vaso: sin tira iluminada, con ella amarilla y con ella verde (Fácil).
+const ESCALAS_SIN := &"sin"
+const ESCALAS_AMARILLA := &"amarilla"
+const ESCALAS_VERDE := &"verde"
 
 @export var configuracion: ConfiguracionRutina
 
@@ -86,9 +106,14 @@ var producto: FichaProducto = null
 var temperatura_c: float = 20.0
 ## Con la ayuda visual de Fácil.
 var ayuda_visual: bool = false
+## Cuánta guía lleva el cuadro de la mesa en este nivel (ConfiguracionRutina.GUIA_*): al abrir, quien monta la escena (core/principal) lo pone según el nivel.
+var modo_guia: int = ConfiguracionRutina.GUIA_NINGUNA
 
 var _vaso: VasoMezcla = null
 var _recogida: VasoMezcla = null
+## Lo que se ha vertido en el depósito de la pistola (en esta apertura de la mesa) y lo que ya llevaba al abrirla (al rellenar pintando).
+var _deposito: VasoMezcla = null
+var _deposito_previo_ml: float = 0.0
 var _agarre: AgarreObjetos = null
 var _copa: CopaViscosidad = null
 var _latas: Dictionary = {}
@@ -129,16 +154,45 @@ var _desde_textos_s: float = 0.0
 var _vibracion_ultima: Dictionary = {}
 var _producto_etiqueta: String = ""
 var _altura_vaso_dibujada: float = -1.0
+## Qué ve ahora el recipiente de cada parte (para tocarlas solo si cambian): variante de las escalas, estado de la copa y del depósito.
+var _escalas_dibujadas: StringName = &""
+var _clave_escalas: String = ""
+## La columna del vaso que pide la ficha del producto (EscalasVaso.columna_de_ficha) con la ayuda de Fácil; {} sin ayuda o sin columna.
+var _ficha_columna: Dictionary = {}
+var _mallas_escalas: Dictionary = {}
+var _disco_normal: ArrayMesh = null
+var _disco_lleno: ArrayMesh = null
+var _copa_llena_dibujada: bool = false
+var _aviso_copa_dibujado: int = -1
+var _avisos_copa_mallas: Array = []
+var _nivel_deposito_dibujado: int = -1
+var _mallas_deposito: Dictionary = {}
+var _pose_boca_deposito: Transform3D = Transform3D.IDENTITY
+var _boca_deposito_dibujada: Transform3D = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+var _modo_escritorio: bool = false
+var _aviso_mano_s: float = 0.0
+var _alcance_anterior: Dictionary = {}
+var _poses_multi: Array = [Transform3D.IDENTITY, Transform3D.IDENTITY, Transform3D.IDENTITY]
+var _colores_multi: Array = [Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0)]
+var _paso_guia: StringName = &""
 
 # Nodos.
 var _mesa: Node3D = null
 var _decorado: MeshInstance3D = null
 var _nodo_vaso: Node3D = null
 var _malla_liquido: MeshInstance3D = null
-var _malla_resalte: MeshInstance3D = null
+var _malla_anillo_vaso: MeshInstance3D = null
+var _malla_escalas: MeshInstance3D = null
+var _malla_avisos_copa: MeshInstance3D = null
+var _malla_deposito: MeshInstance3D = null
+var _multi_manos: MultiMeshInstance3D = null
+var _cartel_gancho: Label3D = null
+var _guia_titulo: Label3D = null
+var _guia_texto: Label3D = null
 var _malla_chorro: MeshInstance3D = null
 var _liquido_copa: MeshInstance3D = null
-var _liquido_recogida: MeshInstance3D = null
+var _mallas_recogida: Dictionary = {}
+var _nivel_recogida_dibujado: int = -1
 var _mallas_objeto: Dictionary = {}
 var _texto_temperatura: Label3D = null
 var _texto_cronometro: Label3D = null
@@ -148,9 +202,9 @@ var _marco: Transform3D = Transform3D.IDENTITY
 var _punto_pistola: Marker3D = null
 var _material_opaco: StandardMaterial3D = null
 var _material_liquido_vaso: ShaderMaterial = null
-var _material_liquido: StandardMaterial3D = null
-var _material_resalte: StandardMaterial3D = null
-var _material_chorro_purga: StandardMaterial3D = null
+## El chorro compartido (el del líquido de la rutina y el de la purga): un solo material, solo cambia su color.
+var _material_chorro: StandardMaterial3D = null
+var _material_multi: StandardMaterial3D = null
 var _material_papel: StandardMaterial3D = null
 var _textura_probeta: ImageTexture = null
 var _malla_papel: MeshInstance3D = null
@@ -169,6 +223,7 @@ func _ready() -> void:
 		push_error("ControladorRutina: data/rutina incorrecto: %s" % error)
 	_vaso = VasoMezcla.new(configuracion)
 	_recogida = VasoMezcla.recogida(configuracion)
+	_deposito = VasoMezcla.deposito(configuracion)
 	_agarre = AgarreObjetos.new(configuracion)
 	_copa = CopaViscosidad.new(configuracion)
 	_copa.medida_hecha.connect(_al_medir)
@@ -195,6 +250,15 @@ func establecer_fuente_manos(fuente: Object) -> void:
 	_fuente = fuente
 
 
+## Sin gafas (true): la pistola se coge con la tecla G (el cartel lo dice) y no se dibuja la zona de agarre. Con gafas (false), con el mando.
+func establecer_modo_escritorio(escritorio: bool) -> void:
+	if escritorio == _modo_escritorio:
+		return
+	_modo_escritorio = escritorio
+	if _cartel_gancho != null:
+		_actualizar_cartel_gancho()
+
+
 ## Coloca el puesto de preparación (la mesa y el gancho; el cubo y la probeta van sobre la mesa): `marco` es el marco del puesto
 ## (ColocacionPuesto.marco: origen en el suelo bajo el centro de la mesa, +Z hacia el alumno), pegado a la pared izquierda y debajo del
 ## cartel. El puesto está siempre ahí; con la mano de la pistola solo se espeja el orden de los objetos sobre la mesa y el lado del gancho.
@@ -209,6 +273,7 @@ func colocar(marco: Transform3D, pistola_a_la_derecha: bool) -> void:
 	_gancho.global_transform = marco * Transform3D(Basis.IDENTITY, ColocacionPuesto.posicion_gancho(c, _espejo()))
 	if _espejo() != _espejo_construido:
 		_construir_decorado()
+	_actualizar_cartel_gancho()
 	_colocar_objetos()
 	_colocar_probeta()
 
@@ -232,13 +297,22 @@ func abrir(producto_: FichaProducto, temperatura: float, con_ayuda: bool, previa
 	_gatillo_anterior.clear()
 	_agarre_anterior.clear()
 	_pulsador_armado.clear()
+	_alcance_anterior.clear()
+	_aviso_mano_s = 0.0
+	# Al rellenar pintando, el depósito de la pistola ya lleva pintura: solo cabe lo que falta.
+	_deposito_previo_ml = clampf(float(previa.get("deposito_previo_ml", 0.0)), 0.0, configuracion.capacidad_deposito_ml)
+	_deposito.capacidad_ml = configuracion.capacidad_deposito_ml - _deposito_previo_ml
 	# Si ya se había mezclado algo en este intento (se vuelve a «Antes de pintar»), la mesa sigue como estaba.
 	if not previa.is_empty():
-		_vaso.base_ml = float(previa.get("base", 0.0))
-		_vaso.endurecedor_ml = float(previa.get("endurecedor", 0.0))
-		_vaso.diluyente_ml = float(previa.get("diluyente", 0.0))
-		_vaso.derramado_ml = float(previa.get("derramado", 0.0))
 		var mesa_previa: Dictionary = previa.get("mesa", {})
+		_deposito.poner(mesa_previa.get("deposito", {}))
+		if mesa_previa.has("vaso"):
+			_vaso.poner(mesa_previa["vaso"])
+		else:
+			_vaso.base_ml = float(previa.get("base", 0.0))
+			_vaso.endurecedor_ml = float(previa.get("endurecedor", 0.0))
+			_vaso.diluyente_ml = float(previa.get("diluyente", 0.0))
+		_vaso.derramado_ml = float(previa.get("derramado", 0.0))
 		if mesa_previa.is_empty():
 			_latas[ID_LATA_BASE] = maxf(volumen_de(ID_LATA_BASE) - _vaso.base_ml, 0.0)
 			_latas[ID_LATA_ENDURECEDOR] = maxf(volumen_de(ID_LATA_ENDURECEDOR) - _vaso.endurecedor_ml, 0.0)
@@ -256,6 +330,7 @@ func abrir(producto_: FichaProducto, temperatura: float, con_ayuda: bool, previa
 	_preparar_producto()
 	_colocar_objetos()
 	abierta = true
+	_pose_boca_deposito = pose_boca_deposito()
 	_poner_visible(true)
 	set_physics_process(true)
 	_actualizar_visuales()
@@ -265,6 +340,7 @@ func abrir(producto_: FichaProducto, temperatura: float, con_ayuda: bool, previa
 
 func _vaciar_todo() -> void:
 	_vaso.vaciar()
+	_deposito.vaciar()
 	_recogida.vaciar()
 	_copa.reiniciar()
 	_rebosado_ml = 0.0
@@ -273,6 +349,7 @@ func _vaciar_todo() -> void:
 		_latas[id] = volumen_de(id)
 	_hay_cambio_mezcla = false
 	_altura_vaso_dibujada = -1.0
+	_nivel_recogida_dibujado = -1
 
 
 ## «Empezar la mezcla de nuevo» (el pulsador de la mesa, o la tecla R sin gafas): se tira todo lo que se había sacado de los botes (lo del
@@ -336,19 +413,42 @@ func cerrar() -> void:
 	abierta_cambiada.emit(false)
 
 
-## Lo que hay ahora en el vaso de mezcla: {"base": ml, "endurecedor": ml, "diluyente": ml, "derramado": ml}.
+## Lo que se ha mezclado: lo que hay en el vaso más lo que ya se ha vertido en el depósito de la pistola (ml de cada componente) y lo derramado:
+## {"base": ml, "endurecedor": ml, "diluyente": ml, "derramado": ml}. Es lo que se evalúa (la relación, el diluyente, la viscosidad).
 func mezcla() -> Dictionary:
-	return {"base": _vaso.base_ml, "endurecedor": _vaso.endurecedor_ml, "diluyente": _vaso.diluyente_ml,
-			"derramado": _vaso.derramado_ml}
+	return {"base": _vaso.base_ml + _deposito.base_ml, "endurecedor": _vaso.endurecedor_ml + _deposito.endurecedor_ml,
+			"diluyente": _vaso.diluyente_ml + _deposito.diluyente_ml, "derramado": _vaso.derramado_ml}
 
 
-## Lo demás de la mesa, para el informe y para volver a abrirla igual: lo que queda en cada bote, lo que hay en la copa y en el vaso de
-## recogida (ml de cada componente), lo rebosado de la copa a la bandeja y lo devuelto del vaso de recogida a la mezcla (ml).
+## Lo que queda en el vaso de mezcla (sin lo del depósito): {"base", "endurecedor", "diluyente", "derramado"} en ml.
+func contenido_vaso() -> Dictionary:
+	return {"base": _vaso.base_ml, "endurecedor": _vaso.endurecedor_ml, "diluyente": _vaso.diluyente_ml, "derramado": _vaso.derramado_ml}
+
+
+## Lo que se ha vertido en el depósito de la pistola (ml de cada componente; sin lo que ya llevaba al abrir) y cuánto cabe aún.
+func contenido_deposito() -> Dictionary:
+	return {"base": _deposito.base_ml, "endurecedor": _deposito.endurecedor_ml, "diluyente": _deposito.diluyente_ml,
+			"total": _deposito.total_ml(), "previo": _deposito_previo_ml, "capacidad": configuracion.capacidad_deposito_ml}
+
+
+## ml que hay en el depósito de la pistola (lo que llevaba al abrir la mesa más lo vertido).
+func deposito_ml() -> float:
+	return _deposito_previo_ml + _deposito.total_ml()
+
+
+## true si el depósito de la pistola está lleno (lo que se eche de más se derrama).
+func deposito_lleno() -> bool:
+	return deposito_ml() >= configuracion.capacidad_deposito_ml - 0.01
+
+
+## Lo demás de la mesa, para el informe y para volver a abrirla igual: lo que queda en cada bote, lo que hay en el vaso, en la copa, en el vaso de
+## recogida y en el depósito de la pistola (ml de cada componente), lo rebosado de la copa a la bandeja y lo devuelto del vaso de recogida a la mezcla (ml).
 func estado_mesa() -> Dictionary:
 	var latas := {}
 	for id: StringName in IDS_LATAS:
 		latas[String(id)] = restante_ml(id)
 	return {"latas": latas, "copa": _copa.contenido.componentes(), "recogida": _recogida.componentes(),
+			"vaso": _vaso.componentes(), "deposito": _deposito.componentes(), "deposito_previo_ml": _deposito_previo_ml,
 			"rebosado_ml": _rebosado_ml, "devuelto_ml": _devuelto_ml}
 
 
@@ -551,6 +651,7 @@ func procesar_pistola(muestra: TelemetriaPistola) -> void:
 	var delta := clampf(muestra.tiempo_s - _tiempo_muestra_s, 0.0, 0.1) if _tiempo_muestra_s >= 0.0 else 0.0
 	_tiempo_muestra_s = muestra.tiempo_s
 	_ultima_muestra = muestra
+	_pose_boca_deposito = pose_boca_deposito()
 	var antes := _purga.ml + _purga.ml_fuera
 	_purga.procesar(delta, muestra, centro_boca())
 	if _purga.ml + _purga.ml_fuera != antes:
@@ -567,8 +668,14 @@ func procesar(delta: float, entradas: Array) -> void:
 		return
 	_reloj_s += delta
 	_ultimas_entradas = entradas
+	_pose_boca_deposito = pose_boca_deposito()
 	var flancos := _flancos(entradas)
 	_agarre.actualizar(entradas, delta)
+	_procesar_alcance(entradas, flancos)
+	if _aviso_mano_s > 0.0:
+		_aviso_mano_s -= delta
+		if _aviso_mano_s <= 0.0:
+			_actualizar_cartel_gancho()
 	var gatillo_usado := _procesar_pulsador(entradas, flancos)
 	var vertiendo := _verter(delta)
 	_viscosidad_s = ModeloMezcla.viscosidad_s(producto, configuracion, _vaso.base_ml, _vaso.endurecedor_ml,
@@ -587,11 +694,33 @@ func procesar(delta: float, entradas: Array) -> void:
 		_actualizar_textos()
 
 
+## Qué tiene al alcance cada mano: la bola de la mano se pone de otro color y el mando vibra un pulso corto al pasar a tener algo al alcance. Y, si se
+## aprieta el agarre junto a la pistola con la mano que no es la suya, el cartel dice cuál toca (y el mando vibra).
+func _procesar_alcance(entradas: Array, flancos: Dictionary) -> void:
+	var c := configuracion
+	var pistola := _agarre.objeto(ID_PISTOLA)
+	for entrada: EntradaMano in entradas:
+		var mano := entrada.mano
+		var lleva := _agarre.llevado_por(mano) != null
+		var al_alcance := entrada.activa and not lleva and _agarre.al_alcance(entrada) != null
+		if al_alcance and not bool(_alcance_anterior.get(mano, false)):
+			_vibrar(mano, c.vibracion_alcance)
+		_alcance_anterior[mano] = al_alcance
+		var apretada := bool((flancos.get(mano, {}) as Dictionary).get("agarre", false))
+		if apretada and entrada.activa and not lleva and not al_alcance and _pistola_permitida and not pistola.esta_llevado() and mano != _mano_pistola() \
+				and entrada.pose.origin.distance_to(pistola.punto_agarre_global()) <= pistola.radio_efectivo(c.radio_agarre_m):
+			_aviso_mano_s = c.segundos_aviso_mano
+			_vibrar(mano, c.vibracion_aviso_mano)
+			_actualizar_cartel_gancho()
+			aviso_mano_pistola.emit(mano)
+
+
 ## Avisa ya de lo que ha cambiado en la mesa (vaso y demás recipientes).
 func _avisar_cambios() -> void:
 	_hay_cambio_mezcla = false
 	_desde_aviso_s = 0.0
-	mezcla_cambiada.emit(_vaso.base_ml, _vaso.endurecedor_ml, _vaso.diluyente_ml, _vaso.derramado_ml)
+	var m := mezcla()
+	mezcla_cambiada.emit(m["base"], m["endurecedor"], m["diluyente"], m["derramado"])
 	recipientes_cambiados.emit(estado_mesa())
 
 
@@ -678,10 +807,13 @@ func _sacar(id: StringName, ml: float) -> Dictionary:
 	return {COMPONENTE_DE_LATA[id]: ml}
 
 
-## Dónde cae lo que sale de un pico (global): la copa, el vaso de mezcla o el de recogida (nunca en el mismo recipiente), o ninguno.
+## Dónde cae lo que sale de un pico (global): la copa, el depósito de la pistola, el vaso de mezcla o el de recogida (nunca en el mismo recipiente), o
+## ninguno (se derrama).
 func _destino(pico: Vector3, origen: StringName) -> StringName:
 	if _copa.contenido.recibe(pico, orificio_copa(), configuracion.radio_copa_m):
 		return DESTINO_COPA
+	if _pico_sobre_el_deposito(pico):
+		return DESTINO_DEPOSITO
 	if origen != ID_VASO and _vaso.recibe(pico, centro_vaso()):
 		return ID_VASO
 	if origen != ID_RECOGIDA and _recogida.recibe(pico, _agarre.objeto(ID_RECOGIDA).pose.origin, configuracion.radio_recogida_m):
@@ -699,6 +831,14 @@ func _echar(destino: StringName, mezcla_: Dictionary) -> float:
 		DESTINO_COPA:
 			_copa.recibir(mezcla_)
 			return orificio_copa().y + _copa.contenido.altura_liquido_m()
+		DESTINO_DEPOSITO:
+			# Solo lo que entra en la taza cuenta como pintura disponible; lo que no cabe se derrama (y se avisa).
+			var entra := _deposito.anadir_mezcla(mezcla_)
+			if total - entra > 0.0:
+				_vaso.derramado_ml += total - entra
+				_poner_aviso(configuracion.texto("deposito_lleno"))
+			_deposito.derramado_ml = 0.0
+			return _y_nivel_deposito()
 		ID_VASO:
 			_vaso.anadir_mezcla(mezcla_)
 			return nivel_liquido_y()
@@ -708,6 +848,38 @@ func _echar(destino: StringName, mezcla_: Dictionary) -> float:
 			return _agarre.objeto(ID_RECOGIDA).pose.origin.y + _recogida.altura_liquido_m()
 	_vaso.derramar(total)
 	return _mesa.global_position.y
+
+
+# --- El depósito de la pistola ---------------------------------------------------------------------
+
+## La boca del depósito (global): su centro y los ejes de la pistola. Colgada, sale del gancho; en la mano, de la telemetría de la pistola
+## (la posición de la boquilla y hacia dónde mira, que es lo que la pistola de gun/ cuenta): así sigue a la pistola de verdad, no a una copia.
+func pose_boca_deposito() -> Transform3D:
+	var c := configuracion
+	if pistola_en_mano() and _ultima_muestra != null and _ultima_muestra.direccion.length_squared() > 0.5:
+		var z := -_ultima_muestra.direccion.normalized()
+		var x := (_ultima_muestra.eje_abanico - z * _ultima_muestra.eje_abanico.dot(z)).normalized()
+		var base := Basis(x, z.cross(x), z)
+		return Transform3D(base, _ultima_muestra.posicion_boquilla_m + base * c.boca_deposito_desde_boquilla_m)
+	var colgada := _punto_pistola.global_transform
+	return Transform3D(colgada.basis, colgada * c.boca_deposito_desde_agarre_m)
+
+
+## true si el pico de lo que se vierte cae en la boca del depósito: sobre ella (a menos de tolerancia_vertido_deposito_m de su eje, en horizontal)
+## y por encima de su borde.
+func _pico_sobre_el_deposito(pico: Vector3) -> bool:
+	if _deposito.capacidad_ml <= 0.0 and _deposito_previo_ml <= 0.0:
+		return false
+	var boca := _pose_boca_deposito
+	var horizontal := Vector2(pico.x - boca.origin.x, pico.z - boca.origin.z).length()
+	return horizontal <= configuracion.tolerancia_vertido_deposito_m and pico.y >= boca.origin.y - configuracion.margen_pico_bajo_borde_m
+
+
+## La altura (global) a la que llega el chorro dentro de la taza: su nivel.
+func _y_nivel_deposito() -> float:
+	var h := _deposito.altura_de_ml(deposito_ml())
+	var arriba := _pose_boca_deposito.basis.y.normalized()
+	return _pose_boca_deposito.origin.y - (configuracion.alto_deposito_m - h) * arriba.y
 
 
 # --- Medir con la copa -------------------------------------------------------------------------
@@ -900,6 +1072,8 @@ func _al_hacer_prueba(distancia_m: float, desviacion: float, torcida: bool) -> v
 func _al_coger(id: StringName, mano: StringName) -> void:
 	if id == ID_PISTOLA:
 		_giro_basis_anterior.erase(mano)
+		_aviso_mano_s = 0.0
+		_actualizar_cartel_gancho()
 		pistola_cogida.emit(mano)
 
 
@@ -909,6 +1083,7 @@ func _al_soltar(id: StringName, _mano: StringName) -> void:
 		var o := _agarre.objeto(ID_PISTOLA)
 		o.volviendo = false
 		o.pose = o.sitio
+		_actualizar_cartel_gancho()
 		pistola_soltada.emit()
 	elif id == ID_TRAPO:
 		_limpieza.soltar_trapo()
@@ -920,14 +1095,15 @@ func _mano_pistola() -> StringName:
 
 # --- Chorro compartido ---------------------------------------------------------------------------
 
-## Pone el cilindro del chorro entre un punto y una altura. El material solo se cambia si es otro (cambiarlo obliga a rehacer la instancia).
-func _poner_chorro(desde: Vector3, y_destino: float, grosor: float, material: Material = null) -> void:
+## Pone el cilindro del chorro entre un punto y una altura, del tono de contraste del líquido o del color que se pida (la purga). El color del material
+## solo se toca si cambia (rehacer la instancia de dibujo en cada fotograma cuesta).
+func _poner_chorro(desde: Vector3, y_destino: float, grosor: float, color: Color = Color(0, 0, 0, 0)) -> void:
 	var largo := maxf(desde.y - y_destino, 0.002)
 	if not _malla_chorro.visible:
 		_malla_chorro.visible = true
-	var mat := material if material != null else _material_liquido
-	if _malla_chorro.material_override != mat:
-		_malla_chorro.material_override = mat
+	var tono := color if color.a > 0.0 else configuracion.color_liquido
+	if not _material_chorro.albedo_color.is_equal_approx(tono):
+		_material_chorro.albedo_color = tono
 	_malla_chorro.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3(grosor, largo, grosor)),
 			Vector3(desde.x, desde.y - largo * 0.5, desde.z))
 
@@ -942,11 +1118,20 @@ func _construir() -> void:
 	var c := configuracion
 	_material_opaco = MallasSimples.material_opaco()
 	var vidrio := MallasSimples.material_color(Color(0.9, 0.93, 0.97, 0.3))
-	_material_liquido = MallasSimples.material_color(Color(0.78, 0.8, 0.35))
+	# El líquido de la rutina (también el chorro) lleva el tono de contraste de data/rutina/, no el color del producto.
+	_material_chorro = MallasSimples.material_color(c.color_liquido)
 	_material_liquido_vaso = ShaderMaterial.new()
 	_material_liquido_vaso.shader = LIQUIDO_VASO
-	_material_resalte = MallasSimples.material_color(AMARILLO_AYUDA)
-	_material_chorro_purga = MallasSimples.material_color(Color(0.6, 0.65, 0.7))
+	_material_liquido_vaso.set_shader_parameter(&"color", c.color_liquido)
+	# Bolas de las manos y zona de agarre de la pistola: transparencia por tramado (alpha hash), que se dibuja en la pasada opaca (sin ordenar ni
+	# mezclar): no cuentan como objetos con transparencia. El color (y su alfa) sale de cada instancia.
+	_material_multi = StandardMaterial3D.new()
+	_material_multi.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_material_multi.vertex_color_use_as_albedo = true
+	_material_multi.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+	_material_multi.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_disco_normal = ModelosMesa.disco_de_nivel(c, false)
+	_disco_lleno = ModelosMesa.disco_de_nivel(c, true)
 
 	_mesa = Node3D.new()
 	_mesa.name = "Mesa"
@@ -960,32 +1145,42 @@ func _construir() -> void:
 	cuadro.name = "Cuadro"
 	_mesa.add_child(cuadro)
 	cuadro.position = Vector3(c.sitio_cuadro_m.x, 0.0, c.sitio_cuadro_m.y)
-	_texto_temperatura = _crear_texto(cuadro, "Temperatura", Vector3(0.0, c.altura_cuadro_m + c.tamano_cuadro_m.y * 0.22, 0.012),
-			TAMANO_LETRA, Color(1.0, 0.85, 0.2))
-	_texto_cronometro = _crear_texto(cuadro, "CronometroMesa", Vector3(0.0, c.altura_cuadro_m - c.tamano_cuadro_m.y * 0.22, 0.012),
-			TAMANO_LETRA, Color(0.9, 0.95, 1.0))
+	var ancho_cuadro := c.tamano_cuadro_m.x
+	var alto_cuadro := c.tamano_cuadro_m.y
+	# Abajo, el termómetro (a la izquierda) y el cronómetro (a la derecha); arriba, la guía de la rutina: el título del paso y qué hacer (el nivel decide
+	# cuánto se enseña).
+	_texto_temperatura = _crear_texto(cuadro, "Temperatura", Vector3(-ancho_cuadro * 0.25, c.altura_cuadro_m - alto_cuadro * 0.38, 0.012),
+			TAMANO_LETRA_CUADRO, Color(1.0, 0.85, 0.2))
+	_texto_cronometro = _crear_texto(cuadro, "CronometroMesa", Vector3(ancho_cuadro * 0.25, c.altura_cuadro_m - alto_cuadro * 0.38, 0.012),
+			TAMANO_LETRA_CUADRO, Color(0.9, 0.95, 1.0))
+	_guia_titulo = _crear_texto(cuadro, "GuiaTitulo", Vector3(0.0, c.altura_cuadro_m + alto_cuadro * 0.38, 0.012), TAMANO_LETRA_TITULO_GUIA, Color(1.0, 0.85, 0.2))
+	_guia_texto = _crear_texto(cuadro, "GuiaTexto", Vector3(0.0, c.altura_cuadro_m + alto_cuadro * 0.06, 0.012), TAMANO_LETRA_TEXTO_GUIA, Color(0.92, 0.96, 1.0))
+	_guia_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_guia_texto.width = (ancho_cuadro - 0.02) / PIXEL_TEXTO_M
+	_guia_texto.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_guia_texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_texto_aviso = _crear_texto(cuadro, "Aviso", Vector3(0.0, c.altura_cuadro_m + c.tamano_cuadro_m.y * 0.75, 0.012), 36, Color(1.0, 0.45, 0.2))
 	_texto_aviso.visible = false
 
-	# Gancho de la pistola.
+	# Gancho de la pistola: el nodo está en el agarre de la pistola colgada (su soporte va en la malla fija de la mesa); de él cuelgan el cartel de
+	# la mano y el punto donde se cuelga la pistola (con la taza hacia arriba: así se llena el depósito colgada).
 	_gancho = Node3D.new()
 	_gancho.name = "Gancho"
 	add_child(_gancho)
-	var metal := Color(0.35, 0.37, 0.4)
-	# Un brazo une la placa del gancho a la pared (que queda en z = pared − sitio del gancho, en su sistema).
+	# Su soporte es una malla aparte, colgada del gancho (no de la mesa): así sigue al gancho, y la malla fija de la mesa no se ensancha hasta él. Un
+	# brazo une la placa a la pared (que queda en z = pared − sitio del gancho, en su sistema).
 	var al_muro: float = ColocacionPuesto.z_pared_local(c) - c.posicion_gancho_m.z
-	var largo_brazo := maxf(-al_muro - 0.035, 0.0)
-	var gancho := [MallasSimples.parte(MallasSimples.caja(Vector3(0.06, 0.5, 0.03)),
-			Transform3D(Basis.IDENTITY, Vector3(0.0, -0.1, -0.02)), metal),
-			MallasSimples.parte(MallasSimples.caja(Vector3(0.02, 0.02, 0.1)),
-			Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.03)), Color(0.8, 0.7, 0.1)),
-			MallasSimples.parte(MallasSimples.caja(Vector3(0.03, 0.03, largo_brazo)),
-			Transform3D(Basis.IDENTITY, Vector3(0.0, 0.05, -0.035 - largo_brazo * 0.5)), metal)]
-	_anadir_malla(_gancho, "Soporte", MallasSimples.fusionar(gancho), _material_opaco)
+	_anadir_malla(_gancho, "Soporte", MallasSimples.fusionar(ModelosMesa.gancho(maxf(-al_muro - 0.035, 0.0))), _material_opaco)
 	_punto_pistola = Marker3D.new()
 	_punto_pistola.name = "PuntoPistola"
 	_gancho.add_child(_punto_pistola)
-	_punto_pistola.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 0.02, 0.08))
+	_punto_pistola.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(c.giro_pistola_colgada_grados)), Vector3.ZERO)
+	_cartel_gancho = _crear_texto(_gancho, "CartelGancho", c.sitio_cartel_gancho_m, 64, Color(1.0, 0.95, 0.3))
+	_cartel_gancho.pixel_size = c.alto_letra_cartel_m / (0.72 * 64.0)
+	_cartel_gancho.outline_size = 10
+	_cartel_gancho.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_cartel_gancho.width = c.ancho_cartel_m / _cartel_gancho.pixel_size
+	_cartel_gancho.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	# Vaso de mezcla (se coge): vidrio, líquido, escalas impresas y la columna iluminada de Fácil. Sigue a su pose.
 	_nodo_vaso = Node3D.new()
@@ -995,9 +1190,10 @@ func _construir() -> void:
 	_anadir_malla(_nodo_vaso, "Vidrio", MallasSimples.fusionar(ModelosMesa.vidrio_vaso(c)), vidrio)
 	_malla_liquido = _anadir_malla(_nodo_vaso, "Liquido", MallasSimples.cilindro(c.radio_fondo_vaso_m, c.radio_fondo_vaso_m, 1.0, 16, true, false),
 			_material_liquido_vaso)
-	_anadir_malla(_nodo_vaso, "Escalas", MallasSimples.fusionar(ModelosMesa.escalas_vaso(c, _vaso)), _material_opaco)
-	_malla_resalte = _anadir_malla(_nodo_vaso, "ColumnaFacil", MallasSimples.rectangulo(Vector2(0.018, 1.0)), _material_resalte)
-	_malla_resalte.visible = false
+	_malla_anillo_vaso = _anadir_malla(_nodo_vaso, "AnilloNivel", ModelosMesa.anillo_de_nivel_vaso(c), _material_opaco)
+	_malla_anillo_vaso.visible = false
+	_malla_anillo_vaso.scale = Vector3(c.radio_fondo_vaso_m, 1.0, c.radio_fondo_vaso_m)
+	_malla_escalas = _anadir_malla(_nodo_vaso, "Escalas", null, _material_opaco)
 	_texto_cifras = _crear_texto(_nodo_vaso, "Cifras", Vector3(0.0, c.alto_vaso_m + 0.07, 0.0), 40, VERDE_AYUDA)
 	_texto_cifras.visible = false
 	_mallas_objeto[ID_VASO] = _nodo_vaso
@@ -1020,14 +1216,39 @@ func _construir() -> void:
 	var etiqueta_pulsador := ModelosMesa.etiqueta(c.texto("pulsador"), c.alto_letra_etiquetas_m * 0.85, ModelosMesa.ANCHO_CARTEL_M * 0.92)
 	etiqueta_pulsador.name = "EtiquetaPulsador"
 	_mesa.add_child(etiqueta_pulsador)
-	var recogida := _anadir_malla(self, String(ID_RECOGIDA), MallasSimples.fusionar(ModelosMesa.recogida(c)), _material_opaco)
+	var recogida := _anadir_malla(self, String(ID_RECOGIDA), _malla_recogida(0), _material_opaco)
 	_mallas_objeto[ID_RECOGIDA] = recogida
-	_liquido_recogida = _anadir_malla(recogida, "Liquido", MallasSimples.cilindro(c.radio_recogida_m, c.radio_recogida_m, 0.002, 16, true, false),
-			_material_liquido)
-	_liquido_recogida.visible = false
-	# Nivel de la copa (un disco a la altura del líquido).
-	_liquido_copa = _anadir_malla(_mesa, "LiquidoCopa", MallasSimples.cilindro(1.0, 1.0, 0.002, 14, true, false), _material_liquido)
+	# Nivel de la copa: un disco de líquido (tono de contraste) con su anillo, a la altura del líquido y del radio que toque. El del vaso de recogida va
+	# en la propia malla del vaso (una por escalón de nivel).
+	_liquido_copa = _anadir_malla(_mesa, "LiquidoCopa", _disco_normal, _material_opaco)
 	_liquido_copa.visible = false
+	_liquido_copa.scale = Vector3(c.radio_copa_m, 1.0, c.radio_copa_m)
+	# Lo que avisa la copa: el orificio iluminado al taparlo y, llena, el exceso que rebosa (dos mallas ya hechas que se cambian).
+	_avisos_copa_mallas = [ModelosMesa.avisos_copa(c, false), ModelosMesa.avisos_copa(c, true)]
+	_malla_avisos_copa = _anadir_malla(_mesa, "AvisosCopa", _avisos_copa_mallas[0], _material_opaco)
+	_malla_avisos_copa.visible = false
+	# Nivel del depósito de la pistola (en el sistema de su boca; se coloca con la pistola) y las bolas de las manos con la zona de agarre.
+	_malla_deposito = _anadir_malla(self, "NivelDeposito", null, _material_opaco)
+	_malla_deposito.top_level = true
+	_malla_deposito.visible = false
+	_multi_manos = MultiMeshInstance3D.new()
+	_multi_manos.name = "ManosYZonaDeAgarre"
+	_multi_manos.top_level = true
+	_multi_manos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var esfera := SphereMesh.new()
+	esfera.radius = 0.5
+	esfera.height = 1.0
+	esfera.radial_segments = 6
+	esfera.rings = 3
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_colors = true
+	multi.mesh = esfera
+	multi.instance_count = 3
+	_multi_manos.multimesh = multi
+	_multi_manos.material_override = _material_multi
+	add_child(_multi_manos)
+	_multi_manos.visible = false
 
 	# Probeta (papel con su textura de 64 × 32) y barra de «limpio» (Fácil).
 	var imagen_papel := Image.create(c.rejilla_probeta.x, c.rejilla_probeta.y, false, Image.FORMAT_RGBA8)
@@ -1049,7 +1270,7 @@ func _construir() -> void:
 	_texto_barra.visible = false
 
 	# El chorro: un solo cilindro de 1 m de largo que se escala.
-	_malla_chorro = _anadir_malla(self, "Chorro", MallasSimples.cilindro(0.5, 0.5, 1.0, 8, false, false), _material_liquido)
+	_malla_chorro = _anadir_malla(self, "Chorro", MallasSimples.cilindro(0.5, 0.5, 1.0, 8, false, false), _material_chorro)
 	_malla_chorro.visible = false
 	_malla_chorro.top_level = true
 
@@ -1096,8 +1317,6 @@ func _construir_decorado() -> void:
 		for sz: float in [-1.0, 1.0]:
 			partes.append(MallasSimples.parte(MallasSimples.caja(Vector3(patas, alto_patas, patas)),
 					Transform3D(Basis.IDENTITY, Vector3(sx * (ancho * 0.5 - patas), -0.03 - alto_patas * 0.5, sz * (fondo * 0.5 - patas))), metal))
-	partes.append(MallasSimples.parte(MallasSimples.caja(Vector3(ancho - 2.0 * patas, 0.02, fondo - 2.0 * patas)),
-			Transform3D(Basis.IDENTITY, Vector3(0.0, -0.03 - alto_patas * 0.6, 0.0)), metal))
 	# Cuadro del termómetro y el cronómetro.
 	var cuadro := Vector3(c.sitio_cuadro_m.x * e, 0.0, c.sitio_cuadro_m.y)
 	partes.append(MallasSimples.parte(MallasSimples.caja(Vector3(c.tamano_cuadro_m.x, c.tamano_cuadro_m.y, 0.015)),
@@ -1116,7 +1335,7 @@ func _construir_decorado() -> void:
 	partes.append(MallasSimples.parte(MallasSimples.caja(Vector3(0.025, c.altura_probeta_m + c.tamano_probeta_m.y * 0.5, 0.015)),
 			Transform3D(Basis.IDENTITY, soporte + Vector3(0.0, (c.altura_probeta_m + c.tamano_probeta_m.y * 0.5) * 0.5, -0.012)), metal))
 	# Copa con su trípode y bandeja, disolvente de limpieza y pulsador.
-	for parte: Dictionary in ModelosMesa.copa(c, c.texto("copa"), c.texto("copa_serie")):
+	for parte: Dictionary in ModelosMesa.copa(c, c.texto("copa")):
 		parte["pose"] = Transform3D(Basis.IDENTITY, Vector3(c.sitio_copa_m.x * e, 0.0, c.sitio_copa_m.y)) * parte["pose"]
 		partes.append(parte)
 	for parte: Dictionary in ModelosMesa.botella(c, ModelosMesa.VERDE_BOTELLA):
@@ -1128,8 +1347,8 @@ func _construir_decorado() -> void:
 	_decorado.mesh = MallasSimples.fusionar(partes)
 
 
-## Lo que depende del producto (al abrir): la etiqueta del bote de pintura (con su nombre y la muestra de su color, solo si cambia), el color
-## del líquido y la columna de mezcla de Fácil.
+## Lo que depende del producto (al abrir): la etiqueta del bote de pintura (con su nombre y la muestra de su color, solo si cambia) y las escalas del
+## vaso con la tira iluminada de la columna de la ficha (Fácil). El líquido NO cambia de color con el producto (tono de contraste de data/rutina/).
 func _preparar_producto() -> void:
 	var c := configuracion
 	var nombre := producto.nombre if producto != null else ""
@@ -1139,32 +1358,40 @@ func _preparar_producto() -> void:
 		(_mallas_objeto[ID_LATA_BASE] as MeshInstance3D).mesh = MallasSimples.fusionar(ModelosMesa.lata(c.radio_lata_m, c.alto_lata_m,
 				c.texto("lata_base", c.nombre_etiqueta(producto)), c.alto_letra_etiquetas_m, ModelosMesa.PAPEL,
 				producto.color if producto != null else Color(0, 0, 0, 0)))
-	var color := producto.color if producto != null else Color(0.8, 0.8, 0.3)
-	if _material_liquido.albedo_color != color:
-		_material_liquido.albedo_color = color
-	_material_liquido_vaso.set_shader_parameter(&"color", color)
-	# Columna de Fácil (si la ficha tiene una relación base : endurecedor que esté en el vaso): rectángulo detrás de sus dos marcas.
-	var k := _columna_de_la_ficha()
-	if k >= 0:
-		var alturas := ModelosMesa.alturas_columna(c, _vaso, k)
-		var abajo: float = alturas[0] - 0.006
-		var arriba: float = alturas[1] + 0.017
-		var angulo := deg_to_rad(c.angulo_primera_columna_grados + c.paso_columnas_grados * k)
-		var b := Basis(Vector3.UP, angulo)
-		var medio := (abajo + arriba) * 0.5
-		_malla_resalte.transform = Transform3D(b * Basis.from_scale(Vector3(1.0, arriba - abajo, 1.0)),
-				b * Vector3(0.0, medio, _vaso.radio_a(medio) + 0.0012))
+	_preparar_escalas()
 
 
-## La columna del vaso con la relación base : endurecedor de la ficha (−1 si no hay: sin endurecedor u otra relación).
+## Las escalas del vaso: tres mallas ya hechas (sin tira iluminada, con ella amarilla y con ella verde) que se cambian según vaya la mezcla. Se
+## rehacen solo si cambia el producto o la ayuda (con ayuda de Fácil y la ficha con columna).
+func _preparar_escalas() -> void:
+	var ficha := EscalasVaso.columna_de_ficha(configuracion, producto) if ayuda_visual else {}
+	_ficha_columna = ficha
+	var clave := "%s|%s" % [producto.id if producto != null else "", str(ficha)]
+	if clave == _clave_escalas and not _mallas_escalas.is_empty():
+		return
+	_clave_escalas = clave
+	_mallas_escalas.clear()
+	_mallas_escalas[ESCALAS_SIN] = MallasSimples.fusionar(ModelosMesa.escalas_vaso(configuracion, _vaso))
+	if not ficha.is_empty():
+		var resalte := {"columna": ficha["columna"], "hasta_ml": ficha["hasta_ml"]}
+		resalte["color"] = AMARILLO_AYUDA
+		_mallas_escalas[ESCALAS_AMARILLA] = MallasSimples.fusionar(ModelosMesa.escalas_vaso(configuracion, _vaso, resalte))
+		resalte["color"] = VERDE_AYUDA
+		_mallas_escalas[ESCALAS_VERDE] = MallasSimples.fusionar(ModelosMesa.escalas_vaso(configuracion, _vaso, resalte))
+	_escalas_dibujadas = &""
+	_poner_escalas(ESCALAS_AMARILLA if _mallas_escalas.has(ESCALAS_AMARILLA) else ESCALAS_SIN)
+
+
+func _poner_escalas(variante: StringName) -> void:
+	if variante == _escalas_dibujadas or not _mallas_escalas.has(variante):
+		return
+	_escalas_dibujadas = variante
+	_malla_escalas.mesh = _mallas_escalas[variante]
+
+
+## La columna del vaso con la relación de la ficha (índice de EscalasVaso.columnas) con la ayuda de Fácil; −1 si no hay (sin ayuda, sin endurecedor u otra relación).
 func _columna_de_la_ficha() -> int:
-	if producto == null or producto.mezcla_endurecedor <= 0.0 or producto.mezcla_base <= 0.0:
-		return -1
-	var n := producto.mezcla_base / producto.mezcla_endurecedor
-	for k in configuracion.columnas_mezcla_razon.size():
-		if absf(configuracion.columnas_mezcla_razon[k] - n) < 0.01:
-			return k
-	return -1
+	return int(_ficha_columna["columna"]) if not _ficha_columna.is_empty() else -1
 
 
 func _anadir_malla(padre: Node, nombre: String, malla: Mesh, material: Material) -> MeshInstance3D:
@@ -1224,12 +1451,20 @@ func _colocar_objetos() -> void:
 		var o := _agarre.objeto(id)
 		var altura := 0.006 if id == ID_RECOGIDA else 0.0
 		o.sitio = _mesa.global_transform * Transform3D(Basis.IDENTITY, Vector3(sitio.x * espejo, altura, sitio.y))
+		if id == ID_VASO:
+			# En Fácil el vaso está girado con la columna de la ficha de cara al alumno (la ayuda ya la ilumina). En Medio, Difícil y examen, derecho: no
+			# se da ninguna pista de qué columna toca.
+			var k := _columna_de_la_ficha()
+			if k >= 0:
+				var giro := -deg_to_rad(c.angulo_primera_columna_grados + c.paso_columnas_grados * k)
+				o.sitio = o.sitio * Transform3D(Basis(Vector3.UP, giro), Vector3.ZERO)
 		if not o.esta_llevado() and not o.volviendo:
 			o.pose = o.sitio
-	# La pistola: cuelga del gancho y solo la coge la mano de la pistola.
+	# La pistola: cuelga del gancho y solo la coge la mano de la pistola (con un radio de agarre generoso).
 	var pistola := _agarre.objeto(ID_PISTOLA)
 	pistola.sitio = _punto_pistola.global_transform
 	pistola.solo_mano = _mano_pistola()
+	pistola.radio_agarre = c.radio_agarre_pistola_m
 	if not pistola.esta_llevado():
 		pistola.pose = pistola.sitio
 	_barra_limpio.position = Vector3(c.sitio_cubo_m.x * espejo, c.alto_cubo_m + 0.09, c.sitio_cubo_m.y)
@@ -1262,9 +1497,36 @@ func _poner_visible(si: bool) -> void:
 		_mesa.visible = si
 	if _gancho != null:
 		_gancho.visible = si
+	if _multi_manos != null:
+		_multi_manos.visible = si
+	if not si:
+		if _malla_deposito != null:
+			_malla_deposito.visible = false
+		_boca_deposito_dibujada = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+		_nivel_deposito_dibujado = -1
 
 
 # --- Lo que se ve ---------------------------------------------------------------------------
+
+## Lo que se está dibujando de lo que avisa la mesa (para los tests y el diagnóstico): si la copa está llena (el anillo verde), la zona del orificio
+## iluminada, el exceso rebosado en el canal, el anillo del vaso, el depósito de la pistola lleno, la variante de las escalas del vaso (ESCALAS_*), el
+## paso de la guía, el color de las bolas de las manos y de la zona de agarre de la pistola (alfa 0 = no se dibuja) y el texto del cartel del gancho.
+func estado_visual() -> Dictionary:
+	var oculta := func(i: int) -> bool: return (_poses_multi[i] as Transform3D).basis.get_scale().is_zero_approx()
+	return {
+		"copa_llena": _copa_llena_dibujada,
+		"orificio_iluminado": _aviso_copa_dibujado > 0,
+		"rebose": _aviso_copa_dibujado == 2,
+		"anillo_vaso": _malla_anillo_vaso.visible,
+		"deposito_lleno": _nivel_deposito_dibujado >= 0 and _nivel_deposito_dibujado % 2 == 1,
+		"escalas": _escalas_dibujadas,
+		"paso_guia": _paso_guia,
+		"bola_derecha": Color(0, 0, 0, 0) if oculta.call(BOLA_DERECHA) else _colores_multi[BOLA_DERECHA],
+		"bola_izquierda": Color(0, 0, 0, 0) if oculta.call(BOLA_IZQUIERDA) else _colores_multi[BOLA_IZQUIERDA],
+		"halo": Color(0, 0, 0, 0) if oculta.call(HALO_PISTOLA) else _colores_multi[HALO_PISTOLA],
+		"cartel": _cartel_gancho.text,
+	}
+
 
 ## Lo que se mueve en cada fotograma: las mallas de los objetos (solo si se han movido) y los niveles (solo si cambian).
 func _actualizar_visuales() -> void:
@@ -1275,28 +1537,122 @@ func _actualizar_visuales() -> void:
 		var pose := _agarre.objeto(id).pose
 		if nodo.global_transform != pose:
 			nodo.global_transform = pose
+	var c := configuracion
 	var altura := _vaso.altura_liquido_m()
 	if altura != _altura_vaso_dibujada:
 		_altura_vaso_dibujada = altura
-		_malla_liquido.visible = altura > 0.0005
+		var hay := altura > 0.0005
+		_malla_liquido.visible = hay
 		_malla_liquido.scale = Vector3(1.0, maxf(altura, 0.0001), 1.0)
 		_malla_liquido.position = Vector3(0.0, altura * 0.5, 0.0)
-		_malla_liquido.set_instance_shader_parameter(&"ensanche", _vaso.radio_a(altura) / configuracion.radio_fondo_vaso_m - 1.0)
-	var ml_recogida := _recogida.total_ml()
-	_liquido_recogida.visible = ml_recogida > 0.5
-	if _liquido_recogida.visible:
-		var y := _recogida.altura_liquido_m()
-		if _liquido_recogida.position.y != y:
-			_liquido_recogida.position = Vector3(0.0, y, 0.0)
+		_malla_liquido.set_instance_shader_parameter(&"ensanche", _vaso.radio_a(altura) / c.radio_fondo_vaso_m - 1.0)
+		# El anillo de nivel: una banda de radio 1 que se ajusta al radio del líquido a esa altura (un poco por dentro del vidrio).
+		_malla_anillo_vaso.visible = hay
+		var r_anillo := _vaso.radio_a(altura) + 0.0003
+		_malla_anillo_vaso.scale = Vector3(r_anillo, 1.0, r_anillo)
+		_malla_anillo_vaso.position = Vector3(0.0, altura, 0.0)
+	var paso_recogida := clampi(roundi(_recogida.total_ml() / _recogida.capacidad_ml * c.pasos_nivel_recogida), 0, c.pasos_nivel_recogida) \
+			if _recogida.total_ml() > 0.5 else 0
+	if paso_recogida != _nivel_recogida_dibujado:
+		_nivel_recogida_dibujado = paso_recogida
+		(_mallas_objeto[ID_RECOGIDA] as MeshInstance3D).mesh = _malla_recogida(paso_recogida)
 	var copa_ := _copa.contenido
 	_liquido_copa.visible = copa_.total_ml() > 0.3
 	if _liquido_copa.visible:
 		var h := copa_.altura_liquido_m()
-		var r := copa_.radio_a(h)
+		var r := copa_.radio_a(h) / (1.0 + c.ancho_anillo_relativo)
 		var t := Transform3D(Basis.from_scale(Vector3(r, 1.0, r)), _mesa.global_transform.affine_inverse() * orificio_copa() + Vector3(0.0, h, 0.0))
 		if _liquido_copa.transform != t:
 			_liquido_copa.transform = t
+	_actualizar_estado_copa()
+	_actualizar_deposito_visual()
+	_actualizar_manos_visual()
 	_actualizar_purga_visual()
+
+
+## La malla del vaso de recogida con su líquido a ese escalón de nivel (se hace la primera vez y se guarda).
+func _malla_recogida(paso: int) -> ArrayMesh:
+	if not _mallas_recogida.has(paso):
+		_mallas_recogida[paso] = ModelosMesa.recogida_con_nivel(configuracion, _recogida, paso * _recogida.capacidad_ml / configuracion.pasos_nivel_recogida)
+	return _mallas_recogida[paso]
+
+
+## La copa: el anillo de su nivel cambia de color al estar llena; la zona del orificio se ilumina mientras se tapa; y, llena, se ve el exceso en
+## el canal y el hilo que cae a la bandeja. Solo se cambia de malla al cambiar de estado.
+func _actualizar_estado_copa() -> void:
+	var llena := _copa.esta_llena()
+	if llena != _copa_llena_dibujada:
+		_copa_llena_dibujada = llena
+		_liquido_copa.mesh = _disco_lleno if llena else _disco_normal
+	var estado := (2 if llena else 1) if (_copa.tapada or llena) else 0
+	if estado != _aviso_copa_dibujado:
+		_aviso_copa_dibujado = estado
+		_malla_avisos_copa.visible = estado > 0
+		if estado > 0:
+			_malla_avisos_copa.mesh = _avisos_copa_mallas[estado - 1]
+	var orificio_local := _mesa.global_transform.affine_inverse() * orificio_copa()
+	var posicion := Vector3(orificio_local.x, 0.0, orificio_local.z)
+	if _malla_avisos_copa.position != posicion:
+		_malla_avisos_copa.position = posicion
+
+
+## El depósito de la pistola: su nivel (con su anillo y la marca de lleno en la boca) sigue a la pistola. La malla de cada escalón de nivel ya está
+## hecha (se hace la primera vez que se pide y se guarda): en el fotograma solo se cambia de malla o se mueve.
+func _actualizar_deposito_visual() -> void:
+	var c := configuracion
+	var ml := deposito_ml()
+	var lleno := deposito_lleno()
+	var paso := clampi(roundi(ml / c.capacidad_deposito_ml * c.pasos_nivel_deposito), 0, c.pasos_nivel_deposito) if ml > 0.3 else 0
+	var clave := paso * 2 + (1 if lleno else 0)
+	if clave != _nivel_deposito_dibujado:
+		_nivel_deposito_dibujado = clave
+		if not _mallas_deposito.has(clave):
+			var ml_dibujado := c.capacidad_deposito_ml if lleno else paso * c.capacidad_deposito_ml / c.pasos_nivel_deposito
+			_mallas_deposito[clave] = ModelosMesa.nivel_deposito(c, _deposito, ml_dibujado, lleno)
+		_malla_deposito.mesh = _mallas_deposito[clave]
+	if not _malla_deposito.visible:
+		_malla_deposito.visible = true
+	if _pose_boca_deposito != _boca_deposito_dibujada:
+		_boca_deposito_dibujada = _pose_boca_deposito
+		_malla_deposito.global_transform = _pose_boca_deposito
+
+
+## Las bolas de las manos (punto de agarre de cada mando) y la zona de agarre de la pistola colgada: tres instancias de una esfera, un solo dibujo.
+## Solo se escribe lo que cambia.
+func _actualizar_manos_visual() -> void:
+	var c := configuracion
+	var ocultas := Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+	var poses := [ocultas, ocultas, ocultas]
+	var colores: Array = [c.color_bola_mano, c.color_bola_mano, c.color_halo_pistola]
+	for entrada: EntradaMano in _ultimas_entradas:
+		var indice := BOLA_DERECHA if entrada.mano == &"derecha" else BOLA_IZQUIERDA
+		if not entrada.activa or not entrada.con_marca or _agarre.llevado_por(entrada.mano) != null:
+			continue
+		poses[indice] = Transform3D(Basis.from_scale(Vector3.ONE * c.radio_bola_mano_m * 2.0), entrada.pose.origin)
+		colores[indice] = c.color_bola_alcance if bool(_alcance_anterior.get(entrada.mano, false)) else c.color_bola_mano
+	var pistola := _agarre.objeto(ID_PISTOLA)
+	if not _modo_escritorio and _pistola_permitida and not pistola.esta_llevado():
+		poses[HALO_PISTOLA] = Transform3D(Basis.from_scale(Vector3.ONE * c.radio_agarre_pistola_m * 2.0), pistola.punto_agarre_global())
+		colores[HALO_PISTOLA] = c.color_halo_alcance if _pistola_al_alcance(_mano_pistola()) else c.color_halo_pistola
+	var multi := _multi_manos.multimesh
+	for i in 3:
+		if poses[i] != _poses_multi[i]:
+			_poses_multi[i] = poses[i]
+			multi.set_instance_transform(i, poses[i])
+		if colores[i] != _colores_multi[i]:
+			_colores_multi[i] = colores[i]
+			multi.set_instance_color(i, colores[i])
+
+
+## true si la mano de la pistola está dentro del radio de agarre de la pistola colgada (en el último fotograma).
+func _pistola_al_alcance(mano: StringName) -> bool:
+	var pistola := _agarre.objeto(ID_PISTOLA)
+	if pistola.esta_llevado() or not pistola.disponible:
+		return false
+	for entrada: EntradaMano in _ultimas_entradas:
+		if entrada.mano == mano and entrada.activa:
+			return entrada.pose.origin.distance_to(pistola.punto_agarre_global()) <= pistola.radio_efectivo(configuracion.radio_agarre_m)
+	return false
 
 
 ## Los textos 3D y los colores de las ayudas: como mucho periodo_avisos_mesa_s y solo si cambian.
@@ -1308,17 +1664,17 @@ func _actualizar_textos() -> void:
 	_actualizar_cronometro()
 	_actualizar_ayuda()
 	_actualizar_barra_limpio()
+	_actualizar_guia()
+	_actualizar_cartel_gancho()
 
 
-## El chorro de la purga (de la boquilla al cubo, gris el disolvente y del color del producto cuando sale limpia).
+## El chorro de la purga (de la boquilla al cubo, gris el disolvente y del color del producto cuando sale limpia). Es el único líquido que lleva el color
+## del producto (no se queda en un recipiente: no hay que leer ningún nivel).
 func _actualizar_purga_visual() -> void:
 	_chorro_purga_activo = _purga.purgando and _ultima_muestra != null
 	if _chorro_purga_activo:
 		var limpio := producto.color if producto != null else Color(0.8, 0.8, 0.3)
-		var color := Color(0.6, 0.65, 0.7).lerp(limpio, 1.0 - residuo_actual())
-		if not _material_chorro_purga.albedo_color.is_equal_approx(color):
-			_material_chorro_purga.albedo_color = color
-		_poner_chorro(_ultima_muestra.posicion_boquilla_m, centro_boca().y, 0.006, _material_chorro_purga)
+		_poner_chorro(_ultima_muestra.posicion_boquilla_m, centro_boca().y, 0.006, Color(0.6, 0.65, 0.7).lerp(limpio, 1.0 - residuo_actual()))
 
 
 ## Con ayuda visual (Fácil), la barra de «limpio» del cubo.
@@ -1350,43 +1706,105 @@ func _actualizar_cronometro() -> void:
 
 
 ## Ayuda visual de Fácil: la columna del vaso con la relación de la ficha se ilumina (verde al llegar a la marca que toca) y las cifras de cada
-## componente; tras medir, el tiempo real y lo que hay que añadir. En Medio, Difícil y examen, nada: solo las escalas impresas.
+## componente (lo mezclado: vaso + depósito); tras medir, el tiempo real y lo que hay que añadir; y lo que sobra en el vaso cuando ya hay pintura en
+## el depósito. En Medio, Difícil y examen, nada: solo las escalas impresas.
 func _actualizar_ayuda() -> void:
 	var con_ayuda := ayuda_visual and producto != null
 	_texto_cifras.visible = con_ayuda
-	var k := _columna_de_la_ficha() if con_ayuda else -1
-	_malla_resalte.visible = k >= 0
+	var ficha := _ficha_columna
 	if not con_ayuda:
+		_poner_escalas(ESCALAS_SIN)
 		return
 	var c := configuracion
-	var b := c.columnas_mezcla_base_ml[k] if k >= 0 \
-			else c.volumen_mezcla_sugerido_ml / ((1.0 + _razon_endurecedor()) * (1.0 + producto.diluyente_recomendado_pct / 100.0))
 	var hecho := c.fraccion_marca_cumplida
-	var base_referencia := _vaso.base_ml if _vaso.base_ml >= hecho * b else b
+	var mezclado := mezcla()
+	var base_hecha: float = mezclado["base"]
+	var endurecedor_hecho: float = mezclado["endurecedor"]
+	var diluyente_hecho: float = mezclado["diluyente"]
+	var b := float(ficha["base_ml"]) if not ficha.is_empty() \
+			else c.volumen_mezcla_sugerido_ml / ((1.0 + _razon_endurecedor()) * (1.0 + producto.diluyente_recomendado_pct / 100.0))
+	var base_referencia := base_hecha if base_hecha >= hecho * b else b
 	var objetivos := ModeloMezcla.objetivos_para_base(producto, base_referencia)
 	var e: float = objetivos["endurecedor"]
 	var d: float = objetivos["diluyente"]
 	var nivel_ml := base_referencia
-	if _vaso.base_ml >= hecho * b:
+	if base_hecha >= hecho * b:
 		nivel_ml = base_referencia + e
-		if e <= 0.0 or _vaso.endurecedor_ml >= hecho * e:
-			nivel_ml = base_referencia + _vaso.endurecedor_ml + d
+		if e <= 0.0 or endurecedor_hecho >= hecho * e:
+			nivel_ml = base_referencia + endurecedor_hecho + d
 	var lineas := PackedStringArray()
-	lineas.append("Base %d / %d ml" % [roundi(_vaso.base_ml), roundi(b)])
+	lineas.append("Base %d / %d ml" % [roundi(base_hecha), roundi(base_referencia)])
 	if e > 0.0:
-		lineas.append("Endurecedor %d / %d ml" % [roundi(_vaso.endurecedor_ml), roundi(e)])
+		lineas.append("Endurecedor %d / %d ml" % [roundi(endurecedor_hecho), roundi(e)])
 	if d > 0.0:
-		lineas.append("Diluyente %d / %d ml" % [roundi(_vaso.diluyente_ml), roundi(d)])
+		lineas.append("Diluyente %d / %d ml" % [roundi(diluyente_hecho), roundi(d)])
 	if not _ultima_medida.is_empty():
 		var por_anadir := ModeloMezcla.diluyente_a_anadir_ml(producto, c, _vaso.base_ml, _vaso.endurecedor_ml, _vaso.diluyente_ml, temperatura_c)
 		lineas.append("Real %s s%s" % [String.num(float(_ultima_medida["real_s"]), 1).replace(".", ","),
 				" · añade unos %d ml de diluyente" % roundi(por_anadir) if por_anadir >= 1.0 else ""])
+	if _deposito.total_ml() > 0.0 and _vaso.total_ml() >= 1.0:
+		lineas.append(c.texto("sobrante").replace("{ml}", str(roundi(_vaso.total_ml()))))
 	_poner_texto(_texto_cifras, "\n".join(lineas))
-	if k >= 0:
-		var acertado := absf(_vaso.total_ml() - nivel_ml) <= c.tolerancia_marca_ml
-		var color := VERDE_AYUDA if acertado else AMARILLO_AYUDA
-		if _material_resalte.albedo_color != color:
-			_material_resalte.albedo_color = color
+	if not ficha.is_empty():
+		# Las escalas con la tira de la columna de la ficha: verde al llegar a la marca que toca (lo mezclado, esté en el vaso o ya en el depósito).
+		var acertado := absf(_vaso.total_ml() + _deposito.total_ml() - nivel_ml) <= c.tolerancia_marca_ml
+		_poner_escalas(ESCALAS_VERDE if acertado else ESCALAS_AMARILLA)
+	else:
+		_poner_escalas(ESCALAS_SIN)
+
+
+## La guía del cuadro de la mesa: título y qué hacer del paso en que está el alumno (según el nivel: Fácil, los dos; Medio, solo el título; Difícil y examen,
+## nada). El paso se deduce de lo que ya se ha hecho: no bloquea ni obliga a un orden.
+func _actualizar_guia() -> void:
+	var modo := modo_guia
+	if modo == ConfiguracionRutina.GUIA_NINGUNA or producto == null:
+		_guia_titulo.visible = false
+		_guia_texto.visible = false
+		_paso_guia = &""
+		return
+	_paso_guia = GuiaRutina.paso_actual(configuracion, producto, _hechos_guia())
+	var textos := GuiaRutina.textos(configuracion, _paso_guia, modo)
+	_poner_texto(_guia_titulo, String(textos["titulo"]))
+	_poner_texto(_guia_texto, String(textos["texto"]))
+	_guia_titulo.visible = true
+	_guia_texto.visible = modo == ConfiguracionRutina.GUIA_COMPLETA
+
+
+## El paso de la guía en que está el alumno ahora (vacío si en este nivel no hay guía).
+func paso_guia() -> StringName:
+	return _paso_guia
+
+
+## Lo que el simulador ve hecho (para GuiaRutina).
+func _hechos_guia() -> Dictionary:
+	var m := mezcla()
+	return {"base_ml": m["base"], "endurecedor_ml": m["endurecedor"], "diluyente_ml": m["diluyente"],
+			"medida_valida": bool(_ultima_medida.get("valida", false)), "medida_real_s": float(_ultima_medida.get("real_s", 0.0)),
+			"viscosidad_s": _viscosidad_s, "deposito_ml": deposito_ml(), "con_pistola": _pistola_permitida,
+			"purga_buena": residuo_actual() <= configuracion.residuo_bueno,
+			"probeta_veces": _probeta.veces if _probeta != null else 0, "probeta_torcida": _probeta != null and _probeta.torcida,
+			"boquilla_limpia": _limpieza.boquilla_limpia()}
+
+
+## El cartel del gancho: con la pistola colgada dice con qué mano se coge (y «G» sin gafas); con la pistola en la mano, cómo colgarla; tras intentar
+## cogerla con la otra mano, dice cuál toca. Solo se reescribe si cambia.
+func _actualizar_cartel_gancho() -> void:
+	if _cartel_gancho == null or configuracion == null:
+		return
+	var c := configuracion
+	var mano := c.texto("mano_derecha" if _pistola_a_la_derecha else "mano_izquierda")
+	var texto := ""
+	var color := Color(1.0, 0.95, 0.3)
+	if _aviso_mano_s > 0.0:
+		texto = c.texto("cartel_mano_equivocada").replace("{mano}", mano)
+		color = Color(1.0, 0.45, 0.2)
+	elif _agarre != null and _agarre.objeto(ID_PISTOLA).esta_llevado():
+		texto = c.texto("pistola_en_mano_escritorio" if _modo_escritorio else "pistola_en_mano").replace("{mano}", mano)
+		color = Color(0.6, 1.0, 0.7)
+	else:
+		texto = c.texto("cartel_gancho_escritorio" if _modo_escritorio else "cartel_gancho").replace("{mano}", mano)
+	_poner_texto(_cartel_gancho, texto)
+	_poner_color(_cartel_gancho, color)
 
 
 func _razon_endurecedor() -> float:
