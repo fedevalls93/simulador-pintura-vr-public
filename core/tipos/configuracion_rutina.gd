@@ -96,17 +96,14 @@ const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_dil
 @export var escala_vaso_max_ml: float = 0.0
 @export var marca_vaso_ml: float = 0.0
 @export var marca_larga_vaso_ml: float = 0.0
-## Columnas de mezcla del vaso (como las de un vaso de mezcla de taller): la relación n de cada una (n : 1) y el volumen V de la base
-## (ml) de su primera marca; la segunda marca está a V × (1 + 1/n) (base + endurecedor), medido desde el fondo.
-@export var columnas_mezcla_razon: PackedFloat32Array = PackedFloat32Array()
-@export var columnas_mezcla_base_ml: PackedFloat32Array = PackedFloat32Array()
 ## Dónde va cada escala alrededor del vaso (grados; 0 = de cara al alumno con el vaso en su sitio, + hacia la derecha): la de ml y la
-## primera columna de mezcla, y cuántos grados hay entre una columna y la siguiente.
+## escalera de relaciones (ver «Escalas del vaso: escalera de relaciones»).
 @export var angulo_escala_ml_grados: float = 0.0
-@export var angulo_primera_columna_grados: float = 0.0
-@export var paso_columnas_grados: float = 0.0
+@export var angulo_escalera_grados: float = 0.0
 ## Alto de los números de las escalas (m).
 @export var alto_numeros_vaso_m: float = 0.0
+## A qué altura (m desde su fondo) se agarran el vaso de mezcla y el de recogida como mucho (en uno alto se agarra más abajo de la mitad, como en la mano).
+@export var altura_agarre_vasos_m: float = 0.0
 ## Copa de viscosidad Ford 4 (100 ml, sobre trípode): radio interior del cuerpo cilíndrico, alto de la parte cilíndrica y de la cónica
 ## (de abajo, hasta el orificio), diámetro del orificio (el grosor del hilo) y radio del borde con el canal del rebosadero.
 @export var capacidad_copa_ml: float = 0.0
@@ -319,15 +316,21 @@ const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_dil
 @export var grosor_borde_m: float = 0.0
 @export var ancho_anillo_relativo: float = 0.0
 
-@export_group("Escalas del vaso: porcentajes de diluyente")
-## Marcas de diluyente sobre cada columna, en % del volumen de la mezcla (base + endurecedor): una marca por cada valor, con su rótulo.
-@export var porcentajes_diluyente: PackedFloat32Array = PackedFloat32Array()
-## Columnas con diluyente en la propia relación de la ficha (como 2 : 1 : 1): la relación n de base : endurecedor (n : 1), el diluyente
-## en % de base + endurecedor y el volumen V de la base (ml). Llevan tres marcas: V, V × (1 + 1/n) y V × (1 + 1/n) × (1 + pct/100).
-@export var columnas_diluyente_razon: PackedFloat32Array = PackedFloat32Array()
-@export var columnas_diluyente_pct: PackedFloat32Array = PackedFloat32Array()
-@export var columnas_diluyente_base_ml: PackedFloat32Array = PackedFloat32Array()
-## Alto de las letras de los porcentajes (m) y diferencia (puntos de %) con la que la ficha «encaja» en una marca o columna con diluyente.
+@export_group("Escalas del vaso: escalera de relaciones (vaso medidor con la relación y el % de diluyente)")
+## La escalera: una PARTE de ml (la del segundo componente, el endurecedor) y las relaciones n : 1 que lleva. Para la relación n, el primer componente (la
+## base) llega a n partes y el segundo (el endurecedor) a n + 1 partes, medido desde el fondo: la línea del segundo componente de una relación es la
+## del primer componente de la siguiente (los escalones de una escalera). Las alturas salen de la forma del vaso (volumen en función de la altura).
+@export var escalera_razones: PackedFloat32Array = PackedFloat32Array()
+@export var escalera_parte_ml: float = 0.0
+## A la derecha de cada relación, una regla de diluyente en % del volumen base + endurecedor, empezando en su línea del segundo componente: las marcas
+## (una cada 5 %, por ejemplo) y cuáles llevan número.
+@export var escalera_porcentajes: PackedFloat32Array = PackedFloat32Array()
+@export var escalera_rotulados: PackedFloat32Array = PackedFloat32Array()
+## Marcas de diluyente extra de una relación (con su número), para las fichas que piden un % que la regla no trae: relación y % de cada una (2 : 1 con
+## el 33,3 % es el 2 : 1 : 1 del esmalte; 4 : 1 con el 50 %, el wash primer).
+@export var escalera_extras_razon: PackedFloat32Array = PackedFloat32Array()
+@export var escalera_extras_pct: PackedFloat32Array = PackedFloat32Array()
+## Alto de las letras de los porcentajes (m) y diferencia (puntos de %) con la que la ficha «encaja» en una marca de diluyente.
 @export var alto_letra_porcentajes_m: float = 0.0
 @export var tolerancia_porcentaje_pt: float = 0.0
 
@@ -483,18 +486,14 @@ func validar() -> PackedStringArray:
 			or tamano_botella_m.x <= 0.0 or tamano_botella_m.y <= 0.0 or tamano_botella_m.z <= 0.0 or radio_boca_botella_m <= 0.0 \
 			or volumen_lata_pequena_ml <= 0.0 or volumen_botella_ml <= 0.0:
 		errores.append("Botes: radios, altos y volúmenes mayores que 0.")
+	if altura_agarre_vasos_m <= 0.0:
+		errores.append("Vaso: la altura de agarre debe ser mayor que 0.")
 	if radio_fondo_vaso_m <= 0.0 or radio_boca_vaso_m < radio_fondo_vaso_m or alto_vaso_m <= 0.0:
 		errores.append("Vaso: radio del fondo mayor que 0, boca no menor que el fondo y alto mayor que 0.")
 	if capacidad_vaso_ml <= 0.0 or marca_vaso_ml <= 0.0 or marca_larga_vaso_ml < marca_vaso_ml or escala_vaso_max_ml > capacidad_vaso_ml:
 		errores.append("Vaso: capacidad y marcas mayores que 0 (la larga no menor que la corta) y la escala dentro de la capacidad.")
 	if capacidad_vaso_ml > volumen_tronco_cono_ml(radio_fondo_vaso_m, radio_boca_vaso_m, alto_vaso_m) + 1.0:
 		errores.append("La capacidad del vaso no cabe en su forma (radios y alto).")
-	if columnas_mezcla_razon.size() != columnas_mezcla_base_ml.size():
-		errores.append("Vaso: cada columna de mezcla necesita su relación y su volumen de base.")
-	for k in mini(columnas_mezcla_razon.size(), columnas_mezcla_base_ml.size()):
-		if columnas_mezcla_razon[k] <= 0.0 or columnas_mezcla_base_ml[k] <= 0.0 \
-				or columnas_mezcla_base_ml[k] * (1.0 + 1.0 / maxf(columnas_mezcla_razon[k], 0.001)) > capacidad_vaso_ml:
-			errores.append("Vaso: la columna %d (relación y base mayores que 0, y la segunda marca dentro del vaso)." % (k + 1))
 	if capacidad_copa_ml <= 0.0 or radio_copa_m <= 0.0 or alto_cilindro_copa_m <= 0.0 or alto_cono_copa_m <= 0.0 \
 			or diametro_orificio_copa_m <= 0.0 or radio_borde_copa_m <= radio_copa_m or altura_orificio_copa_m <= 0.0:
 		errores.append("Copa: capacidad, radios, altos, orificio y altura mayores que 0 (el borde, más ancho que el cuerpo).")
@@ -586,17 +585,31 @@ func _validar_nivel_legible() -> PackedStringArray:
 
 func _validar_escalas_y_pistola() -> PackedStringArray:
 	var errores := PackedStringArray()
-	for p in porcentajes_diluyente:
+	if escalera_razones.is_empty() or escalera_parte_ml <= 0.0:
+		errores.append("Vaso: la escalera necesita al menos una relación y una parte mayor que 0.")
+	for p in escalera_porcentajes:
 		if p <= 0.0 or p > 100.0:
 			errores.append("Vaso: los porcentajes de diluyente deben estar entre 0 y 100.")
 			break
-	if columnas_diluyente_razon.size() != columnas_diluyente_pct.size() or columnas_diluyente_razon.size() != columnas_diluyente_base_ml.size():
-		errores.append("Vaso: cada columna con diluyente necesita relación, porcentaje y volumen de base.")
-	else:
-		for k in columnas_diluyente_razon.size():
-			var total := columnas_diluyente_base_ml[k] * (1.0 + 1.0 / maxf(columnas_diluyente_razon[k], 0.001)) * (1.0 + columnas_diluyente_pct[k] / 100.0)
-			if columnas_diluyente_razon[k] <= 0.0 or columnas_diluyente_pct[k] <= 0.0 or columnas_diluyente_base_ml[k] <= 0.0 or total > capacidad_vaso_ml:
-				errores.append("Vaso: la columna con diluyente %d (valores mayores que 0 y la última marca dentro del vaso)." % (k + 1))
+	for p in escalera_rotulados:
+		if not escalera_porcentajes.has(p):
+			errores.append("Vaso: el porcentaje rotulado %s no es una marca de la regla." % p)
+	if escalera_extras_razon.size() != escalera_extras_pct.size():
+		errores.append("Vaso: cada marca extra necesita su relación y su porcentaje.")
+	var mayor := 0.0
+	for n in escalera_razones:
+		if n <= 0.0:
+			errores.append("Vaso: las relaciones de la escalera deben ser mayores que 0.")
+			break
+		var mas := 0.0
+		for p in escalera_porcentajes:
+			mas = maxf(mas, p)
+		for k in mini(escalera_extras_razon.size(), escalera_extras_pct.size()):
+			if absf(escalera_extras_razon[k] - n) < 0.01:
+				mas = maxf(mas, escalera_extras_pct[k])
+		mayor = maxf(mayor, (n + 1.0) * escalera_parte_ml * (1.0 + mas / 100.0))
+	if mayor > capacidad_vaso_ml:
+		errores.append("Vaso: la última marca de la escalera (%s ml) no cabe en el vaso (%s ml)." % [String.num(mayor, 0), String.num(capacidad_vaso_ml, 0)])
 	if alto_letra_porcentajes_m <= 0.0 or tolerancia_porcentaje_pt < 0.0:
 		errores.append("Vaso: el alto de letra de los porcentajes debe ser mayor que 0 (y la tolerancia, no negativa).")
 	if radio_agarre_pistola_m < radio_agarre_m:

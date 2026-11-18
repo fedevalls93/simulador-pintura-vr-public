@@ -11,7 +11,7 @@ calidad y exportación*).
 
 ## Mesa de preparación, 2.ª tanda (18 nov 2026) — probar con el APK, 30 minutos
 
-Lo nuevo (`rutina/README.md`): **el nivel del líquido se lee con cualquier color**, el vaso lleva **porcentajes de diluyente**, **coger la pistola se ve y se
+Lo nuevo (`rutina/README.md`): **el nivel del líquido se lee con cualquier color**, el vaso lleva la **escalera de relaciones con la regla de diluyente**, **coger la pistola se ve y se
 entiende**, el **depósito de la pistola se llena a mano** con el vaso y el cuadro de la mesa **guía por pasos**. Todo probado en headless y con el ratón; **nada
 se ha visto con las gafas ni dibujado** (no hay GPU en los tests). Antes de mirar lo nuevo, **si coger la pistola con el mando no funcionaba** (se volvía a colgar
 al instante), era un fallo de `core/principal.gd` ya corregido: comprobar que ahora se coge y se cuelga.
@@ -22,11 +22,13 @@ al instante), era un fallo de `core/principal.gd` ya corregido: comprobar que ah
    - [ ] El **borde de la boca** (rojo anaranjado) de cada recipiente se ve y ayuda a apuntar; el de la copa y el de su canal también.
    - [ ] La copa **llena** se distingue (el anillo pasa a verde y se ve el exceso en el canal y el hilo hacia la bandeja) y se ve la zona del **orificio iluminada**
      al taparlo. ¿Es suficiente o falta una marca más clara de «tapado» (vibración)?
-2. **Marcas del vaso** (letras de 5 mm los porcentajes, 7 mm los números y los rótulos):
-   - [ ] Se leen **5 %, 10 % y 20 %** sobre cada columna y la **2:1:1** a 50 cm. ¿Se distinguen las marcas pegadas (a 2–9 mm entre sí)? Si no, subir
-     `alto_letra_porcentajes_m` o agrandar el vaso (`data/rutina/`).
-   - [ ] Las **tiras de papel** (cinco columnas de 34° y la escala de ml) no tapan el nivel del líquido; se **gira el vaso con la muñeca** para leer cada columna y es cómodo.
-   - [ ] En **Fácil** el vaso nace con la columna de la ficha de cara y su tira se ilumina (verde al llegar a la marca); en **Medio y Difícil**, nada y el vaso derecho.
+2. **Vaso medidor con escalera** (foto de un vaso Mafer; letras de 5 mm los porcentajes y 7 mm los números):
+   - [ ] **Se entiende contando**: la base hasta el número de la **izquierda** y el endurecedor hasta el mismo número de la **derecha** (3:1 = 210 → 280 ml), y el diluyente
+     por la **regla** de al lado (10 y 20 con número; 33 en el 2:1 y 50 en el 4:1). ¿Un alumno nuevo lo capta sin explicación? ¿Falta el «%» o algún rótulo («RELACIÓN»)?
+   - [ ] Se leen los **números** y las marcas **a 50 cm**. ¿Se distinguen las marcas de 5 % (a ≥ 3,5 mm en el 2:1; en el 1:1, ~2 mm y solo lleva un número)? Si no,
+     `alto_letra_porcentajes_m`, `escalera_parte_ml` más grande o un vaso aún más estrecho (`data/rutina/`).
+   - [ ] El vaso **alto** (24 cm) se agarra y se vierte bien; la escalera de delante y la escala de ml a un lado (se gira el vaso con la muñeca) no tapan el nivel del líquido.
+   - [ ] En **Fácil** se ilumina el escalón de la ficha y su marca de diluyente (verde al llegar a la marca); en **Medio y Difícil**, nada.
 3. **Coger la pistola**, con la **mano derecha** y con la **izquierda** como mano de la pistola:
    - [ ] La **bola** de cada mando se ve (azul claro), **no molesta** y se pone verde con algo al alcance; el mando da **un pulso corto** al llegar.
    - [ ] La **zona de agarre** (esfera de 15 cm) se ve tenue alrededor del gancho y se aclara al meter la mano de la pistola. ¿Es demasiado grande o se solapa con la

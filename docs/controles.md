@@ -169,7 +169,7 @@ la pistola («G» sin gafas).
 | Coger un bote, el vaso de mezcla o el de recogida | Botón de **agarre** de cualquier mano, con la mano cerca | **Clic izquierdo** sobre el objeto; otro clic lo suelta |
 | Verter (inclinar lo que se lleva) | Inclinar la muñeca (el mando vibra con el caudal) | **Rueda**: inclina 5° por muesca (hacia el otro lado, al revés) |
 | Subir o bajar lo que se lleva | Mover la mano | **Mayús + rueda** |
-| Girar lo que se lleva sobre su eje (leer las columnas del vaso) | Girar la muñeca | **Ctrl + rueda** (15° por muesca) |
+| Girar lo que se lleva sobre su eje (leer la escala de ml del vaso) | Girar la muñeca | **Ctrl + rueda** (15° por muesca) |
 | Coger la pistola del gancho / colgarla | Agarre de la **mano de la pistola** a menos de 15 cm del gancho; soltar el agarre la cuelga (con la otra mano, el cartel avisa de cuál toca) | Tecla **G** (también la cuelga) |
 | Llenar el depósito de la pistola | Verter el vaso en la boca de su taza (colgada o en la mano) inclinando la muñeca | Clic en el vaso, **Mayús + rueda** hasta la altura de la boca (~1,24 m) y **rueda** para inclinar sobre ella |
 | Tapar o destapar el orificio de la copa | La mano libre justo debajo del orificio | **T** |

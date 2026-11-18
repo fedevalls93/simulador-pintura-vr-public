@@ -29,14 +29,14 @@ segundos_volver_al_sitio = 0.3
 ; Marco del bloque: origen en el suelo bajo el centro de la mesa, +Z hacia el alumno (la normal de la pared, hacia dentro de la cabina) y
 ; +X a la derecha de quien mira la pared. El alumno trabaja de cara al cartel. Con cada mano lo que cambia es el ORDEN de los objetos sobre
 ; la mesa y el lado del gancho (se espejan; abajo): el puesto está siempre en la misma pared.
-; PENDIENTE VALIDAR (Fede, con gafas): la mesa está a 5 cm de la pared, centrada bajo el cartel (desplazamiento 0), con la tapa a 0,9 m (la
-; cadera) y de 80 × 50 cm. Quedan libres 4,9 m de pared desde el panel de mandos: hace falta ~1,2 m de ancho y 1 m hacia dentro (el alumno de
-; pie delante de la mesa), dentro del área de juego de las gafas (docs/colocacion-cabina.md).
-distancia_pared_mesa_m = 0.05
+; PENDIENTE VALIDAR (Fede, con gafas): la mesa está a 55 cm de la pared (antes 5: se salía del área de juego de las gafas; el alumno de pie delante
+; queda a 0,7 m de donde empieza y el gancho, a 1,2 m), centrada bajo el cartel (desplazamiento 0), con la tapa a 0,9 m (la cadera) y de 80 × 50 cm.
+; Quedan libres 4,9 m de pared desde el panel de mandos (docs/colocacion-cabina.md). Si aún se sale, subir este valor.
+distancia_pared_mesa_m = 0.55
 desplazamiento_cartel_m = 0.0
 altura_mesa_m = 0.9
 tamano_mesa_m = Vector2(0.8, 0.5)
-; Gancho de la pistola (su punto es el agarre de la pistola colgada; unido a la pared por un brazo): en el lado de la pistola, a 50 cm del centro de la
+; Gancho de la pistola (su punto es el agarre de la pistola colgada; va sobre un poste hasta el suelo): en el lado de la pistola, a 50 cm del centro de la
 ; mesa (10 cm más allá de su borde), a 95 cm de altura y a 10 cm del centro del fondo hacia el alumno. Así lo alcanza la mano de la pistola desde donde se
 ; trabaja (a 66 cm del hombro, con 70 de alcance) y la boca de la taza queda a ~1,24 m, a 53 cm del hombro de esa mano: con ella se vierte el vaso en el
 ; depósito (la otra mano no llega a la boca; coge la pistola y la lleva al centro). La pistola cuelga con la taza hacia arriba (giro 0°); antes
@@ -83,44 +83,43 @@ tamano_botella_m = Vector3(0.09, 0.18, 0.06)
 radio_boca_botella_m = 0.015
 alto_cuello_botella_m = 0.025
 volumen_botella_ml = 1000.0
-; PENDIENTE VALIDAR (Fede): vaso de mezcla como el de 750 ml de taller con escalas integradas (referencia: vaso Würth de 750 ml):
-; tronco de cono de 8,6 cm de diámetro interior en el fondo, 10 cm en la boca y 11,5 cm de alto (782 ml hasta el borde; se derrama
-; a partir de 750). Escala de volumen hasta 550 ml: una marca cada 50 ml y un número cada 100. Las alturas de las marcas se calculan
-; con esta forma (volumen en función de la altura), no a ojo.
-radio_fondo_vaso_m = 0.043
-radio_boca_vaso_m = 0.05
-alto_vaso_m = 0.115
-capacidad_vaso_ml = 750.0
+; PENDIENTE VALIDAR (Fede): vaso medidor alto y estrecho, como los de taller con la escalera de relaciones (referencia: vasos Mafer, Würth y Novol):
+; tronco de cono de 5,4 cm de diámetro interior en el fondo, 7,2 cm en la boca y 24 cm de alto (753 ml hasta el borde; se derrama a partir de 700). Es más
+; estrecho que el de antes (8,6 → 10 cm) para que las marcas de diluyente queden más separadas y se lean (con la forma de antes, el 5 % de la
+; relación 2:1 eran 2 mm; ahora, 3,6 mm). El «%» no se dibuja en cada regla (cuesta triángulos): son % del volumen de la mezcla. Escala de volumen hasta 550 ml: una marca cada 50 ml y un número cada 100. Las alturas de las marcas se calculan con esta forma
+; (volumen en función de la altura), no a ojo.
+radio_fondo_vaso_m = 0.027
+radio_boca_vaso_m = 0.036
+alto_vaso_m = 0.24
+capacidad_vaso_ml = 700.0
 escala_vaso_max_ml = 550.0
 marca_vaso_ml = 50.0
 marca_larga_vaso_ml = 100.0
-; PENDIENTE VALIDAR (Fede): columnas de mezcla 2:1, 3:1, 4:1 y 5:1. En cada una, la primera marca es hasta donde se vierte la base
-; (V ml) y la segunda, hasta donde llega al añadir el endurecedor: V × (1 + 1/n) desde el fondo. Con estos V salen 200 → 300 ml (2:1),
-; 210 → 280 ml (3:1), 200 → 250 ml (4:1) y 200 → 240 ml (5:1): lo bastante para medir con la copa (100 ml) y pintar la pieza.
-columnas_mezcla_razon = PackedFloat32Array(2, 3, 4, 5)
-columnas_mezcla_base_ml = PackedFloat32Array(200, 210, 200, 200)
-; Dónde va cada escala alrededor del vaso (grados; 0 = de cara al alumno, + hacia su derecha): la de ml a −106°, y las columnas a −68°, −34°,
-; 0°, 34° y 68° (2 : 1 a 5 : 1 y la de 2 : 1 : 1): 34° = ~2,7 cm por columna, lo que hace falta para rotular a los dos lados de cada una los
-; porcentajes de diluyente. Cada escala va sobre una tira de papel claro (se lee con el líquido oscuro de detrás). Se gira el vaso con la
-; muñeca para leer cada columna (en Fácil nace girado con la columna de la ficha de cara al alumno). Números de 7 mm de alto (~15 píxeles
-; a 50 cm en la Pico).
-angulo_escala_ml_grados = -106.0
-angulo_primera_columna_grados = -68.0
-paso_columnas_grados = 34.0
-alto_numeros_vaso_m = 0.007
-; PENDIENTE VALIDAR (Fede): marcas de diluyente sobre cada columna, como las de los vasos Würth y Novol: al 5, 10 y 20 % del volumen de la
-; mezcla (base + endurecedor), con su rótulo. La marca queda a V × (1 + 1/n) × (1 + %/100) ml desde el fondo; la altura sale de la forma
-; del vaso (volumen en función de la altura), no a ojo. Las letras miden 5 mm (~11 píxeles a 50 cm en la Pico): se escriben con
-; segmentos (como un display de calculadora) para gastar pocos triángulos.
-porcentajes_diluyente = PackedFloat32Array(5, 10, 20)
+; PENDIENTE VALIDAR (Fede): la ESCALERA de relaciones, como la del vaso medidor de la foto (Mafer): una PARTE fija de 70 ml (la del segundo
+; componente, el endurecedor) y las relaciones 1:1 a 5:1. Para la relación n, el primer componente (la base) se vierte hasta n × 70 ml y el segundo
+; (el endurecedor) hasta (n + 1) × 70 ml, medido desde el fondo: la línea del segundo componente de una relación es la del primer componente de la
+; siguiente (los escalones). Salen 3:1 = 210 → 280 ml (lo de antes), 2:1 = 140 → 210, 4:1 = 280 → 350 y 5:1 = 350 → 420 ml; la mezcla de 5:1 con
+; el 30 % de diluyente (546 ml) cabe en el vaso. Es válida con cualquier forma de vaso porque las alturas salen del volumen, y más fácil de aprender
+; que una columna por relación: se cuenta, siempre con la misma parte.
+escalera_razones = PackedFloat32Array(1, 2, 3, 4, 5)
+escalera_parte_ml = 70.0
+; A la derecha de cada relación, la regla de diluyente («medición para diluyente»): una marca cada 5 % del volumen base + endurecedor, de 5 a 30 %,
+; con número en el 10 y el 20 (rotular también el 30 cuesta ~50 triángulos que la mesa no tiene). Las fichas que piden un % que la regla no trae tienen su marca extra con número: 2:1 con el 33,3 % (el 2:1:1 del
+; esmalte) y 4:1 con el 50 % (el wash primer). Una ficha «encaja» en una marca si su diluyente recomendado se aparta menos de 1,5 puntos.
+escalera_porcentajes = PackedFloat32Array(5, 10, 15, 20, 25, 30)
+escalera_rotulados = PackedFloat32Array(10, 20)
+escalera_extras_razon = PackedFloat32Array(2, 4)
+escalera_extras_pct = PackedFloat32Array(33.3, 50)
 alto_letra_porcentajes_m = 0.005
-; Una columna más para las fichas que piden diluyente en la propia relación: 2 : 1 : 1 (el esmalte de poliuretano: 33,3 % de diluyente sobre
-; base + endurecedor). Sus marcas: 200 ml de base, 300 ml con el endurecedor y 400 ml con el diluyente. Una ficha «encaja» en una marca o
-; columna si su diluyente recomendado se aparta menos de 1,5 puntos de ella.
-columnas_diluyente_razon = PackedFloat32Array(2)
-columnas_diluyente_pct = PackedFloat32Array(33.3)
-columnas_diluyente_base_ml = PackedFloat32Array(200)
 tolerancia_porcentaje_pt = 1.5
+; Dónde va cada escala alrededor del vaso (grados; 0 = de cara al alumno, + hacia su derecha): la escalera ocupa unos 110° de la cara de delante y la de
+; ml, a −105°. Cada escala va sobre una tira de papel claro (se lee con el líquido oscuro de detrás). Se gira el vaso con la muñeca para leer la de ml.
+; Números de 7 mm de alto (~15 píxeles a 50 cm en la Pico).
+angulo_escala_ml_grados = -105.0
+angulo_escalera_grados = -25.0
+alto_numeros_vaso_m = 0.007
+; El vaso (24 cm) y el de recogida se agarran a 7 cm del fondo como mucho (más abajo de la mitad, como un vaso alto en la mano).
+altura_agarre_vasos_m = 0.07
 ; PENDIENTE VALIDAR (Fede): copa Ford 4 de 100 ml (ASTM D1200), de aluminio, de pie en su trípode: cuerpo cilíndrico de 5 cm de
 ; diámetro interior y 4,59 cm de alto, cono de 1,4 cm hasta un orificio de 4 mm (100,3 ml en total), borde ancho de 7,2 cm con el
 ; canal del rebosadero. El orificio queda a 13 cm de la tapa; debajo, el vaso de recogida (6,6 cm de diámetro, 9 cm de alto, 300 ml).

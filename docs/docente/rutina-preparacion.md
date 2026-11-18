@@ -7,12 +7,13 @@ probeta, el filtro de aire, colar y desengrasar llegan después (PR 3d-2 y 3d-3)
 ## Qué ve y qué hace el alumno
 
 - En el paso **«Antes de pintar»** aparece la **mesa**, al lado de la mano libre (la contraria a la pistola): un bote de **PINTURA** de 1 l (con el nombre
-  del producto), uno de **ENDURECEDOR** de 0,5 l, una botella de **DILUYENTE**, un **vaso de mezcla con escalas** (ml y columnas 2:1, 3:1, 4:1, 5:1), una
-  **copa Ford 4 sobre su trípode** con un vaso de recogida debajo (el vaso lleva, sobre cada columna, las marcas del **5, 10 y 20 % de diluyente** y la columna **2:1:1** del esmalte), un **termómetro** con la temperatura del taller, un **cronómetro** y el pulsador
+  del producto), uno de **ENDURECEDOR** de 0,5 l, una botella de **DILUYENTE**, un **vaso de mezcla con escalera** (alto y estrecho; escala de ml y relaciones 1:1 a 5:1), una
+  **copa Ford 4 sobre su trípode** con un vaso de recogida debajo (el vaso lleva, a la derecha de cada relación, la regla de **diluyente del 5 al 30 %**, con marcas extra para el esmalte, 2:1:1, y el wash primer), un **termómetro** con la temperatura del taller, un **cronómetro** y el pulsador
   **«Empezar la mezcla de nuevo»**. La **pistola cuelga de su gancho**.
 - **Mezclar:** coge un bote con el botón de agarre y lo **inclina** sobre el vaso. Cuanto más lo inclina, más cae; un bote más vacío necesita más
-  inclinación (como uno de verdad). Lo que cae fuera del vaso se derrama. En el vaso, como en el de taller: en la columna de la relación (por ejemplo 3:1),
-  la base hasta la primera marca y el endurecedor hasta la segunda. Con la **ayuda de Fácil** esa columna se ilumina y salen unas cifras; en Medio, Difícil
+  inclinación (como uno de verdad). Lo que cae fuera del vaso se derrama. En el vaso, como en los vasos medidores de taller con escalera: una parte fija (70 ml); en la relación 3:1, la
+  base hasta el **3** de la izquierda y el endurecedor hasta el **3** de la derecha (la línea del endurecedor de una relación es la de la base de la siguiente:
+  se aprende contando), y el diluyente por la regla de al lado. Con la **ayuda de Fácil** ese escalón se ilumina y salen unas cifras; en Medio, Difícil
   y examen, solo las escalas impresas.
 - **Medir:** tapa el orificio de la copa con un dedo (la mano libre, por debajo), vierte el vaso en la copa **hasta que rebose** por el canal, suelta y arranca
   el **cronómetro con el gatillo**; lo para cuando se **corta el hilo**. Vale si estuvo tapada al menos 1 s antes de soltar. Los 100 ml caen al vaso de

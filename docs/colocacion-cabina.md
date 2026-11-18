@@ -68,10 +68,10 @@ respecto a la pared y al cartel (`rutina/colocacion_puesto.gd`).
 
 | Qué | Valor | Dónde se cambia |
 |---|---|---|
-| Mesa a la pared | 5 cm entre la pared y el borde de atrás de la mesa | `distancia_pared_mesa_m` en `data/rutina/por_defecto.tres` |
+| Mesa a la pared | 55 cm entre la pared y el borde de atrás de la mesa (antes 5: se salía del área de juego de las gafas) | `distancia_pared_mesa_m` en `data/rutina/por_defecto.tres` |
 | A lo largo de la pared | justo debajo del centro del cartel | `desplazamiento_cartel_m` (0) |
 | Altura y tamaño de la tapa | 0,9 m, 80 × 50 cm | `altura_mesa_m`, `tamano_mesa_m` |
-| Gancho | a 55 cm del centro de la mesa, en el lado de la pistola, a 1,15 m de altura, unido a la pared por un brazo | `posicion_gancho_m` |
+| Gancho | a 50 cm del centro de la mesa, en el lado de la pistola, a 95 cm de altura, sobre un poste hasta el suelo | `posicion_gancho_m` |
 | Filtro de aire (reservado) | a 62 cm de la mesa, en el lado contrario al gancho, 15 cm de radio | `sitio_filtro_m`, `radio_filtro_m` |
 
 **Zurdos y diestros.** El puesto está siempre en la pared izquierda. Con la pistola en la derecha el gancho va a la derecha de la mesa y el filtro a la
@@ -82,9 +82,9 @@ izquierda, y las latas a la izquierda de la mesa (las coge la mano libre) y la c
 
 | Medida | Valor |
 |---|---|
-| De donde empieza el alumno al punto de pie delante de la mesa | **1,2 m** (zona de juego supuesta: radio de 1,5 m, `radio_zona_juego_m`) |
-| Del punto de pie al caballete (a la pieza) | **1,44 m** (unos 2 pasos) |
-| Del punto de pie a la pared del cartel | 0,8 m |
+| De donde empieza el alumno al punto de pie delante de la mesa | **0,7 m** (zona de juego supuesta: radio de 1,5 m, `radio_zona_juego_m`) |
+| Del punto de pie al caballete (a la pieza) | **1,06 m** (algo más de un paso) |
+| Del punto de pie a la pared del cartel | 1,3 m |
 | Del cartel a la mesa | la mesa está justo debajo: tapa a 0,9 m, lo más alto de la mesa a 1,32 m y el cartel empieza a 1,42 m |
 | Entre el puesto y la puerta de personal / el panel de mandos | 1,5 m (puerta) y 0,8 m (mandos), medido a lo largo de la pared; el test exige 0,9 m y 0,5 m de paso libre |
 
@@ -93,7 +93,7 @@ izquierda, y las latas a la izquierda de la mesa (las coge la mano libre) y la c
 y el trapo; la de la pistola, al gancho; el vaso de recogida, la copa y el pulsador, a alguna de las dos; y la boquilla llega al cubo y a la probeta
 (`tests/test_colocacion_cabina.gd`, con gestos sintéticos).
 
-**Zona de juego de las Pico.** El punto de pie está a 1,2 m de donde empieza el alumno: cabe en un área de juego de 1,5 m de radio. Si el aula o la Guardian de
+**Zona de juego de las Pico.** El punto de pie está a 0,7 m de donde empieza el alumno y el punto más lejano del puesto (el gancho), a 1,2 m: cabe en un área de juego de 1,5 m de radio con holgura. Si el aula o la Guardian de
 las gafas dan menos, se acerca el cartel con `posicion_x_m` (el puesto lo sigue) o se baja `radio_zona_juego_m` y el test dice qué no cabe.
 
 ### Antes y después

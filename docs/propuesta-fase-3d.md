@@ -1103,3 +1103,14 @@ diccionario aparte), que `estado_mesa()` ya envía a `GestorSesion.registrar_rec
    propia con diluyente.
 6. **Las columnas dan la vuelta entera al vaso** (cinco de 34°): para leer cada una hay que girar el vaso con la muñeca (con el ratón, Ctrl + rueda). En Fácil el vaso
    nace con la de la ficha de cara.
+
+## 3.ª tanda (18 nov 2026): puesto más cerca del centro y vaso medidor en escalera
+
+- **Puesto más cerca del centro de la cabina.** La mesa pasa de 5 a **55 cm de la pared** (`distancia_pared_mesa_m`): el alumno de pie delante queda a 0,7 m de donde
+  empieza y el gancho (lo más lejano del puesto), a 1,2 m, dentro del área de las gafas. El gancho ya no va unido a la pared por un brazo (con 55 cm quedaba un voladizo
+  de casi 1 m): va sobre un **poste hasta el suelo**. Si aún se sale, se sube ese valor.
+- **Vaso medidor con escalera** (foto de un vaso Mafer). Sustituye a las columnas por relación: **una parte fija** (70 ml), la base hasta *n* partes y el endurecedor hasta
+  *n* + 1 (la línea del endurecedor de una relación es la de la base de la siguiente), y a la derecha la **regla de diluyente** (cada 5 %, de 5 a 30 %, con número en
+  10 y 20 y marcas extra para el 2:1:1 del esmalte y el wash primer). **Es válida** (con la altura calculada desde el volumen sirve para cualquier forma de vaso) y **más fácil
+  de aprender** que una columna por relación: se cuenta. El vaso pasa a ser **alto y estrecho** (Ø 5,4 → 7,2 × 24 cm) porque con el de antes las marcas de 5 % quedaban a 2 mm.
+  Dibujo del resultado (la propia malla, vista de frente): `docs/capturas/vaso_escalera.png`. En Fácil se ilumina el escalón de la ficha; el vaso ya no nace girado.

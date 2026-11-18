@@ -112,19 +112,19 @@ func test_el_nivel_del_vaso_sale_de_los_ml_y_de_su_forma() -> void:
 			cfg.alto_vaso_m, 1e-6, "lleno hasta el borde, el alto del vaso")
 
 
-func test_las_columnas_de_mezcla_estan_a_la_altura_de_v_y_de_v_por_1_mas_1_entre_n() -> void:
+func test_la_escalera_pone_la_base_en_n_partes_y_el_endurecedor_en_n_mas_1_y_sale_la_relacion() -> void:
 	var vaso := VasoMezcla.new(cfg)
-	assert_eq(cfg.columnas_mezcla_razon.size(), 4, "2:1, 3:1, 4:1 y 5:1")
-	for k in cfg.columnas_mezcla_razon.size():
-		var n := cfg.columnas_mezcla_razon[k]
-		var v := cfg.columnas_mezcla_base_ml[k]
-		var alturas := ModelosMesa.alturas_columna(cfg, vaso, k)
-		assert_almost_eq(vaso.volumen_hasta_ml(alturas[0]), v, 0.01, "%s:1, la base" % n)
-		assert_almost_eq(vaso.volumen_hasta_ml(alturas[1]), v * (1.0 + 1.0 / n), 0.01, "%s:1, base + endurecedor" % n)
-		# Vertiendo base hasta la primera marca y endurecedor hasta la segunda, sale la relación n : 1.
-		var endurecedor := vaso.volumen_hasta_ml(alturas[1]) - vaso.volumen_hasta_ml(alturas[0])
-		assert_almost_eq(v / endurecedor, n, 0.001)
-		assert_lte(v * (1.0 + 1.0 / n), cfg.escala_vaso_max_ml, "la segunda marca está dentro de la escala impresa")
+	assert_eq(cfg.escalera_razones.size(), 5, "1:1, 2:1, 3:1, 4:1 y 5:1")
+	var parte := cfg.escalera_parte_ml
+	for e: Dictionary in EscalasVaso.escalera(cfg):
+		var n: float = e["razon"]
+		var lineas := EscalasVaso.alturas_lineas(vaso, e)
+		assert_almost_eq(vaso.volumen_hasta_ml(lineas[0]), n * parte, 0.01, "%s:1, la base (n partes)" % n)
+		assert_almost_eq(vaso.volumen_hasta_ml(lineas[1]), (n + 1.0) * parte, 0.01, "%s:1, base + endurecedor (n + 1 partes)" % n)
+		# Vertiendo base hasta la primera línea y endurecedor hasta la segunda, sale la relación n : 1.
+		var endurecedor := vaso.volumen_hasta_ml(lineas[1]) - vaso.volumen_hasta_ml(lineas[0])
+		assert_almost_eq(vaso.volumen_hasta_ml(lineas[0]) / endurecedor, n, 0.001)
+		assert_lte((n + 1.0) * parte, cfg.escala_vaso_max_ml, "la segunda línea está dentro de la escala impresa")
 
 
 func test_mezcla_que_sale_de_un_vaso_mantiene_la_proporcion_y_lo_que_no_cabe_se_derrama() -> void:
