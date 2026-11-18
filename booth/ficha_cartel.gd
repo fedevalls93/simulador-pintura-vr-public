@@ -22,6 +22,8 @@ const RUTA_POR_DEFECTO := "res://data/cabina/cartel.tres"
 @export var distancia_lectura_max_m: float = 3.0
 ## Presupuesto de triángulos del cartel (todo el cartel es una sola malla).
 @export var triangulos_max: int = 11000
+## true: tablero de fondo (color_fondo). false: solo las letras y la banda, directamente sobre la pared.
+@export var mostrar_tablero: bool = true
 
 @export_group("Texto")
 ## Fuente en negrita (fichero de ui/estilo/fuentes/, la de los títulos de los menús).
