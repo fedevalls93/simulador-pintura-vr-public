@@ -8,8 +8,10 @@ extends Camera3D
 ##   2. Después da vueltas suaves sin fin (radio, altura y giro con periodos distintos,
 ##      así nunca se repite igual).
 ##   3. Con el menú a la vista (peso_menu → 1) se aparta un poco y deja la pieza a la
-##      izquierda de la imagen, porque el panel del menú va a la derecha.
-## El título y el panel cuelgan de esta cámara en escritorio, así que se leen siempre.
+##      izquierda de la imagen, porque el panel del menú va a la derecha. Si la portada le da una
+##      vista_menu (el panel del menú está anclado a una pared de la cabina), va a esa vista:
+##      desde los ojos del alumno de pie, mirando al panel.
+## El título cuelga de esta cámara en escritorio, así que se lee siempre.
 ## Con gafas NO se usa: en VR la cabeza no se mueve nunca sola (marea); allí lo que se
 ## mueve es la pieza.
 ## La posición sale de pose(), una función pura: se puede comprobar en los tests que la
@@ -25,6 +27,9 @@ var frente: Vector3 = Vector3.BACK
 var limites: AABB = AABB()
 ## 0 = encuadre de la entrada; 1 = encuadre con el menú (pieza a la izquierda).
 var peso_menu: float = 0.0
+## Vista con el menú a la vista: {"posicion": Vector3, "mira": Vector3} (global). Vacía = el encuadre
+## de siempre (pieza a la izquierda).
+var vista_menu: Dictionary = {}
 ## Segundos desde que empezó el recorrido.
 var tiempo: float = 0.0
 
@@ -47,7 +52,7 @@ func avanzar(delta: float) -> void:
 
 ## Coloca la cámara en la pose del tiempo actual.
 func aplicar() -> void:
-	var p := pose(tiempo, objetivo, frente, peso_menu, duracion_entrada_s, limites)
+	var p := pose(tiempo, objetivo, frente, peso_menu, duracion_entrada_s, limites, vista_menu)
 	var posicion: Vector3 = p["posicion"]
 	var mira: Vector3 = p["mira"]
 	if posicion.is_equal_approx(mira):
@@ -61,7 +66,7 @@ func aplicar() -> void:
 ## Posición de la cámara y punto al que mira en el instante t (s).
 ## Devuelve {"posicion": Vector3, "mira": Vector3}.
 static func pose(t: float, centro: Vector3, hacia_espectador: Vector3, menu: float,
-		duracion_entrada: float, caja: AABB) -> Dictionary:
+		duracion_entrada: float, caja: AABB, vista: Dictionary = {}) -> Dictionary:
 	var f := Vector3(hacia_espectador.x, 0.0, hacia_espectador.z)
 	f = f.normalized() if not f.is_zero_approx() else Vector3.BACK
 	var derecha := Vector3.UP.cross(f).normalized()
@@ -100,6 +105,9 @@ static func pose(t: float, centro: Vector3, hacia_espectador: Vector3, menu: flo
 		# Mirar a la derecha de la pieza la deja en la parte izquierda de la imagen.
 		var derecha_camara := Vector3.UP.cross(posicion - mira).normalized()
 		mira += derecha_camara * 0.68 * m + Vector3.UP * 0.12 * m
+	if m > 0.0 and not vista.is_empty():
+		posicion = posicion.lerp(vista["posicion"], m)
+		mira = mira.lerp(vista["mira"], m)
 	return {"posicion": posicion, "mira": mira}
 
 

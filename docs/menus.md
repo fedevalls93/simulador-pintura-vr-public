@@ -12,11 +12,116 @@ Todos los menús del simulador se manejan igual, con gafas y sin ellas:
   `▼ MÁS ABAJO`) queda solo como red de seguridad: `tools/comprobar_menus.sh` (y `tools/check.sh`)
   fallan si alguna pantalla lo necesita, salvo las pocas documentadas en «Pantallas que no caben».
   Nunca se corta.
-- **Mover el panel**: grip del mando libre, apuntando al panel con **cualquiera de los dos
-  rayos** (antes solo valía el del mando libre). El menú de mano no se mueve: va en la muñeca.
+- **Anclados a la pared** (18 nov 2026): todos los paneles (portada, menú, panel de la práctica, feria y
+  pausa) nacen **acoplados a una pared de la cabina**, grandes y a la altura de los ojos, y no flotan delante
+  del alumno. Se sueltan con el **grip del mando libre** (apuntando con **cualquiera de los dos rayos**) y
+  se vuelven a acoplar al soltarlos cerca de su sitio o con «Volver a la pared»: ver «Menús anclados a la
+  pared». El menú de mano no se suelta ni se acopla: va en la muñeca.
 
 Capturas de cada menú: [`capturas/menus/`](capturas/menus/) (se rehacen con
 `tools/capturas.sh navegacion`; rehechas el 16 nov 2026, con los paneles ya agrandados y «Antes de pintar»).
+
+## Menús anclados a la pared (18 nov 2026)
+
+**Problema:** con las gafas, los menús quedaban flotando delante del alumno y molestaban; cada panel nacía
+en el aire, a una distancia fija, y cada uno se colocaba a su manera. **Ahora** hay **un solo componente**
+(`AnclajePanel`, `ui/anclaje/`) que llevan todos los paneles de menú sin excepción, y se comportan igual.
+
+### Cómo se comportan (igual en todos, con mando y con ratón)
+
+1. **Acoplado por defecto.** El panel está pegado a una pared de la cabina, a la altura de los ojos, de
+   frente al alumno que mira la pared. Se ve **grande**: el panel se agranda con la distancia real a la
+   pared para verse con el mismo ángulo visual que a la distancia donde se validó (0,96 m el principal, 0,75
+   la pausa…). Cuesta lo mismo que antes: la imagen del panel (`SubViewport`) tiene la misma resolución;
+   solo cambia el tamaño del rectángulo.
+2. **Desacoplar.** Con el grip del mando libre (el gesto de siempre) apuntando al panel, y **moviendo la mano**
+   (6 cm: un toque sin querer no lo suelta), el panel se suelta de la pared, **viene hacia la mano** (a 1 m,
+   con su tamaño de panel suelto) y se lleva donde se quiera.
+3. **Acoplar.** Al llevarlo cerca de su zona de la pared lo atrae un **imán suave** (desde 1,4 m, hasta el 60 %
+   del camino) y a menos de 0,9 m sale el aviso amarillo **«SE ACOPLARÁ AQUÍ»** (un marco translúcido en la
+   pared). Al soltar el grip ahí, se pega solo con su orientación. Si se suelta más lejos, se queda donde está.
+   Mientras está suelto sale bajo el panel el botón **«Volver a la pared»**, que lo devuelve de golpe.
+4. **Un panel soltado se queda donde lo dejó** el alumno, también al cambiar de pantalla (por ejemplo, al empezar a
+   pintar), hasta que pulse «Volver a la pared» o entre un **alumno nuevo** (entonces todos vuelven a la pared:
+   el panel soltado era para la altura del anterior). Un panel acoplado, al cambiar de pantalla, va a su sitio
+   nuevo de la pared (el panel de la práctica tiene el suyo).
+5. **Pausa.** Al quitarse las gafas y volver a ponérselas (y al recentrar el espacio), la pausa sale **acoplada a su
+   sitio de la pared**. Si esa pared no está a la vista (más de 70° entre la mirada y su zona), aparece **delante
+   del alumno**, suelta, y se acopla al soltarla o con «Volver a la pared». El botón de menú del mando y Atrás
+   cierran la pausa sin apuntar. La pausa vuelve siempre a su sitio de la pared al abrirse, aunque el alumno la
+   hubiera soltado; mientras está abierta, el panel principal se aparta.
+6. **Escritorio.** Lo mismo con el ratón: la rueda pulsada sobre el panel y arrastrar lo suelta; soltarla cerca de
+   su sitio lo acopla; **doble clic de la rueda** sobre el panel o el botón «Volver a la pared» lo devuelven a la
+   pared. El mismo código decide el resultado con el mando y con el ratón (`AnclajePanel`: quien lo usa solo le
+   da la mano o el rayo del ratón).
+7. **El rayo acierta en paneles lejanos y sueltos.** Los acoplados están a unos 2,4 m de los ojos, dentro del
+   alcance del rayo (4 m). `tests/ui/test_puntero_paneles.gd` lanza, para cada panel del registro acoplado y
+   suelto, un rayo al centro de cada botón y comprueba que se pulsa ese botón y no otro (también «Volver a la
+   pared»); `tests/ui/test_pausa_gafas_puntero.gd`, lo mismo con la pausa tras perder y recuperar el foco y
+   tras recentrar el espacio.
+
+### Qué pared y dónde
+
+Se eligió la pared **derecha** (vista desde donde empieza el alumno mirando a la pieza), a 1,97 m de él, con el
+centro del panel **1,4 m por delante** de él a lo largo de la pared (se ve girando la cabeza unos 55°) y 0,34 m
+por debajo de los ojos (así los paneles, que miden ~1,7 m de alto, caben bajo el chaflán del techo, que empieza a
+2,2 m). Razones: no queda detrás de la pieza ni del caballete (comprobado con las 10 piezas), la mesa de
+preparación va a baja altura y por debajo de la línea de la vista, y la pared izquierda lleva la puerta de
+personal y el panel de mandos de la cabina. Los datos: `data/anclaje_paneles/por_defecto.tres` (una entrada
+por panel, con una pared por defecto común; cada panel puede llevar la suya). Con `tools/comprobar_menus.sh`:
+
+| Panel | Pantallas | Ojos → panel | Tamaño en la pared | Texto / título / botón (°) | Se ve |
+|---|---|---|---|---|---|
+| `portada` | menú principal, ajustes, salir | 2,44 m | 2,61 × 1,70 m | 1,04 / 2,00 / 2,96 | centro y 91 % |
+| `menu` | alumno, pieza, trabajo, equipo, práctica rápida, recuperar, repeticiones, resultados, tutorial, editor | 2,44 m | 2,38 × 1,71 m | 1,03 / 1,98 / 2,54 | centro y 91 % |
+| `practica` | pintando (reloj, ayudas, cobertura en directo) | 2,44 m | 2,35 × 1,69 m | 1,02 / 1,96 / 3,33 | centro y 91 % |
+| `feria` | espera, mano, tutorial, reto, evaluando, resultado | 2,44 m | 2,38 × 1,71 m | `tests/feria/test_legibilidad_feria.gd` | centro y 91 % |
+| `pausa` | inicio, ajustes, confirmar | 2,44 m | 1,90 × 1,46 m | 1,02 / 1,96 / 3,34 | centro y 83 % |
+| *(menú de mano)* | *fuera del registro* | *0,40 m (muñeca)* | *0,34 × 0,316 m* | *1,27 / — / 2,73* | *no se ancla* |
+
+«Se ve» es lo que no tapan la pieza, el caballete ni la mesa de preparación vistos desde los ojos de un alumno de
+pie, con cada pieza y la pistola en cualquiera de las dos manos; lo que se pierde es un rincón bajo detrás de
+una pieza ancha (el alerón). Los mínimos son los de `data/legibilidad/` (texto 1°, título 1,5°, botón 2,5°), ya
+medidos con la distancia real a la pared. **Los márgenes son pequeños** (texto a 1,03° frente al mínimo de 1°, los
+botones de «Antes de pintar» a 2,54° frente a 2,5°): los tamaños no se pueden reducir más sin incumplir los
+mínimos; si con las gafas se leen justos, el camino es acercar la pared (`adelante_m` menor, más de lado) o subir
+`factor_tamano`, mirando que quepa bajo el techo (`tools/comprobar_menus.sh` lo comprueba).
+
+### Cómo se cambia
+
+Todo está en `data/anclaje_paneles/por_defecto.tres` (`PENDIENTE VALIDAR (Fede)`, con las gafas puestas):
+
+| Qué | Campo |
+|---|---|
+| Pared por defecto, y la de cada panel (`izquierda`, `derecha`, `fondo`, `entrada`) | `pared_por_defecto`, `pared` de cada panel |
+| Cuánto se adelanta el panel a lo largo de la pared (desde donde empieza el alumno) y su altura respecto a los ojos | `adelante_m`, `altura_sobre_ojos_m` |
+| Tamaño acoplado: distancia y escala de referencia (legibilidad) y multiplicador | `distancia_ref_m`, `escala_ref`, `factor_tamano` |
+| Radio donde se pega al soltarlo, radio y fuerza del imán, cuánto hay que mover la mano para soltarlo, a qué distancia viene a la mano | `radio_acople_m`, `radio_iman_m`, `fuerza_iman`, `umbral_desacople_m`, `distancia_al_coger_m` |
+| **Qué pasa con un panel soltado al cambiar de pantalla**: `mantener_suelto` (se queda; **elegida**) o `acoplar` (cada pantalla nueva nace en la pared) | `regla_cambio_de_pantalla` |
+| Si un alumno nuevo devuelve los paneles a la pared | `acoplar_con_alumno_nuevo` |
+| Cuándo la pausa sale delante (ángulo máximo entre la mirada y la pared) y a qué distancia | `angulo_pared_visible_max_grados`, `distancia_delante_vr_m`, `distancia_delante_escritorio_m`, `bajada_delante_m` |
+
+La regla «mantener suelto» es la más cómoda: si el alumno ha puesto el panel donde le va bien, no tiene que
+recolocarlo en cada pantalla. Quien prefiera que cada pantalla nazca en la pared, cambia una línea.
+
+### Para mantenerlo
+
+- **Componente:** `ui/anclaje/anclaje_panel.gd` (`AnclajePanel`). Un panel nuevo lo recibe con
+  `AnclajePanel.instalar(panel, config, id, proveedor_de_contexto)` y se apunta en `RegistroPaneles.IDS`
+  (`ui/anclaje/registro_paneles.gd`) y en `data/anclaje_paneles/`. La lógica pura (paredes, sitio, tamaño,
+  imán, qué es «a la vista») está en `CalculoAnclaje` y se prueba en headless
+  (`tests/ui/test_calculo_anclaje.gd`).
+- **Registro único:** `tests/ui/test_anclaje_paneles.gd` recorre todos los `PanelMenu3D` de una partida y **falla
+  si aparece uno sin el componente**. El único panel que queda fuera, a propósito, es el **menú de mano** (el
+  de la muñeca: manómetro, caudal, abanico y lectura en vivo): nace en la muñeca y funciona como antes
+  (`agarrable = false`). El «asa» del botón «Volver a la pared» (un panelito del propio componente) tampoco
+  cuenta como panel de menú.
+- **Qué panel es el principal ahora:** `InterfazSesion` le dice al componente si el panel principal hace de
+  `menu`, `practica` (mientras se pinta) o `feria` (`establecer_modo_feria()`); la portada lleva su propio panel
+  `portada`. Ningún panel se coloca por su cuenta: se borró la colocación antigua (marcadores `PosicionMenu` y
+  `PosicionPintando`, `distancia_pausa_*`, la geometría de la portada y `data/panel_practica/` salvo el mapa).
+- **Portada sin gafas:** la cámara cinematográfica, con el menú a la vista, se queda mirando el panel de la
+  pared (`vista_menu`, `data/portada/`: `mirada_menu_hacia_pieza`, `retroceso_vista_menu_m`).
 
 ## Botones y teclas
 
@@ -29,7 +134,7 @@ la mano derecha; si el alumno es zurdo, se espeja solo.
 | B (mano de la pistola) | **Atrás** | Caudal + | Esc (en un menú) / 2 |
 | Joystick de la pistola | **Desplazar listas** y ajustar el valor elegido | Girar la pieza | Z / X (girar) |
 | Joystick del mando libre | Desplazar listas y ajustar el valor elegido | Igual (listas del panel apartado) | Flechas |
-| Grip del mando libre | Coger el panel y moverlo | Igual | Rueda pulsada |
+| Grip del mando libre | Soltar el panel de la pared y llevarlo; soltarlo cerca de su sitio lo acopla | Igual | Rueda pulsada (doble clic: «Volver a la pared») |
 | Botón de menú (izquierdo) | Abre y cierra la pausa | Igual | Esc (sin menú) |
 | X / Y (mando libre) | Menú de mano / ayudas | Igual | Tab / C |
 | Rueda del ratón | — | — | Desplaza la lista bajo el ratón |
@@ -54,7 +159,8 @@ mismo contexto, `tools/check.sh` falla y dice cuál.
 "Antes" es lo que había en `main` el 11 nov 2026, comprobado leyendo el código y pasando la
 comprobación de encaje al código antiguo; "ahora", lo que dice `tools/comprobar_menus.sh`.
 Tamaño de panel: el del preset de las Pico (la maqueta es la misma en el PC; en las Pico los
-paneles flotantes se dibujan al 75 % de píxeles).
+paneles flotantes se dibujan al 75 % de píxeles). La columna «¿Se mueve?» es la de antes del 18 nov: ahora
+todos los paneles menos el menú de mano están anclados a la pared y se sueltan con el grip.
 
 | Menú | Atrás / Aceptar antes | Atrás / Aceptar ahora | ¿Cabía? → ahora | ¿Se desplaza? | Mandos que desplazan (antes → ahora) | ¿Se mueve? |
 |---|---|---|---|---|---|---|
@@ -92,6 +198,9 @@ a su distancia** (la letra mide lo mismo que antes: se agranda el panel y los p�
 listas largas se reparten en columnas (piezas, trabajos, boquillas, tutorial, repeticiones) y los
 resultados en tres zonas. Un panel que se agranda más allá de eso obligaría a mover la cabeza, así que
 no se ha hecho.
+
+Las medidas de abajo son las del panel **suelto** (a la distancia donde se validó la legibilidad); acoplado a la
+pared se agranda para ocupar lo mismo en la vista desde allí (ver «Menús anclados a la pared»).
 
 | Panel | Antes | Ahora | Ojos → panel | Ocupa en la vista |
 |---|---|---|---|---|
@@ -232,14 +341,12 @@ pantallas distintas (por ejemplo, los defectos aparte de la nota): lo decides t�
 
 Reloj, distancia / velocidad / ángulo con semáforo, el **mapa de calor en directo** con su leyenda (azul =
 falta, gris = bien, rojo = sobra), «Dejar secar», «Terminar» (o «Terminar capa») y la capa actual, **todo
-a la vez**. Va **al lado de la mano que no lleva la pistola, algo por debajo de la vista y girado hacia el
-alumno**, a 0,75 m, a 42° de la dirección de la pieza, 0,25 m por debajo de los ojos, inclinado 20°. Se
-mide desde los ojos y la dirección alumno → pieza, no desde hacia dónde mire la cabeza. La distancia, el
-lado, la bajada, la inclinación y el ancho están en `data/panel_practica/por_defecto.tres` (con gafas y
-sin ellas por separado; `PENDIENTE VALIDAR (Fede)`). El alumno lo puede coger con el grip y moverlo: se
-queda donde lo deje. El mapa de calor es de **192 × 192** texels en el PC y **96 × 96** en las Pico
-(`lado_mapa_panel_cobertura` en `data/calidad/`), dibujado en un cuadrado de 330 px de la maqueta
-(~19 cm): ver `docs/rendimiento.md` para lo que cuesta.
+a la vez**. Va, como todos los paneles, **anclado a la pared de la cabina** (panel `practica` de
+`data/anclaje_paneles/`: mismo sitio que el menú, algo más pequeño). El alumno lo puede soltar con el grip y
+llevarlo donde le vaya bien; se queda donde lo deje (ver «Menús anclados a la pared»). El mapa de calor es de
+**192 × 192** texels en el PC y **96 × 96** en las Pico (`lado_mapa_panel_cobertura` en `data/calidad/`),
+dibujado en un cuadrado de 330 px de la maqueta (`data/panel_practica/`, `lado_mapa_px`): ver
+`docs/rendimiento.md` para lo que cuesta.
 
 ## Legibilidad (12 nov 2026)
 
@@ -257,23 +364,29 @@ mano) con la **distancia real de cada panel a los ojos** y fallan si alguno no l
 | Aire entre el texto y el borde de su cuadro | **5 %** | del lado menor del cuadro (botón, tarjeta o panel entero) |
 | Nada se corta | — | el texto cabe en su botón o etiqueta; nada se sale del panel ni necesita scroll horizontal |
 
-Distancia de los ojos al panel (con gafas): panel principal ≈ 0,96 m (alumno de 1,70 m de pie, panel en
-su sitio del menú); portada 1,12 m; pausa 0,75 m; menú de mano 0,40 m (supuesta, con el brazo
-flexionado: `PENDIENTE VALIDAR` con gafas). Paneles (tamaños de 13 nov 2026, ver arriba): principal 1,1 × 0,79 m
-(1408 × 1011 px), portada 1,2 × 0,78 m (1536 × 998), pausa 0,78 × 0,60 m (1138 × 853), menú de mano
-0,34 × 0,316 m (1000 × 930); el panel de la práctica, a 0,79 m.
+Distancia de los ojos al panel (con gafas): **desde el 18 nov 2026 es la real a la pared**: de los ojos del
+alumno de 1,70 m de pie en su sitio de la cabina (1,59 m de altura) al centro del panel acoplado, **2,44 m**
+para todos los paneles anclados (ver «Menús anclados a la pared»); el panel acoplado se agranda en proporción
+(`distancia_ref_m` y `factor_tamano` de `data/anclaje_paneles/`) y el comprobador mide con esa distancia y esa
+escala. Menú de mano 0,40 m (supuesta, con el brazo flexionado: `PENDIENTE VALIDAR` con gafas). Tamaños de los
+paneles sueltos (13 nov 2026, ver arriba): principal 1,1 × 0,79 m (1408 × 1011 px), portada 1,2 × 0,78 m
+(1536 × 998), pausa 0,78 × 0,60 m (1138 × 853), menú de mano 0,34 × 0,316 m (1000 × 930); el panel de la
+práctica, 0,8 m de ancho.
 
 Resultado del comprobador (el mínimo de cada columna entre todos los controles de ese menú):
 
 | Menú | Ojos → panel | Texto (°) | Título (°) | Botón (°) |
 |---|---|---|---|---|
-| Portada (inicio, ajustes, salir) | 1,12 m | 1,04 | 1,99 | 2,95 |
-| Alumno, pieza, trabajo, equipo, práctica rápida, recuperar, repeticiones, tutorial, resultados | 0,96 m | 1,22 | 2,34 | 2,99 |
-| Pausa (inicio, ajustes, confirmar) | 0,75 m | 1,39 | 2,67 | 4,54 |
+| Portada (inicio, ajustes, salir) | 2,44 m | 1,04 | 2,00 | 2,96 |
+| Alumno, pieza, trabajo, equipo, práctica rápida, recuperar, repeticiones, tutorial, resultados | 2,44 m | 1,03 | 1,98 | 2,54 |
+| Panel de la práctica (pintando) | 2,44 m | 1,02 | 1,96 | 3,33 |
+| Pausa (inicio, ajustes, confirmar) | 2,44 m | 1,02 | 1,96 | 3,34 |
 | Menú de mano | 0,40 m | 1,27 | — | 2,73 |
 
-Antes de este cambio: texto de 0,75° en la portada (1,12 m) y 0,86° en el panel principal, y botones de
-2,47° (portada) — por debajo de los mínimos.
+Antes del 12 nov: texto de 0,75° en la portada (1,12 m) y 0,86° en el panel principal, y botones de
+2,47° (portada) — por debajo de los mínimos. Antes del anclaje (13 nov): panel principal a 0,96 m con texto de
+1,22° y botones de 2,99°; portada a 1,12 m (1,04°); pausa a 0,75 m (1,39°). Con la pared a 2,44 m el margen es
+más estrecho (ver «Menús anclados a la pared»).
 
 ## Lectura y rendimiento
 

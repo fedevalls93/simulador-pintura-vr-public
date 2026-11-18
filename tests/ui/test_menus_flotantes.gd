@@ -105,9 +105,8 @@ func test_esc_abre_y_cierra_la_pausa_y_el_reloj_se_para() -> void:
 	var tiempo := GestorSesion.tiempo_pintando_s
 	await wait_physics_frames(20)
 	assert_eq(GestorSesion.tiempo_pintando_s, tiempo, "el reloj de la práctica no corre")
-	var camara := _rig().obtener_camara()
-	var hacia_panel := _interfaz().panel_pausa.global_position - camara.global_position
-	assert_gt(hacia_panel.dot(-camara.global_transform.basis.z), 0.5, "el menú aparece delante del alumno")
+	assert_true(_interfaz().panel_pausa.anclaje.acoplado, "el menú aparece acoplado a su pared, a la vista del alumno")
+	assert_true(_interfaz().panel_pausa.anclaje.pared_a_la_vista())
 	_tecla(KEY_ESCAPE)
 	assert_false(_interfaz().pausa_abierta())
 	assert_false(GestorSesion.en_pausa())
@@ -375,7 +374,9 @@ func test_lectura_en_vivo() -> void:
 
 # --- Coger paneles --------------------------------------------------------------------------
 
-func test_coger_el_panel_principal_con_la_rueda_y_recordar_el_sitio() -> void:
+## Con la rueda del ratón sobre el panel: el panel se coge y, si el ratón no se mueve, se queda en la pared
+## (el comportamiento al soltar está en tests/ui/test_anclaje_paneles.gd, con el mismo código para mando y ratón).
+func test_coger_el_panel_principal_con_la_rueda_no_lo_suelta_si_no_se_mueve() -> void:
 	var camara := _rig().obtener_camara()
 	var panel := _interfaz().panel
 	var sobre_panel := camara.unproject_position(panel.global_position)
@@ -385,19 +386,12 @@ func test_coger_el_panel_principal_con_la_rueda_y_recordar_el_sitio() -> void:
 	_vista.push_input(movimiento)
 	Input.warp_mouse(sobre_panel)
 	assert_true(_interfaz().coger_panel(null))
-	assert_true(_interfaz().agarre.llevando())
-	var antes := panel.global_position
-	# El "ratón" se mueve: se simula moviendo la mano del agarre.
-	_interfaz().agarre.mover(AgarrePanel.mano_del_raton(camara, sobre_panel + Vector2(200.0, 0.0)))
+	assert_true(_interfaz().llevando_panel())
+	var antes := panel.global_transform
 	_interfaz().soltar_panel()
-	var dejado := panel.transform
-	assert_gt(panel.global_position.distance_to(antes), 0.05, "el panel se ha movido")
-	await _empezar()
-	await wait_seconds(0.5)
-	assert_ne(panel.transform, dejado, "pintando va a su sitio de pintar")
-	GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA)
-	await wait_seconds(0.5)
-	assert_eq(panel.transform, dejado, "y en el menú vuelve donde lo dejó el alumno")
+	assert_false(_interfaz().llevando_panel())
+	assert_true(panel.anclaje.acoplado, "un clic de rueda sin mover el ratón lo deja en la pared")
+	assert_eq(panel.global_transform, antes)
 
 
 func test_agarre_mantiene_el_panel_respecto_a_la_mano() -> void:

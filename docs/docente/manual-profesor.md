@@ -742,7 +742,8 @@ de cambiarlos hay que **volver a generar** la versión de Windows (y la de las g
 | Tiempo, mezcla mínima, disolvente y consumibles de una práctica real (ahorro) | `data/ahorro/por_defecto.tres` | `minutos_preparacion`, `volumen_minimo_mezcla_ml`… |
 | Panel de cobertura en directo (encendido, cada cuánto, tamaño del mapa si el preset no lo dice) | `data/sesion/por_defecto.tres` | `panel_cobertura`, `intervalo_panel_cobertura_s`, `lado_mapa_panel_cobertura` |
 | Finura del mapa de calor en directo en el PC y en las Pico | `data/calidad/pc_alta.tres`, `data/calidad/pico_standalone.tres` | `lado_mapa_panel_cobertura` |
-| Dónde está el panel de la práctica (distancia, lado, altura, inclinación, ancho) y cuánto mide el mapa de calor | `data/panel_practica/por_defecto.tres` | `distancia_vr_m`, `angulo_lateral_vr_grados`, `bajada_vr_m`, `inclinacion_vr_grados`, `ancho_vr_m`, `lado_mapa_px` |
+| Dónde está cada panel de menú (la pared, cuánto se adelanta, la altura, el tamaño), el imán y qué pasa al cambiar de pantalla | `data/anclaje_paneles/por_defecto.tres` | `pared_por_defecto`, `adelante_m`, `altura_sobre_ojos_m`, `factor_tamano`, `radio_acople_m`, `radio_iman_m`, `regla_cambio_de_pantalla` |
+| Cuánto mide el mapa de calor en directo del panel de la práctica | `data/panel_practica/por_defecto.tres` | `lado_mapa_px` |
 | Vista de espectador (imágenes por segundo, resolución, suavizado) | `data/calidad/pc_alta.tres` | `frecuencia_vista_espectador_hz`, `resolucion_vista_espectador`, `suavizado_vista_espectador_s` |
 | Pesos de la nota, niveles, tope por zona crítica, lo que resta cada defecto | `data/evaluacion/por_defecto.tres` | `peso_espesor`, `umbral_apto`, `nota_tope_zona_critica`… |
 | Peso de cada zona, si es crítica, y el consejo que lee el alumno | `data/piezas/<pieza>.tres` | dentro de cada zona: `peso`, `critica`, `consejo` |

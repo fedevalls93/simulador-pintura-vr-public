@@ -4,8 +4,7 @@ extends Node3D
 ## mundo 3D (que se aparta mientras pinta) y, en el PC, la ventana del profesor.
 ##
 ## Uso: instanciar ui/interfaz_sesion.tscn en la escena principal, cerca del
-## caballete. Las posiciones del panel se ajustan moviendo los Marker3D
-## "PosicionMenu" y "PosicionPintando" en el editor.
+## caballete, y decirle dónde está la cabina con establecer_cabina().
 ## - Escritorio (sin gafas): crea un PunteroRaton (el ratón maneja el panel).
 ## - VR: quien monta el rig añade un PunteroMando a un mando con crear_puntero_mando().
 ## - Si las gafas se desconectan, quien monta el rig llama a usar_raton(true).
@@ -14,14 +13,15 @@ extends Node3D
 ## - F2 enseña u oculta la ventana del profesor.
 ## - F4 abre o cierra la vista de espectador (VistaEspectador, solo PC): lo que ve el
 ##   alumno, o la cabina desde fuera, para proyectarlo en clase.
-## - Menú de pausa (MenuPausa) en su propio panel flotante, delante del alumno:
-##   abrir_pausa() / cerrar_pausa(). Mientras está abierto, la práctica está en pausa
-##   (GestorSesion.pausar con PAUSA_MENU).
+## - Menú de pausa (MenuPausa) en su propio panel: abrir_pausa() / cerrar_pausa(). Mientras
+##   está abierto, la práctica está en pausa (GestorSesion.pausar con PAUSA_MENU).
 ## - Menú de mano (MenuMano) en un panel pequeño pegado a la muñeca del mando libre (o
-##   abajo a la derecha de la vista en escritorio): alternar_menu_mano().
-## - Cualquier panel agarrable se coge con coger_panel() (grip del mando libre o rueda
-##   pulsada) y se suelta con soltar_panel(); el panel principal recuerda dónde lo dejó
-##   el alumno en el menú y pintando.
+##   abajo a la derecha de la vista en escritorio): alternar_menu_mano(). NO se ancla a la
+##   pared ni se suelta: es el único panel fuera del registro (RegistroPaneles).
+## - Anclaje a la pared: el panel principal y la pausa llevan el componente AnclajePanel
+##   (ui/anclaje/): nacen acoplados a una pared de la cabina, se sueltan con coger_panel() (grip
+##   del mando libre o rueda pulsada) y se acoplan al soltarlos cerca de su zona o con «Volver a la
+##   pared». El panel principal cambia de sitio según lo que enseña: menú, práctica o feria.
 ## - Navegación común (ui/comun/marco_menu.gd): hay_menu_abierto(), atras(), aceptar() y
 ##   desplazar() llevan los botones A/B, Esc/Intro y los dos joysticks al menú que manda
 ##   (pausa > menú de mano > panel principal).
@@ -33,23 +33,14 @@ extends Node3D
 
 ## Crear la ventana del profesor (nunca en Android).
 @export var mostrar_panel_profesor: bool = true
-## Duración del movimiento del panel entre posiciones (s).
-@export var duracion_movimiento_s: float = 0.35
-
-@export_group("Panel de la práctica")
-## Dónde, de qué tamaño y con qué inclinación va el panel mientras se pinta (a un lado, el de la
-## mano que no lleva la pistola, algo por debajo de la vista y girado hacia el alumno):
-## data/panel_practica/por_defecto.tres. Sin cámara (tests) se usa el marcador PosicionPintando.
-@export var configuracion_panel_practica: ConfiguracionPanelPractica = null
+## Cómo se anclan los paneles a la pared (data/anclaje_paneles/por_defecto.tres).
+@export var configuracion_anclajes: ConfiguracionAnclajes = null
 
 @export_group("Menú de pausa")
-## 0,78 × 0,60 m: a 0,75 m de los ojos, unos 55° × 44° (máximo 60° × 45°).
+## 0,78 × 0,60 m: a 0,75 m de los ojos, unos 55° × 44° (máximo 60° × 45°). Es el tamaño del
+## panel suelto; acoplado a la pared se agranda con la distancia (data/anclaje_paneles/).
 @export var tamano_pausa_m: Vector2 = Vector2(0.78, 0.60)
 @export var resolucion_pausa_px: Vector2i = Vector2i(1138, 853)
-## Distancia a los ojos (m) y cuánto por debajo de ellos aparece.
-@export var distancia_pausa_vr_m: float = 0.75
-@export var distancia_pausa_escritorio_m: float = 0.9
-@export var bajada_pausa_m: float = 0.08
 
 @export_group("Menú de mano")
 ## 0,34 × 0,316 m a 0,40 m de los ojos: unos 46° × 43° (máximo 60° × 45°). Misma densidad de
@@ -83,14 +74,18 @@ var panel_pausa: PanelMenu3D = null
 var menu_pausa: MenuPausa = null
 var panel_mano: PanelMenu3D = null
 var menu_mano: MenuMano = null
-## Panel que lleva ahora el alumno en la mano (ver coger_panel()).
-var agarre := AgarrePanel.new()
 
-var _movimiento: Tween = null
-## Mando que lleva el panel cogido (null: el ratón).
-var _mando_agarre: Node3D = null
-## Dónde ha dejado el alumno el panel principal: "menu" / "pintando" -> Transform3D local.
-var _posiciones_propias: Dictionary = {}
+## Panel que lleva ahora el alumno en la mano (ver coger_panel()).
+var _panel_cogido: PanelMenu3D = null
+## Dónde está la cabina y dónde empieza el alumno (establecer_cabina()).
+var _hay_cabina: bool = false
+var _interior := AABB()
+var _pie := Transform3D.IDENTITY
+var _altura_pared_m: float = 2.2
+## El modo feria usa el panel principal con sus propias pantallas (establecer_modo_feria()).
+var _feria: bool = false
+## Había un alumno con nombre (para notar que entra uno nuevo).
+var _habia_alumno: bool = false
 ## El panel de la práctica está escondido porque la pausa está abierta.
 var _panel_oculto_por_pausa: bool = false
 ## A qué va pegado el menú de mano y cómo.
@@ -102,11 +97,13 @@ func _ready() -> void:
 	# Los menús funcionan aunque alguien pause el árbol (get_tree().paused).
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	panel = $PanelMenu as PanelMenu3D
-	if configuracion_panel_practica == null:
-		configuracion_panel_practica = ConfiguracionPanelPractica.por_defecto()
+	panel.top_level = true
+	if configuracion_anclajes == null:
+		configuracion_anclajes = ConfiguracionAnclajes.por_defecto()
 	menu = MenuSesion.new()
 	menu.name = "MenuSesion"
 	panel.establecer_contenido(menu)
+	AnclajePanel.instalar(panel, configuracion_anclajes, _perfil_del_panel_principal(), contexto_anclaje)
 	_crear_menu_pausa()
 	_crear_menu_mano()
 	usar_raton(not es_vr())
@@ -121,7 +118,8 @@ func _ready() -> void:
 		panel_profesor.camara_espectador_pedida.connect(func() -> void: vista_espectador.alternar_camara())
 		vista_espectador.visibilidad_cambiada.connect(panel_profesor.al_cambiar_proyeccion)
 	GestorSesion.estado_cambiado.connect(_al_cambiar_estado)
-	_colocar_panel(GestorSesion.estado, false)
+	GestorSesion.configuracion_cambiada.connect(_al_cambiar_configuracion)
+	_habia_alumno = not GestorSesion.alumno.is_empty()
 	# Las letras de todos los tamaños, dibujadas por adelantado en el menú (un tamaño por
 	# frame): al cambiar de pantalla o salir la nota no hay que dibujarlas de golpe.
 	PrecalentadorTexto.lanzar(TemaIndustrial.tema())
@@ -186,8 +184,6 @@ func _exit_tree() -> void:
 
 
 func _process(_delta: float) -> void:
-	if agarre.llevando():
-		agarre.mover(_mano_agarre())
 	if panel_mano != null and panel_mano.visible and _ancla_mano != null and is_instance_valid(_ancla_mano):
 		panel_mano.global_transform = _ancla_mano.global_transform * _transform_ancla_mano
 
@@ -203,9 +199,9 @@ func abrir_pausa(motivo: String = "") -> void:
 		return
 	cerrar_menu_mano()
 	menu_pausa.preparar(motivo)
-	# Mientras se pinta, el panel de la práctica queda a un lado y cerca: con la pausa delante se
-	# solaparían y el rayo podría acertar al que no toca. Se esconde hasta que la pausa se cierre.
-	if GestorSesion.estado == GestorSesion.ESTADO_PINTANDO and panel.visible:
+	# La pausa sale en su sitio de la pared, cerca del panel principal: se solaparían y el rayo
+	# podría acertar al que no toca. El principal se esconde hasta que la pausa se cierre.
+	if panel.visible:
 		panel.visible = false
 		_panel_oculto_por_pausa = true
 	panel_pausa.visible = true
@@ -214,15 +210,14 @@ func abrir_pausa(motivo: String = "") -> void:
 	pausa_cambiada.emit(true)
 
 
-## Pone el menú de pausa (si está abierto) delante de los ojos de ahora. Se llama al
-## abrirlo, al volver a ponerse las gafas y al recentrar el espacio de referencia: abierto
-## con las gafas en la mesa, o antes de recentrar, se quedaría en un sitio que ya no es
-## delante del alumno. Si el alumno lo lleva cogido, se queda donde él lo tiene.
+## Pone el menú de pausa (si está abierto) en su sitio: acoplado a su pared si el alumno la tiene a la
+## vista y, si no, delante de él (AnclajePanel.abrir()). Se llama al abrirlo, al volver a ponerse las
+## gafas y al recentrar el espacio de referencia: abierto con las gafas en la mesa, o antes de
+## recentrar, se quedaría en un sitio que ya no es el del alumno. Si el alumno lo lleva cogido, se
+## queda donde él lo tiene.
 func recolocar_pausa() -> void:
-	if not pausa_abierta() or agarre.panel == panel_pausa:
-		return
-	panel_pausa.colocar_delante_de(_camara(), distancia_pausa_vr_m if es_vr() else distancia_pausa_escritorio_m,
-			bajada_pausa_m)
+	if pausa_abierta():
+		panel_pausa.anclaje.abrir()
 
 
 ## Cierra el menú de pausa (Continuar). La práctica sigue si no hay otro motivo de
@@ -230,7 +225,7 @@ func recolocar_pausa() -> void:
 func cerrar_pausa() -> void:
 	if not pausa_abierta():
 		return
-	if agarre.panel == panel_pausa:
+	if _panel_cogido == panel_pausa:
 		soltar_panel()
 	panel_pausa.visible = false
 	_volver_a_enseñar_panel()
@@ -295,32 +290,96 @@ func menu_mano_abierto() -> bool:
 	return panel_mano != null and panel_mano.visible
 
 
-# --- Coger y mover paneles -----------------------------------------------------------
+# --- Anclaje de los paneles a la pared --------------------------------------------------
+
+## Le dice a la interfaz dónde está la cabina y dónde empieza el alumno (lo hace core/principal con lo
+## que da booth/): la caja interior, el sitio del alumno (suelo, −Z hacia la pieza) y hasta dónde sube la
+## pared recta. Con eso los paneles se acoplan a su pared.
+func establecer_cabina(interior: AABB, pie_alumno: Transform3D, altura_pared_m: float) -> void:
+	_interior = interior
+	_pie = pie_alumno
+	_altura_pared_m = altura_pared_m
+	_hay_cabina = interior.has_volume()
+	for p: PanelMenu3D in [panel, panel_pausa]:
+		p.anclaje.recolocar()
+
+
+## Lo que el anclaje necesita saber ahora: la cabina, los ojos de referencia del alumno (su estatura) y
+## su cabeza. null mientras no se sabe dónde está la cabina.
+func contexto_anclaje() -> ContextoAnclaje:
+	if not _hay_cabina:
+		return null
+	var contexto := ContextoAnclaje.new()
+	contexto.interior = _interior
+	contexto.pie = _pie
+	contexto.altura_pared_m = _altura_pared_m
+	var ajustes := AjustesJugador.compartidos()
+	if ajustes != null:
+		contexto.altura_ojos_m = ajustes.altura_ojos_m()
+	contexto.con_gafas = es_vr()
+	contexto.cabeza = _camara
+	return contexto
+
+
+## Qué panel del registro es el principal ahora: la feria, la práctica (pintando) o el menú.
+func _perfil_del_panel_principal() -> StringName:
+	if _feria:
+		return RegistroPaneles.FERIA
+	if GestorSesion.estado == GestorSesion.ESTADO_PINTANDO:
+		return RegistroPaneles.PRACTICA
+	return RegistroPaneles.MENU
+
+
+## El modo feria usa el panel principal con sus pantallas (core/principal / feria/ lo avisan): el panel
+## pasa a su sitio de la feria o vuelve al del menú.
+func establecer_modo_feria(activo: bool) -> void:
+	_feria = activo
+	panel.anclaje.establecer_perfil(_perfil_del_panel_principal())
+
+
+## Cada panel suelto vuelve a su sitio de la pared.
+func acoplar_todos() -> void:
+	for p: PanelMenu3D in [panel, panel_pausa]:
+		p.anclaje.volver_a_la_pared()
+
+
+## Entra un alumno nuevo: lo que el anterior dejó suelto vuelve a la pared (data/anclaje_paneles/).
+func _al_cambiar_configuracion() -> void:
+	var hay := not GestorSesion.alumno.is_empty()
+	if _habia_alumno and not hay and configuracion_anclajes.acoplar_con_alumno_nuevo:
+		acoplar_todos()
+	_habia_alumno = hay
+
 
 ## Coge el panel al que apunta el rayo de ese mando (o, con mando null, el que está bajo
 ## el ratón); si no apunta a ninguno, el que apunte el rayo de mando_alternativo (el
 ## alumno suele apuntar con la mano de la pistola). El panel sigue a `mando`.
-## Devuelve true si ha cogido alguno.
+## Devuelve true si ha cogido alguno. Lo que pasa después (soltarse de la pared, imán, acoplarse)
+## lo decide el componente AnclajePanel, igual con mando que con ratón.
 func coger_panel(mando: Node3D = null, mando_alternativo: Node3D = null) -> bool:
-	if agarre.llevando():
+	if llevando_panel():
 		return true
 	var objetivo := _panel_bajo(mando)
 	if objetivo == null and mando_alternativo != null and is_instance_valid(mando_alternativo):
 		objetivo = _panel_bajo(mando_alternativo)
-	if objetivo == null:
+	if objetivo == null or objetivo.anclaje == null:
 		return false
-	_mando_agarre = mando
-	if objetivo == panel and _movimiento != null:
-		_movimiento.kill()
-	return agarre.coger(objetivo, _mano_agarre())
+	if not objetivo.anclaje.coger(_mano_de.bind(mando)):
+		return false
+	_panel_cogido = objetivo
+	return true
 
 
-## Suelta el panel cogido. Si es el principal, recuerda el sitio para esta fase.
+## Suelta el panel cogido: cerca de su zona se acopla a la pared; si no, se queda donde está.
 func soltar_panel() -> void:
-	var suelto := agarre.soltar()
-	_mando_agarre = null
-	if suelto == panel:
-		_posiciones_propias[_clave_posicion(GestorSesion.estado)] = panel.transform
+	if _panel_cogido != null and is_instance_valid(_panel_cogido) and _panel_cogido.anclaje != null:
+		_panel_cogido.anclaje.soltar()
+	_panel_cogido = null
+
+
+func llevando_panel() -> bool:
+	return _panel_cogido != null and is_instance_valid(_panel_cogido) and _panel_cogido.anclaje != null \
+			and _panel_cogido.anclaje.llevando()
 
 
 # --- Navegación común de los menús (MarcoMenu) -------------------------------------------
@@ -418,57 +477,7 @@ func _puntero_con_panel(mandos: Array) -> PunteroMenu:
 func _al_cambiar_estado(estado: StringName) -> void:
 	if estado != GestorSesion.ESTADO_PINTANDO:
 		_volver_a_enseñar_panel()
-	_colocar_panel(estado, true)
-
-
-## Mientras se pinta, el panel se aparta y se hace más pequeño (o va donde lo dejó el
-## alumno en esa fase).
-func _colocar_panel(estado: StringName, animar: bool) -> void:
-	if agarre.panel == panel:
-		return
-	var nombre := ^"PosicionPintando" if estado == GestorSesion.ESTADO_PINTANDO else ^"PosicionMenu"
-	var destino := get_node_or_null(nombre) as Node3D
-	if destino == null:
-		return
-	var final: Transform3D = _posiciones_propias.get(_clave_posicion(estado), destino.transform)
-	if estado == GestorSesion.ESTADO_PINTANDO and not _posiciones_propias.has("pintando"):
-		var camara := _camara()
-		if camara != null and camara.is_inside_tree():
-			final = global_transform.affine_inverse() * transformacion_panel_practica(camara.global_position, es_vr())
-	if _movimiento != null:
-		_movimiento.kill()
-	if not animar or duracion_movimiento_s <= 0.0:
-		panel.transform = final
-		return
-	_movimiento = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_movimiento.tween_property(panel, ^"transform", final, duracion_movimiento_s)
-
-
-## Dónde queda (en coordenadas del mundo) el panel de la práctica para unos ojos en `ojos`: a un
-## lado, el de la mano que no lleva la pistola, algo por debajo y girado hacia el alumno. Es lo
-## que usan la práctica y la comprobación de legibilidad (tools/comprobar_menus.sh).
-func transformacion_panel_practica(ojos: Vector3, vr: bool) -> Transform3D:
-	var ajustes := AjustesJugador.compartidos()
-	var pistola_a_la_derecha := ajustes == null or ajustes.mano_dominante == AjustesJugador.MANO_DERECHA
-	return configuracion_panel_practica.transformacion(ojos, global_position, vr, pistola_a_la_derecha, panel.tamano_m.x)
-
-
-## Pone el panel de la práctica (si se está pintando y el alumno no lo ha movido) donde toca
-## para unos ojos de ahora. Se llama al recentrar el espacio de referencia, como la pausa.
-func recolocar_panel_practica() -> void:
-	if GestorSesion.estado != GestorSesion.ESTADO_PINTANDO or agarre.panel == panel \
-			or _posiciones_propias.has("pintando"):
-		return
-	var camara := _camara()
-	if camara == null or not camara.is_inside_tree():
-		return
-	if _movimiento != null:
-		_movimiento.kill()
-	panel.global_transform = transformacion_panel_practica(camara.global_position, es_vr())
-
-
-static func _clave_posicion(estado: StringName) -> String:
-	return "pintando" if estado == GestorSesion.ESTADO_PINTANDO else "menu"
+	panel.anclaje.establecer_perfil(_perfil_del_panel_principal())
 
 
 func _crear_menu_pausa() -> void:
@@ -479,6 +488,7 @@ func _crear_menu_pausa() -> void:
 	menu_pausa.continuar_pedido.connect(cerrar_pausa)
 	menu_pausa.cambiar_pieza_pedido.connect(func() -> void: menu.ir_a_paso(MenuSesion.PASO_PIEZA))
 	menu_pausa.medir_estatura_pedido.connect(func() -> void: medir_estatura_pedido.emit())
+	AnclajePanel.instalar(panel_pausa, configuracion_anclajes, RegistroPaneles.PAUSA, contexto_anclaje)
 
 
 func _crear_menu_mano() -> void:
@@ -533,9 +543,10 @@ func _panel_bajo(mando: Node3D) -> PanelMenu3D:
 	return puntero.panel if puntero.panel.agarrable else null
 
 
-func _mano_agarre() -> Transform3D:
-	if _mando_agarre != null and is_instance_valid(_mando_agarre):
-		return _mando_agarre.global_transform
+## La mano que lleva el panel: la del mando (con gafas) o el rayo del ratón (sin ellas).
+func _mano_de(mando: Node3D) -> Transform3D:
+	if mando != null and is_instance_valid(mando):
+		return mando.global_transform
 	var camara := _camara()
 	if camara == null:
 		return Transform3D.IDENTITY

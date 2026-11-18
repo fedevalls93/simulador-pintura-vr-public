@@ -101,6 +101,7 @@ func activar() -> void:
 	GestorSesion.estado_cambiado.connect(_al_cambiar_estado_gestor)
 	_interfaz.menu.suspender(true)
 	_interfaz.panel.establecer_contenido(pantallas)
+	_interfaz.establecer_modo_feria(true)
 	_rig.reguladores_bloqueados = true
 	_entrar_espera()
 	set_process(true)
@@ -138,6 +139,7 @@ func desactivar() -> void:
 		pantallas = null
 	if _interfaz != null:
 		_interfaz.menu.suspender(false)
+		_interfaz.establecer_modo_feria(false)
 	if _rig != null:
 		_rig.reguladores_bloqueados = false
 	print("[feria] Modo feria desactivado.")

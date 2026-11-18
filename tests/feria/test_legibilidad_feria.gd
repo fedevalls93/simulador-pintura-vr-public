@@ -16,6 +16,7 @@ var _feria: ControladorFeria
 var _interfaz: InterfazSesion
 var _criterios: ConfiguracionLegibilidad
 var _estado: EstadoFeria
+var _duracion_movimiento: float = 0.0
 
 
 func before_all() -> void:
@@ -41,12 +42,14 @@ func before_all() -> void:
 	_principal = ESCENA.instantiate()
 	_vista.add_child(_principal)
 	_interfaz = _principal.get("interfaz") as InterfazSesion
-	_interfaz.duracion_movimiento_s = 0.0
+	_duracion_movimiento = _interfaz.configuracion_anclajes.duracion_movimiento_s
+	_interfaz.configuracion_anclajes.duracion_movimiento_s = 0.0
 	_feria = _principal.get("feria") as ControladorFeria
 	await wait_physics_frames(4)
 
 
 func after_all() -> void:
+	_interfaz.configuracion_anclajes.duracion_movimiento_s = _duracion_movimiento
 	TareaSegundoPlano.esperar_todas()
 	_vista.queue_free()
 	await wait_physics_frames(2)
@@ -58,14 +61,7 @@ func after_all() -> void:
 	GestorSesion.restablecer()
 
 
-## Los ojos de un visitante de pie en su sitio de la cabina.
-func _ojos() -> Vector3:
-	var jugador := ConfiguracionJugador.por_defecto()
-	return _principal.get("cabina").obtener_punto_alumno().origin \
-			+ Vector3.UP * jugador.estatura_defecto_m * jugador.proporcion_ojos_estatura
-
-
-## Pone la pantalla de una fase del flujo en el panel, donde la pone la partida con gafas.
+## Pone la pantalla de una fase del flujo en el panel, anclado a su sitio de la feria en la pared.
 func _mostrar(fase: StringName) -> Dictionary:
 	_feria.flujo.reiniciar()
 	match fase:
@@ -95,11 +91,7 @@ func _mostrar(fase: StringName) -> Dictionary:
 					_feria.config.consejos["distancia_cerca"], _feria.config.consejos["velocidad_rapida"],
 					_feria.config.consejos["sin_cubrir"]]))
 	await wait_physics_frames(6)
-	var panel := _interfaz.panel
-	var id := &"pintando" if fase == FlujoFeria.TUTORIAL or fase == FlujoFeria.RETO else &"alumno"
-	if id == &"pintando":
-		panel.global_transform = _interfaz.transformacion_panel_practica(_ojos(), true)
-	return {"panel": panel, "raiz": _feria.pantallas, "id": id}
+	return {"panel": _interfaz.panel, "raiz": _feria.pantallas, "id": &"feria"}
 
 
 func test_todas_las_pantallas_de_feria_cumplen_los_minimos_de_legibilidad() -> void:

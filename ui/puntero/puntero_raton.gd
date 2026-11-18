@@ -2,8 +2,8 @@ class_name PunteroRaton
 extends Node
 ## Puntero de escritorio: el ratón maneja los paneles 3D a través de la cámara activa.
 ##
-## Clic izquierdo = pulsar, rueda = desplazar, y el teclado escribe en el campo de
-## texto que tenga el foco. Cuando el ratón está sobre un panel, el evento se
+## Clic izquierdo = pulsar, rueda = desplazar, doble clic de la rueda pulsada = devolver el panel a
+## la pared, y el teclado escribe en el campo de texto que tenga el foco. Cuando el ratón está sobre un panel, el evento se
 ## marca como usado para que no llegue a la pistola (gun/ / xr/), y la señal
 ## apuntando_a_panel_cambiado avisa para que la pistola no pinte mientras tanto
 ## (core/principal la conecta con RigAlumno.establecer_gatillo_bloqueado).
@@ -44,6 +44,11 @@ func _input(evento: InputEvent) -> void:
 							puntero.pulsar(false)
 							usado = true
 						_clic_en_panel = false
+				MOUSE_BUTTON_MIDDLE:
+					# Doble clic de la rueda sobre un panel: lo devuelve a su sitio de la pared (AnclajePanel). La
+					# rueda pulsada una vez lo coge: eso lo lleva quien monta la escena (acción «coger_panel»).
+					if boton.pressed and boton.double_click and puntero.panel != null and puntero.panel.anclaje != null:
+						puntero.panel.anclaje.volver_a_la_pared()
 				MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
 					if boton.pressed:
 						usado = puntero.rueda(boton.button_index == MOUSE_BUTTON_WHEEL_UP)

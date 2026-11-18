@@ -18,7 +18,7 @@ del derecho es el botón Pico, que es del sistema).
 | Izquierdo | Botón de menú (☰) | Abrir y cerrar el **menú de pausa** | Esc (pintando; en un menú, Esc es Atrás) |
 | Libre | X | Abrir y cerrar el **menú de mano** | Tab |
 | Libre | Y | Encender y apagar las ayudas visuales (cono e indicador de distancia). Solo en aprendizaje | C |
-| Libre | Grip (lateral) | **Coger un panel** y dejarlo donde se quiera (mantener apretado), apuntándolo con cualquiera de los dos rayos | Rueda del ratón pulsada |
+| Libre | Grip (lateral) | **Soltar un panel de la pared** y llevarlo donde se quiera (mantener apretado y mover), apuntándolo con cualquiera de los dos rayos. Al soltarlo cerca de su sitio de la pared, se acopla solo | Rueda del ratón pulsada (doble clic de la rueda: lo devuelve a la pared) |
 | Libre | Joystick | Bajar y subir por las listas; con el menú de mano abierto, elegir fila (arriba/abajo) y cambiar su valor (izquierda/derecha) | Flechas |
 
 Todos los menús tienen **Atrás** abajo a la izquierda y, si hay algo que decidir, **Aceptar**
@@ -85,10 +85,19 @@ La **boquilla** no está aquí: es parte de la pistola elegida antes de pintar (
 
 ## Mover los paneles
 
-Cualquier panel (el del menú de la práctica, el de pausa, el de la portada…) se coge
-apuntándole con cualquiera de los dos rayos y **apretando el grip del mando libre**: el panel va pegado a la mano hasta soltarlo. En el ordenador,
-con la rueda del ratón pulsada. El panel de la práctica recuerda dónde lo deja el alumno en el
-menú y, por separado, mientras pinta. El menú de mano no se coge (va en la muñeca).
+Todos los paneles (portada, menú, panel de la práctica, feria y pausa) están **anclados a una pared de la
+cabina**, con el mismo comportamiento (detalle en `docs/menus.md`, «Menús anclados a la pared»):
+
+- **Soltarlo de la pared:** apuntarle con cualquiera de los dos rayos y **apretar el grip del mando libre**, y
+  mover la mano: el panel se suelta, viene hacia la mano y se lleva donde se quiera. Un toque sin mover
+  la mano no lo suelta. En el ordenador, con la rueda del ratón pulsada y arrastrando.
+- **Volver a acoplarlo:** llevarlo cerca de su sitio de la pared (lo atrae un imán suave y sale el aviso
+  amarillo «SE ACOPLARÁ AQUÍ») y soltar el grip. O pulsar **«Volver a la pared»** (el botón bajo el panel,
+  que solo sale con el panel suelto), o, en el ordenador, **doble clic de la rueda** sobre el panel.
+- Un panel soltado se queda donde lo dejaste, también al cambiar de pantalla, hasta que entre otro alumno.
+- La **pausa** sale siempre acoplada a su sitio de la pared; si no estás mirando hacia esa pared, sale
+  delante de ti y se acopla al soltarla o con «Volver a la pared».
+- El **menú de mano** no se suelta ni se acopla (va en la muñeca).
 
 ## Cómo se cambia
 

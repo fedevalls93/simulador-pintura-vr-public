@@ -1,0 +1,100 @@
+[gd_resource type="Resource" script_class="ConfiguracionAnclajes" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://ui/anclaje/configuracion_anclajes.gd" id="1_config"]
+[ext_resource type="Script" path="res://ui/anclaje/ficha_anclaje_panel.gd" id="2_ficha"]
+
+; Paneles de menú anclados a una pared de la cabina (ui/anclaje/, docs/menus.md, «Menús anclados a la
+; pared»). Todos los paneles de menú menos el de la muñeca (menú de mano) se comportan igual: nacen
+; acoplados aquí, se sueltan con el grip del mando libre (o la rueda pulsada) y se vuelven a acoplar
+; al soltarlos cerca de su zona o con «Volver a la pared».
+; Todos estos valores son de comodidad, no de pintura: se ajustan con las gafas puestas.
+; PENDIENTE VALIDAR (Fede): paredes, sitio, tamaño, imán y regla de cambio de pantalla.
+;
+; Paredes, vistas desde donde empieza el alumno mirando a la pieza: «izquierda», «derecha», «fondo»
+; (detrás de la pieza) y «entrada» (detrás de él). Se eligió la «derecha»: se ve girando la cabeza unos
+; 50°, no queda detrás de la pieza ni del caballete, y la mesa de preparación va en el lado de la mano
+; libre (a baja altura, bajo la línea de la vista). tools/comprobar_menus.sh lo comprueba para
+; todas las piezas y las dos manos. La «izquierda» lleva la puerta de personal y el panel de mandos.
+;
+; Tamaño: el panel acoplado se agranda en proporción a su distancia real a la pared, para verse con el
+; mismo ángulo visual que a la distancia donde se validó la legibilidad (distancia_ref_m, con su
+; escala_ref); factor_tamano lo ajusta (menos de 1 = más pequeño, mientras se sigan cumpliendo los
+; mínimos de data/legibilidad/ con la distancia real a la pared).
+
+[sub_resource type="Resource" id="Panel_portada"]
+script = ExtResource("2_ficha")
+id = &"portada"
+adelante_m = 1.4
+altura_sobre_ojos_m = -0.34
+distancia_ref_m = 1.12
+escala_ref = 1.0
+factor_tamano = 1.0
+
+[sub_resource type="Resource" id="Panel_menu"]
+script = ExtResource("2_ficha")
+id = &"menu"
+adelante_m = 1.4
+altura_sobre_ojos_m = -0.34
+distancia_ref_m = 0.96
+escala_ref = 1.0
+factor_tamano = 0.85
+
+[sub_resource type="Resource" id="Panel_practica"]
+script = ExtResource("2_ficha")
+id = &"practica"
+adelante_m = 1.4
+altura_sobre_ojos_m = -0.34
+distancia_ref_m = 0.79
+escala_ref = 0.727
+factor_tamano = 0.95
+
+[sub_resource type="Resource" id="Panel_feria"]
+script = ExtResource("2_ficha")
+id = &"feria"
+adelante_m = 1.4
+altura_sobre_ojos_m = -0.34
+distancia_ref_m = 0.96
+escala_ref = 1.0
+factor_tamano = 0.85
+
+[sub_resource type="Resource" id="Panel_pausa"]
+script = ExtResource("2_ficha")
+id = &"pausa"
+adelante_m = 1.4
+altura_sobre_ojos_m = -0.34
+distancia_ref_m = 0.75
+escala_ref = 1.0
+factor_tamano = 0.75
+acoplar_al_abrir = true
+
+[resource]
+script = ExtResource("1_config")
+id = "por_defecto"
+pared_por_defecto = &"derecha"
+separacion_pared_m = 0.03
+; Soltar y acoplar. Coger el panel de la pared y mover la mano 6 cm lo suelta; viene a 1 m de la mano.
+; Al llevarlo a menos de 1,4 m de su zona lo atrae un imán suave (60 % del camino al llegar a su borde);
+; soltarlo a menos de 0,9 m lo pega a la pared. Radios grandes porque la pared está a unos 2 m y el
+; brazo llega a ~1,3 m de la cabeza con el panel a 1 m de la mano.
+umbral_desacople_m = 0.06
+distancia_al_coger_m = 1.0
+radio_acople_m = 0.9
+radio_iman_m = 1.4
+fuerza_iman = 0.6
+duracion_movimiento_s = 0.35
+; Cambio de pantalla: «mantener_suelto» (el panel soltado sigue donde el alumno lo dejó, también al
+; empezar a pintar) o «acoplar» (cada pantalla nueva vuelve a la pared). Con alumno nuevo, todos vuelven.
+regla_cambio_de_pantalla = &"mantener_suelto"
+acoplar_con_alumno_nuevo = true
+; La pausa sale acoplada si su zona está a menos de 70° de la mirada; si no, aparece delante.
+angulo_pared_visible_max_grados = 70.0
+distancia_delante_vr_m = 0.75
+distancia_delante_escritorio_m = 0.9
+bajada_delante_m = 0.08
+; «Volver a la pared»: un botón en un panelito bajo el panel mientras está suelto.
+boton_volver_px = Vector2(440, 72)
+boton_volver_ancho_m = 0.5
+boton_volver_separacion_m = 0.02
+color_aviso = Color(0.95, 0.72, 0.02, 0.35)
+grosor_borde_aviso_m = 0.04
+paneles = Array[ExtResource("2_ficha")]([SubResource("Panel_portada"), SubResource("Panel_menu"), SubResource("Panel_practica"), SubResource("Panel_feria"), SubResource("Panel_pausa")])

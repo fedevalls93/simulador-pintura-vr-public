@@ -64,6 +64,13 @@ const RUTA_POR_DEFECTO := "res://data/portada/por_defecto.tres"
 ## Con gafas: distancia del alumno a la pieza (m). La cabeza no se mueve nunca sola:
 ## lo que se mueve es la pieza (mover la cámara en VR marea).
 @export var distancia_vr_m: float = 0.0
+## Sin gafas, con el menú a la vista: la cámara mira al panel (anclado a la pared) y, de ahí, hacia la
+## pieza esta fracción del camino (0 = al centro del panel; 1 = al centro de la pieza), para que
+## también se vea. PENDIENTE VALIDAR (Fede): como se ve en la ventana.
+@export_range(0.0, 1.0) var mirada_menu_hacia_pieza: float = 0.0
+## Sin gafas, con el menú a la vista: cuánto se echa atrás la cámara respecto a los ojos del alumno de pie
+## (m), para que el panel de la pared entre entero en la imagen. PENDIENTE VALIDAR (Fede).
+@export var retroceso_vista_menu_m: float = 0.0
 ## Dirección del aire en la cabina (en ejes de la cabina): de la admisión a la extracción
 ## (en la cabina de tiro descendente, del techo al suelo). La bruma de pulverizado deriva hacia allí.
 @export var direccion_aire: Vector3 = Vector3.RIGHT

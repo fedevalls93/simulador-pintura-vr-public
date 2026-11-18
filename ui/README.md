@@ -41,9 +41,8 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
    equipo»** (`PantallaEntreCapas`) la abre para el producto de la capa elegida (`PantallaEquipo.new(menu, capa)`;
    `MenuSesion.mostrar_equipo_entre_capas()`): se puede cambiar de boquilla, presión, abanico y color antes de la capa
    siguiente; **Atrás** y **Listo** vuelven a las capas con la misma capa elegida.
-5. **Cuenta atrás** → **Pintando** (el panel se va **a un lado, el de la mano libre, por debajo de la
-   vista y girado hacia el alumno**: `InterfazSesion.transformacion_panel_practica()` con
-   `data/panel_practica/`; en aprendizaje muestra distancia, velocidad y ángulo con semáforo y el
+5. **Cuenta atrás** → **Pintando** (el panel pasa a su sitio de la práctica **en la misma pared de la cabina**:
+   panel `practica` de `data/anclaje_paneles/`; en aprendizaje muestra distancia, velocidad y ángulo con semáforo y el
    **panel de cobertura**, `comun/panel_cobertura.gd`: mapa de calor grande con leyenda, leído cada 1,5 s
    y calculado en otro hilo; su lado en texels sale del preset de calidad) → **Terminar**. **Ayuda de oreo**
    (solo aprendizaje): en el pie, entre «Cancelar» y «Dejar secar», «Mano húmeda: espera 10 min antes de repasar» mientras
@@ -98,6 +97,26 @@ escena y dejaba el simulador bloqueado. En VR se escribe con `TecladoVirtual`. A
 `PanelMenu3D` se lo quita a cualquier `LineEdit`/`TextEdit` que aparezca dentro del panel, y
 `tests/test_teclado_sistema.gd` falla si algún fichero crea un campo de otra manera.
 
+## Anclaje de los paneles a la pared (`anclaje/`)
+
+Todos los paneles de menú (portada, menú, práctica, feria y pausa) llevan **un solo componente**,
+`AnclajePanel`: nacen acoplados a una pared de la cabina, se sueltan con el grip del mando libre (o la rueda
+pulsada), se acoplan al soltarlos cerca de su zona (imán y aviso «se acoplará aquí») o con «Volver a la
+pared», y un panel soltado se queda donde está. Comportamiento, datos y tabla de tamaños: `docs/menus.md`,
+«Menús anclados a la pared».
+
+| Fichero | Qué es |
+|---|---|
+| `anclaje_panel.gd` | `AnclajePanel`: el componente (coger, llevar, imán, acoplar, perfiles, `abrir()` de la pausa, asa «Volver a la pared»). |
+| `calculo_anclaje.gd` | `CalculoAnclaje`: lógica pura (paredes, sitio y escala, imán, decisión al soltar, «a la vista»). |
+| `configuracion_anclajes.gd`, `ficha_anclaje_panel.gd` | Datos de `data/anclaje_paneles/por_defecto.tres`. |
+| `contexto_anclaje.gd` | `ContextoAnclaje`: cabina, sitio del alumno, estatura y cabeza (datos, no nodos). |
+| `registro_paneles.gd` | `RegistroPaneles`: ids de los paneles y la excepción (el menú de mano). |
+
+`InterfazSesion.establecer_cabina()` le dice dónde está la cabina (lo llama core/principal);
+`establecer_modo_feria()` cambia el papel del panel principal; `coger_panel()` / `soltar_panel()` son los de
+siempre. El **menú de mano queda fuera**: nace en la muñeca y no se suelta ni se acopla.
+
 Los dos usan la misma lógica (`PunteroMenu`), así que lo que funciona con el ratón funciona con el mando.
 
 **Dos tamaños por panel:** `resolucion_logica_px` (la maqueta: las coordenadas de los controles) y
@@ -106,9 +125,10 @@ Los dos usan la misma lógica (`PunteroMenu`), así que lo que funciona con el r
 a la maqueta (`pixel_a_maqueta()`) antes de empujar el evento al SubViewport; el SubViewport reparte los
 eventos en coordenadas de maqueta. Sin esa conversión el clic cae al 75 % del sitio (fallo visto con las
 gafas en la pausa). `tests/ui/test_puntero_paneles.gd` lo vigila: el rayo al centro de cada botón de
-cada menú pulsa ese botón y no otro. La pausa se coloca delante de los ojos al abrirla, al ponerse las
-gafas y al recentrar (`InterfazSesion.recolocar_pausa()`, `RigAlumno.pose_recentrada`); el botón de menú
-del mando y Atrás la cierran sin apuntar.
+cada menú pulsa ese botón y no otro, con cada panel acoplado y suelto. La pausa se acopla a su sitio de la
+pared (o sale delante si el alumno no la tiene a la vista) al abrirla, al ponerse las gafas y al recentrar
+(`InterfazSesion.recolocar_pausa()`, `RigAlumno.pose_recentrada`); el botón de menú del mando y Atrás la
+cierran sin apuntar.
 
 **Sonido de los botones:** todos los botones se crean con `ComponentesUI.boton()` u
 `opcion()` (o, si se crean a mano, pasan por `ComponentesUI.avisar_al_pulsar()`), y al
@@ -126,8 +146,8 @@ encima sigue siendo de la pistola, para que el gatillo no se quede apretado.
 Explicación para Fede: [`docs/controles.md`](../docs/controles.md). Capturas: `pausa-*.png`,
 `mano-*.png` en `docs/capturas/` (`tools/capturas.sh menus`).
 
-- **Menú de pausa** (`pausa/menu_pausa.gd`, `MenuPausa`): en su propio panel flotante que
-  `InterfazSesion.abrir_pausa(motivo)` pone delante del alumno. Mientras está abierto pide la
+- **Menú de pausa** (`pausa/menu_pausa.gd`, `MenuPausa`): en su propio panel, anclado a la pared, que
+  `InterfazSesion.abrir_pausa(motivo)` acopla a su sitio (o pone delante del alumno si no ve la pared). Mientras está abierto pide la
   pausa `InterfazSesion.PAUSA_MENU` a GestorSesion (reloj parado, pistola bloqueada; la pistola
   tampoco publica telemetría, así que el tiempo en pausa no cuenta, tampoco en examen).
   Continuar, Reiniciar pieza (`GestorSesion.reiniciar_pieza()`), Cambiar de pieza
@@ -144,9 +164,9 @@ Explicación para Fede: [`docs/controles.md`](../docs/controles.md). Capturas: `
   umbrales de evaluation/), color (`GestorSesion.establecer_color`, solo entre piezas), ayudas
   (`ayudas_pedidas`, las decide core/principal) y pausa. En examen, solo los pomos. Joystick:
   `mover_seleccion()` / `ajustar_seleccion()`.
-- **Coger paneles** (`puntero/agarre_panel.gd`): `InterfazSesion.coger_panel(mando, alternativo)`
-  coge el panel bajo el rayo de ese mando (o del alternativo) (o bajo el ratón con `null`) y lo lleva pegado hasta
-  `soltar_panel()`. El panel principal recuerda el sitio por fase (menú / pintando).
+- **Coger paneles** (`puntero/agarre_panel.gd`, usado por `AnclajePanel`): `InterfazSesion.coger_panel(mando,
+  alternativo)` coge el panel bajo el rayo de ese mando (o del alternativo) (o bajo el ratón con `null`) y lo
+  lleva pegado hasta `soltar_panel()`; lo que pasa al soltarlo (acoplar o dejarlo) lo decide el componente.
 - **Joystick en listas** (los dos mandos): `InterfazSesion.desplazar(paso_x, paso_y, mando,
   mando_alternativo)`: con el menú de mano abierto, lo maneja; si no, arriba/abajo desplaza la
   lista bajo el rayo de ese mando (o del otro; si ninguno apunta, la del menú que manda) e
@@ -195,7 +215,7 @@ panel a los ojos (texto ≥ 1°, títulos ≥ 1,5°, botones ≥ 2,5°, 5 % de a
 ## Interfaz pública
 
 - Escena `interfaz_sesion.tscn` (`InterfazSesion`): se pone en la escena principal con el mismo
-  origen que el caballete. Marcadores `PosicionMenu` (sitio del menú) y `PosicionPintando` (solo sin cámara: con ella, el panel de la práctica se coloca según `data/panel_practica/`).
+  origen que el caballete. Sin marcadores de posición: los paneles van a su pared (`establecer_cabina()` y `data/anclaje_paneles/`).
 - `InterfazSesion.crear_puntero_mando(mando: XRController3D) -> PunteroMando`.
 - `MenuSesion.abrir_tutorial(nombre) -> bool`, `MenuSesion.tutorial_disponible()`.
 - `InterfazSesion.usar_raton(activo) -> PunteroRaton` (lo crea sola sin gafas; core/principal la
@@ -222,6 +242,7 @@ principal con gun/, paint/ y evaluation/ de verdad.
 | `estilo/` | Tema (colores, letras, botones), mínimos de legibilidad (`ConfiguracionLegibilidad`) y fuentes Barlow. |
 | `comun/` | Componentes reutilizables, formato de números en español, `MonitorEnVivo`, `Recomendaciones`. |
 | `panel_3d/` | `PanelMenu3D`. |
+| `anclaje/` | Anclaje de los paneles a la pared de la cabina (`AnclajePanel`, `RegistroPaneles`…). |
 | `puntero/` | `PunteroMenu`, `PunteroMando` (VR), `PunteroRaton` (escritorio). |
 | `menu/` | `MenuSesion` y las pantallas del flujo, teclado en pantalla. |
 | `resultados/` | `PantallaResultados`. |

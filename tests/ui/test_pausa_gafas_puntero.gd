@@ -1,9 +1,10 @@
 extends GutTest
 ## La pausa que se abre al quitarse las gafas (OpenXR simulado, como en
 ## tests/ui/test_menus_flotantes.gd): al volver, y tras recentrar el espacio de referencia,
-## el menú está delante de los ojos de ahora y el rayo acierta en cada botón, con los paneles
-## flotantes a la resolución reducida de las Pico. Antes el rayo caía al 75 % del sitio y la
-## pausa se quedaba donde estaba la cabeza al perder el foco.
+## la pausa está en su sitio de la pared (o delante de los ojos de ahora, si el alumno no la tiene a la
+## vista) y el rayo acierta en cada botón, con los paneles flotantes a la resolución reducida de las
+## Pico. Antes el rayo caía al 75 % del sitio y la pausa se quedaba donde estaba la cabeza al perder el
+## foco.
 
 const ESCENA := preload("res://core/principal.tscn")
 const PruebaXR := preload("res://tests/xr/test_ciclo_sesion_xr.gd")
@@ -134,14 +135,32 @@ func _comprobar_rayos(origen_fijo: Variant) -> int:
 
 # --- Pausa al quitarse y ponerse las gafas ------------------------------------------------------
 
-func _distancia_esperada_m() -> float:
-	return Vector2(_interfaz().distancia_pausa_escritorio_m, _interfaz().bajada_pausa_m).length()
+## Dónde tiene que estar la pausa abierta: en su sitio de la pared si el alumno la tiene a la vista y, si
+## no, delante de él (AnclajePanel.abrir()). Y que el rayo acierta en cada botón desde los ojos y desde un
+## mando.
+func _comprobar_pausa_en_su_sitio(camara: Camera3D, esperada_acoplada: bool, descripcion: String) -> void:
+	var pausa := _interfaz().panel_pausa
+	assert_eq(pausa.anclaje.acoplado, esperada_acoplada, "%s: %s" % [descripcion, "acoplada a la pared" if esperada_acoplada else "delante del alumno"])
+	if esperada_acoplada:
+		assert_true(pausa.global_position.is_equal_approx(pausa.anclaje.transformacion_acoplada().origin), "%s: en su sitio de la pared" % descripcion)
+	else:
+		var al_panel := pausa.global_position - camara.global_position
+		assert_almost_eq(al_panel.length(), Vector2(_interfaz().configuracion_anclajes.distancia_delante_escritorio_m,
+				_interfaz().configuracion_anclajes.bajada_delante_m).length(), 0.05, "%s: a la distancia de delante" % descripcion)
+		assert_gt(al_panel.normalized().dot(-camara.global_transform.basis.z), 0.9, "%s: justo delante de la mirada" % descripcion)
+		assert_gt(pausa.global_transform.basis.z.dot(-al_panel.normalized()), 0.95, "%s: mirando al alumno" % descripcion)
+	# El rayo sale de los ojos, como al mirar un botón y apuntarlo.
+	var aciertos: int = await _comprobar_rayos(camara.global_position)
+	assert_eq(aciertos, _botones_de_la_pausa().size(), "%s: cada botón de la pausa se acierta con el rayo" % descripcion)
+	assert_gte(aciertos, 5)
+	# Y con el rayo oblicuo de un mando.
+	assert_eq(await _comprobar_rayos(null), aciertos, "%s: y con el rayo oblicuo de un mando" % descripcion)
 
 
-## Quitarse las gafas abre la pausa con la pose de ese momento (gafas en la mesa); al volver,
-## el sistema recentra y la persona queda en otro sitio respecto al mundo. La pausa tiene que
-## estar delante de los ojos de ahora y el rayo acertar en cada botón.
-func test_pausa_tras_perder_y_recuperar_el_foco_esta_delante_y_acierta() -> void:
+## Quitarse las gafas abre la pausa con la pose de ese momento (gafas en la mesa); al volver, el sistema
+## recentra y la persona queda en otro sitio respecto al mundo. La pausa sale acoplada a su pared si el
+## alumno la tiene a la vista y el rayo acierta en cada botón.
+func test_pausa_tras_perder_y_recuperar_el_foco_sale_acoplada_y_acierta() -> void:
 	var xr := await _con_gafas_y_practica()
 	var camara := _interfaz().get_viewport().get_camera_3d()
 	var rig_antes := _rig().global_transform
@@ -149,8 +168,6 @@ func test_pausa_tras_perder_y_recuperar_el_foco_esta_delante_y_acierta() -> void
 	xr.quitarse_gafas()
 	_rig()._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	assert_true(_interfaz().pausa_abierta(), "la pausa se abre al perder el foco")
-	var pausa := _interfaz().panel_pausa
-	var distancia_en_la_mesa := camara.global_position.distance_to(pausa.global_position)
 	# Al volver, la persona está donde estaba antes de quitarse las gafas.
 	_rig()._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	_rig().global_transform = rig_antes
@@ -158,18 +175,31 @@ func test_pausa_tras_perder_y_recuperar_el_foco_esta_delante_y_acierta() -> void
 	await wait_physics_frames(2)
 	assert_true(_rig().gafas_en_uso())
 	assert_true(_interfaz().pausa_abierta(), "la pausa espera a Continuar")
-	assert_almost_eq(camara.global_position.distance_to(pausa.global_position), _distancia_esperada_m(), 0.05,
-			"la pausa está delante de los ojos de ahora (a la espera estaba a %.2f m)" % distancia_en_la_mesa)
-	var hacia_ojos := (camara.global_position - pausa.global_position).normalized()
-	assert_gt(pausa.global_transform.basis.z.dot(hacia_ojos), 0.95, "la cara visible mira al alumno")
-	# El rayo sale de los ojos, como al mirar un botón y apuntarlo.
-	var aciertos: int = await _comprobar_rayos(camara.global_position)
-	assert_eq(aciertos, _botones_de_la_pausa().size(), "cada botón de la pausa se acierta con el rayo")
-	assert_gte(aciertos, 5)
-	# Y con el rayo oblicuo de un mando.
-	assert_eq(await _comprobar_rayos(null), aciertos)
+	assert_true(_interfaz().panel_pausa.anclaje.pared_a_la_vista(), "mirando a la pieza, la pared de la pausa se ve")
+	await _comprobar_pausa_en_su_sitio(camara, true, "tras recuperar el foco")
 	_interfaz().menu_pausa.elegir(MenuPausa.OPCION_CONTINUAR)
 	assert_false(GestorSesion.en_pausa(), "Continuar no deja ninguna pausa colgada (%s)" % GestorSesion.motivo_pausa())
+
+
+## Si al volver a ponerse las gafas el alumno mira hacia otro lado (su pared no está a la vista), la
+## pausa aparece delante de él, y el rayo acierta igual.
+func test_pausa_tras_recuperar_el_foco_mirando_a_otro_lado_aparece_delante_y_acierta() -> void:
+	var xr := await _con_gafas_y_practica()
+	var camara := _interfaz().get_viewport().get_camera_3d()
+	var rig_antes := _rig().global_transform
+	xr.quitarse_gafas()
+	_rig()._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	_rig()._notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	# La persona vuelve mirando hacia el otro lado (de espaldas a la pieza).
+	_rig().global_transform = Transform3D(rig_antes.basis * Basis(Vector3.UP, PI), rig_antes.origin)
+	xr.ponerse_gafas()
+	await wait_physics_frames(2)
+	assert_false(_interfaz().panel_pausa.anclaje.pared_a_la_vista(), "de espaldas, su pared no se ve")
+	await _comprobar_pausa_en_su_sitio(camara, false, "tras recuperar el foco de espaldas")
+	# «Volver a la pared» la acopla; el rayo sigue acertando.
+	_interfaz().panel_pausa.anclaje.boton_volver.pressed.emit()
+	assert_true(_interfaz().panel_pausa.anclaje.acoplado)
+	assert_gte(await _comprobar_rayos(camara.global_position), 5)
 
 
 func test_pausa_se_recoloca_si_se_recentra_el_espacio() -> void:
@@ -177,11 +207,17 @@ func test_pausa_se_recoloca_si_se_recentra_el_espacio() -> void:
 	var camara := _interfaz().get_viewport().get_camera_3d()
 	_interfaz().abrir_pausa("prueba")
 	var rig_antes := _rig().global_transform
-	_rig().global_transform = Transform3D(Basis(Vector3.UP, 1.2), rig_antes.origin + Vector3(0.0, 0.0, 1.0))
+	# El sistema recentra: la persona queda de espaldas a lo que veía y la pared ya no está a la vista.
+	_rig().global_transform = Transform3D(rig_antes.basis * Basis(Vector3.UP, PI), rig_antes.origin)
 	await wait_physics_frames(1)
-	var lejos := camara.global_position.distance_to(_interfaz().panel_pausa.global_position)
-	assert_gt(lejos, _distancia_esperada_m() + 0.3, "tras mover a la persona la pausa se queda atrás")
 	_rig().pose_recentrada.emit()
 	await wait_process_frames(3)
-	assert_almost_eq(camara.global_position.distance_to(_interfaz().panel_pausa.global_position),
-			_distancia_esperada_m(), 0.05, "tras recentrar, la pausa vuelve a estar delante")
+	assert_false(_interfaz().panel_pausa.anclaje.pared_a_la_vista())
+	await _comprobar_pausa_en_su_sitio(camara, false, "tras recentrar (de espaldas)")
+	# Recentra otra vez, ahora mirando a la pieza: vuelve a su sitio de la pared.
+	_rig().global_transform = rig_antes
+	await wait_physics_frames(1)
+	_rig().pose_recentrada.emit()
+	await wait_process_frames(3)
+	assert_true(_interfaz().panel_pausa.anclaje.pared_a_la_vista())
+	await _comprobar_pausa_en_su_sitio(camara, true, "tras recentrar mirando a la pieza")

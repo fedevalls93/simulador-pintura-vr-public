@@ -11,26 +11,35 @@ const VARIACIONES_TITULO := ["Titulo"]
 const TOLERANCIA_PX := 0.6
 
 
-## Distancia (m) de los ojos del alumno con gafas al panel de ese menú. `escena` es la
-## escena principal con la cabina y la interfaz montadas.
+## Distancia (m) de los ojos del alumno con gafas al panel de ese menú: la real, de los ojos de pie en su
+## sitio de la cabina al centro del panel acoplado a su pared (data/anclaje_paneles/). El menú de mano va
+## en la muñeca: su distancia es la supuesta de data/legibilidad/. `escena` es la escena principal con la
+## cabina y la interfaz montadas.
 static func distancia_ojos_m(id: StringName, panel: PanelMenu3D, escena: Node3D,
 		c: ConfiguracionLegibilidad) -> float:
 	var interfaz: InterfazSesion = escena.get("interfaz")
-	if id in [&"portada_inicio", &"portada_ajustes", &"portada_salir"]:
-		return Vector2(Portada.VR_DISTANCIA_PANEL_M, Portada.VR_BAJADA_PANEL_M).length()
-	if panel == interfaz.panel_pausa:
-		return Vector2(interfaz.distancia_pausa_vr_m, interfaz.bajada_pausa_m).length()
-	if panel == interfaz.panel_mano:
+	var perfil := perfil_de(id, panel, interfaz)
+	if perfil == &"":
 		return c.distancia_menu_mano_vr_m
-	var jugador := ConfiguracionJugador.por_defecto()
-	var cabina: Node = escena.get("cabina")
-	var ojos: Vector3 = cabina.obtener_punto_alumno().origin \
-			+ Vector3.UP * jugador.estatura_defecto_m * jugador.proporcion_ojos_estatura
-	if panel == interfaz.panel and id in [&"pintando", &"pintando_examen", &"pintando_capas", &"tutorial_pintando", &"pintando_oreo"]:
-		# El panel de la práctica va donde dice data/panel_practica/, no en el sitio del menú.
-		return ojos.distance_to(panel.global_position)
-	var sitio := interfaz.get_node("PosicionMenu") as Node3D
-	return ojos.distance_to(sitio.global_position)
+	var contexto := interfaz.contexto_anclaje()
+	var centro := CalculoAnclaje.pose_en_pared(contexto, interfaz.configuracion_anclajes, interfaz.configuracion_anclajes.ficha(perfil)).origin
+	return contexto.ojos().distance_to(centro)
+
+
+## Qué panel del registro (RegistroPaneles) es el de esa pantalla del recorrido; &"" si es el menú de mano
+## (fuera del registro: va en la muñeca).
+static func perfil_de(id: StringName, panel: PanelMenu3D, interfaz: InterfazSesion) -> StringName:
+	if panel == interfaz.panel_mano:
+		return &""
+	if String(id).begins_with("portada_"):
+		return RegistroPaneles.PORTADA
+	if id == &"feria":
+		return RegistroPaneles.FERIA
+	if panel == interfaz.panel_pausa:
+		return RegistroPaneles.PAUSA
+	if id in [&"pintando", &"pintando_examen", &"pintando_capas", &"tutorial_pintando", &"pintando_oreo"]:
+		return RegistroPaneles.PRACTICA
+	return RegistroPaneles.MENU
 
 
 ## Metros que mide en el mundo un píxel de la maqueta del panel (ancho).

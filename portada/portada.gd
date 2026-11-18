@@ -9,14 +9,18 @@ extends Node3D
 ##   saliendo -> se ha elegido un destino; el panel se pliega (Arranque funde a negro).
 ## Cualquier botón, tecla o clic durante intro/título salta directamente al menú.
 ##
-## Sin gafas: la cámara recorre la pieza despacio (CamaraCinematica) y el título y el
-## panel van "pegados" a la cámara para leerse siempre.
-## Con gafas: la cabeza no se mueve nunca sola; la pieza gira delante del alumno, el
-## título flota por encima y el panel aparece delante, algo por debajo de los ojos.
+## Sin gafas: la cámara recorre la pieza despacio (CamaraCinematica) y el título va "pegado" a
+## la cámara para leerse siempre; con el menú a la vista, la cámara se queda mirando el panel.
+## Con gafas: la cabeza no se mueve nunca sola; la pieza gira delante del alumno y el título
+## flota por encima.
+## El panel del menú, con gafas y sin ellas, va anclado a una pared de la cabina como todos los
+## paneles de menú (AnclajePanel, ui/anclaje/, data/anclaje_paneles/, panel «portada»): se suelta con
+## el grip del mando libre (o la rueda pulsada) y se vuelve a acoplar al soltarlo cerca de su zona o con
+## «Volver a la pared».
 ##
 ## Mandos y teclas del menú (data/controles/, como en la práctica con un menú abierto):
 ## A/B de la mano de la pistola = Aceptar/Atrás (Intro/Esc en el PC), los dos joysticks
-## recorren el menú (flechas en el PC) y el grip del mando libre coge el panel (con gafas).
+## recorren el menú (flechas en el PC) y el grip del mando libre coge el panel.
 ##
 ## No navega: emite opcion_elegida(id) y la escena de arranque (portada/arranque.gd) decide.
 ## Se puede abrir sola (botón "Ejecutar escena actual") para verla; entonces las opciones
@@ -34,18 +38,15 @@ const OPCIONES_QUE_SALEN: Array[StringName] = [&"practica", &"practica_rapida", 
 
 ## 1,2 × 0,78 m (1536 × 998 px, la misma densidad que antes): a 1,12 m de los ojos ocupa unos
 ## 57° × 38°, dentro de los 60° × 45° máximos. Los ajustes necesitan ese alto para verse enteros.
+## Es el tamaño del panel suelto; acoplado a la pared se agranda con la distancia.
 const PANEL_TAMANO_M := Vector2(1.2, 0.78)
 const PANEL_RESOLUCION := Vector2i(1536, 998)
-## Con gafas: dónde va el título (delante y por encima de los ojos) y el panel.
+## Con gafas: dónde va el título (delante y por encima de los ojos).
 const VR_DISTANCIA_TITULO_M := 2.0
 const VR_ANCHO_TITULO_M := 1.3
 const VR_ALTURA_TITULO_INTRO_M := 0.12
 const VR_ALTURA_TITULO_MENU_M := 0.5
-const VR_DISTANCIA_PANEL_M := 1.05
-const VR_BAJADA_PANEL_M := 0.40
-const VR_INCLINACION_PANEL_GRADOS := 16.0
-const VR_GIRO_MAXIMO_PANEL_GRADOS := 35.0
-## Sin gafas: a qué distancia de la cámara van el título y el panel.
+## Sin gafas: a qué distancia de la cámara va el título.
 const ESCRITORIO_DISTANCIA_M := 1.2
 const DURACION_PESO_MENU_S := 1.6
 const DURACION_APARICION_PANEL_S := 0.5
@@ -73,13 +74,12 @@ var _tiempo_fase: float = 0.0
 var _peso_menu: float = 0.0
 var _aparicion_panel: float = 0.0
 var _pie_vr: Transform3D = Transform3D.IDENTITY
-var _panel_vr: Transform3D = Transform3D.IDENTITY
 var _ojos_vr_m: float = 1.6
+var _configuracion_anclajes: ConfiguracionAnclajes = null
 var _sin_anclaje: Node3D = null
 ## Pasos de los joysticks del menú: mando libre [x, y] y pistola [x, y].
 var _pasos_libre: Array[PasosEje] = []
 var _pasos_pistola: Array[PasosEje] = []
-var _agarre := AgarrePanel.new()
 
 
 ## Antes de añadirla al árbol: configuración y ajustes del jugador compartidos con el
@@ -128,11 +128,6 @@ func _process(delta: float) -> void:
 	if fase == FASE_MENU:
 		_joystick(MapaControles.ACCION_DESPLAZAR, _pasos_libre, rig.mando_libre(), rig.mando_pistola(), delta)
 		_joystick(MapaControles.ACCION_DESPLAZAR_PISTOLA, _pasos_pistola, rig.mando_pistola(), rig.mando_libre(), delta)
-	if _agarre.llevando():
-		var mano := rig.mando_libre()
-		if mano != null and modo_vr:
-			_agarre.mover(mano.global_transform)
-			_panel_vr = panel.global_transform
 
 
 ## Joystick de un mando en el menú: con su rayo (o el del otro) sobre el panel, desplaza
@@ -174,12 +169,28 @@ func _al_pedir_accion(accion: StringName) -> void:
 			# El grip del mando libre coge el panel si cualquiera de los dos rayos lo apunta.
 			var libre := rig.mando_libre()
 			if modo_vr and libre != null and _rayo_sobre_panel([libre, rig.mando_pistola()]) != null:
-				_agarre.coger(panel, libre.global_transform)
+				panel.anclaje.coger(func() -> Transform3D: return libre.global_transform)
 
 
 func _al_soltar_accion(accion: StringName) -> void:
-	if accion == MapaControles.ACCION_COGER_PANEL and _agarre.llevando():
-		_agarre.soltar()
+	if accion == MapaControles.ACCION_COGER_PANEL:
+		panel.anclaje.soltar()
+
+
+## Sin gafas, la rueda pulsada del ratón coge el panel (apuntándolo) y al soltarla lo suelta, como el
+## grip del mando libre con gafas (el doble clic del botón central lo devuelve a la pared: PunteroRaton).
+func _al_pulsar_raton_central(evento: InputEventMouseButton) -> bool:
+	if modo_vr or fase != FASE_MENU or not rig.mapa_controles.usa_raton_central(MapaControles.ACCION_COGER_PANEL):
+		return false
+	if not evento.pressed:
+		panel.anclaje.soltar()
+		return false
+	var puntero := rig.puntero_raton.puntero if rig.puntero_raton != null else null
+	if puntero == null or puntero.panel != panel:
+		return false
+	var camara := rig.camara_activa()
+	panel.anclaje.coger(func() -> Transform3D: return AgarrePanel.mano_del_raton(camara, get_viewport().get_mouse_position()))
+	return true
 
 
 ## Avanza la portada (lo llama _process; los tests, a mano).
@@ -214,8 +225,6 @@ func mostrar_menu() -> void:
 		return
 	if titulo.progreso < 1.0:
 		titulo.establecer_progreso(1.0)
-	if modo_vr:
-		_calcular_panel_vr()
 	_cambiar_fase(FASE_MENU)
 	panel.visible = true
 	panel.interactivo = true
@@ -346,7 +355,11 @@ func _montar_menu() -> void:
 	menu.opcion_elegida.connect(_al_elegir_opcion)
 	menu.medir_estatura_pedido.connect(func() -> void: ajustes.medir_estatura(rig.altura_ojos(_ojos_vr_m)))
 	panel.establecer_contenido(menu)
-	_anclaje().add_child(panel)
+	add_child(panel)
+	_configuracion_anclajes = ConfiguracionAnclajes.por_defecto()
+	AnclajePanel.instalar(panel, _configuracion_anclajes, RegistroPaneles.PORTADA, contexto_anclaje)
+	panel.anclaje.recolocar()
+	ajustes.cambiado.connect(func() -> void: panel.anclaje.recolocar())
 
 
 ## Entorno visual de la portada: el de la cabina con algo más de ambiente (niebla suave y,
@@ -377,7 +390,7 @@ static func crear_entorno(calidad_portada: CalidadPortada, glow: bool, reflejos:
 
 # --- Colocación --------------------------------------------------------------------------------
 
-## Padre del título y del panel: la cámara sin gafas; el mundo con gafas.
+## Padre del título: la cámara sin gafas; el mundo con gafas.
 func _anclaje() -> Node3D:
 	if modo_vr:
 		if _sin_anclaje == null:
@@ -400,9 +413,21 @@ func _colocar_todo() -> void:
 	# El panel se abre de arriba abajo como una persiana y se pliega al salir.
 	var a := _aparicion_panel
 	var apertura := 1.0 + 2.2 * pow(a - 1.0, 3.0) + 1.2 * pow(a - 1.0, 2.0) if a > 0.0 else 0.0
-	panel.scale = Vector3(panel.scale.x, panel.scale.x * maxf(0.02, apertura), panel.scale.z)
+	panel.establecer_apertura(apertura)
 	panel.visible = a > 0.0
 	panel.interactivo = fase == FASE_MENU and a > 0.6
+
+
+## Lo que el anclaje necesita saber de la portada: su cabina, dónde está el alumno de pie y su cabeza.
+func contexto_anclaje() -> ContextoAnclaje:
+	var contexto := ContextoAnclaje.new()
+	contexto.interior = cabina.obtener_aabb_interior()
+	contexto.pie = _pie_vr
+	contexto.altura_ojos_m = _ojos_vr_m
+	contexto.altura_pared_m = cabina.obtener_altura_pared_m()
+	contexto.con_gafas = modo_vr
+	contexto.cabeza = rig.camara_activa
+	return contexto
 
 
 func _colocar_vr(m: float) -> void:
@@ -413,22 +438,6 @@ func _colocar_vr(m: float) -> void:
 			+ Vector3.UP * (ojos + lerpf(VR_ALTURA_TITULO_INTRO_M, VR_ALTURA_TITULO_MENU_M, m))
 	titulo.global_transform = Transform3D(pie.basis, posicion_titulo)
 	titulo.ajustar_ancho(lerpf(VR_ANCHO_TITULO_M, VR_ANCHO_TITULO_M * 0.85, m))
-	panel.global_transform = _panel_vr
-
-
-func _calcular_panel_vr() -> void:
-	var pie := _pie_vr
-	var adelante := -pie.basis.z
-	# Delante de donde mira, pero sin alejarse demasiado de la pieza.
-	var mirada := rig.direccion_mirada()
-	var angulo := clampf(adelante.signed_angle_to(mirada, Vector3.UP),
-		-deg_to_rad(VR_GIRO_MAXIMO_PANEL_GRADOS), deg_to_rad(VR_GIRO_MAXIMO_PANEL_GRADOS))
-	var direccion := adelante.rotated(Vector3.UP, angulo)
-	var cabeza := rig.camara_xr.global_position if modo_vr else pie.origin + Vector3.UP * _ojos_vr_m
-	var ojos := rig.altura_ojos(_ojos_vr_m)
-	var centro := Vector3(cabeza.x, pie.origin.y + ojos - VR_BAJADA_PANEL_M, cabeza.z) + direccion * VR_DISTANCIA_PANEL_M
-	var base := Basis.looking_at(direccion, Vector3.UP) * Basis(Vector3.RIGHT, deg_to_rad(-VR_INCLINACION_PANEL_GRADOS))
-	_panel_vr = Transform3D(base, centro)
 
 
 func _colocar_escritorio(m: float) -> void:
@@ -448,11 +457,25 @@ func _colocar_escritorio(m: float) -> void:
 	titulo.position = Vector3(ndc_titulo.x * medio_ancho, ndc_titulo.y * medio_alto, -d)
 	titulo.rotation = Vector3.ZERO
 	titulo.ajustar_ancho(ancho_titulo)
-	# Panel: mitad derecha, lo más grande que quepa.
-	var escala := minf(0.98 * medio_ancho / PANEL_TAMANO_M.x, 1.62 * medio_alto / PANEL_TAMANO_M.y)
-	panel.position = Vector3(0.47 * medio_ancho, -0.07 * medio_alto, -d)
-	panel.rotation = Vector3.ZERO
-	panel.scale = Vector3.ONE * escala
+	# Con el menú a la vista, la cámara se queda mirando el panel (que está en la pared): desde donde
+	# estaría el alumno de pie, con la pieza también en la imagen.
+	camara.vista_menu = _vista_del_menu()
+
+
+## Desde dónde y hacia dónde mira la cámara de escritorio con el menú a la vista: desde los ojos del
+## alumno de pie, algo más atrás para que el panel entre entero, hacia el panel (y algo hacia la pieza,
+## para que también se vea).
+func _vista_del_menu() -> Dictionary:
+	var contexto := contexto_anclaje()
+	var centro_panel := panel.anclaje.transformacion_acoplada().origin
+	var atras := _horizontal(contexto.pie.basis.z)
+	return {"posicion": contexto.ojos() + atras * configuracion.retroceso_vista_menu_m,
+			"mira": centro_panel.lerp(pieza.centro_global(), configuracion.mirada_menu_hacia_pieza)}
+
+
+static func _horizontal(v: Vector3) -> Vector3:
+	v.y = 0.0
+	return v.normalized() if not v.is_zero_approx() else Vector3.BACK
 
 
 # --- Eventos -----------------------------------------------------------------------------------
@@ -469,6 +492,10 @@ func _al_pulsar_boton() -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
+	var raton := evento as InputEventMouseButton
+	if raton != null and raton.button_index == MOUSE_BUTTON_MIDDLE and _al_pulsar_raton_central(raton):
+		get_viewport().set_input_as_handled()
+		return
 	var tecla := evento as InputEventKey
 	if tecla == null or not tecla.pressed or tecla.echo or fase != FASE_MENU:
 		return
@@ -497,11 +524,11 @@ func _al_elegir_opcion(id: StringName) -> void:
 func _al_cambiar_modo(es_vr: bool) -> void:
 	# Las gafas se han desconectado: título y panel pasan a ir con la cámara.
 	modo_vr = es_vr
-	for nodo: Node3D in [titulo, panel]:
-		var transformacion := nodo.global_transform
-		nodo.get_parent().remove_child(nodo)
-		_anclaje().add_child(nodo)
-		nodo.global_transform = transformacion
+	var transformacion := titulo.global_transform
+	titulo.get_parent().remove_child(titulo)
+	_anclaje().add_child(titulo)
+	titulo.global_transform = transformacion
+	panel.anclaje.soltar()
 	_colocar_todo()
 
 
