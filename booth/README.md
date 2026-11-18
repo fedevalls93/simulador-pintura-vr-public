@@ -50,6 +50,7 @@ Escena `booth/cabina.tscn` (script `Cabina`):
 - `obtener_punto_pieza() -> Transform3D` — centro de la pieza; su eje −Z mira al alumno.
 - `obtener_punto_alumno() -> Transform3D` — en el suelo; su eje −Z mira a la pieza.
 - `obtener_aabb_interior() -> AABB` — caja interior (suelo a techo).
+- `obtener_altura_pared_m() -> float` — hasta dónde sube la pared recta (después, el chaflán).
 - `luces() -> Array[Light3D]` — los 6 focos del techo (solo iluminan pieza y pistola).
 - `luz_simple() -> DirectionalLight3D` — luz única de las Pico (ver *Iluminación*).
 - `aplicar_calidad(preset: PresetCalidad)` — la llama sola al recibir `Calidad.preset_aplicado`:
@@ -59,6 +60,14 @@ Escena `booth/cabina.tscn` (script `Cabina`):
 
 No usa `EventBus`. El soporte de la pieza lo pone `pieces/` (depende del tamaño de cada pieza).
 `ReflejosCabina` (clase estática) la usa también la portada para que su pieza refleje la cabina.
+
+## Paredes y menús
+
+Los paneles de menú se anclan a una pared de la cabina (`ui/anclaje/`, `data/anclaje_paneles/`). Las paredes se
+nombran **desde donde empieza el alumno mirando a la pieza** (`obtener_punto_alumno()`): `izquierda`, `derecha`,
+`fondo` (detrás de la pieza) y `entrada` (detrás de él). Los menús van en la **derecha**: la izquierda lleva la
+puerta de personal y el panel de mandos. La pared recta sube hasta `obtener_altura_pared_m()` (2,2 m); por encima
+viene el chaflán del techo, así que ningún panel pasa de ahí. No hay geometría nueva: los paneles son de `ui/`.
 
 ## Iluminación
 

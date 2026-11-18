@@ -9,6 +9,45 @@ recorrido una práctica completa (ver `docs/como-ejecutar.md`). Con gafas, de mo
 el APK en una Pico 4 Enterprise (5 nov 2026: arranca, 72 FPS en el menú; ver *Cabina,
 calidad y exportación*).
 
+## Menús anclados a la pared (18 nov 2026) — probar primero, 20 minutos
+
+Lo nuevo: **todos los paneles** (portada, menú, panel de la práctica, feria y pausa) nacen acoplados a la pared
+derecha de la cabina, grandes (~2,4 × 1,7 m a 2,44 m de los ojos), y se sueltan con el grip del mando libre.
+Solo está probado en headless; con las gafas hay que mirar:
+
+1. **Legibilidad a la distancia de la pared.** Los márgenes son justos (texto 1,03° frente al mínimo de 1°;
+   botones de «Antes de pintar» 2,54° frente a 2,5°).
+   - [ ] ¿Se lee bien el texto pequeño de cada pantalla (alumno, pieza, trabajo, equipo, resultados, tutorial)
+     de pie en el sitio de la cabina? Apuntar cuál se lee mal.
+   - [ ] ¿Se acierta con el rayo a los botones pequeños (los de «Antes de pintar», 64 px de la maqueta)?
+   - [ ] ¿Se ve **entero** cada panel sin girar más que unos 55° la cabeza? Si cuesta, probar
+     `adelante_m` menor o la pared `fondo`/`izquierda` en `data/anclaje_paneles/por_defecto.tres`.
+   - [ ] ¿Algún panel queda **tapado** por la pieza o el caballete (el alerón) o por la mesa de preparación?
+2. **Rayo en paneles lejanos.**
+   - [ ] ¿El rayo (amarillo) llega y acierta a 2,4 m de distancia, con la mano de la pistola y con la libre?
+   - [ ] ¿El gatillo de la pistola se bloquea mientras el rayo apunta a un panel (y no pinta sin querer)?
+3. **Soltar y acoplar: comodidad del imán.**
+   - [ ] Coger con el grip y mover la mano: ¿se suelta bien (6 cm, `umbral_desacople_m`) y viene a 1 m de la mano
+     (`distancia_al_coger_m`)? ¿Un toque sin mover no lo suelta?
+   - [ ] ¿Se llega con el brazo a la zona donde se acopla (0,9 m, `radio_acople_m`)? ¿El imán (1,4 m,
+     `fuerza_iman` 0,6) es suave o molesta? ¿Se ve el aviso amarillo «SE ACOPLARÁ AQUÍ»?
+   - [ ] ¿«Volver a la pared» (bajo el panel suelto) se ve y se pulsa bien?
+   - [ ] Un panel soltado se queda donde está al empezar a pintar (`regla_cambio_de_pantalla` =
+     `mantener_suelto`): ¿es lo cómodo, o mejor `acoplar`? Con un alumno nuevo vuelven a la pared.
+4. **Pausa tras quitarse las gafas.**
+   - [ ] Quitarse las gafas mirando a la pieza y volver a ponérselas: la pausa sale **acoplada a la pared**.
+   - [ ] Volver a ponérselas mirando a otro lado (a más de 70° de la pared): sale **delante** y se acopla con
+     «Volver a la pared» o al soltarla.
+   - [ ] Tras recentrar el espacio (botón de menú de Pico mantenido) con la pausa abierta, se vuelve a colocar.
+   - [ ] El botón de menú del mando y Atrás cierran la pausa sin apuntar.
+5. **Panel de la práctica y portada.**
+   - [ ] Pintando, ¿se lee de un vistazo el panel desde la pared (semáforos y mapa de calor)? ¿Prefieres otro
+     sitio o la pared `izquierda`?
+   - [ ] Portada: el menú aparece en la pared; ¿se encuentra al mirar a un lado? (Sin gafas, la cámara lo mira sola.)
+6. **Rendimiento (Pico).**
+   - [ ] 72 FPS en los menús con los paneles grandes en la pared y en «Pintando». No hay SubViewport nuevo salvo
+     el panelito «Volver a la pared» (440 × 72 px, solo visible con el panel suelto).
+
 ## Modo feria (14 nov 2026) — probar con el APK en una Pico, 20 minutos
 
 Lo nuevo: **modo feria** (`feria/`, guía en `docs/docente/modo-feria.md`). En el Mac está probado en headless
@@ -233,19 +272,15 @@ más grande**. Todo lo de abajo solo se valida con las gafas. Tamaños y razones
    - [ ] **Resultados** y **editor de fichas** siguen necesitando desplazar (no caben ni a 60° × 45°;
      `docs/menus.md`, «Pantallas que no caben»): ¿te parece aceptable, o prefieres partirlas?
 2. **Panel de la práctica** (pintando, modo aprendizaje, con y sin sistema de capas):
-   - [ ] Aparece **al lado de la mano que no lleva la pistola** (probar con alumno diestro y zurdo, y con
-     la pistola en cada mano), **por debajo de la vista y girado hacia ti**.
-   - [ ] **No tapa la pieza** mientras pintas; se ve de un vistazo girando poco la cabeza. Ajustar en
-     `data/panel_practica/por_defecto.tres`: `distancia_vr_m` (ahora 0,75), `angulo_lateral_vr_grados`
-     (42), `bajada_vr_m` (0,25), `inclinacion_vr_grados` (20) y `ancho_vr_m` (0,80). Apuntar los valores
-     que te vayan bien.
+   - [ ] (Desde el 18 nov va **anclado a la pared**, ver «Menús anclados a la pared» arriba: ya no va al lado de
+     la mano libre.) **No tapa la pieza** mientras pintas; se ve de un vistazo. Ajustar en
+     `data/anclaje_paneles/por_defecto.tres` (panel `practica`).
    - [ ] Se ve **entero** (nada cortado) y se leen el reloj, los tres indicadores, **«Terminar»**,
      **«Dejar secar»** y la capa actual, sin desplazar. Con «Dejar secar» abierto, también.
    - [ ] **Mapa de calor en directo**: ¿es **lo bastante grande y nítido** para controlar la pintura mientras
      trabajas (330 px de la maqueta, ~19 cm; `lado_mapa_px`)? ¿Se distinguen los colores y se lee la leyenda
      «falta / bien / sobra»? ¿Se nota el salto de 48 × 48 a 96 × 96 texels en las Pico?
-   - [ ] Con el grip del mando libre se puede **coger y mover**, y se queda donde lo dejas.
-   - [ ] Con el espacio **recentrado** (botón de menú de Pico mantenido) el panel se recoloca delante.
+   - [ ] Con el grip del mando libre se puede **soltar de la pared y mover**, y se queda donde lo dejas.
 3. **Rendimiento** (Pico por cable, `adb logcat`, 72 FPS):
    - [ ] **FPS pintando con el panel y el mapa de 96 × 96** (antes 48 × 48): ¿siguen los 72 FPS? ¿Algún tirón
      cada 1,5 s (cada lectura del mapa)? Medido solo en headless (`docs/rendimiento.md`): el hilo principal
