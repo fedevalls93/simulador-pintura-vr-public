@@ -268,6 +268,17 @@ func establecer_consulta_boquilla_en_cubo(consulta: Callable) -> void:
 	_escritorio.manos.consulta_boquilla_en_cubo = consulta
 
 
+## Dónde está el orificio de la copa (-> Vector3 global): sin gafas, la tecla T pone ahí la otra mano (lo tapa).
+func establecer_consulta_orificio_copa(consulta: Callable) -> void:
+	_escritorio.manos.consulta_orificio_copa = consulta
+
+
+## Sin gafas: la otra mano tapa o destapa el orificio de la copa (tecla T). Con gafas no hace nada (se tapa con la mano).
+func alternar_tapar_copa_escritorio() -> void:
+	if not _es_vr:
+		_escritorio.manos.alternar_tapar_copa()
+
+
 ## true si hay un menú abierto (ver consulta_menu_abierto).
 func menu_abierto() -> bool:
 	return consulta_menu_abierto.is_valid() and bool(consulta_menu_abierto.call())

@@ -83,6 +83,45 @@ visto dibujado (no hay GPU en los tests): hace falta comprobarlo.
 7. **Rendimiento:** [ ] 72 FPS en tutorial, reto y resultado (con confeti). [ ] Batería: ¿cuánto dura una
    gafa en uso continuo de feria? Anotar el tiempo para planificar los relevos.
 
+## Arreglos de la mezcla tras la prueba con las Pico (18 nov 2026) — probar con el APK, 30 minutos
+
+Lo nuevo: **arreglo de los FPS al coger botes y verter** (lo que se hacía en cada fotograma se hace 10 veces por segundo y solo si cambia; detalle en
+`docs/rendimiento.md`, «Mesa: coger y verter»); pulsador **«Empezar la mezcla de nuevo»** en la mesa; **etiquetas** en los botes; **formas reales**
+(lata de 1 l y de 0,5 l con tapa y asa de alambre, botella de diluyente, copa Ford 4 de aluminio sobre trípode); **vaso de mezcla con escalas** (ml y
+columnas 2:1–5:1, alturas calculadas con su forma); y el **paso 2 con la copa sobre el trípode**: se tapa el orificio con la mano, se vierte el vaso en
+la copa hasta que rebosa, se suelta y se cronometra. Probado en headless y en escritorio; **nada de lo de abajo se ha visto con las gafas ni dibujado**.
+
+1. **FPS al verter (lo primero)**: con `adb logcat | grep "\[rendimiento\]"` (o `tools/sacar_informes_gafas.sh`), en «Antes de pintar» con la mesa a la
+   vista, apuntar FPS y GPU ms en estos momentos, 20 s cada uno:
+   - [ ] quieto mirando la mesa;
+   - [ ] **cogiendo y soltando** botes (varias veces seguidas);
+   - [ ] **vertiendo** un bote en el vaso (chorro a la vista);
+   - [ ] **vertiendo el vaso en la copa** con el orificio tapado y **con el hilo de la copa** cayendo;
+   - [ ] pulsando **«Empezar la mezcla de nuevo»**.
+   Objetivo: **72 FPS sin tirones** («Tirón de … ms durante: …» no debe salir al verter). Si sigue bajando, apuntar qué línea `[rendimiento]` sale y en
+   qué momento: con eso se sabe si es la CPU (avisos, textos) o la GPU (triángulos, el vidrio del vaso). **No se da por resuelto sin esta medida.**
+2. **Tapar el orificio de la copa** (`distancia_tapar_orificio_m` 4 cm; orificio a 13 cm de la tapa, vaso de recogida debajo):
+   - [ ] Poner la mano libre **debajo del orificio** es cómodo y no choca con el vaso de recogida ni con las patas del trípode (delante está libre).
+   - [ ] Se nota cuándo está tapado (hoy no hay aviso: ¿hace falta una vibración al tapar?). ¿4 cm es poco o mucho?
+   - [ ] Verter el vaso en la copa con una mano mientras la otra tapa: ¿se puede sin frustrar? ¿Se ve cuándo **rebosa por el canal**?
+   - [ ] Al soltar, **arrancar el cronómetro** con el gatillo de la otra mano (la que tapaba) y pararlo al cortarse el hilo es natural.
+3. **Se ve el hilo de 4 mm** (a ~50 cm, unos 9 píxeles) y **se distingue el corte** (pasa a gotas). Si no se ve, subir `diametro_orificio_copa_m` solo para el
+   dibujo (avisar: hoy es el mismo dato).
+4. **Escalas del vaso** (números de 7 mm; marcas de 7–14 mm de ancho):
+   - [ ] Los números 100…500 y los rótulos **2:1, 3:1, 4:1, 5:1** se leen a 50 cm. ¿Se distingue qué marca es la de la base y cuál la del endurecedor?
+   - [ ] En **Fácil** se ilumina la columna de la ficha (amarilla; verde al llegar a la marca); en Medio, Difícil y examen, **nada** (solo lo impreso).
+   - [ ] El líquido del vaso **toca la pared** a cualquier nivel (el vaso es cónico: el líquido se ensancha con un shader).
+5. **Etiquetas de los botes** (letra de 1,2 cm; «ENDURECEDOR» sale algo más pequeña, ~0,9 cm, para no dar la vuelta al bote):
+   - [ ] **PINTURA** + nombre del producto, **ENDURECEDOR**, **DILUYENTE** y **DISOLVENTE DE LIMPIEZA** se leen **a 50 cm**. Las de los botes redondos van
+     pegadas al bote (enrolladas); las de las botellas y el cartel del pulsador son planas.
+6. **Formas**: [ ] la copa Ford 4 (borde ancho con canal, cuerpo cilíndrico y cono, tres patas, «Ford Cup» y número de serie grabados) y los botes (tapa y
+   asa de alambre) se reconocen. ¿Falta algo que un alumno eche de menos?
+7. **Pulsador «Empezar la mezcla de nuevo»** (esquina de delante, lado de la copa):
+   - [ ] Se pulsa **bajando el mando sobre la seta**, con el **rayo y el gatillo** o con el **agarre** junto a ella; **no se pulsa sin querer** al coger el vaso
+     o el vaso de recogida. Tras pulsarlo, todo vuelve a empezar y el cuadro dice «Mezcla tirada (X ml)».
+   - [ ] En el informe: «Empezaste la mezcla de nuevo N veces: tiraste X ml al reiniciar» y en el ahorro «(tiraste X ml al reiniciar)».
+8. **Devolver la copa a la mezcla**: [ ] volcar el vaso de recogida en el de mezcla es cómodo; si no se hace, el informe lo dice («se descontaron»).
+
 ## Mesa de preparación: mezclar y medir la viscosidad (fase 3d, PR 3d-1, 16 nov 2026) — probar con el APK, 30 minutos
 
 Lo nuevo: en **«Antes de pintar»** aparece una **mesa** junto al caballete (lado de la mano libre) con tres latas (base, endurecedor y
@@ -111,7 +150,8 @@ de abajo se ha visto con las gafas ni dibujado** (no hay GPU en los tests). Expl
      (una marca de 50 ml mide 1 cm: unos 22 píxeles). ¿Se leen los números de la escala?
    - [ ] La **vibración** del mando al verter se nota y no molesta (`vibracion_vertido` 0,6).
    - [ ] **Tolerancia de puntería** (`tolerancia_vertido_m` 5 cm): ¿se derrama sin querer? ¿se entra en el vaso con facilidad?
-4. **Medir con la copa** (`inmersion_llenado` 70 % · `segundos_llenado` 1 s · `inclinacion_maxima_copa_grados` 10° · `error_maximo_medida_s` 0,5):
+4. **Medir con la copa** — **cambiado el 18 nov 2026**: ahora la copa está sobre su trípode y se tapa el orificio (ver «Arreglos de la mezcla» arriba);
+   lo de sumergir la copa ya no existe (`error_maximo_medida_s` 0,5 sigue):
    - [ ] Sumergir la copa **llena** (hacen falta unos 160 ml en el vaso) y sacarla derecha es natural; el **corte del chorro se ve** (hilo de
      4 mm a 40 cm: ~10 píxeles) y las **gotas** se distinguen.
    - [ ] El **cronómetro** (gatillo de la mano que no lleva la copa; sale en el cuadro de la mesa) se lee y se para a tiempo con comodidad.

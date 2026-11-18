@@ -46,19 +46,69 @@ const RUTA_POR_DEFECTO := "res://data/rutina/por_defecto.tres"
 @export var tamano_cuadro_m: Vector2 = Vector2.ZERO
 
 @export_group("Objetos (m)")
-## Latas de un litro: radio y alto.
+## Lata grande de 1 l (la pintura): radio y alto del cuerpo; la boca es su borde (por él se vierte).
 @export var radio_lata_m: float = 0.0
 @export var alto_lata_m: float = 0.0
-## Vaso de mezcla graduado: radio interior, alto y capacidad útil (ml).
-@export var radio_vaso_m: float = 0.0
+## Lata pequeña de 0,5 l (el endurecedor): radio, alto y lo que lleva llena (ml).
+@export var radio_lata_pequena_m: float = 0.0
+@export var alto_lata_pequena_m: float = 0.0
+@export var volumen_lata_pequena_ml: float = 0.0
+## Botella de metal (el diluyente; la del disolvente de limpieza es igual): cuerpo (ancho, alto sin el cuello, fondo), radio de la boca,
+## alto del cuello y lo que lleva llena (ml).
+@export var tamano_botella_m: Vector3 = Vector3.ZERO
+@export var radio_boca_botella_m: float = 0.0
+@export var alto_cuello_botella_m: float = 0.0
+@export var volumen_botella_ml: float = 0.0
+## Vaso de mezcla con escalas (tronco de cono): radio interior del fondo y de la boca, alto y capacidad hasta el borde (ml; lo que no
+## cabe se derrama). Las marcas se calculan con esta forma (volumen en función de la altura), no a ojo.
+@export var radio_fondo_vaso_m: float = 0.0
+@export var radio_boca_vaso_m: float = 0.0
 @export var alto_vaso_m: float = 0.0
 @export var capacidad_vaso_ml: float = 0.0
-## Marcas del vaso: cada cuántos ml hay una marca y cada cuántos una marca larga con su número.
+## Escala de volumen del vaso: hasta cuántos ml llega, una marca cada marca_vaso_ml y un número cada marca_larga_vaso_ml.
+@export var escala_vaso_max_ml: float = 0.0
 @export var marca_vaso_ml: float = 0.0
 @export var marca_larga_vaso_ml: float = 0.0
-## Copa de viscosidad (Ford 4): radio y alto.
+## Columnas de mezcla del vaso (como las de un vaso de mezcla de taller): la relación n de cada una (n : 1) y el volumen V de la base
+## (ml) de su primera marca; la segunda marca está a V × (1 + 1/n) (base + endurecedor), medido desde el fondo.
+@export var columnas_mezcla_razon: PackedFloat32Array = PackedFloat32Array()
+@export var columnas_mezcla_base_ml: PackedFloat32Array = PackedFloat32Array()
+## Dónde va cada escala alrededor del vaso (grados; 0 = de cara al alumno con el vaso en su sitio, + hacia la derecha): la de ml y la
+## primera columna de mezcla, y cuántos grados hay entre una columna y la siguiente.
+@export var angulo_escala_ml_grados: float = 0.0
+@export var angulo_primera_columna_grados: float = 0.0
+@export var paso_columnas_grados: float = 0.0
+## Alto de los números de las escalas (m).
+@export var alto_numeros_vaso_m: float = 0.0
+## Copa de viscosidad Ford 4 (100 ml, sobre trípode): radio interior del cuerpo cilíndrico, alto de la parte cilíndrica y de la cónica
+## (de abajo, hasta el orificio), diámetro del orificio (el grosor del hilo) y radio del borde con el canal del rebosadero.
+@export var capacidad_copa_ml: float = 0.0
 @export var radio_copa_m: float = 0.0
-@export var alto_copa_m: float = 0.0
+@export var alto_cilindro_copa_m: float = 0.0
+@export var alto_cono_copa_m: float = 0.0
+@export var diametro_orificio_copa_m: float = 0.0
+@export var radio_borde_copa_m: float = 0.0
+## Altura del orificio de la copa sobre la tapa (el trípode la sostiene ahí, con el vaso de recogida debajo).
+@export var altura_orificio_copa_m: float = 0.0
+## Vaso de recogida (debajo de la copa): radio, alto y capacidad (ml).
+@export var radio_recogida_m: float = 0.0
+@export var alto_recogida_m: float = 0.0
+@export var capacidad_recogida_ml: float = 0.0
+## Sitio del disolvente de limpieza (botella que no se coge, junto al trapo) y del pulsador «Empezar la mezcla de nuevo».
+@export var sitio_disolvente_m: Vector2 = Vector2.ZERO
+@export var sitio_pulsador_m: Vector2 = Vector2.ZERO
+## Pulsador: radio de la seta (m), altura máxima (m) de la mano sobre la seta para que cuente como pulsarla bajando el mando sobre ella
+## (con el agarre o el gatillo basta estar a menos de radio_agarre_m), y hasta dónde llega el rayo del mando para pulsarlo con el gatillo (m).
+@export var radio_pulsador_m: float = 0.0
+@export var distancia_dedo_pulsador_m: float = 0.0
+@export var alcance_rayo_pulsador_m: float = 0.0
+## Textos de la mesa (etiquetas de los botes, pulsador y rótulo de la copa). «{producto}» se cambia por el nombre del producto elegido.
+## Claves: lata_base, lata_endurecedor, lata_diluyente, disolvente, pulsador, copa, copa_serie.
+@export var textos: Dictionary = {}
+## Nombre corto de cada producto (clave = id de data/productos/) en la etiqueta del bote de pintura; si falta, su nombre.
+@export var nombres_etiqueta: Dictionary = {}
+## Alto de la letra de las etiquetas de los botes y del rótulo del pulsador (m; en la Pico, 1 cm a 50 cm son ~22 píxeles).
+@export var alto_letra_etiquetas_m: float = 0.0
 
 @export_group("Vertido")
 ## Volumen de cada lata (ml).
@@ -99,22 +149,22 @@ const RUTA_POR_DEFECTO := "res://data/rutina/por_defecto.tres"
 @export var segundos_minimos_sin_pintura: float = 0.0
 
 @export_group("Copa de viscosidad")
-## Cuánto de la copa (0–1 de su alto) tiene que estar bajo el líquido para llenarse, y cuántos segundos así.
-@export var inmersion_llenado: float = 0.0
-@export var segundos_llenado: float = 0.0
-## Inclinación máxima de la copa (grados) mientras corre el chorro para que la medida valga.
-@export var inclinacion_maxima_copa_grados: float = 0.0
-## Segundos que la copa puede salirse de encima del vaso durante el chorro sin invalidar la medida.
-@export var segundos_fuera_tolerancia: float = 0.0
-## Gatillo (0–1) a partir del cual se pulsa el cronómetro (con la mano que no lleva la copa).
+## La mano tapa el orificio de la copa si está a menos de esta distancia (m) de él; la medida vale si estuvo tapado al menos
+## segundos_tapado_minimo antes de soltar (con la copa llena hasta rebosar).
+@export var distancia_tapar_orificio_m: float = 0.0
+@export var segundos_tapado_minimo: float = 0.0
+## Gatillo (0–1) a partir del cual se pulsa el cronómetro (con la otra mano).
 @export var umbral_gatillo_cronometro: float = 0.0
 ## Error (s) hasta el que una medida se considera buena.
 @export var error_maximo_medida_s: float = 0.0
 ## Cuánto dura la fase de gotas tras cortarse el chorro (s) y cuántas veces por segundo parpadea.
 @export var segundos_gotas: float = 0.0
 @export var gotas_por_segundo: float = 0.0
-## Grosor del chorro (m).
+## Grosor del chorro de las latas y del vaso (m; el de la copa es el diámetro del orificio).
 @export var grosor_chorro_m: float = 0.0
+## true = lo que cae de la copa al vaso de recogida vuelve solo a la mezcla al cortarse el hilo; false = hay que volcar el vaso de
+## recogida en el de mezcla (si no, se descuenta de la mezcla y lo dice el informe).
+@export var devolver_copa_sola: bool = false
 
 @export_group("Escritorio (ratón y teclado, sin gafas)")
 ## La mano del ratón flota sobre la tapa de la mesa: altura inicial, mínima y máxima sobre ella (m) y cuánto cambia
@@ -207,6 +257,15 @@ const RUTA_POR_DEFECTO := "res://data/rutina/por_defecto.tres"
 ## Grados que gira la boquilla cada muesca de la rueda cuando está dentro del cubo (720° = 24 muescas de 30°).
 @export var escritorio_grados_giro_boquilla_por_muesca: float = 0.0
 
+@export_group("Rendimiento de la mesa")
+## Cada cuánto (s) se avisa de lo que cambia la mesa (vaso, purga) a quien la escucha y se reescriben sus textos 3D: 0,1 = 10 veces por
+## segundo. Al dejar de verter se avisa siempre. No es un valor de pintura.
+@export var periodo_avisos_mesa_s: float = 0.1
+## Cada cuánto (s) se repite el pulso de vibración del mando mientras dura (verter, purgar, frotar), salvo que la fuerza cambie más que
+## cambio_minimo_vibracion (0–1).
+@export var periodo_vibracion_s: float = 0.1
+@export var cambio_minimo_vibracion: float = 0.1
+
 @export_group("Ayuda visual de Fácil")
 ## Volumen total de mezcla que sugiere la marca del vaso (ml): lo bastante para poder medir con la copa y pintar la pieza.
 @export var volumen_mezcla_sugerido_ml: float = 0.0
@@ -221,6 +280,29 @@ const RUTA_POR_DEFECTO := "res://data/rutina/por_defecto.tres"
 @export var niveles_con_ayuda: PackedStringArray = PackedStringArray()
 ## Niveles en los que los defectos que sale de la rutina se enseñan pero no restan nota. En examen restan siempre.
 @export var niveles_sin_descuento: PackedStringArray = PackedStringArray()
+
+
+## Volumen (ml) de un tronco de cono de radios r0 (abajo) y r1 (arriba) y alto h (m).
+static func volumen_tronco_cono_ml(r0: float, r1: float, h: float) -> float:
+	return PI * h * (r0 * r0 + r0 * r1 + r1 * r1) / 3.0 * 1.0e6
+
+
+## Volumen (ml) de la copa con su forma: la parte cónica (del orificio al cuerpo) más la cilíndrica.
+func volumen_copa_ml() -> float:
+	return volumen_tronco_cono_ml(diametro_orificio_copa_m * 0.5, radio_copa_m, alto_cono_copa_m) \
+			+ PI * radio_copa_m * radio_copa_m * alto_cilindro_copa_m * 1.0e6
+
+
+## Nombre del producto para la etiqueta de su bote (corto, en mayúsculas).
+func nombre_etiqueta(producto: FichaProducto) -> String:
+	if producto == null:
+		return ""
+	return String(nombres_etiqueta.get(producto.id, producto.nombre)).to_upper()
+
+
+## Texto de la mesa (data/rutina/, «textos») con el nombre del producto puesto.
+func texto(clave: String, producto: String = "") -> String:
+	return String(textos.get(clave, "")).replace("{producto}", producto)
 
 
 static func por_defecto() -> ConfiguracionRutina:
@@ -273,15 +355,39 @@ func validar() -> PackedStringArray:
 		errores.append("Agarre: radio mayor que 0 y tiempo de vuelta no negativo.")
 	if altura_mesa_m <= 0.0 or tamano_mesa_m.x <= 0.0 or tamano_mesa_m.y <= 0.0:
 		errores.append("Mesa: altura y tamaño mayores que 0.")
-	if radio_lata_m <= 0.0 or alto_lata_m <= 0.0 or radio_vaso_m <= 0.0 or alto_vaso_m <= 0.0 \
-			or radio_copa_m <= 0.0 or alto_copa_m <= 0.0:
-		errores.append("Objetos: radios y altos mayores que 0.")
-	if radio_copa_m >= radio_vaso_m:
-		errores.append("La copa tiene que caber en el vaso (radio de la copa menor que el del vaso).")
-	if capacidad_vaso_ml <= 0.0 or marca_vaso_ml <= 0.0 or marca_larga_vaso_ml < marca_vaso_ml:
-		errores.append("Vaso: capacidad y marcas mayores que 0 (la marca larga no menor que la corta).")
-	if capacidad_vaso_ml > PI * radio_vaso_m * radio_vaso_m * alto_vaso_m * 1.0e6 + 1.0:
-		errores.append("La capacidad del vaso no cabe en su forma (radio y alto).")
+	if radio_lata_m <= 0.0 or alto_lata_m <= 0.0 or radio_lata_pequena_m <= 0.0 or alto_lata_pequena_m <= 0.0 \
+			or tamano_botella_m.x <= 0.0 or tamano_botella_m.y <= 0.0 or tamano_botella_m.z <= 0.0 or radio_boca_botella_m <= 0.0 \
+			or volumen_lata_pequena_ml <= 0.0 or volumen_botella_ml <= 0.0:
+		errores.append("Botes: radios, altos y volúmenes mayores que 0.")
+	if radio_fondo_vaso_m <= 0.0 or radio_boca_vaso_m < radio_fondo_vaso_m or alto_vaso_m <= 0.0:
+		errores.append("Vaso: radio del fondo mayor que 0, boca no menor que el fondo y alto mayor que 0.")
+	if capacidad_vaso_ml <= 0.0 or marca_vaso_ml <= 0.0 or marca_larga_vaso_ml < marca_vaso_ml or escala_vaso_max_ml > capacidad_vaso_ml:
+		errores.append("Vaso: capacidad y marcas mayores que 0 (la larga no menor que la corta) y la escala dentro de la capacidad.")
+	if capacidad_vaso_ml > volumen_tronco_cono_ml(radio_fondo_vaso_m, radio_boca_vaso_m, alto_vaso_m) + 1.0:
+		errores.append("La capacidad del vaso no cabe en su forma (radios y alto).")
+	if columnas_mezcla_razon.size() != columnas_mezcla_base_ml.size():
+		errores.append("Vaso: cada columna de mezcla necesita su relación y su volumen de base.")
+	for k in mini(columnas_mezcla_razon.size(), columnas_mezcla_base_ml.size()):
+		if columnas_mezcla_razon[k] <= 0.0 or columnas_mezcla_base_ml[k] <= 0.0 \
+				or columnas_mezcla_base_ml[k] * (1.0 + 1.0 / maxf(columnas_mezcla_razon[k], 0.001)) > capacidad_vaso_ml:
+			errores.append("Vaso: la columna %d (relación y base mayores que 0, y la segunda marca dentro del vaso)." % (k + 1))
+	if capacidad_copa_ml <= 0.0 or radio_copa_m <= 0.0 or alto_cilindro_copa_m <= 0.0 or alto_cono_copa_m <= 0.0 \
+			or diametro_orificio_copa_m <= 0.0 or radio_borde_copa_m <= radio_copa_m or altura_orificio_copa_m <= 0.0:
+		errores.append("Copa: capacidad, radios, altos, orificio y altura mayores que 0 (el borde, más ancho que el cuerpo).")
+	elif absf(volumen_copa_ml() - capacidad_copa_ml) > 2.0:
+		errores.append("Copa: su forma (%s ml) no da su capacidad (%s ml)." % [String.num(volumen_copa_ml(), 1), String.num(capacidad_copa_ml, 1)])
+	if radio_recogida_m <= 0.0 or alto_recogida_m <= 0.0 or capacidad_recogida_ml < capacidad_copa_ml \
+			or alto_recogida_m >= altura_orificio_copa_m:
+		errores.append("Vaso de recogida: radio y alto mayores que 0, cabe lo de la copa y cabe debajo de ella.")
+	if radio_pulsador_m <= 0.0 or distancia_dedo_pulsador_m <= 0.0 or alcance_rayo_pulsador_m <= 0.0:
+		errores.append("Pulsador: radio, distancia del dedo y alcance del rayo mayores que 0.")
+	for clave in ["lata_base", "lata_endurecedor", "lata_diluyente", "disolvente", "pulsador", "copa", "copa_serie"]:
+		if String(textos.get(clave, "")).strip_edges().is_empty():
+			errores.append("Falta el texto «%s» de la mesa." % clave)
+	if alto_letra_etiquetas_m <= 0.0 or alto_numeros_vaso_m <= 0.0:
+		errores.append("Los altos de letra de las etiquetas y de los números del vaso deben ser mayores que 0.")
+	if periodo_avisos_mesa_s <= 0.0 or periodo_vibracion_s <= 0.0 or cambio_minimo_vibracion < 0.0:
+		errores.append("Rendimiento: periodos mayores que 0 y cambio mínimo de vibración no negativo.")
 	if volumen_lata_ml <= 0.0 or caudal_vertido_max_ml_s <= 0.0 or rango_inclinacion_grados <= 0.0 or tolerancia_vertido_m <= 0.0:
 		errores.append("Vertido: volumen, caudal, rango de inclinación y tolerancia mayores que 0.")
 	if not (0.0 < inclinacion_lata_llena_grados and inclinacion_lata_llena_grados < inclinacion_lata_vacia_grados
@@ -296,10 +402,8 @@ func validar() -> PackedStringArray:
 	if base_minima_ml < 0.0 or margen_pintura_necesaria <= 0.0 or fraccion_superficie_pieza <= 0.0 \
 			or segundos_minimos_sin_pintura < 0.0:
 		errores.append("Mezcla: base mínima no negativa, margen y fracción de superficie mayores que 0.")
-	if inmersion_llenado <= 0.0 or inmersion_llenado > 1.0 or segundos_llenado < 0.0:
-		errores.append("Copa: inmersión entre 0 y 1 y tiempo de llenado no negativo.")
-	if inclinacion_maxima_copa_grados <= 0.0 or segundos_fuera_tolerancia < 0.0 or error_maximo_medida_s <= 0.0:
-		errores.append("Copa: inclinación máxima y error de una medida buena mayores que 0.")
+	if distancia_tapar_orificio_m <= 0.0 or segundos_tapado_minimo < 0.0 or error_maximo_medida_s <= 0.0:
+		errores.append("Copa: distancia para tapar el orificio y error de una medida buena mayores que 0 (tiempo tapado no negativo).")
 	if not (0.0 < escritorio_altura_min_m and escritorio_altura_min_m <= escritorio_altura_inicial_m
 			and escritorio_altura_inicial_m <= escritorio_altura_max_m) or escritorio_paso_altura_m <= 0.0:
 		errores.append("Escritorio: debe cumplirse 0 < altura mínima ≤ inicial ≤ máxima y un paso de altura mayor que 0.")

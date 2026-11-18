@@ -1,13 +1,37 @@
 class_name MallasSimples
 extends RefCounted
-## Mallas pequeñas para la mesa de preparación: se juntan varias piezas (cajas y cilindros) en UNA sola malla con
-## el color de cada una en los vértices, de modo que toda la mesa se dibuja con un solo material sin sombreado y en
-## pocas llamadas de dibujo (las Pico van justas de GPU). Sin texturas, sin luces, sin sombras.
+## Mallas pequeñas para la mesa de preparación: se juntan varias piezas (cajas, cilindros, rectángulos y textos) en UNA sola malla
+## con el color de cada una en los vértices, de modo que toda la mesa se dibuja con un solo material sin sombreado y en pocas
+## llamadas de dibujo (las Pico van justas de GPU). Sin texturas, sin luces, sin sombras. Los textos que van sobre un bote redondo
+## (etiquetas, escalas del vaso, rótulo de la copa) son geometría (TextMesh) enrollada sobre el cilindro: se leen pegados al bote y
+## no añaden ni una llamada de dibujo ni transparencia (cuestan unos 18 triángulos por letra).
 
 
-## Una pieza para fusionar.
-static func parte(malla: PrimitiveMesh, pose: Transform3D, color: Color) -> Dictionary:
-	return {"malla": malla, "pose": pose, "color": color}
+## Una pieza para fusionar. envolver_radio > 0: la pieza (centrada en x = 0, cara hacia +Z) se enrolla sobre un cilindro vertical de
+## ese radio (su x pasa a ser el arco), antes de aplicar la pose.
+static func parte(malla: PrimitiveMesh, pose: Transform3D, color: Color, envolver_radio: float = 0.0) -> Dictionary:
+	return {"malla": malla, "pose": pose, "color": color, "envolver": envolver_radio}
+
+
+## Rectángulo plano (cara hacia +Z) de ese ancho y alto: 2 triángulos.
+static func rectangulo(tamano: Vector2) -> QuadMesh:
+	var m := QuadMesh.new()
+	m.size = tamano
+	return m
+
+
+## Texto como geometría plana (cara hacia +Z, centrado), con letras de `alto_m` de alto (mayúsculas). Varias líneas con «\n».
+static func texto(cadena: String, alto_m: float) -> TextMesh:
+	var m := TextMesh.new()
+	m.text = cadena
+	m.font_size = 16
+	# Con font_size 16, una mayúscula mide unos 0,75 × 16 píxeles de la fuente.
+	m.pixel_size = alto_m / 12.0
+	m.depth = 0.0
+	m.curve_step = 2.0
+	m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	m.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return m
 
 
 static func caja(tamano: Vector3) -> BoxMesh:
@@ -17,13 +41,17 @@ static func caja(tamano: Vector3) -> BoxMesh:
 
 
 ## Cilindro (o cono si los radios difieren): su centro está a media altura.
-static func cilindro(radio_sup: float, radio_inf: float, alto: float, segmentos: int = 16) -> CylinderMesh:
+static func cilindro(radio_sup: float, radio_inf: float, alto: float, segmentos: int = 16, tapa_arriba: bool = true,
+		tapa_abajo: bool = true) -> CylinderMesh:
 	var m := CylinderMesh.new()
 	m.top_radius = radio_sup
 	m.bottom_radius = radio_inf
 	m.height = alto
 	m.radial_segments = segmentos
-	m.rings = 1
+	# Sin anillos intermedios: cada lado es un solo rectángulo (2 triángulos por segmento).
+	m.rings = 0
+	m.cap_top = tapa_arriba
+	m.cap_bottom = tapa_abajo
 	return m
 
 
@@ -35,15 +63,23 @@ static func fusionar(partes: Array) -> ArrayMesh:
 	for p: Dictionary in partes:
 		var malla: PrimitiveMesh = p["malla"]
 		var pose: Transform3D = p["pose"]
+		var radio := float(p.get("envolver", 0.0))
 		var arrays := malla.get_mesh_arrays()
 		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var i: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 		var base := vertices.size()
 		for punto in v:
+			if radio > 0.0:
+				var angulo := punto.x / radio
+				punto = Vector3(sin(angulo) * (radio + punto.z), punto.y, cos(angulo) * (radio + punto.z))
 			vertices.append(pose * punto)
 			colores.append(p["color"])
-		for k in i:
-			indices.append(base + k)
+		var i: Variant = arrays[Mesh.ARRAY_INDEX]
+		if i is PackedInt32Array and not (i as PackedInt32Array).is_empty():
+			for k in (i as PackedInt32Array):
+				indices.append(base + k)
+		else:
+			for k in v.size():
+				indices.append(base + k)
 	var arrays_finales := []
 	arrays_finales.resize(Mesh.ARRAY_MAX)
 	arrays_finales[Mesh.ARRAY_VERTEX] = vertices

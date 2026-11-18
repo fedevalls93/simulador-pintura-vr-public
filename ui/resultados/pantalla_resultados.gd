@@ -543,12 +543,13 @@ static func texto_equipo(equipo: Dictionary) -> String:
 
 ## "Tiempo 27 min · pintura 150 ml · 11,40 € · 136 g de COV".
 static func texto_ahorro(ahorro: Dictionary) -> String:
-	return "Tiempo %s min · pintura %s · %s € · %s g de COV (pintura %s ml gastada aquí)" % [
+	return "Tiempo %s min · pintura %s · %s € · %s g de COV (pintura %s ml gastada aquí)%s" % [
 		FormatoUI.decimal(float(ahorro.get("tiempo_real_min", 0.0)), 0),
 		FormatoUI.mililitros(float(ahorro.get("pintura_real_ml", 0.0))),
 		FormatoUI.decimal(float(ahorro.get("coste_eur", 0.0)), 2),
 		FormatoUI.decimal(float(ahorro.get("cov_g", 0.0)), 0),
-		FormatoUI.decimal(float(ahorro.get("pintura_gastada_ml", 0.0)), 0)]
+		FormatoUI.decimal(float(ahorro.get("pintura_gastada_ml", 0.0)), 0),
+		ResumenAhorro.texto_tirada(ahorro)]
 
 
 ## Color de la nota según la fracción conseguida (0–1).

@@ -125,7 +125,8 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 	r.velocidad_correcta_m_s = criterios.velocidad_correcta_m_s
 	r.velocidad_tolerancia_pct = criterios.velocidad_tolerancia_pct
 	r.ahorro = ResumenAhorro.calcular(sesion.producto, r.pintura_emitida_ml, r.duracion_s,
-			sesion.parametros_ahorro if sesion.parametros_ahorro != null else ParametrosAhorro.por_defecto())
+			sesion.parametros_ahorro if sesion.parametros_ahorro != null else ParametrosAhorro.por_defecto(),
+			sesion.rutina.tirado_reinicio_ml if sesion.rutina != null and sesion.rutina.pedida else 0.0)
 
 	# 6. Recomendaciones.
 	r.recomendaciones = Recomendador.recomendar(r, r.defectos, criterios)

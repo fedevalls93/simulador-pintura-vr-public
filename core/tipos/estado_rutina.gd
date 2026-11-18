@@ -51,6 +51,18 @@ const VISCOSIDAD_ALTA := 1
 @export var derramado_ml: float = 0.0
 ## Viscosidad de la mezcla con la temperatura del taller (s en copa Ford 4). Es la que usa la pintura.
 @export var viscosidad_s: float = 0.0
+## Veces que se ha pulsado «Empezar la mezcla de nuevo» y ml tirados al hacerlo (todo lo que se había sacado de los botes). Cuentan como
+## pintura desperdiciada en el resumen de ahorro del informe.
+@export var reinicios: int = 0
+@export var tirado_reinicio_ml: float = 0.0
+## La copa y el vaso de recogida: ml que se quedaron en el vaso de recogida sin volver a la mezcla (se descuentan de ella), ml devueltos a
+## la mezcla, ml que rebosaron de la copa a la bandeja (se tiran) y si lo de la copa vuelve solo (data/rutina/, devolver_copa_sola).
+@export var recogida_ml: float = 0.0
+@export var devuelto_copa_ml: float = 0.0
+@export var rebosado_copa_ml: float = 0.0
+@export var devolver_copa_sola: bool = false
+## Cómo estaba la mesa (botes, copa, vaso de recogida: ControladorRutina.estado_mesa()) para volver a abrirla igual en este intento.
+@export var mesa_previa: Dictionary = {}
 
 @export_group("Medida con la copa")
 ## Última medida hecha: segundos medidos, los que tenía de verdad la mezcla, si vale y por qué no.
@@ -146,6 +158,7 @@ func aplicar_configuracion(cfg: ConfiguracionRutina, pistola: FichaPistola) -> v
 	motas_densidad_dm2 = cfg.densidad_maxima_motas_dm2
 	motas_espesor_um = cfg.espesor_mota_um
 	motas_rejilla = cfg.rejilla_sitios
+	devolver_copa_sola = cfg.devolver_copa_sola
 
 
 # --- Purgar y limpiar la pistola ---------------------------------------------------------------
@@ -360,11 +373,31 @@ func lineas_informe() -> PackedStringArray:
 		lineas.append("Medida con la copa no válida: %s." % medida_motivo)
 	else:
 		lineas.append("Viscosidad: no la mediste con la copa (la mezcla tenía %s s)." % FormatoEs.num(viscosidad_s, 1))
+	lineas.append_array(lineas_copa())
+	if reinicios > 0:
+		lineas.append("Empezaste la mezcla de nuevo %s: tiraste %s ml al reiniciar." % [
+				"1 vez" if reinicios == 1 else "%d veces" % reinicios, FormatoEs.num(tirado_reinicio_ml, 0)])
 	lineas.append_array(lineas_pistola())
 	for aviso in avisos():
 		lineas.append(aviso)
 	if sin_descuento:
 		lineas.append("Los defectos de la rutina no restan nota en este nivel.")
+	return lineas
+
+
+## Líneas del informe de la copa: lo que se quedó en el vaso de recogida (y se descontó de la mezcla) y lo que rebosó a la bandeja.
+func lineas_copa() -> PackedStringArray:
+	var lineas := PackedStringArray()
+	if not pedida:
+		return lineas
+	if recogida_ml >= 0.5:
+		lineas.append("Copa: %s ml se quedaron en el vaso de recogida sin volver a la mezcla (se descontaron: la pistola llevó %s ml menos)." % [
+				FormatoEs.num(recogida_ml, 0), FormatoEs.num(recogida_ml, 0)])
+	elif devuelto_copa_ml >= 0.5:
+		lineas.append("Copa: devolviste a la mezcla %s ml del vaso de recogida%s." % [FormatoEs.num(devuelto_copa_ml, 0),
+				" (vuelven solos: data/rutina/)" if devolver_copa_sola else ""])
+	if rebosado_copa_ml >= 0.5:
+		lineas.append("Copa: rebosaron %s ml a la bandeja (se tiran)." % FormatoEs.num(rebosado_copa_ml, 0))
 	return lineas
 
 
@@ -479,6 +512,14 @@ func a_diccionario() -> Dictionary:
 			"valida": medida_valida,
 			"motivo": medida_motivo,
 			"veces": medidas,
+			"recogida_sin_devolver_ml": recogida_ml,
+			"devuelto_a_la_mezcla_ml": devuelto_copa_ml,
+			"rebosado_ml": rebosado_copa_ml,
+			"devolver_sola": devolver_copa_sola,
+		},
+		"reinicio": {
+			"veces": reinicios,
+			"tirado_ml": tirado_reinicio_ml,
 		},
 		"purga": {
 			"hecha": purga_ml > 0.0,

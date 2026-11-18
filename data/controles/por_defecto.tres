@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ConfiguracionControles" load_steps=20 format=3]
+[gd_resource type="Resource" script_class="ConfiguracionControles" load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://xr/controles/configuracion_controles.gd" id="1_config"]
 [ext_resource type="Script" path="res://xr/controles/asignacion_control.gd" id="2_asignacion"]
@@ -169,10 +169,30 @@ teclas = PackedStringArray("G")
 descripcion = "Coger / colgar la pistola (mesa de preparación)"
 contexto = &"rutina"
 
+; Mesa de preparación sin gafas: R = el pulsador «Empezar la mezcla de nuevo» (tira la mezcla y vuelve a empezar) y T = tapar o destapar el
+; orificio de la copa con la otra mano (con gafas, el pulsador se pulsa en la mesa y el orificio se tapa con la mano).
+[sub_resource type="Resource" id="A_reiniciar_mezcla"]
+script = ExtResource("2_asignacion")
+accion = &"reiniciar_mezcla"
+mano = &"libre"
+entrada_xr = &""
+teclas = PackedStringArray("R")
+descripcion = "Empezar la mezcla de nuevo (mesa de preparación)"
+contexto = &"rutina"
+
+[sub_resource type="Resource" id="A_tapar_copa"]
+script = ExtResource("2_asignacion")
+accion = &"tapar_copa"
+mano = &"libre"
+entrada_xr = &""
+teclas = PackedStringArray("T")
+descripcion = "Tapar / destapar el orificio de la copa (mesa de preparación)"
+contexto = &"rutina"
+
 [resource]
 script = ExtResource("1_config")
 id = "por_defecto"
-asignaciones = Array[ExtResource("2_asignacion")]([SubResource("A_pintar"), SubResource("A_pausa"), SubResource("A_menu_mano"), SubResource("A_ayudas"), SubResource("A_coger_panel"), SubResource("A_desplazar"), SubResource("A_desplazar_pistola"), SubResource("A_aceptar"), SubResource("A_atras"), SubResource("A_girar_pieza"), SubResource("A_caudal_menos"), SubResource("A_caudal_mas"), SubResource("A_abanico_menos"), SubResource("A_abanico_mas"), SubResource("A_presion_menos"), SubResource("A_presion_mas"), SubResource("A_pistola_mesa")])
+asignaciones = Array[ExtResource("2_asignacion")]([SubResource("A_pintar"), SubResource("A_pausa"), SubResource("A_menu_mano"), SubResource("A_ayudas"), SubResource("A_coger_panel"), SubResource("A_desplazar"), SubResource("A_desplazar_pistola"), SubResource("A_aceptar"), SubResource("A_atras"), SubResource("A_girar_pieza"), SubResource("A_caudal_menos"), SubResource("A_caudal_mas"), SubResource("A_abanico_menos"), SubResource("A_abanico_mas"), SubResource("A_presion_menos"), SubResource("A_presion_mas"), SubResource("A_pistola_mesa"), SubResource("A_reiniciar_mezcla"), SubResource("A_tapar_copa")])
 ; El joystick de la Pico 4 en reposo puede marcar hasta ~0,1.
 zona_muerta_joystick = 0.25
 ; Un paso (lista, valor) al pasar del 60 % de inclinación; mantenido, repite.

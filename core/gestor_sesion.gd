@@ -988,6 +988,38 @@ func registrar_mezcla(base_ml: float, endurecedor_ml: float, diluyente_ml: float
 	rutina_cambiada.emit()
 
 
+## Lo que cuenta rutina/ del resto de la mesa (ControladorRutina.estado_mesa(): botes, copa, vaso de recogida, rebosado y devuelto). No avisa a
+## nadie (no cambia la guía de «Antes de pintar»): se guarda para el informe y para volver a abrir la mesa igual.
+func registrar_recipientes(estado_mesa_: Dictionary) -> void:
+	var est := estado_mesa()
+	if est == null:
+		return
+	est.mesa_previa = estado_mesa_.duplicate(true)
+	var recogida: Dictionary = estado_mesa_.get("recogida", {})
+	var total := 0.0
+	for c: Variant in recogida:
+		total += float(recogida[c])
+	est.recogida_ml = total
+	est.rebosado_copa_ml = float(estado_mesa_.get("rebosado_ml", 0.0))
+	est.devuelto_copa_ml = float(estado_mesa_.get("devuelto_ml", 0.0))
+
+
+## Lo que cuenta rutina/ al pulsar «Empezar la mezcla de nuevo»: lo tirado (ml) se suma a lo desperdiciado del intento (resumen de ahorro) y
+## lo medido con la copa se olvida (también en examen: cuenta igual).
+func registrar_reinicio(tirado_ml: float) -> void:
+	var est := estado_mesa()
+	if est == null:
+		return
+	est.reinicios += 1
+	est.tirado_reinicio_ml += maxf(tirado_ml, 0.0)
+	est.medida_hecha = false
+	est.medido_s = 0.0
+	est.medida_real_s = 0.0
+	est.medida_valida = false
+	est.medida_motivo = ""
+	rutina_cambiada.emit()
+
+
 ## Lo que cuenta rutina/ cuando se completa una medida con la copa.
 func registrar_medida(medido_s: float, real_s: float, valida: bool, motivo: String) -> void:
 	var est := estado_mesa()

@@ -90,11 +90,15 @@ func test_en_el_pc_sigue_la_iluminacion_completa() -> void:
 # sombreado, pocos materiales y ninguna luz, sombra ni partícula nuevas; y PINTANDO, 0 más (la mesa se oculta al empezar la cuenta atrás).
 const MAX_MALLAS_MESA := 18
 const MAX_TRIANGULOS_MESA := 3000
-## Materiales de la mesa: de vértices (todo lo opaco), vidrio, líquido y marca de Fácil (PR 3d-1) y, en el 3d-2, el papel de la probeta (con su
-## textura de 64 × 32) y el chorro de la purga (gris → color del producto).
-const MAX_MATERIALES_MESA := 6
-## Etiquetas 3D (Label3D: no las cuenta CosteEscena): termómetro, cronómetro, escala del vaso y cifras de Fácil y (3d-2) la barra de «limpio» de Fácil.
-const MAX_ETIQUETAS_MESA := 6
+## Materiales de la mesa: de vértices (todo lo opaco, con las escalas y etiquetas de los botes como geometría), vidrio, líquido del vaso (shader
+## que ensancha el tronco de cono), líquido de la copa, del vaso de recogida y del chorro, columna de Fácil, el papel de la probeta (con su textura de
+## 64 × 32) y el chorro de la purga (gris → color del producto).
+const MAX_MATERIALES_MESA := 7
+## Etiquetas 3D (Label3D: no las cuenta CosteEscena): termómetro, cronómetro y cifras de Fácil, la barra de «limpio» de Fácil, las etiquetas planas de
+## la botella de diluyente y la de disolvente y el cartel del pulsador (las de los botes redondos y las escalas del vaso son geometría).
+const MAX_ETIQUETAS_MESA := 8
+## Objetos con transparencia visibles a la vez (docs/propuesta-fase-3d.md, apartado 3.7): solo el vaso de mezcla. Los textos 3D van en la pasada opaca.
+const MAX_TRANSPARENTES_MESA := 1
 
 
 func _montar_principal(id_preset: String) -> Node3D:
@@ -109,6 +113,21 @@ func _montar_principal(id_preset: String) -> Node3D:
 	await get_tree().process_frame
 	GestorSesion.descartar_intento_recuperable()
 	return principal
+
+
+## Mallas visibles con un material con transparencia (cuestan más en la GPU de las Pico: se ordenan y se mezclan) y textos 3D que no van en la
+## pasada opaca.
+func _transparentes_visibles(raiz: Node) -> int:
+	var total := 0
+	for nodo: Node in raiz.find_children("*", "", true, false):
+		if nodo is MeshInstance3D and (nodo as MeshInstance3D).is_visible_in_tree():
+			var m := (nodo as MeshInstance3D).material_override as BaseMaterial3D
+			if m != null and m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				total += 1
+		elif nodo is Label3D and (nodo as Label3D).is_visible_in_tree() and not (nodo as Label3D).text.is_empty():
+			if (nodo as Label3D).alpha_cut == Label3D.ALPHA_CUT_DISABLED:
+				total += 1
+	return total
 
 
 func _etiquetas_visibles(raiz: Node) -> int:
@@ -137,9 +156,11 @@ func test_la_mesa_de_preparacion_cabe_en_el_presupuesto_de_las_pico() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(mesa.abierta, "«Antes de pintar» enseña la mesa")
-	# Peor caso: Fácil (marca y cifras), el vaso con líquido y una lata vertiendo.
+	# Peor caso: Fácil (columna iluminada y cifras), el vaso con líquido, la copa medio llena, el vaso de recogida con mezcla y una lata
+	# vertiendo (chorro visible).
 	var cfg := mesa.configuracion
-	mesa.abrir(GestorSesion.producto_mesa(), 20.0, true, {"base": 200.0, "endurecedor": 66.0})
+	mesa.abrir(GestorSesion.producto_mesa(), 20.0, true, {"base": 200.0, "endurecedor": 66.0, "mesa": {
+			"copa": {ModeloMezcla.BASE: 40.0, ModeloMezcla.ENDURECEDOR: 13.0}, "recogida": {ModeloMezcla.BASE: 30.0, ModeloMezcla.ENDURECEDOR: 10.0}}})
 	var lata := mesa.objeto(ControladorRutina.ID_LATA_BASE)
 	var punto := mesa.pose_objeto(ControladorRutina.ID_LATA_BASE) * lata.punto_agarre
 	mesa.procesar(0.014, [EntradaMano.crear(&"derecha", Transform3D(Basis.IDENTITY, punto), 0.0)])
@@ -167,6 +188,8 @@ func test_la_mesa_de_preparacion_cabe_en_el_presupuesto_de_las_pico() -> void:
 	assert_eq(con_mesa.sondas_reflejos, antes.sondas_reflejos)
 	assert_eq(solo_mesa.materiales_por_pixel, 0, "los objetos de la mesa, sin sombreado")
 	assert_lte(_etiquetas_visibles(mesa), MAX_ETIQUETAS_MESA, "pocas etiquetas 3D")
+	assert_lte(_transparentes_visibles(mesa), MAX_TRANSPARENTES_MESA, "un solo objeto con transparencia a la vez (el vaso)")
+	assert_true((mesa.get_node("Chorro") as Node3D).visible, "el peor caso tiene el chorro a la vista")
 	assert_eq(solo_mesa.subvistas, 0, "sin subvistas nuevas")
 
 

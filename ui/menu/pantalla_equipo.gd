@@ -343,9 +343,16 @@ static func _compactar(b: Button, variacion: String = "Button") -> void:
 static func _colorear(b: Button, color: Variant) -> void:
 	for clave: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		if color == null:
-			b.remove_theme_color_override(clave)
+			if b.has_theme_color_override(clave):
+				b.remove_theme_color_override(clave)
 		else:
-			b.add_theme_color_override(clave, color as Color)
+			_color_si_cambia(b, clave, color as Color)
+
+
+## Cambia un color del tema solo si es otro: cada cambio obliga a recolocar el control (y la mesa lo pide mientras se vierte).
+static func _color_si_cambia(control: Control, clave: StringName, color: Color) -> void:
+	if not control.has_theme_color_override(clave) or control.get_theme_color(clave) != color:
+		control.add_theme_color_override(clave, color)
 
 
 # --- Páginas (el paso que se ve a la derecha) -----------------------------------------------
@@ -575,10 +582,10 @@ func _refrescar_boquillas() -> void:
 		etiqueta_estado_boquilla.text = ""
 		if ayudas and RutinaPrevia.estado_boquilla(prod, actual) == RutinaPrevia.Estado.AVISO:
 			etiqueta_estado_boquilla.text = "⚠ %s mm no es de la ficha: el producto descuelga antes." % FormatoUI.decimal(actual, 1)
-			etiqueta_estado_boquilla.add_theme_color_override("font_color", TemaIndustrial.AVISO)
+			_color_si_cambia(etiqueta_estado_boquilla, "font_color", TemaIndustrial.AVISO)
 		elif ayudas and RutinaPrevia.estado_boquilla(prod, actual) == RutinaPrevia.Estado.BIEN:
 			etiqueta_estado_boquilla.text = "✓ %s mm es de la ficha." % FormatoUI.decimal(actual, 1)
-			etiqueta_estado_boquilla.add_theme_color_override("font_color", TemaIndustrial.BIEN)
+			_color_si_cambia(etiqueta_estado_boquilla, "font_color", TemaIndustrial.BIEN)
 	var ficha: FichaPistola = _pistola.get(&"ficha_pistola") as FichaPistola
 	if ficha != null:
 		etiqueta_caudal.text = "Caudal a fondo: %s ml/min (de serie, %s mm: %s)." % [
@@ -598,7 +605,7 @@ func _refrescar_mezcla() -> void:
 		etiqueta_mezcla_vaso.text = ""
 		return
 	etiqueta_mezcla_ficha.text = "La ficha pide %s" % _texto_mezcla_ficha(prod)
-	etiqueta_mezcla_gesto.text = "Coge las latas con el agarre y inclínalas sobre el vaso (cuanto más inclinas, más cae). Con el ratón: clic para coger, rueda para inclinar, Mayús + rueda para subir y bajar."
+	etiqueta_mezcla_gesto.text = "Coge los botes con el agarre y inclínalos sobre el vaso (cuanto más inclinas, más cae). Con el ratón: clic para coger, rueda para inclinar, Mayús + rueda para subir y bajar; R empieza de nuevo."
 	etiqueta_mezcla_vaso.text = ""
 	var est := GestorSesion.estado_preparando(capa)
 	if est != null and GestorSesion.ayudas_visuales_activas() and est.ayuda_visual:
@@ -635,9 +642,9 @@ func _refrescar_viscosidad() -> void:
 		etiqueta_viscosidad_gesto.text = "Medida con la copa a 20 °C. Más diluido (menos segundos) descuelga antes; más espeso, piel de naranja."
 		if GestorSesion.ayudas_visuales_activas() and RutinaPrevia.estado_viscosidad(prod) == RutinaPrevia.Estado.BIEN:
 			etiqueta_estado_viscosidad.text = "✓ El producto sale mezclado con la viscosidad de la ficha."
-			etiqueta_estado_viscosidad.add_theme_color_override("font_color", TemaIndustrial.BIEN)
+			_color_si_cambia(etiqueta_estado_viscosidad, "font_color", TemaIndustrial.BIEN)
 		return
-	etiqueta_viscosidad_gesto.text = "Mete la copa en el vaso, sácala derecha y arranca el cronómetro con el gatillo de la otra mano; páralo cuando se corte el chorro. Con el ratón: Mayús + rueda para bajarla y subirla, espacio para el cronómetro. El taller no siempre está a 20 °C: mira el termómetro."
+	etiqueta_viscosidad_gesto.text = "Tapa el orificio de la copa con una mano, vierte el vaso hasta que rebose, suelta y cronometra con el gatillo de la otra mano hasta que se corte el hilo. Con el ratón: T tapa, clic en el vaso y rueda para verter, espacio cronómetro. Mira el termómetro."
 	var est := GestorSesion.estado_preparando(capa)
 	if est != null and est.medida_hecha and GestorSesion.ayudas_visuales_activas():
 		etiqueta_estado_viscosidad.text = "Última medida: %s s%s" % [FormatoUI.decimal(est.medido_s, 1),
@@ -767,20 +774,20 @@ func _actualizar_aviso() -> void:
 		boton_empezar.disabled = not pendientes.is_empty()
 		if not pendientes.is_empty():
 			_aviso.text = " ".join(pendientes)
-			_aviso.add_theme_color_override("font_color", TemaIndustrial.AVISO)
+			_color_si_cambia(_aviso, "font_color", TemaIndustrial.AVISO)
 			return
 	var prod := producto()
 	if GestorSesion.ayudas_visuales_activas():
 		avisos = RutinaPrevia.avisos(prod, _boquilla(), _presion())
 		if not avisos.is_empty():
 			_aviso.text = "%s (se puede pintar igual)" % ", ".join(avisos)
-			_aviso.add_theme_color_override("font_color", TemaIndustrial.AVISO)
+			_color_si_cambia(_aviso, "font_color", TemaIndustrial.AVISO)
 			return
 		# La mesa: lo que falta o sobra de pintura (solo con ayudas; en examen, nada).
 		var aviso_mesa := GestorSesion.aviso_rutina(capa)
 		if not aviso_mesa.is_empty():
 			_aviso.text = aviso_mesa
-			_aviso.add_theme_color_override("font_color", TemaIndustrial.AVISO)
+			_color_si_cambia(_aviso, "font_color", TemaIndustrial.AVISO)
 			return
 		# La práctica rápida no pide la rutina: no se insiste con lo que falta por marcar.
 		if not GestorSesion.practica_rapida_lista():
@@ -789,10 +796,10 @@ func _actualizar_aviso() -> void:
 				faltan.append(String(NOMBRES_HECHO[id]).to_lower())
 			if not faltan.is_empty():
 				_aviso.text = "Falta marcar: %s." % ", ".join(faltan)
-				_aviso.add_theme_color_override("font_color", TemaIndustrial.AVISO)
+				_color_si_cambia(_aviso, "font_color", TemaIndustrial.AVISO)
 				return
 	_aviso.text = _texto_neutro()
-	_aviso.add_theme_color_override("font_color", TemaIndustrial.TEXTO_SECUNDARIO)
+	_color_si_cambia(_aviso, "font_color", TemaIndustrial.TEXTO_SECUNDARIO)
 
 
 func _texto_neutro() -> String:

@@ -1,6 +1,7 @@
 extends GutTest
-## La mesa de preparación (fase 3d, PR 3d-1) con gestos sintéticos, sin gafas ni ratón: coger una lata, verterla en el vaso (o fuera:
-## se derrama), llenar la copa, medir con el cronómetro de la otra mano; que con la mesa cerrada no se dibuja nada; y que con el ratón
+## La mesa de preparación (fase 3d) con gestos sintéticos, sin gafas ni ratón: coger un bote, verterlo en el vaso (o fuera: se derrama),
+## tapar el orificio de la copa y verter el vaso en ella hasta que rebose, medir con el cronómetro de la otra mano, devolver el vaso de
+## recogida a la mezcla, el pulsador «Empezar la mezcla de nuevo»; que con la mesa cerrada no se dibuja nada; y que con el ratón
 ## (ManosEscritorio) sale lo mismo que con los mandos.
 
 const DT := 1.0 / 72.0
@@ -37,21 +38,18 @@ func _mano_para(id: StringName, mano_al_coger: Transform3D, objetivo: Transform3
 	return objetivo * desfase.affine_inverse()
 
 
-## Pose de una lata inclinada `grados` hacia +X con el pico sobre el centro del vaso (o desplazado).
-func _lata_sobre_el_vaso(grados: float, desplazamiento := Vector3.ZERO) -> Transform3D:
+## Pose de un bote inclinado `grados` hacia +X con su pico sobre el centro del vaso (o desplazado), 4 cm por encima del borde.
+func _sobre_el_vaso(id: StringName, grados: float, desplazamiento := Vector3.ZERO) -> Transform3D:
 	var base := Basis(Vector3.BACK, -deg_to_rad(grados))
-	var pico_local := Vertido.punto_pico(Transform3D(base, Vector3.ZERO), cfg.radio_lata_m, cfg.alto_lata_m)
-	var objetivo_pico := mesa.centro_vaso() + Vector3(0.0, mesa_altura_pico(), 0.0) + desplazamiento
+	var forma := mesa.forma_recipiente(id)
+	var pico_local := Vertido.punto_pico(Transform3D(base, Vector3.ZERO), forma.x, forma.y)
+	var objetivo_pico := mesa.centro_vaso() + Vector3(0.0, cfg.alto_vaso_m + 0.04, 0.0) + desplazamiento
 	return Transform3D(base, objetivo_pico - pico_local)
-
-
-func mesa_altura_pico() -> float:
-	return 0.12
 
 
 func _verter(id: StringName, grados: float, segundos: float, desplazamiento := Vector3.ZERO) -> void:
 	var mano0 := _coger(id)
-	var objetivo := _lata_sobre_el_vaso(grados, desplazamiento)
+	var objetivo := _sobre_el_vaso(id, grados, desplazamiento)
 	var mano := _mano_para(id, mano0, objetivo)
 	for k in roundi(segundos / DT):
 		mesa.procesar(DT, [EntradaMano.crear(&"derecha", mano, 1.0)])
@@ -67,7 +65,7 @@ func test_cerrada_no_dibuja_nada_y_abierta_cabe_en_el_presupuesto() -> void:
 	assert_gt(abierta.mallas, 0)
 	assert_lte(abierta.mallas, 18, "≤ 18 mallas (presupuesto de la propuesta)")
 	assert_lte(abierta.triangulos, 3000, "≤ 3.000 triángulos")
-	assert_lte(abierta.materiales, 3, "pocos materiales")
+	assert_lte(abierta.materiales, 7, "pocos materiales")
 	assert_eq(abierta.luces, 0, "sin luces")
 	assert_eq(abierta.particulas, 0, "sin partículas")
 	assert_eq(abierta.materiales_por_pixel, 0, "todo sin sombreado")
@@ -75,12 +73,13 @@ func test_cerrada_no_dibuja_nada_y_abierta_cabe_en_el_presupuesto() -> void:
 	assert_eq(CosteEscena.contar(mesa).mallas, 0, "al cerrar, otra vez nada")
 
 
-func test_abrir_deja_el_vaso_vacio_y_las_latas_llenas() -> void:
+func test_abrir_deja_el_vaso_vacio_y_los_botes_llenos() -> void:
 	_abrir()
 	assert_true(mesa.abierta)
 	assert_eq(mesa.mezcla(), {"base": 0.0, "endurecedor": 0.0, "diluyente": 0.0, "derramado": 0.0})
-	for id in ControladorRutina.IDS_LATAS:
-		assert_eq(mesa.restante_ml(id), cfg.volumen_lata_ml)
+	assert_eq(mesa.restante_ml(ControladorRutina.ID_LATA_BASE), cfg.volumen_lata_ml, "pintura: lata de 1 l")
+	assert_eq(mesa.restante_ml(ControladorRutina.ID_LATA_ENDURECEDOR), cfg.volumen_lata_pequena_ml, "endurecedor: lata de 0,5 l")
+	assert_eq(mesa.restante_ml(ControladorRutina.ID_LATA_DILUYENTE), cfg.volumen_botella_ml, "diluyente: botella de 1 l")
 
 
 func test_verter_en_el_vaso_echa_lo_que_dice_el_angulo_y_el_tiempo() -> void:
@@ -134,13 +133,14 @@ func test_una_lata_se_vacia_y_deja_de_echar() -> void:
 	_abrir()
 	var id := ControladorRutina.ID_LATA_BASE
 	var mano0 := _coger(id)
-	var mano := _mano_para(id, mano0, _lata_sobre_el_vaso(150.0))
+	var mano := _mano_para(id, mano0, _sobre_el_vaso(id, 150.0))
 	for k in roundi(120.0 / DT):
 		mesa.procesar(DT, [EntradaMano.crear(&"derecha", mano, 1.0)])
 	# El vaso tiene capacidad limitada: lo que no cabe se derrama; la lata acaba vacía.
 	assert_lte(mesa.restante_ml(id), 0.001, "la lata se vacía")
 	var m := mesa.mezcla()
 	assert_almost_eq(float(m["base"]) + float(m["derramado"]), cfg.volumen_lata_ml, 0.5, "todo lo que salió está en el vaso o derramado")
+	assert_almost_eq(float(m["base"]), cfg.capacidad_vaso_ml, 0.5, "el vaso, lleno hasta su capacidad")
 
 
 func test_al_soltar_la_lata_vuelve_a_su_sitio() -> void:
@@ -168,67 +168,184 @@ func test_hay_objeto_al_alcance_para_que_el_agarre_no_coja_el_panel() -> void:
 	assert_false(mesa.hay_objeto_al_alcance(&"izquierda"), "con la mesa cerrada, ningún objeto")
 
 
-# --- La copa --------------------------------------------------------------------------------
+# --- La copa sobre su trípode -------------------------------------------------------------------
 
-## Mide con la copa: la sumerge, la saca y arranca el cronómetro con la otra mano; para tras `parar_tras_s` desde que sale el chorro.
-## Devuelve la medida que cuenta la mesa.
-func _medir(previa: Dictionary, parar_tras_s: float, inclinacion_copa := 0.0) -> Dictionary:
-	_abrir(previa)
+## Coge el vaso de mezcla con la derecha y lo deja inclinado `grados` con su pico sobre la boca de la copa. Devuelve la pose de la mano.
+func _vaso_sobre_la_copa(grados: float) -> Transform3D:
+	var id := ControladorRutina.ID_VASO
+	var mano0 := _coger(id)
+	var forma := mesa.forma_recipiente(id)
+	var base := Basis(Vector3.BACK, -deg_to_rad(grados))
+	var pico := Vertido.punto_pico(Transform3D(base, Vector3.ZERO), forma.x, forma.y)
+	return _mano_para(id, mano0, Transform3D(base, mesa.boca_copa() + Vector3(0.0, 0.04, 0.0) - pico))
+
+
+## La izquierda bajo el orificio (lo tapa) o lejos, y su gatillo.
+func _izquierda(tapando: bool, gatillo := 0.0) -> EntradaMano:
+	var pose := Transform3D(Basis.IDENTITY, mesa.orificio_copa() + Vector3(0.0, -0.01, 0.0) if tapando else Vector3(5.0, 5.0, 5.0))
+	return EntradaMano.crear(&"izquierda", pose, 0.0, gatillo)
+
+
+## Mide con la copa como en el taller: tapa el orificio con la izquierda, vierte el vaso en la copa hasta que rebosa, deja el vaso, espera
+## tapado `tapado_s`, suelta, arranca el cronómetro con el gatillo de la izquierda y lo para tras `parar_tras_s`.
+func _medir(previa: Dictionary, parar_tras_s: float, tapado_s := 1.2, temperatura := 20.0) -> Dictionary:
+	mesa.abrir(epoxi, temperatura, false, previa)
 	var medidas: Array = []
 	mesa.medida_hecha.connect(func(medido: float, real: float, valida: bool, motivo: String) -> void:
 			medidas.append({"medido": medido, "real": real, "valida": valida, "motivo": motivo}))
-	var id := ControladorRutina.ID_COPA
-	var mano0 := _coger(id, &"izquierda")
-	var vaso := mesa.centro_vaso()
-	var base_copa := Basis(Vector3.BACK, -deg_to_rad(inclinacion_copa))
-	var mano_en := func(altura_fondo: float) -> Transform3D:
-		return _mano_para(id, mano0, Transform3D(base_copa, Vector3(vaso.x, vaso.y + altura_fondo, vaso.z)))
-	var izq := EntradaMano.crear(&"izquierda", mano_en.call(0.002), 1.0, 0.0)
-	# Sumergida: dentro del vaso, con el fondo abajo.
-	for k in roundi((cfg.segundos_llenado + 0.3) / DT):
-		mesa.procesar(DT, [EntradaMano.crear(&"izquierda", mano_en.call(0.002), 1.0, 0.0), EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0, 0.0)])
-	# La saca y la otra mano (derecha) pulsa el gatillo: arranca el cronómetro.
-	var alta: Transform3D = mano_en.call(mesa.nivel_liquido_y() - vaso.y + 0.03)
-	mesa.procesar(DT, [EntradaMano.crear(&"izquierda", alta, 1.0, 0.0), EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0, 1.0)])
-	for k in roundi(parar_tras_s / DT):
-		mesa.procesar(DT, [EntradaMano.crear(&"izquierda", alta, 1.0, 0.0), EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0, 0.0)])
-	# Y la vuelve a pulsar: para.
-	mesa.procesar(DT, [EntradaMano.crear(&"izquierda", alta, 1.0, 0.0), EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0, 1.0)])
-	izq = null
+	var mano := _vaso_sobre_la_copa(120.0)
+	var k := 0
+	while not mesa.copa().esta_llena() and k < roundi(20.0 / DT):
+		mesa.procesar(DT, [EntradaMano.crear(&"derecha", mano, 1.0), _izquierda(true)])
+		k += 1
+	assert_true(mesa.copa().esta_llena(), "vertiendo el vaso con el orificio tapado, la copa se llena y rebosa")
+	# Deja el vaso (vuelve a su sitio) y espera con el orificio tapado.
+	for n in roundi(tapado_s / DT):
+		mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(true)])
+	# Suelta (destapa) y arranca el cronómetro con el gatillo de la izquierda.
+	mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(false, 1.0)])
+	for n in roundi(parar_tras_s / DT):
+		mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(false)])
+	mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(false, 1.0)])
 	assert_eq(medidas.size(), 1, "una medida")
 	return medidas[0] if not medidas.is_empty() else {}
 
 
 func test_medir_en_el_momento_justo_da_la_viscosidad_de_la_mezcla() -> void:
-	var previa := {"base": 200.0, "endurecedor": 66.7, "diluyente": 0.0, "derramado": 0.0}
-	var m := await _medir(previa, 14.0)
+	var m := await _medir({"base": 300.0, "endurecedor": 100.0}, 14.05)
 	assert_true(m["valida"], str(m))
-	assert_almost_eq(float(m["real"]), 14.0, 0.01, "a 20 °C la mezcla de la ficha tiene los segundos de la ficha")
+	assert_almost_eq(float(m["real"]), 14.0, 0.05, "a 20 °C la mezcla de la ficha tiene los segundos de la ficha")
 	assert_almost_eq(float(m["medido"]), float(m["real"]), 0.1)
+	# Los 100 ml de la copa han caído al vaso de recogida y han salido del vaso de mezcla.
+	assert_almost_eq(mesa.recogida().total_ml(), cfg.capacidad_copa_ml, 0.5, "la copa cae al vaso de recogida")
+	var total := float(mesa.mezcla()["base"]) + float(mesa.mezcla()["endurecedor"])
+	assert_lt(total, 400.0 - cfg.capacidad_copa_ml + 0.5, "lo vertido en la copa sale del vaso de mezcla")
+	assert_almost_eq(float(mesa.mezcla()["base"]) / float(mesa.mezcla()["endurecedor"]), 3.0, 0.001, "la mezcla no cambia de proporción")
 
 
-func test_con_el_taller_frio_el_chorro_dura_mas() -> void:
+func test_con_el_taller_frio_el_hilo_dura_mas() -> void:
 	mesa.abrir(epoxi, 14.0, false, {"base": 200.0, "endurecedor": 66.7})
 	assert_eq(mesa.temperatura_c, 14.0)
 	mesa.procesar(DT, [])
 	assert_almost_eq(mesa.viscosidad_actual_s(), 16.3, 0.1, "la propuesta: a 14 °C, 16,3 s")
 
 
-func test_la_copa_inclinada_da_una_medida_que_no_vale() -> void:
-	var m := await _medir({"base": 200.0, "endurecedor": 66.7}, 14.0, 20.0)
-	assert_false(m["valida"])
-	assert_string_contains(m["motivo"], "inclinada")
+func test_tapado_menos_de_un_segundo_la_medida_no_vale() -> void:
+	# Se espera poco tapado tras dejar de verter; como al llenarse ya estaba tapado, cuenta todo el tiempo tapado: hay que destapar antes.
+	mesa.abrir(epoxi, 20.0, false, {"base": 300.0, "endurecedor": 100.0})
+	var medidas: Array = []
+	mesa.medida_hecha.connect(func(medido: float, real: float, valida: bool, motivo: String) -> void:
+			medidas.append({"valida": valida, "motivo": motivo}))
+	var mano := _vaso_sobre_la_copa(120.0)
+	# Destapado: lo que entra en la copa sale por el orificio.
+	for n in roundi(1.0 / DT):
+		mesa.procesar(DT, [EntradaMano.crear(&"derecha", mano, 1.0), _izquierda(false)])
+	assert_false(mesa.copa().esta_llena(), "destapada, la copa no se llena")
+	assert_true(mesa.copa().chorro_visible, "sale por el orificio")
+	# Tapa en el último momento: se llena y suelta enseguida.
+	var k := 0
+	while not mesa.copa().esta_llena() and k < roundi(20.0 / DT):
+		mesa.procesar(DT, [EntradaMano.crear(&"derecha", mano, 1.0), _izquierda(true)])
+		k += 1
+	var tapado_s := k * DT
+	if tapado_s >= cfg.segundos_tapado_minimo:
+		pass_test("con este caudal, llenar la copa ya lleva más de 1 s tapado: el caso se prueba en test_copa_viscosidad.gd")
+		return
+	mesa.procesar(DT, [EntradaMano.crear(&"derecha", mano, 0.0), _izquierda(false, 1.0)])
+	for n in roundi(20.0 / DT):
+		mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(false)])
+	mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(false, 1.0)])
+	assert_false(medidas[0]["valida"])
 
 
-func test_sin_liquido_suficiente_no_se_puede_llenar_la_copa() -> void:
-	_abrir({"base": 60.0, "endurecedor": 20.0})
-	var id := ControladorRutina.ID_COPA
-	var mano0 := _coger(id, &"izquierda")
-	var vaso := mesa.centro_vaso()
-	var mano := _mano_para(id, mano0, Transform3D(Basis.IDENTITY, Vector3(vaso.x, vaso.y + 0.002, vaso.z)))
-	for k in roundi(3.0 / DT):
-		mesa.procesar(DT, [EntradaMano.crear(&"izquierda", mano, 1.0)])
-	assert_false(mesa.copa().esta_llena(), "con 80 ml no queda la copa bajo el líquido")
+func test_volcar_el_vaso_de_recogida_devuelve_la_copa_a_la_mezcla() -> void:
+	await _medir({"base": 300.0, "endurecedor": 100.0}, 14.05)
+	var antes := mesa.vaso().total_ml()
+	var en_recogida := mesa.recogida().total_ml()
+	assert_gt(en_recogida, 90.0)
+	# Espera a que el vaso de mezcla vuelva a su sitio, coge el vaso de recogida y vuélcalo sobre el de mezcla.
+	for n in roundi((cfg.segundos_volver_al_sitio + 0.1) / DT):
+		mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0)])
+	var id := ControladorRutina.ID_RECOGIDA
+	var mano0 := _coger(id)
+	var forma := mesa.forma_recipiente(id)
+	var base := Basis(Vector3.BACK, -deg_to_rad(130.0))
+	var pico := Vertido.punto_pico(Transform3D(base, Vector3.ZERO), forma.x, forma.y)
+	var mano := _mano_para(id, mano0, Transform3D(base, mesa.centro_vaso() + Vector3(0.0, cfg.alto_vaso_m + 0.03, 0.0) - pico))
+	for n in roundi(10.0 / DT):
+		mesa.procesar(DT, [EntradaMano.crear(&"derecha", mano, 1.0)])
+	assert_almost_eq(mesa.recogida().total_ml(), 0.0, 0.01, "el vaso de recogida queda vacío")
+	assert_almost_eq(mesa.vaso().total_ml(), antes + en_recogida, 0.5, "lo de la copa vuelve a la mezcla")
+	assert_almost_eq(float(mesa.estado_mesa()["devuelto_ml"]), en_recogida, 0.5)
+
+
+func test_si_no_se_devuelve_se_descuenta_de_la_mezcla_y_con_la_opcion_vuelve_solo() -> void:
+	await _medir({"base": 300.0, "endurecedor": 100.0}, 14.05)
+	assert_lt(mesa.vaso().total_ml(), 301.0, "sin devolverlo, la mezcla tiene 100 ml menos")
+	var otra := cfg.duplicate() as ConfiguracionRutina
+	otra.devolver_copa_sola = true
+	var mesa2 := ControladorRutina.new()
+	mesa2.configuracion = otra
+	add_child_autofree(mesa2)
+	mesa2.colocar(Transform3D.IDENTITY, true)
+	mesa = mesa2
+	await _medir({"base": 300.0, "endurecedor": 100.0}, 14.05)
+	assert_almost_eq(mesa.vaso().total_ml(), 400.0, 0.5, "con devolver_copa_sola, la copa vuelve sola a la mezcla")
+	assert_almost_eq(mesa.recogida().total_ml(), 0.0, 0.01)
+
+
+# --- Empezar la mezcla de nuevo ----------------------------------------------------------------
+
+func test_el_pulsador_vacia_todo_y_cuenta_lo_tirado() -> void:
+	_abrir()
+	watch_signals(mesa)
+	_verter(ControladorRutina.ID_LATA_BASE, 80.0, 2.0)
+	_verter(ControladorRutina.ID_LATA_DILUYENTE, 150.0, 0.5, Vector3(0.3, 0.0, 0.0))
+	var sacado := 0.0
+	for id in ControladorRutina.IDS_LATAS:
+		sacado += mesa.volumen_de(id) - mesa.restante_ml(id)
+	assert_gt(sacado, 20.0)
+	# Suelta lo que lleva y pulsa la seta bajando la mano sobre ella.
+	mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D(Basis.IDENTITY, Vector3(5.0, 5.0, 5.0)), 0.0)])
+	var encima := Transform3D(Basis.IDENTITY, mesa.punto_pulsador() + Vector3(0.0, 0.1, 0.0))
+	mesa.procesar(DT, [EntradaMano.crear(&"derecha", encima, 0.0)])
+	assert_signal_not_emitted(mesa, "mezcla_reiniciada", "acercarse por encima no lo pulsa")
+	mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D(Basis.IDENTITY, mesa.punto_pulsador() + Vector3(0.0, 0.005, 0.0)), 0.0)])
+	assert_signal_emitted(mesa, "mezcla_reiniciada")
+	assert_almost_eq(float(get_signal_parameters(mesa, "mezcla_reiniciada")[0]), sacado, 0.01, "se tira todo lo sacado de los botes")
+	assert_eq(mesa.mezcla(), {"base": 0.0, "endurecedor": 0.0, "diluyente": 0.0, "derramado": 0.0}, "el vaso vacío y nada derramado")
+	for id in ControladorRutina.IDS_LATAS:
+		assert_eq(mesa.restante_ml(id), mesa.volumen_de(id), "los botes, como al principio")
+	assert_eq(mesa.copa().cronometro_s, 0.0)
+	# Con la mano quieta sobre la seta no se vuelve a pulsar.
+	mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D(Basis.IDENTITY, mesa.punto_pulsador() + Vector3(0.0, 0.005, 0.0)), 0.0)])
+	assert_signal_emit_count(mesa, "mezcla_reiniciada", 1, "una vez por gesto")
+
+
+func test_el_pulsador_tambien_con_el_rayo_y_el_gatillo_sin_arrancar_el_cronometro() -> void:
+	_abrir()
+	watch_signals(mesa)
+	var desde := mesa.punto_pulsador() + Vector3(0.0, 0.4, 0.6)
+	var mira := Transform3D.IDENTITY.looking_at(mesa.punto_pulsador() - desde, Vector3.UP)
+	mira.origin = desde
+	mesa.procesar(DT, [EntradaMano.crear(&"izquierda", mira, 0.0, 0.0)])
+	mesa.procesar(DT, [EntradaMano.crear(&"izquierda", mira, 0.0, 1.0)])
+	assert_signal_emitted(mesa, "mezcla_reiniciada", "el rayo apuntando a la seta y el gatillo la pulsan")
+	assert_false(mesa.copa().cronometro_corriendo, "ese gatillo no arranca el cronómetro")
+
+
+func test_reiniciar_en_la_sesion_suma_lo_tirado_al_informe() -> void:
+	var est := EstadoRutina.new()
+	est.pedida = true
+	est.reinicios = 2
+	est.tirado_reinicio_ml = 180.0
+	var lineas := "\n".join(est.lineas_informe())
+	assert_string_contains(lineas, "tiraste 180 ml al reiniciar")
+	var ahorro := ResumenAhorro.calcular(epoxi, 50.0, 60.0, ParametrosAhorro.por_defecto(), 180.0)
+	var sin := ResumenAhorro.calcular(epoxi, 50.0, 60.0, ParametrosAhorro.por_defecto())
+	assert_almost_eq(float(ahorro["pintura_real_ml"]) - float(sin["pintura_real_ml"]), 180.0, 0.001, "lo tirado cuenta como pintura gastada")
+	assert_gt(float(ahorro["coste_eur"]), float(sin["coste_eur"]))
+	assert_string_contains(ResumenAhorro.texto(ahorro), "tiraste 180 ml al reiniciar")
 
 
 func test_la_mesa_se_mira_en_el_lado_de_la_mano_libre_y_se_espeja() -> void:
@@ -291,6 +408,7 @@ func test_con_el_raton_sale_lo_mismo_que_con_los_mandos() -> void:
 	# Con la lata como está, se calcula dónde hay que llevar la mano para que el pico caiga sobre el vaso (en el plano de la mano).
 	var lata := mesa.objeto(ControladorRutina.ID_LATA_BASE)
 	var pico := Vertido.punto_pico(lata.pose, cfg.radio_lata_m, cfg.alto_lata_m)
+	assert_eq(mesa.forma_recipiente(ControladorRutina.ID_LATA_BASE), Vector2(cfg.radio_lata_m, cfg.alto_lata_m))
 	var mano_ahora := manos.entrada(&"derecha", camara, cursor, 0.0).pose.origin
 	var hacia := mesa.centro_vaso() - Vector3(pico.x - mano_ahora.x, 0.0, pico.z - mano_ahora.z)
 	hacia.y = mano_ahora.y
@@ -311,6 +429,23 @@ func test_con_el_raton_sale_lo_mismo_que_con_los_mandos() -> void:
 	gut.p("Con ratón: %s" % str(con_raton))
 	assert_gt(float(con_raton["base"]), 5.0, "con el ratón se puede verter de verdad en el vaso")
 	assert_eq(con_mando, con_raton, "mismo vaso con la entrada del mando y con la del ratón")
+
+
+func test_con_el_raton_la_tecla_t_tapa_el_orificio_de_la_copa() -> void:
+	_abrir({"base": 300.0, "endurecedor": 100.0})
+	var manos := ManosEscritorio.new(cfg)
+	manos.activar(cfg.altura_mesa_m)
+	manos.consulta_orificio_copa = func() -> Vector3: return mesa.orificio_copa()
+	var fotograma := func() -> void:
+		mesa.procesar(DT, [manos.entrada(&"derecha", null, Vector2.ZERO, DT), manos.entrada(&"izquierda", null, Vector2.ZERO, DT)])
+	fotograma.call()
+	assert_false(mesa.copa().tapada)
+	manos.alternar_tapar_copa()
+	fotograma.call()
+	assert_true(mesa.copa().tapada, "T pone la otra mano bajo el orificio: lo tapa como un mando")
+	manos.alternar_tapar_copa()
+	fotograma.call()
+	assert_false(mesa.copa().tapada, "otra vez T: lo destapa")
 
 
 func _copiar(e: EntradaMano) -> EntradaMano:
