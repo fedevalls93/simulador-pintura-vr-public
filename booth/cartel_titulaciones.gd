@@ -61,8 +61,9 @@ func partes() -> Array:
 	var partes_: Array = []
 	var z_tablero := f.separacion_pared_m + f.grosor_m * 0.5
 	var z_cara := f.separacion_pared_m + f.grosor_m
-	partes_.append(MallasSimples.parte(MallasSimples.caja(Vector3(f.tamano_m.x, f.tamano_m.y, f.grosor_m)),
-			Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, z_tablero)), f.color_fondo.srgb_to_linear()))
+	if f.mostrar_tablero:
+		partes_.append(MallasSimples.parte(MallasSimples.caja(Vector3(f.tamano_m.x, f.tamano_m.y, f.grosor_m)),
+				Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, z_tablero)), f.color_fondo.srgb_to_linear()))
 	# El texto se reparte de arriba abajo, centrado en el tablero.
 	var y := f.alto_contenido_m() * 0.5
 	var arriba_acento := 0.0
