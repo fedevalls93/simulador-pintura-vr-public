@@ -7,6 +7,7 @@ extends Node3D
 ##   obtener_punto_alumno() -> dónde aparece el alumno.
 ##   obtener_aabb_interior() -> caja interior de la cabina (suelo a techo).
 ##   obtener_altura_pared_m() -> hasta dónde sube la pared recta (después viene el chaflán).
+##   obtener_punto_cartel() / obtener_tamano_cartel_m() -> el cartel de titulaciones de la pared izquierda.
 ##   luces() / luz_simple()  -> luces del techo y luz única de las Pico.
 ## No usa EventBus. Escucha Calidad.preset_aplicado para ajustar luces, reflejos y
 ## entorno (aplicar_calidad).
@@ -19,9 +20,11 @@ extends Node3D
 @onready var _punto_alumno: Marker3D = $PuntoAlumno
 @onready var _entorno: WorldEnvironment = $Entorno
 @onready var _luz_simple: DirectionalLight3D = $LuzSimple
+@onready var _cartel: CartelTitulaciones = $Cartel
 
 
 func _ready() -> void:
+	_cartel.colocar_en_pared(_geometria.call(&"aabb_interior") as AABB)
 	var calidad := get_node_or_null(^"/root/Calidad")
 	if calidad == null:
 		return
@@ -40,6 +43,17 @@ func obtener_punto_pieza() -> Transform3D:
 ## mira hacia la pieza.
 func obtener_punto_alumno() -> Transform3D:
 	return _punto_alumno.global_transform
+
+
+## Transform global del centro del cartel de titulaciones, sobre el plano interior de la pared izquierda (la de la puerta de personal):
+## su +Z mira al interior de la cabina y su +X queda a la derecha de quien lo mira. El puesto de preparación se coloca respecto a él.
+func obtener_punto_cartel() -> Transform3D:
+	return _cartel.global_transform
+
+
+## Tamaño (ancho × alto, m) del tablero del cartel.
+func obtener_tamano_cartel_m() -> Vector2:
+	return _cartel.obtener_tamano_m()
 
 
 ## Caja interior de la cabina en coordenadas globales.

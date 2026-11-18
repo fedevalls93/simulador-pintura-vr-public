@@ -65,7 +65,7 @@ SEPARACION_JUNTAS_M = 1.0      # paneles de chapa de 1 m de ancho
 ANCHO_JUNTA_M = 0.008          # junta entre paneles
 PROFUNDIDAD_JUNTA_M = 0.005
 FONDO_HUECO_PUERTA_M = 0.07    # la hoja queda metida en el hueco
-ANCHO_MARCO_M = 0.09           # marco verde azulado alrededor de las puertas
+ANCHO_MARCO_M = 0.09           # marco verde azulado alrededor de las puertas (booth/ficha_cabina.gd: huella_puerta_personal)
 RESALTE_MARCO_M = 0.035
 BISEL_M = 0.006                # bisel de los cantos vistos (solo PC)
 ALTO_ZOCALO_M = 0.15
@@ -541,6 +541,8 @@ def luminaria(c, plano, hueco, luminarias, vertical=False):
 def panel_mandos(c, plano, u):
     """Armario de mandos con botones, pilotos, selector y pantalla, manómetro encima y los tubos
     que suben al techo. Sin textos ni marcas."""
+    # El ancho, la altura de arranque (1,0 m) y la separación a la puerta (0,45 m, arriba) los usa booth/ficha_cabina.gd
+    # (huella_panel_mandos) para que el cartel y el puesto de preparación no tapen nada: si cambian aquí, cambiar allí.
     ancho, v0, v1, fondo = 0.42, 1.0, 1.58, 0.16
     c.caja(plano, u - ancho / 2, u + ancho / 2, v0, v1, 0.0, fondo, "gris_panel", bisel=0.008)
     frente = Plano(plano.punto(0, 0, fondo), plano.u, plano.v, plano.n)

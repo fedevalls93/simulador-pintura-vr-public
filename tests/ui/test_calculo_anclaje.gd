@@ -87,6 +87,7 @@ func test_el_panel_acoplado_esta_pegado_a_la_pared_y_mira_hacia_dentro() -> void
 func test_adelante_avanza_hacia_la_pieza_a_lo_largo_de_la_pared() -> void:
 	var c := _contexto()
 	var cfg := _config().duplicate() as ConfiguracionAnclajes
+	cfg.retroceso_paneles_m = 0.0
 	cfg.pared_por_defecto = CalculoAnclaje.PARED_DERECHA
 	var f := _ficha()
 	f.adelante_m = 0.0
@@ -104,6 +105,28 @@ func test_adelante_avanza_hacia_la_pieza_a_lo_largo_de_la_pared() -> void:
 	cfg.pared_por_defecto = CalculoAnclaje.PARED_FONDO
 	f.adelante_m = 1.0
 	assert_gt(absf(CalculoAnclaje.pose_en_pared(c, cfg, f).origin.z), 0.99)
+
+
+func test_el_retroceso_comun_mueve_todos_los_paneles_hacia_el_alumno() -> void:
+	var c := _contexto()
+	var cfg := _config().duplicate() as ConfiguracionAnclajes
+	cfg.pared_por_defecto = CalculoAnclaje.PARED_DERECHA
+	cfg.retroceso_paneles_m = 0.0
+	var antes := {}
+	for f in cfg.paneles:
+		antes[f.id] = CalculoAnclaje.pose_en_pared(c, cfg, f).origin
+	cfg.retroceso_paneles_m = 0.8
+	for f in cfg.paneles:
+		var despues := CalculoAnclaje.pose_en_pared(c, cfg, f).origin
+		assert_almost_eq((antes[f.id] as Vector3).x - despues.x, 0.8, 0.001, "%s: 0,8 m hacia atrás (hacia el alumno)" % f.id)
+		assert_almost_eq((antes[f.id] as Vector3).z, despues.z, 0.001, "%s: sigue pegado a la misma pared" % f.id)
+		assert_almost_eq((antes[f.id] as Vector3).y, despues.y, 0.001, "%s: a la misma altura" % f.id)
+
+
+func test_los_menus_de_la_ficha_por_defecto_quedan_unos_0_8_m_mas_atras() -> void:
+	var cfg := ConfiguracionAnclajes.por_defecto()
+	assert_almost_eq(cfg.retroceso_paneles_m, 0.8, 0.001, "valor inicial de unos 0,8 m, uno solo para todos los paneles")
+	assert_eq(cfg.validar(), PackedStringArray())
 
 
 func test_la_escala_crece_con_la_distancia_para_mantener_el_angulo_visual() -> void:

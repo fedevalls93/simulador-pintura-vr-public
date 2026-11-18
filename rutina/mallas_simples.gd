@@ -21,17 +21,34 @@ static func rectangulo(tamano: Vector2) -> QuadMesh:
 
 
 ## Texto como geometría plana (cara hacia +Z, centrado), con letras de `alto_m` de alto (mayúsculas). Varias líneas con «\n».
-static func texto(cadena: String, alto_m: float) -> TextMesh:
+## Con `fuente` (p. ej. una negrita), el tamaño se calibra con la mayúscula de ESA fuente (alto_mayuscula_px) en vez de suponer la de la
+## fuente por defecto.
+static func texto(cadena: String, alto_m: float, fuente: Font = null) -> TextMesh:
 	var m := TextMesh.new()
 	m.text = cadena
 	m.font_size = 16
-	# Con font_size 16, una mayúscula mide unos 0,75 × 16 píxeles de la fuente.
-	m.pixel_size = alto_m / 12.0
+	if fuente != null:
+		m.font = fuente
+		m.pixel_size = alto_m / maxf(alto_mayuscula_px(fuente), 0.001)
+	else:
+		# Con font_size 16, una mayúscula mide unos 0,75 × 16 píxeles de la fuente por defecto.
+		m.pixel_size = alto_m / 12.0
 	m.depth = 0.0
 	m.curve_step = 2.0
 	m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	m.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return m
+
+
+## Alto (en unidades de TextMesh con pixel_size 1 y font_size 16) de una mayúscula de esa fuente: se mide con la «H».
+static func alto_mayuscula_px(fuente: Font) -> float:
+	var h := TextMesh.new()
+	h.text = "H"
+	h.font = fuente
+	h.font_size = 16
+	h.pixel_size = 1.0
+	h.depth = 0.0
+	return h.get_aabb().size.y
 
 
 static func caja(tamano: Vector3) -> BoxMesh:

@@ -348,15 +348,17 @@ func test_reiniciar_en_la_sesion_suma_lo_tirado_al_informe() -> void:
 	assert_string_contains(ResumenAhorro.texto(ahorro), "tiraste 180 ml al reiniciar")
 
 
-func test_la_mesa_se_mira_en_el_lado_de_la_mano_libre_y_se_espeja() -> void:
+func test_el_puesto_esta_siempre_en_el_mismo_sitio_y_con_la_mano_solo_se_espeja_lo_de_la_mesa() -> void:
 	mesa.colocar(Transform3D.IDENTITY, true)
-	var derecha := mesa.centro_mesa()
+	var centro_derecha := mesa.centro_mesa()
+	var lata_derecha := mesa.pose_objeto(ControladorRutina.ID_LATA_BASE).origin
+	var gancho_derecha := mesa.punto_gancho().global_position
 	mesa.colocar(Transform3D.IDENTITY, false)
-	var izquierda := mesa.centro_mesa()
-	assert_lt(derecha.x, 0.0, "pistola en la derecha: la mesa, a la izquierda")
-	assert_gt(izquierda.x, 0.0, "pistola en la izquierda: la mesa, a la derecha")
-	assert_almost_eq(derecha.x, -izquierda.x, 0.0001)
-	assert_almost_eq(derecha.y, cfg.altura_mesa_m, 0.0001)
+	assert_eq(mesa.centro_mesa(), centro_derecha, "la mesa no cambia de sitio con la mano de la pistola")
+	assert_almost_eq(centro_derecha.y, cfg.altura_mesa_m, 0.0001)
+	assert_almost_eq(mesa.pose_objeto(ControladorRutina.ID_LATA_BASE).origin.x, -lata_derecha.x, 0.0001, "el orden de los objetos se espeja")
+	assert_almost_eq(mesa.punto_gancho().global_position.x, -gancho_derecha.x, 0.0001, "el gancho cambia de lado")
+	assert_almost_eq(mesa.punto_gancho().global_position.y, gancho_derecha.y, 0.0001)
 
 
 func test_el_gancho_esta_en_el_lado_de_la_pistola_y_la_mesa_se_oculta_con_cerrar() -> void:

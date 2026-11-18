@@ -144,6 +144,7 @@ var _texto_temperatura: Label3D = null
 var _texto_cronometro: Label3D = null
 var _texto_cifras: Label3D = null
 var _gancho: Node3D = null
+var _marco: Transform3D = Transform3D.IDENTITY
 var _punto_pistola: Marker3D = null
 var _material_opaco: StandardMaterial3D = null
 var _material_liquido_vaso: ShaderMaterial = null
@@ -194,22 +195,27 @@ func establecer_fuente_manos(fuente: Object) -> void:
 	_fuente = fuente
 
 
-## Coloca la mesa y el gancho respecto al caballete: puesto es el transform del caballete (origen en el suelo bajo la
-## pieza, +Z hacia el alumno); la mesa va en el lado de la mano libre (la contraria a la pistola) y el gancho en el de
-## la pistola. Hay que llamarlo antes de abrir (y al cambiar de mano).
-func colocar(puesto: Transform3D, pistola_a_la_derecha: bool) -> void:
+## Coloca el puesto de preparación (la mesa y el gancho; el cubo y la probeta van sobre la mesa): `marco` es el marco del puesto
+## (ColocacionPuesto.marco: origen en el suelo bajo el centro de la mesa, +Z hacia el alumno), pegado a la pared izquierda y debajo del
+## cartel. El puesto está siempre ahí; con la mano de la pistola solo se espeja el orden de los objetos sobre la mesa y el lado del gancho.
+## Hay que llamarlo antes de abrir (y al cambiar de mano).
+func colocar(marco: Transform3D, pistola_a_la_derecha: bool) -> void:
 	_pistola_a_la_derecha = pistola_a_la_derecha
-	var lado := -1.0 if pistola_a_la_derecha else 1.0
 	var c := configuracion
 	if c == null:
 		return
-	_mesa.global_transform = puesto * Transform3D(Basis.IDENTITY, Vector3(lado * c.lado_mesa_m, c.altura_mesa_m, c.delante_mesa_m))
-	_gancho.global_transform = puesto * Transform3D(Basis.IDENTITY,
-			Vector3(-lado * c.posicion_gancho_m.x, c.posicion_gancho_m.y, c.posicion_gancho_m.z))
+	_marco = marco
+	_mesa.global_transform = marco * Transform3D(Basis.IDENTITY, Vector3(0.0, c.altura_mesa_m, 0.0))
+	_gancho.global_transform = marco * Transform3D(Basis.IDENTITY, ColocacionPuesto.posicion_gancho(c, _espejo()))
 	if _espejo() != _espejo_construido:
 		_construir_decorado()
 	_colocar_objetos()
 	_colocar_probeta()
+
+
+## El marco del puesto con el que se colocó (origen en el suelo bajo el centro de la mesa, +Z hacia el alumno).
+func marco_puesto() -> Transform3D:
+	return _marco
 
 
 ## Abre la mesa para mezclar ese producto con esa temperatura del taller. Los botes están llenos y los vasos y la copa, vacíos (cada intento
@@ -966,10 +972,15 @@ func _construir() -> void:
 	_gancho.name = "Gancho"
 	add_child(_gancho)
 	var metal := Color(0.35, 0.37, 0.4)
+	# Un brazo une la placa del gancho a la pared (que queda en z = pared − sitio del gancho, en su sistema).
+	var al_muro: float = ColocacionPuesto.z_pared_local(c) - c.posicion_gancho_m.z
+	var largo_brazo := maxf(-al_muro - 0.035, 0.0)
 	var gancho := [MallasSimples.parte(MallasSimples.caja(Vector3(0.06, 0.5, 0.03)),
 			Transform3D(Basis.IDENTITY, Vector3(0.0, -0.1, -0.02)), metal),
 			MallasSimples.parte(MallasSimples.caja(Vector3(0.02, 0.02, 0.1)),
-			Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.03)), Color(0.8, 0.7, 0.1))]
+			Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.03)), Color(0.8, 0.7, 0.1)),
+			MallasSimples.parte(MallasSimples.caja(Vector3(0.03, 0.03, largo_brazo)),
+			Transform3D(Basis.IDENTITY, Vector3(0.0, 0.05, -0.035 - largo_brazo * 0.5)), metal)]
 	_anadir_malla(_gancho, "Soporte", MallasSimples.fusionar(gancho), _material_opaco)
 	_punto_pistola = Marker3D.new()
 	_punto_pistola.name = "PuntoPistola"

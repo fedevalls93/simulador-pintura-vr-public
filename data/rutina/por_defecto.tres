@@ -22,16 +22,35 @@ umbral_soltar = 0.3
 radio_agarre_m = 0.08
 segundos_volver_al_sitio = 0.3
 
-; --- Mesa (metros, en el sistema del caballete: origen en el suelo bajo la pieza, +Z hacia el alumno) ---
-; PENDIENTE VALIDAR (Fede): la mesa va en el lado de la mano libre (la contraria a la pistola), a 65 cm de la línea de la
-; pieza y 95 cm hacia el alumno: un paso a un lado. Hace falta ~1 m² libre en ese lado dentro del área de juego de las
-; gafas. Si no cabe en el aula, se cambia aquí. La tapa está a 0,9 m (la cadera) y mide 80 × 50 cm.
-lado_mesa_m = 0.65
-delante_mesa_m = 0.95
+; --- Puesto de preparación (metros, respecto a la pared izquierda de la cabina y al cartel de titulaciones) ---
+; Decidido (cambio de la colocación de la cabina): TODO el puesto (la mesa, el gancho de la pistola, el cubo de purga, la probeta con su soporte y
+; el sitio reservado del filtro de aire de la 3d-3) es UN bloque pegado a la pared izquierda, la de la puerta de personal, debajo del
+; cartel de titulaciones (data/cabina/cartel.tres). Ya no depende del caballete: ni de la pieza, ni de la mano de la pistola.
+; Marco del bloque: origen en el suelo bajo el centro de la mesa, +Z hacia el alumno (la normal de la pared, hacia dentro de la cabina) y
+; +X a la derecha de quien mira la pared. El alumno trabaja de cara al cartel. Con cada mano lo que cambia es el ORDEN de los objetos sobre
+; la mesa y el lado del gancho (se espejan; abajo): el puesto está siempre en la misma pared.
+; PENDIENTE VALIDAR (Fede, con gafas): la mesa está a 5 cm de la pared, centrada bajo el cartel (desplazamiento 0), con la tapa a 0,9 m (la
+; cadera) y de 80 × 50 cm. Quedan libres 4,9 m de pared desde el panel de mandos: hace falta ~1,2 m de ancho y 1 m hacia dentro (el alumno de
+; pie delante de la mesa), dentro del área de juego de las gafas (docs/colocacion-cabina.md).
+distancia_pared_mesa_m = 0.05
+desplazamiento_cartel_m = 0.0
 altura_mesa_m = 0.9
 tamano_mesa_m = Vector2(0.8, 0.5)
-; Gancho de la pistola: en el lado de la pistola (50 cm), a 1,15 m de altura y 85 cm hacia el alumno.
-posicion_gancho_m = Vector3(0.5, 1.15, 0.85)
+; Gancho de la pistola: en el lado de la pistola, a 55 cm del centro de la mesa (15 cm más allá de su borde), a 1,15 m de altura y a la
+; mitad del fondo de la mesa (30 cm de la pared, unido a ella por un brazo): así lo alcanza la mano de la pistola desde donde se trabaja.
+posicion_gancho_m = Vector3(0.55, 1.15, 0.0)
+; Sitio reservado del grupo de tratamiento del aire (PR 3d-3: poste con manómetro y filtro): 62 cm a un lado de la mesa, en el lado contrario al
+; del gancho, pegado a la pared, de 15 cm de radio. Hoy no se dibuja nada: solo cuenta como espacio del puesto (docs/colocacion-cabina.md).
+sitio_filtro_m = Vector2(-0.62, -0.1)
+radio_filtro_m = 0.15
+; El alumno trabaja de pie a 25 cm del borde de la mesa (tripa casi en el borde), con los hombros a ±20 cm del centro del cuerpo y 20 cm por
+; debajo de los ojos, y llega con la mano a 70 cm del hombro sin dar un paso. Zona de juego de las Pico: 1,5 m de radio desde donde empieza el
+; alumno. Provisional: se comprueba con las gafas (docs/pruebas-pendientes-gafas.md).
+distancia_de_pie_m = 0.25
+semiancho_hombros_m = 0.2
+bajada_hombros_m = 0.2
+alcance_brazo_m = 0.7
+radio_zona_juego_m = 1.5
 ; Sitio de cada objeto en la tapa (x a lo largo, z hacia el alumno; origen en el centro de la tapa). Para quien tiene la
 ; pistola en la derecha; con la izquierda se espeja.
 sitio_lata_base_m = Vector2(-0.31, 0.04)
@@ -111,7 +130,8 @@ textos = {
 "disolvente": "DISOLVENTE\nDE LIMPIEZA",
 "pulsador": "EMPEZAR LA MEZCLA\nDE NUEVO",
 "copa": "Ford Cup",
-"copa_serie": "S/N 21734"
+"copa_serie": "S/N 21734",
+"aviso_relleno": "Ve al puesto de preparación\nde la pared izquierda"
 }
 alto_letra_etiquetas_m = 0.012
 ; Nombre del producto en la etiqueta del bote de pintura (corto: cada letra enrollada en el bote cuesta ~18 triángulos). Si un producto no
