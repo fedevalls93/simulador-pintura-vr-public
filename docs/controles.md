@@ -155,10 +155,12 @@ Con la mesa a la vista (paso «Antes de pintar» y «Rellenar»), la pistola cue
 
 | | Con gafas | En escritorio |
 |---|---|---|
-| Coger una lata o la copa | Botón de **agarre** de cualquier mano, con la mano cerca | **Clic izquierdo** sobre el objeto; otro clic lo suelta |
-| Verter (inclinar la lata) | Inclinar la muñeca (el mando vibra con el caudal) | **Rueda**: inclina 5° por muesca (hacia el otro lado, al revés) |
-| Subir o bajar lo que se lleva (meter y sacar la copa) | Mover la mano | **Mayús + rueda** |
-| Cronómetro (arranca y para) | **Gatillo de la mano que no lleva la copa** | **Espacio** |
+| Coger un bote, el vaso de mezcla o el de recogida | Botón de **agarre** de cualquier mano, con la mano cerca | **Clic izquierdo** sobre el objeto; otro clic lo suelta |
+| Verter (inclinar lo que se lleva) | Inclinar la muñeca (el mando vibra con el caudal) | **Rueda**: inclina 5° por muesca (hacia el otro lado, al revés) |
+| Subir o bajar lo que se lleva | Mover la mano | **Mayús + rueda** |
+| Tapar o destapar el orificio de la copa | La mano libre justo debajo del orificio | **T** |
+| Cronómetro (arranca y para) | **Gatillo** de una mano que no lleva la pistola | **Espacio** |
+| Empezar la mezcla de nuevo | Pulsador de la mesa: bajar el mando sobre la seta, agarre o gatillo junto a ella, o rayo + gatillo | Clic sobre la seta o **R** |
 | Mirar y moverse | Cabeza y piernas | Clic derecho + ratón, W A S D (la cámara se acerca a la mesa al abrirla) |
 
 El agarre de la mano libre coge un objeto si lo tiene al alcance; si no, y el rayo apunta a un panel, coge el panel. Los valores (umbrales

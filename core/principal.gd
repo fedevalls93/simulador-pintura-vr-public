@@ -268,6 +268,8 @@ func _preparar_rutina() -> void:
 	rutina.establecer_fuente_manos(rig)
 	rig.establecer_consulta_agarre(func(mano: StringName) -> bool: return rutina.objeto_llevado_por(mano))
 	rutina.mezcla_cambiada.connect(GestorSesion.registrar_mezcla)
+	rutina.recipientes_cambiados.connect(GestorSesion.registrar_recipientes)
+	rutina.mezcla_reiniciada.connect(GestorSesion.registrar_reinicio)
 	rutina.medida_hecha.connect(GestorSesion.registrar_medida)
 	rutina.vibracion_pedida.connect(_vibrar_mano)
 	rutina.purga_cambiada.connect(GestorSesion.registrar_purga)
@@ -280,6 +282,7 @@ func _preparar_rutina() -> void:
 	EventBus.presion_aire_cambiada.connect(rutina.establecer_presion)
 	rig.consulta_rutina_abierta = func() -> bool: return rutina.abierta
 	rig.establecer_consulta_boquilla_en_cubo(func() -> bool: return rutina.boquilla_en_cubo())
+	rig.establecer_consulta_orificio_copa(func() -> Vector3: return rutina.orificio_copa())
 	GestorSesion.mesa_cambiada.connect(_al_cambiar_mesa)
 	rig.anclaje_herramienta_cambiado.connect(func(_a: Node3D) -> void: _colgar_pistola_si_hace_falta())
 	if GestorSesion.mesa_visible():
@@ -313,7 +316,7 @@ func _al_cambiar_mesa(visible_: bool) -> void:
 	rutina.establecer_presion(pistola.obtener_presion_bar())
 	rutina.establecer_pistola_permitida(not GestorSesion.mesa_rellenando())
 	rutina.abrir(producto, estado.temperatura_c, estado.ayuda_visual, {"base": estado.base_ml, "endurecedor": estado.endurecedor_ml,
-			"diluyente": estado.diluyente_ml, "derramado": estado.derramado_ml, "pistola": estado.previa_pistola()})
+			"diluyente": estado.diluyente_ml, "derramado": estado.derramado_ml, "mesa": estado.mesa_previa, "pistola": estado.previa_pistola()})
 	_colgar_pistola_si_hace_falta()
 	rig.activar_manos_escritorio(true, rutina.altura_tapa_m())
 	if not rig.es_vr():
@@ -380,6 +383,14 @@ func _al_pedir_accion(accion: StringName) -> void:
 					rutina.colgar_pistola()
 				else:
 					rutina.coger_pistola()
+		MapaControles.ACCION_REINICIAR_MEZCLA:
+			# Escritorio con la mesa a la vista: el pulsador «Empezar la mezcla de nuevo» (con gafas se pulsa en la mesa).
+			if rutina != null and rutina.abierta:
+				rutina.reiniciar_mezcla()
+		MapaControles.ACCION_TAPAR_COPA:
+			# Escritorio: la otra mano tapa o destapa el orificio de la copa (con gafas se tapa con la mano).
+			if rutina != null and rutina.abierta and not rig.es_vr():
+				rig.alternar_tapar_copa_escritorio()
 		MapaControles.ACCION_COGER_PANEL:
 			interfaz.coger_panel(_mando_libre(), _mando_pistola())
 		MapaControles.ACCION_ACEPTAR:

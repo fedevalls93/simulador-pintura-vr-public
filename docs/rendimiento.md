@@ -437,6 +437,58 @@ y hasta **6** con el chorro de la purga (papel con textura y chorro gris → col
   área horneados). **Hay que medirlo con gafas** (GPU pintando hoy: 8–12 ms de 13,9 en las Pico) y repetir `test_motor_gpu.gd` con GPU.
 - Una **textura más por pieza** en el motor de GPU (sitios, R32F: 1 MB con el mapa de 512 de las Pico, 16 MB con el de 2048 del PC).
 
+## Mesa: coger y verter (arreglo tras la prueba con las Pico, 18 nov 2026)
+
+**Lo que vio Fede:** «al coger botes y verter bajan muchísimo los FPS». Aquí no hay GPU, así que se ha revisado por lectura todo lo que se hace en cada
+fotograma con algo en la mano y se ha medido la CPU en headless (`tests/rendimiento/test_coste_verter.gd`: la escena principal entera con el preset de
+las Pico y «Antes de pintar» en Fácil, gestos sintéticos de coger y verter a 72 Hz).
+
+**Causas encontradas** (de más a menos peso):
+
+1. **Toda la pantalla «Antes de pintar» se recalculaba en cada fotograma mientras se vertía.** La mesa avisaba de la mezcla (`mezcla_cambiada`) 72 veces por
+   segundo; `GestorSesion` reenviaba `rutina_cambiada` y el panel volvía a poner todos sus textos y **colores del tema** (`add_theme_color_override` en 5
+   colores de cada uno de los 7 botones de pasos y en el aviso): cada cambio de tema obliga a recolocar el control. Medido: **~3 ms por aviso** en la CPU de
+   un PC (×3–4 en las Pico: 10–12 ms de los 13,9 ms de un fotograma a 72 Hz), con **picos de 10–11 ms** (35–40 ms en las Pico).
+2. **El material del chorro se reasignaba en cada fotograma** (`material_override`), aunque fuera el mismo: Godot rehace la instancia de dibujo cada vez.
+3. **Textos 3D y colores de material en cada fotograma**: cronómetro, cifras de Fácil, barra de «limpio» (`Label3D.text`: rehace la malla del texto si
+   cambia, y las cifras cambian en cada fotograma al verter) y `albedo_color` del líquido, de la marca y del chorro de la purga.
+4. **Vibración en cada fotograma**: un pulso háptico nuevo por fotograma y mano (con el streaming por cable, un mensaje a las gafas cada vez).
+5. **El cono guía de la pistola (con transparencia) se dibujaba con la pistola colgada del gancho**, junto al vidrio del vaso: dos objetos transparentes a la vez.
+
+**Qué se ha cambiado** (sin bajar la calidad de la pintura):
+
+- Los avisos de la mesa (`mezcla_cambiada`, y el nuevo `recipientes_cambiados`) salen **como mucho 10 veces por segundo** (`periodo_avisos_mesa_s` 0,1 s
+  en `data/rutina/`) y **siempre al dejar de verter** y al cerrar la mesa (no se pierde nada).
+- El panel de «Antes de pintar» solo cambia un color del tema **si es otro** (`_color_si_cambia`). Cada aviso cuesta ahora **0,34 ms** (antes ~3 ms).
+- Los textos 3D se reescriben a 10 Hz y **solo si cambian**; los colores de material, solo si cambian; el material del chorro, solo si es otro.
+- La vibración se repite cada 0,1 s mientras dura (`periodo_vibracion_s`), o antes si la fuerza cambia más de 0,1.
+- Las mallas de los objetos solo se recolocan si se han movido; el nivel del líquido, solo si cambia (y el ensanche del vaso cónico va por instancia en el
+  shader: ni malla ni material nuevos).
+- **Un solo objeto con transparencia** a la vez: el vaso de mezcla. El cono guía no se dibuja con la pistola colgada; los textos 3D van en la pasada opaca
+  (`ALPHA_CUT_OPAQUE_PREPASS`); el vaso de recogida y la copa son opacos.
+- Ningún recurso se crea en cada fotograma (lo comprueba la lectura del código: los únicos `new()` están en la construcción, al abrir y al cambiar de mano).
+- Sin luces, sombras ni partículas nuevas.
+
+**Medido** (CPU de un PC en headless, sin nada más en marcha; `test_coste_verter.gd`):
+
+| | Mesa por fotograma: media | 95 % de los fotogramas | Peor fotograma | Fotograma entero (pared) |
+|---|---|---|---|---|
+| Antes, vertiendo un bote | **3,1 ms** | — | **10–11 ms** | 7,6–8,6 ms (quieto: 6,8) |
+| Después, vertiendo un bote | **0,15–0,22 ms** | < 0,7 ms | 0,6–1,5 ms | 6,9 ms (quieto: 6,8) |
+| Después, vertiendo el vaso en la copa | 0,14–0,25 ms | < 0,7 ms | 0,25–2,7 ms (un fotograma suelto) | 6,9 ms |
+
+El test falla si la media pasa de 0,5 ms, el 95 % de 1 ms, el peor de 6 ms o si verter sube el fotograma entero más de 1,5 ms.
+
+**Presupuesto de dibujo de la mesa nueva** (`test_coste_escena_pico.gd`, peor caso: Fácil, vaso con líquido, copa y vaso de recogida con mezcla, un bote
+vertiendo): **+16 mallas** (tope 18), **~2.950 triángulos** (tope 3.000; las letras enrolladas en los botes, ~18 triángulos cada una, son casi un tercio),
+**7 materiales** sin sombreado, **7 textos 3D** (tope 8) y **1 objeto con transparencia**. Pintando, 0.
+
+**Qué tiene que medir Fede con las gafas** (no se da por resuelto sin esto): `adb logcat | grep "\[rendimiento\]"` en «Antes de pintar» con la mesa a la
+vista, 20 s en cada caso: quieto; cogiendo y soltando botes; vertiendo un bote; vertiendo el vaso en la copa con el hilo cayendo; pulsando «Empezar la mezcla
+de nuevo». Apuntar FPS y GPU ms de cada uno y si sale alguna línea «Tirón de … ms durante: …». Si los FPS siguen bajando **solo al verter** y el GPU ms sube,
+es la GPU (el chorro y el vidrio del vaso tapan píxeles): se prueba a quitar el vidrio; si el GPU ms no sube, es la CPU y hay que mirar el tirón que diga la
+línea. Lista en `docs/pruebas-pendientes-gafas.md`, «Arreglos de la mezcla».
+
 ## Lo que falta (fuera de este cambio)
 
 1. **paint/ — preparar pieza en GPU**: lo de *Lo que queda* arriba, medirlo con gafas.

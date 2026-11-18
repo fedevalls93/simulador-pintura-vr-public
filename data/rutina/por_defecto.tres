@@ -34,29 +34,97 @@ tamano_mesa_m = Vector2(0.8, 0.5)
 posicion_gancho_m = Vector3(0.5, 1.15, 0.85)
 ; Sitio de cada objeto en la tapa (x a lo largo, z hacia el alumno; origen en el centro de la tapa). Para quien tiene la
 ; pistola en la derecha; con la izquierda se espeja.
-sitio_lata_base_m = Vector2(-0.3, 0.08)
-sitio_lata_endurecedor_m = Vector2(-0.18, 0.08)
-sitio_lata_diluyente_m = Vector2(-0.06, 0.08)
-sitio_vaso_m = Vector2(0.1, 0.05)
-sitio_copa_m = Vector2(0.27, 0.1)
+sitio_lata_base_m = Vector2(-0.31, 0.04)
+sitio_lata_endurecedor_m = Vector2(-0.19, 0.04)
+sitio_lata_diluyente_m = Vector2(-0.07, 0.03)
+sitio_vaso_m = Vector2(0.08, 0.06)
+; La copa en su trípode (y el vaso de recogida debajo).
+sitio_copa_m = Vector2(0.24, 0.06)
 ; Cuadro del termómetro y el cronómetro: de pie al fondo de la tapa, a 30 cm de altura y de 30 × 16 cm.
 sitio_cuadro_m = Vector2(0.0, -0.2)
 altura_cuadro_m = 0.3
 tamano_cuadro_m = Vector2(0.3, 0.16)
 
 ; --- Objetos (metros) ---
-; PENDIENTE VALIDAR (Fede): latas de 1 l (11 cm de diámetro y 17 de alto); vaso de mezcla graduado de 7 cm de diámetro y 18 de
-; alto (650 ml útiles; una marca corta cada 50 ml y una larga cada 100); copa de viscosidad Ford 4 de 4,4 cm de diámetro y
-; 6 cm de alto.
-radio_lata_m = 0.055
-alto_lata_m = 0.17
-radio_vaso_m = 0.035
-alto_vaso_m = 0.18
-capacidad_vaso_ml = 650.0
+; PENDIENTE VALIDAR (Fede): botes genéricos de metal, sin marcas. La pintura, en una lata de 1 l (10 cm de diámetro y 12,5 de alto, con
+; tapa y asa de alambre); el endurecedor, en una de 0,5 l (8,5 × 9,5 cm); el diluyente, en una botella de metal de 1 l (9 × 18 × 6 cm de
+; cuerpo, boca de 1,5 cm de radio en un cuello de 2,5 cm). El disolvente de limpieza va en otra botella igual, junto al trapo (no se coge).
+radio_lata_m = 0.05
+alto_lata_m = 0.125
+radio_lata_pequena_m = 0.0425
+alto_lata_pequena_m = 0.095
+volumen_lata_pequena_ml = 500.0
+tamano_botella_m = Vector3(0.09, 0.18, 0.06)
+radio_boca_botella_m = 0.015
+alto_cuello_botella_m = 0.025
+volumen_botella_ml = 1000.0
+; PENDIENTE VALIDAR (Fede): vaso de mezcla como el de 750 ml de taller con escalas integradas (referencia: vaso Würth de 750 ml):
+; tronco de cono de 8,6 cm de diámetro interior en el fondo, 10 cm en la boca y 11,5 cm de alto (782 ml hasta el borde; se derrama
+; a partir de 750). Escala de volumen hasta 550 ml: una marca cada 50 ml y un número cada 100. Las alturas de las marcas se calculan
+; con esta forma (volumen en función de la altura), no a ojo.
+radio_fondo_vaso_m = 0.043
+radio_boca_vaso_m = 0.05
+alto_vaso_m = 0.115
+capacidad_vaso_ml = 750.0
+escala_vaso_max_ml = 550.0
 marca_vaso_ml = 50.0
 marca_larga_vaso_ml = 100.0
-radio_copa_m = 0.022
-alto_copa_m = 0.06
+; PENDIENTE VALIDAR (Fede): columnas de mezcla 2:1, 3:1, 4:1 y 5:1. En cada una, la primera marca es hasta donde se vierte la base
+; (V ml) y la segunda, hasta donde llega al añadir el endurecedor: V × (1 + 1/n) desde el fondo. Con estos V salen 200 → 300 ml (2:1),
+; 210 → 280 ml (3:1), 200 → 250 ml (4:1) y 200 → 240 ml (5:1): lo bastante para medir con la copa (100 ml) y pintar la pieza.
+columnas_mezcla_razon = PackedFloat32Array(2, 3, 4, 5)
+columnas_mezcla_base_ml = PackedFloat32Array(200, 210, 200, 200)
+; Dónde va cada escala alrededor del vaso (grados; 0 = de cara al alumno, + hacia su derecha): la de ml a −50°, y las columnas a
+; −18°, 6°, 30° y 54° (24° = ~2 cm entre columnas). Números de 7 mm de alto (~15 píxeles a 50 cm en la Pico).
+angulo_escala_ml_grados = -50.0
+angulo_primera_columna_grados = -18.0
+paso_columnas_grados = 24.0
+alto_numeros_vaso_m = 0.007
+; PENDIENTE VALIDAR (Fede): copa Ford 4 de 100 ml (ASTM D1200), de aluminio, de pie en su trípode: cuerpo cilíndrico de 5 cm de
+; diámetro interior y 4,59 cm de alto, cono de 1,4 cm hasta un orificio de 4 mm (100,3 ml en total), borde ancho de 7,2 cm con el
+; canal del rebosadero. El orificio queda a 13 cm de la tapa; debajo, el vaso de recogida (6,6 cm de diámetro, 9 cm de alto, 300 ml).
+capacidad_copa_ml = 100.0
+radio_copa_m = 0.025
+alto_cilindro_copa_m = 0.0459
+alto_cono_copa_m = 0.014
+diametro_orificio_copa_m = 0.004
+radio_borde_copa_m = 0.036
+altura_orificio_copa_m = 0.13
+radio_recogida_m = 0.033
+alto_recogida_m = 0.09
+capacidad_recogida_ml = 300.0
+; Sitio del disolvente de limpieza (junto al trapo) y del pulsador «Empezar la mezcla de nuevo» (en la esquina de delante, a más de
+; 10 cm de lo que se coge, para no pulsarlo sin querer). La seta mide 2,5 cm de radio. Se pulsa: bajando el mando sobre ella (a 1,5 cm
+; o menos por encima de la seta); con el mando junto a ella (a menos del radio de agarre) y apretando el agarre o el gatillo; o
+; apuntándola con el rayo del mando (hasta 1,5 m) y apretando el gatillo. Sin gafas: clic sobre ella o tecla R.
+sitio_disolvente_m = Vector2(-0.33, 0.19)
+sitio_pulsador_m = Vector2(0.33, 0.19)
+radio_pulsador_m = 0.025
+distancia_dedo_pulsador_m = 0.015
+alcance_rayo_pulsador_m = 1.5
+; Textos de la mesa: etiquetas genéricas, sin marcas comerciales. «{producto}» se cambia por el nombre del producto elegido.
+; Letra de 1,2 cm en las etiquetas (~26 píxeles a 50 cm en la Pico).
+textos = {
+"lata_base": "PINTURA\n{producto}",
+"lata_endurecedor": "ENDURECEDOR",
+"lata_diluyente": "DILUYENTE",
+"disolvente": "DISOLVENTE\nDE LIMPIEZA",
+"pulsador": "EMPEZAR LA MEZCLA\nDE NUEVO",
+"copa": "Ford Cup",
+"copa_serie": "S/N 21734"
+}
+alto_letra_etiquetas_m = 0.012
+; Nombre del producto en la etiqueta del bote de pintura (corto: cada letra enrollada en el bote cuesta ~18 triángulos). Si un producto no
+; está aquí, sale su nombre de data/productos/.
+nombres_etiqueta = {
+"acabado_poliuretano": "ESMALTE 2K",
+"anclaje_wash_primer": "WASH PRIMER 2K",
+"aparejo_2k": "APAREJO 2K",
+"barniz_2k": "BARNIZ 2K",
+"base_bicapa": "BASE BICAPA",
+"imprimacion_epoxi": "IMPRIMACIÓN EPOXI",
+"intermedia_perlada": "PERLADO"
+}
 
 ; --- Vertido (una lata inclinada sobre el vaso) ---
 ; PENDIENTE VALIDAR (Fede, con gafas): cada lata es de 1 l. Con la lata llena empieza a caer a los 50° de inclinación; con la
@@ -98,20 +166,21 @@ fraccion_superficie_pieza = 0.5
 segundos_minimos_sin_pintura = 0.5
 
 ; --- Copa de viscosidad (Ford 4, decisión 9: la de las fichas; si en clase se usa otra, hay que revisarlo) ---
-; PENDIENTE VALIDAR (Fede): la copa se llena con el 70 % de su alto bajo el líquido durante 1 s (con el vaso de 7 cm, hacen falta
-; unos 160 ml de mezcla). El chorro dura la viscosidad de la mezcla en segundos. La medida vale si la copa se mantiene derecha
-; (menos de 10° de inclinación) y encima del vaso (se toleran 0,3 s fuera); el cronómetro es el gatillo de la mano que no
-; lleva la copa (se pulsa por encima de 0,5); una medida es buena con un error de hasta 0,5 s. Tras cortarse el chorro caen
-; gotas 0,8 s (6 por segundo). Taller y provisional.
-inmersion_llenado = 0.7
-segundos_llenado = 1.0
-inclinacion_maxima_copa_grados = 10.0
-segundos_fuera_tolerancia = 0.3
+; PENDIENTE VALIDAR (Fede): el orificio está tapado con la mano a menos de 4 cm de él. Se vierte la mezcla del vaso en la copa
+; (como las latas en el vaso) hasta que rebosa por el canal; al retirar la mano sale el hilo, que dura la viscosidad de la mezcla en
+; segundos (100 ml a un caudal de 100 ml ÷ viscosidad). La medida vale si la copa rebosó, el orificio estuvo tapado al menos 1 s antes
+; de soltar y no se siguió vertiendo durante la medida. El cronómetro es el gatillo de la otra mano (se pulsa por encima de 0,5); una
+; medida es buena con un error de hasta 0,5 s. Tras cortarse el hilo caen gotas 0,8 s (6 por segundo). Taller y provisional.
+distancia_tapar_orificio_m = 0.04
+segundos_tapado_minimo = 1.0
 umbral_gatillo_cronometro = 0.5
 error_maximo_medida_s = 0.5
 segundos_gotas = 0.8
 gotas_por_segundo = 6.0
-grosor_chorro_m = 0.004
+grosor_chorro_m = 0.006
+; PENDIENTE VALIDAR (Fede): los 100 ml de la copa caen al vaso de recogida. Por defecto hay que volcarlos a mano en el vaso de mezcla
+; (con el gesto de verter); si no se hace, se descuentan de la mezcla y lo dice el informe. Con true vuelven solos al cortarse el hilo.
+devolver_copa_sola = false
 
 ; --- Escritorio (ratón y teclado, sin gafas) ---
 ; PENDIENTE VALIDAR (Fede): la mano del ratón flota a 6 cm de la tapa (se sube y se baja con Mayús + rueda, entre 2 y 45 cm
@@ -205,8 +274,17 @@ rejilla_sitios = 128
 ; PENDIENTE VALIDAR (Fede): con la boquilla dentro del cubo, la rueda la gira 30° por muesca (24 muescas = 2 vueltas).
 escritorio_grados_giro_boquilla_por_muesca = 30.0
 
+; --- Rendimiento de la mesa (no son valores de pintura) ---
+; Lo que cambia en la mesa (vaso, purga) se avisa al resto del simulador y se reescribe en sus textos 3D 10 veces por segundo, y al dejar
+; de verter. La vibración del mando se repite cada 0,1 s mientras dura (o antes si la fuerza cambia más de 0,1). Antes se hacía en cada
+; fotograma (72 por segundo) y bajaba los FPS de las Pico al verter (docs/rendimiento.md, «Mesa: coger y verter»).
+periodo_avisos_mesa_s = 0.1
+periodo_vibracion_s = 0.1
+cambio_minimo_vibracion = 0.1
+
 ; --- Ayuda visual de Fácil ---
-; PENDIENTE VALIDAR (Fede): la marca del vaso sugiere 260 ml de mezcla en total (lo bastante para poder medir con la copa y
+; PENDIENTE VALIDAR (Fede): en Fácil se ilumina la columna del vaso con la relación de la ficha y se usan sus marcas; si la ficha no tiene
+; columna (sin endurecedor), la cifra sugiere 260 ml de mezcla en total (lo bastante para poder medir con la copa y
 ; pintar la pieza) y se pone verde a ± 6 ml. Un componente se da por echado al llegar al 95 % de lo que pide la marca (pasa a la siguiente).
 volumen_mezcla_sugerido_ml = 260.0
 tolerancia_marca_ml = 6.0

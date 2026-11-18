@@ -1,159 +1,204 @@
 class_name CopaViscosidad
 extends RefCounted
-## Medir la viscosidad con la copa Ford 4 (fase 3d, paso «Medir la viscosidad con la copa»). Es una máquina de
-## estados sin nodos, para probarla en headless con gestos sintéticos:
+## Medir la viscosidad con la copa Ford 4 sobre su trípode (fase 3d, paso «Medir la viscosidad con la copa»), como en el taller. Es una
+## máquina de estados sin nodos, para probarla en headless con gestos sintéticos:
 ##
-##   1. Se sumerge la copa en el vaso (su centro sobre el vaso y un buen trozo de la copa bajo el líquido) y se
-##      mantiene un rato: se llena.
-##   2. Se saca: al salir del líquido empieza el chorro, que dura exactamente la viscosidad de la mezcla (en
-##      segundos). Al acabar, el hilo pasa a gotas.
-##   3. El cronómetro (el gatillo de la mano que NO lleva la copa) arranca y para: se arranca al sacar la copa y
-##      se para cuando el chorro se corta.
-##   4. La medida «vale» si la copa se ha mantenido derecha (por debajo de una inclinación) y encima del vaso
-##      mientras corría el chorro. Se compara con el tiempo real de la mezcla.
+##   1. Con una mano se TAPA el orificio por debajo (la mano a menos de distancia_tapar_orificio_m de él). Destapado, lo que entra
+##      en la copa sale por el orificio: la copa se vacía y no se llena.
+##   2. Se vierte la mezcla del vaso en la copa (el mismo vertido que las latas). Está llena cuando rebosa por el canal: lo que sobra
+##      cae a la bandeja (rebosado_ml).
+##   3. Al retirar la mano sale el hilo: la copa se vacía a un caudal de capacidad ÷ viscosidad (ml/s), así que llena dura justo la
+##      viscosidad de la mezcla que tiene (en segundos). Cuando se vacía, el hilo se corta y caen unas gotas.
+##   4. El cronómetro (el gatillo de la otra mano) arranca y para: se arranca al soltar y se para cuando se corta el hilo.
+##   5. La medida «vale» si la copa rebosó antes de soltar, el orificio estuvo tapado al menos segundos_tapado_minimo antes de soltar,
+##      no se siguió vertiendo durante la medida y se paró el cronómetro después del corte.
 ##
-## Medir NO cambia la pintura: lo que la cambia es la viscosidad de la mezcla. Lo que se mide sirve para
-## corregirla (más diluyente) y volver a medir. Los valores salen de data/rutina/.
+## Lo que sale por el orificio lo devuelve actualizar() para que quien la usa lo eche donde caiga (el vaso de recogida). Medir NO
+## cambia la pintura: lo que la cambia es la viscosidad de la mezcla. Los valores salen de data/rutina/.
 
-enum Fase { REPOSO, LLENANDO, LLENA, CHORRO, GOTAS }
+enum Fase { VACIA, LLENANDO, LLENA, CHORRO, GOTAS }
 
-## Se ha completado una medida: segundos medidos, segundos reales de la mezcla, si vale y por qué no.
+## Se ha completado una medida: segundos medidos, segundos reales del hilo, si vale y por qué no.
 signal medida_hecha(medido_s: float, real_s: float, valida: bool, motivo: String)
 
-var fase: Fase = Fase.REPOSO
+var fase: Fase = Fase.VACIA
+## La mezcla que hay en la copa (con su forma: el nivel sale del volumen).
+var contenido: VasoMezcla = null
+## true si ahora hay una mano tapando el orificio.
+var tapada: bool = false
 ## Cronómetro en marcha y su tiempo (s): corriendo, lo que lleva; parado, lo que marcó.
 var cronometro_corriendo: bool = false
 var cronometro_s: float = 0.0
-## true mientras sale el hilo del chorro (para dibujarlo) y mientras caen gotas.
+## true mientras sale el hilo (para dibujarlo) y mientras caen gotas.
 var chorro_visible: bool = false
 var gotas_visibles: bool = false
-## Tiempo (s) que lleva el chorro (0 si no ha empezado) y lo que dura de verdad (viscosidad de la mezcla al sacar la copa).
+## Tiempo (s) que lleva el hilo de la medida y lo que tiene que durar (copa llena: la viscosidad de la mezcla).
 var tiempo_chorro_s: float = 0.0
 var duracion_chorro_s: float = 0.0
-## Fracción de la copa (0–1) que está bajo el líquido.
-var inmersion: float = 0.0
+## ml que han rebosado por el canal a la bandeja (se tiran).
+var rebosado_ml: float = 0.0
 
 var _cfg: ConfiguracionRutina = null
 var _reloj_s: float = 0.0
-var _sumergida_s: float = 0.0
-var _llena: bool = false
+var _tapada_s: float = 0.0
+var _rebosada: bool = false
+var _entrado_frame_ml: float = 0.0
+# La medida en curso (desde que se suelta la copa llena… o no).
+var _hubo_chorro: bool = false
+var _midiendo: bool = false
 var _inicio_chorro_s: float = -1.0
 var _corte_s: float = -1.0
+var _llena_al_soltar: bool = false
+var _tapada_bastante: bool = false
+var _vertido_durante: bool = false
 var _inicio_cronometro_s: float = -1.0
-var _inclinacion_maxima: float = 0.0
-var _fuera_s: float = 0.0
-var _hubo_chorro: bool = false
 var _gotas_restantes_s: float = 0.0
 
 
 func _init(cfg: ConfiguracionRutina) -> void:
 	_cfg = cfg
+	contenido = VasoMezcla.copa(cfg)
 
 
-## true si la copa se ha llenado y aún no se ha usado.
+## ml que hay en la copa.
+func nivel_ml() -> float:
+	return contenido.total_ml()
+
+
+## true si la copa ha rebosado (está llena hasta el canal) y aún no se ha soltado.
 func esta_llena() -> bool:
-	return _llena
+	return _rebosada and nivel_ml() >= contenido.capacidad_ml - 0.01
 
 
-## Deja la copa como al principio (otra medida desde cero).
+## Deja la copa vacía y el cronómetro a cero (otra medida desde cero).
 func reiniciar() -> void:
-	fase = Fase.REPOSO
+	contenido.vaciar()
+	fase = Fase.VACIA
+	tapada = false
 	cronometro_corriendo = false
 	cronometro_s = 0.0
 	chorro_visible = false
 	gotas_visibles = false
 	tiempo_chorro_s = 0.0
 	duracion_chorro_s = 0.0
-	inmersion = 0.0
-	_sumergida_s = 0.0
-	_llena = false
-	_inicio_chorro_s = -1.0
-	_corte_s = -1.0
+	rebosado_ml = 0.0
+	_tapada_s = 0.0
+	_rebosada = false
+	_entrado_frame_ml = 0.0
+	_olvidar_medida()
 	_inicio_cronometro_s = -1.0
-	_inclinacion_maxima = 0.0
-	_fuera_s = 0.0
-	_hubo_chorro = false
 	_gotas_restantes_s = 0.0
 
 
-## Avanza un fotograma.
-##   fondo: centro del fondo de la copa (global) y eje: hacia dónde apunta su boca (+Y de la copa).
-##   centro_vaso: centro del fondo del vaso (global) y nivel_y: altura (global) de la superficie del líquido.
-##   viscosidad_s: la de la mezcla ahora. gatillo_cronometro: true si el gatillo de la otra mano se ha pulsado
-##   en ESTE fotograma (el cambio de suelto a apretado).
-func actualizar(delta: float, fondo: Vector3, eje: Vector3, centro_vaso: Vector3, nivel_y: float, viscosidad_s: float,
-		gatillo_cronometro: bool) -> void:
+func _olvidar_medida() -> void:
+	_hubo_chorro = false
+	_midiendo = false
+	_inicio_chorro_s = -1.0
+	_corte_s = -1.0
+	_llena_al_soltar = false
+	_tapada_bastante = false
+	_vertido_durante = false
+
+
+## Cae mezcla en la copa (ml de cada componente) en este fotograma. Lo que no cabe rebosa por el canal a la bandeja.
+func recibir(mezcla: Dictionary) -> void:
+	var total := 0.0
+	for c: StringName in mezcla:
+		total += maxf(float(mezcla[c]), 0.0)
+	if total <= 0.0:
+		return
+	_entrado_frame_ml += total
+	var antes := contenido.derramado_ml
+	contenido.anadir_mezcla(mezcla)
+	var rebosa := contenido.derramado_ml - antes
+	contenido.derramado_ml = antes
+	if rebosa > 0.0:
+		rebosado_ml += rebosa
+		_rebosada = true
+
+
+## Avanza un fotograma. tapada_ahora: hay una mano en el orificio. viscosidad_s: la de la mezcla que hay en la copa.
+## gatillo_cronometro: el gatillo de la otra mano se ha pulsado en ESTE fotograma (el cambio de suelto a apretado).
+## Devuelve lo que ha salido por el orificio en este fotograma (ml de cada componente).
+func actualizar(delta: float, tapada_ahora: bool, viscosidad_s: float, gatillo_cronometro: bool) -> Dictionary:
 	_reloj_s += delta
-	var horizontal := Vector2(fondo.x - centro_vaso.x, fondo.z - centro_vaso.z).length()
-	var sobre_el_vaso := horizontal <= _cfg.tolerancia_vertido_m
-	inmersion = clampf((nivel_y - fondo.y) / _cfg.alto_copa_m, 0.0, 1.0) if sobre_el_vaso else 0.0
-	var sumergida := inmersion >= _cfg.inmersion_llenado
 	if cronometro_corriendo:
 		cronometro_s = _reloj_s - _inicio_cronometro_s
-
-	match fase:
-		Fase.REPOSO, Fase.LLENANDO, Fase.LLENA:
-			_actualizar_llenado(delta, sumergida)
-		Fase.CHORRO:
-			_actualizar_chorro(delta, sobre_el_vaso, eje)
-		Fase.GOTAS:
-			_gotas_restantes_s -= delta
-			if _gotas_restantes_s <= 0.0:
-				gotas_visibles = false
-			if sumergida:
-				# Se vuelve a meter la copa sin haber parado el cronómetro: otra llenada (el cronómetro sigue como está).
-				_hubo_chorro = false
-				gotas_visibles = false
-				_sumergida_s = 0.0
-				fase = Fase.REPOSO
-	# Con la copa llena y fuera del líquido empieza el chorro (también si ya se había llenado y se ha vuelto a meter).
-	if (fase == Fase.LLENA) and not sumergida and fondo.y > nivel_y:
-		_empezar_chorro(viscosidad_s)
+	var sale := {}
+	if tapada_ahora:
+		if not tapada and _midiendo:
+			# Se vuelve a tapar en mitad del hilo: esa medida ya no vale para nada (la copa no saldrá llena).
+			_midiendo = false
+		_tapada_s += delta
+		chorro_visible = false
+	else:
+		if tapada and nivel_ml() > 0.0:
+			_soltar()
+		_tapada_s = 0.0
+		sale = _vaciar(delta, viscosidad_s)
+	tapada = tapada_ahora
+	if _entrado_frame_ml > 0.0 and _midiendo:
+		_vertido_durante = true
+	_entrado_frame_ml = 0.0
+	if gotas_visibles:
+		_gotas_restantes_s -= delta
+		if _gotas_restantes_s <= 0.0:
+			gotas_visibles = false
+	if _hubo_chorro and _inicio_chorro_s >= 0.0:
+		tiempo_chorro_s = (_reloj_s if _corte_s < 0.0 else _corte_s) - _inicio_chorro_s
 	if gatillo_cronometro:
 		_pulsar_cronometro()
+	fase = _fase()
+	return sale
 
 
-func _actualizar_llenado(delta: float, sumergida: bool) -> void:
-	if sumergida:
-		_sumergida_s += delta
-		if _llena:
-			fase = Fase.LLENA
-		elif _sumergida_s >= _cfg.segundos_llenado:
-			_llena = true
-			fase = Fase.LLENA
-		else:
-			fase = Fase.LLENANDO
-	else:
-		_sumergida_s = 0.0
-		fase = Fase.LLENA if _llena else Fase.REPOSO
+func _fase() -> Fase:
+	if chorro_visible:
+		return Fase.CHORRO
+	if gotas_visibles:
+		return Fase.GOTAS
+	if esta_llena():
+		return Fase.LLENA
+	return Fase.LLENANDO if nivel_ml() > 0.0 else Fase.VACIA
 
 
-func _empezar_chorro(viscosidad_s: float) -> void:
-	fase = Fase.CHORRO
+## Se retira la mano con mezcla en la copa: empieza el hilo (y, si estaba llena, la medida).
+func _soltar() -> void:
+	_olvidar_medida()
 	_hubo_chorro = true
-	_llena = false
+	_midiendo = true
 	_inicio_chorro_s = _reloj_s
-	_corte_s = -1.0
-	duracion_chorro_s = viscosidad_s
+	_llena_al_soltar = esta_llena()
+	_tapada_bastante = _tapada_s >= _cfg.segundos_tapado_minimo
+	duracion_chorro_s = 0.0
 	tiempo_chorro_s = 0.0
-	chorro_visible = true
-	gotas_visibles = false
-	_inclinacion_maxima = 0.0
-	_fuera_s = 0.0
+	_rebosada = false
 
 
-func _actualizar_chorro(delta: float, sobre_el_vaso: bool, eje: Vector3) -> void:
-	tiempo_chorro_s = _reloj_s - _inicio_chorro_s
-	_inclinacion_maxima = maxf(_inclinacion_maxima, Vertido.inclinacion_grados(eje))
-	if not sobre_el_vaso:
-		_fuera_s += delta
-	if tiempo_chorro_s >= duracion_chorro_s:
-		_corte_s = _inicio_chorro_s + duracion_chorro_s
-		tiempo_chorro_s = duracion_chorro_s
+## Destapada: sale mezcla por el orificio a capacidad ÷ viscosidad (ml/s). Al vaciarse se corta el hilo (con el instante exacto).
+func _vaciar(delta: float, viscosidad_s: float) -> Dictionary:
+	var nivel := nivel_ml()
+	if nivel <= 0.0:
 		chorro_visible = false
-		fase = Fase.GOTAS
+		return {}
+	var caudal := contenido.capacidad_ml / maxf(viscosidad_s, 0.1)
+	if _midiendo and duracion_chorro_s <= 0.0:
+		duracion_chorro_s = nivel / caudal
+	var sale_ml := minf(nivel, caudal * delta)
+	var sale := contenido.sacar(sale_ml)
+	chorro_visible = true
+	if nivel_ml() <= 1.0e-6 and _entrado_frame_ml > 0.0:
+		# Se vacía, pero sigue entrando (destapada mientras se vierte): el hilo no se corta.
+		return sale
+	if nivel_ml() <= 1.0e-6:
+		chorro_visible = false
+		gotas_visibles = _cfg.segundos_gotas > 0.0
 		_gotas_restantes_s = _cfg.segundos_gotas
-		gotas_visibles = _gotas_restantes_s > 0.0
+		_rebosada = false
+		if _midiendo:
+			_corte_s = _reloj_s - delta + sale_ml / caudal
+			_midiendo = false
+	return sale
 
 
 func _pulsar_cronometro() -> void:
@@ -169,27 +214,28 @@ func _pulsar_cronometro() -> void:
 
 func _terminar_medida() -> void:
 	if not _hubo_chorro:
-		# Sin chorro no hay nada que medir: se vuelve a empezar sin contar como medida.
+		# Sin hilo no hay nada que medir: se vuelve a empezar sin contar como medida.
 		cronometro_s = 0.0
 		return
 	var medido := cronometro_s
-	var real := duracion_chorro_s
+	var real := (_corte_s - _inicio_chorro_s) if _corte_s >= 0.0 else duracion_chorro_s
 	var valida := true
 	var motivo := ""
-	if _inclinacion_maxima > _cfg.inclinacion_maxima_copa_grados:
+	if not _llena_al_soltar:
 		valida = false
-		motivo = "copa inclinada %s°" % String.num(_inclinacion_maxima, 0)
-	elif _fuera_s > _cfg.segundos_fuera_tolerancia:
+		motivo = "la copa no estaba llena (llénala hasta que rebose por el canal)"
+	elif not _tapada_bastante:
 		valida = false
-		motivo = "la copa se salió de encima del vaso"
+		motivo = "el orificio no estuvo tapado %s s antes de soltar" % String.num(_cfg.segundos_tapado_minimo, 0)
+	elif _vertido_durante:
+		valida = false
+		motivo = "seguiste vertiendo en la copa durante la medida"
 	elif _corte_s < 0.0:
 		valida = false
-		motivo = "paraste el cronómetro antes de que se cortara el chorro"
+		motivo = "paraste el cronómetro antes de que se cortara el hilo"
 	medida_hecha.emit(medido, real, valida, motivo)
-	# Lista para otra medida (hay que volver a llenar la copa).
-	var cuerpo := cronometro_s
-	reiniciar()
-	cronometro_s = cuerpo
+	# Lista para otra medida (hay que volver a tapar y llenar la copa).
+	_olvidar_medida()
 
 
 ## true si el tiempo medido está dentro del error que se da por bueno.

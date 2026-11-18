@@ -235,7 +235,7 @@ func reiniciar_reguladores() -> void:
 func establecer_cono_visible(visible_: bool) -> void:
 	mostrar_cono = visible_ and _ayudas_permitidas
 	if _cono != null:
-		_cono.visible = mostrar_cono
+		_cono.visible = mostrar_cono and not _colgada
 	visualizacion_cono_cambiada.emit(mostrar_cono)
 
 
@@ -298,6 +298,9 @@ func establecer_colgada(colgada: bool) -> void:
 	_colgada = colgada
 	if colgada:
 		exigir_soltar_gatillo()
+	# Colgada no se apunta a nada: el cono guía (con transparencia) no se dibuja. Vuelve a verse al cogerla, si estaba puesto.
+	if _cono != null:
+		_cono.visible = mostrar_cono and not colgada
 
 
 func esta_colgada() -> bool:

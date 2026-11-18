@@ -281,6 +281,7 @@ static func a_csv(r: ResultadoEvaluacionCompleto) -> String:
 	if not a.is_empty():
 		_fila(filas, "ahorro", "tiempo de la práctica real", float(a.get("tiempo_real_min", 0.0)), "min")
 		_fila(filas, "ahorro", "pintura (mezcla mínima incluida)", float(a.get("pintura_real_ml", 0.0)), "ml")
+		_fila(filas, "ahorro", "pintura tirada al reiniciar la mezcla", float(a.get("pintura_tirada_ml", 0.0)), "ml")
 		_fila(filas, "ahorro", "disolvente de limpieza", float(a.get("disolvente_ml", 0.0)), "ml")
 		_fila(filas, "ahorro", "coste", float(a.get("coste_eur", 0.0)), "€")
 		_fila(filas, "ahorro", "COV no emitidos", float(a.get("cov_g", 0.0)), "g")
@@ -323,6 +324,13 @@ static func _filas_rutina(filas: Array, r: ResultadoEvaluacionCompleto) -> void:
 			_fila(filas, "rutina: viscosidad", "medido", float(viscosidad.get("medido_s", 0.0)), "s")
 			_fila(filas, "rutina: viscosidad", "tenía de verdad", float(viscosidad.get("real_s", 0.0)), "s")
 			_fila(filas, "rutina: viscosidad", "medida válida", "sí" if bool(viscosidad.get("valida", false)) else "no: %s" % str(viscosidad.get("motivo", "")))
+		_fila(filas, "rutina: viscosidad", "en el vaso de recogida sin devolver a la mezcla", float(viscosidad.get("recogida_sin_devolver_ml", 0.0)), "ml")
+		_fila(filas, "rutina: viscosidad", "devuelto a la mezcla", float(viscosidad.get("devuelto_a_la_mezcla_ml", 0.0)), "ml")
+		_fila(filas, "rutina: viscosidad", "rebosado de la copa a la bandeja", float(viscosidad.get("rebosado_ml", 0.0)), "ml")
+	var reinicio: Dictionary = pasos.get("reinicio", {})
+	if not reinicio.is_empty():
+		_fila(filas, "rutina: mezcla", "veces que se empezó de nuevo", int(reinicio.get("veces", 0)))
+		_fila(filas, "rutina: mezcla", "tirado al empezar de nuevo", float(reinicio.get("tirado_ml", 0.0)), "ml")
 	var purga: Dictionary = pasos.get("purga", {})
 	if not purga.is_empty():
 		_fila(filas, "rutina: purga", "purgada en el cubo", "sí" if bool(purga.get("hecha", false)) else "no")

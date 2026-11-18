@@ -6,14 +6,20 @@ probeta, el filtro de aire, colar y desengrasar llegan después (PR 3d-2 y 3d-3)
 
 ## Qué ve y qué hace el alumno
 
-- En el paso **«Antes de pintar»** aparece la **mesa**, al lado de la mano libre (la contraria a la pistola): tres latas (pintura, endurecedor
-  y diluyente), un **vaso graduado**, una **copa de viscosidad**, un **termómetro** con la temperatura del taller y un **cronómetro**. La
-  **pistola cuelga de su gancho**.
-- **Mezclar:** coge una lata con el botón de agarre y la **inclina** sobre el vaso. Cuanto más la inclina, más cae; una lata más vacía necesita más
-  inclinación (como una lata de verdad). Lo que cae fuera del vaso se derrama. Con la **ayuda de Fácil** el vaso enseña una marca con la relación
-  de la ficha y unas cifras; en Medio, Difícil y examen, solo las marcas impresas del vaso.
-- **Medir:** mete la copa en el vaso (hacen falta unos 160 ml de mezcla), la saca derecha y arranca el **cronómetro con el gatillo de la otra mano**;
-  lo para cuando se **corta el chorro**. Si no son los segundos de la ficha, corrige la mezcla (más diluyente) y vuelve a medir.
+- En el paso **«Antes de pintar»** aparece la **mesa**, al lado de la mano libre (la contraria a la pistola): un bote de **PINTURA** de 1 l (con el nombre
+  del producto), uno de **ENDURECEDOR** de 0,5 l, una botella de **DILUYENTE**, un **vaso de mezcla con escalas** (ml y columnas 2:1, 3:1, 4:1, 5:1), una
+  **copa Ford 4 sobre su trípode** con un vaso de recogida debajo, un **termómetro** con la temperatura del taller, un **cronómetro** y el pulsador
+  **«Empezar la mezcla de nuevo»**. La **pistola cuelga de su gancho**.
+- **Mezclar:** coge un bote con el botón de agarre y lo **inclina** sobre el vaso. Cuanto más lo inclina, más cae; un bote más vacío necesita más
+  inclinación (como uno de verdad). Lo que cae fuera del vaso se derrama. En el vaso, como en el de taller: en la columna de la relación (por ejemplo 3:1),
+  la base hasta la primera marca y el endurecedor hasta la segunda. Con la **ayuda de Fácil** esa columna se ilumina y salen unas cifras; en Medio, Difícil
+  y examen, solo las escalas impresas.
+- **Medir:** tapa el orificio de la copa con un dedo (la mano libre, por debajo), vierte el vaso en la copa **hasta que rebose** por el canal, suelta y arranca
+  el **cronómetro con el gatillo**; lo para cuando se **corta el hilo**. Vale si estuvo tapada al menos 1 s antes de soltar. Los 100 ml caen al vaso de
+  recogida: hay que **volcarlo otra vez en el vaso de mezcla** (si no, la pistola lleva 100 ml menos). Si no son los segundos de la ficha, corrige la mezcla
+  y vuelve a medir.
+- **Equivocarse no es grave:** el pulsador **«Empezar la mezcla de nuevo»** lo tira todo y vuelve a empezar (también en examen). Lo tirado cuenta como pintura
+  desperdiciada en el resumen de ahorro («tiraste X ml al reiniciar»).
 - **El taller no siempre está a 20 °C:** la temperatura sale **al azar entre 15 y 25 °C** en cada intento y el termómetro la enseña. Con frío, la
   pintura sale más espesa: quien mezcla justo la relación de la ficha y no mide, puede pintar con la viscosidad mala.
 - Al empezar la cuenta atrás **la mesa desaparece** y la pistola vuelve a la mano. **Lo que ha mezclado pasa solo al depósito.**

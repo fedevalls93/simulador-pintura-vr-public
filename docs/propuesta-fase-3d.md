@@ -352,30 +352,33 @@ con mandos hay que afinar los ángulos con las gafas.
 
 ### Paso 2. Medir la viscosidad con la copa
 
+> **Cambiado el 18 nov 2026 tras la prueba de Fede con las Pico:** la copa ya no se coge ni se sumerge. Está **de pie en su trípode** sobre la mesa, con un
+> **vaso de recogida** debajo, como en el taller (copa Ford 4 de 100 ml, ASTM D1200). El cálculo de la viscosidad y de la temperatura **no cambia**.
+
 **Qué hace el alumno (mandos).**
 
-1. Coge la copa por el asa con una mano (agarre) y la **sumerge** en el vaso de mezcla hasta que el borde de la copa
-   queda bajo el líquido; la mantiene **1 s** (se llena).
-2. La **saca en vertical** y la sostiene **quieta y derecha** encima del vaso. Al salir del líquido empieza el chorro.
-3. Con el **gatillo de la otra mano** arranca el cronómetro al sacar la copa y lo **para cuando el chorro se corta**
-   (deja de ser un hilo continuo y pasa a gotas). El cronómetro está en la muñeca de esa mano.
-4. Lee los segundos. Si no son los de la ficha, corrige la mezcla (paso 1: más diluyente, o más base y endurecedor en su
-   relación) y vuelve a medir.
+1. Acerca la **mano libre por debajo del orificio** y lo **tapa** (la mano a menos de `distancia_tapar_orificio_m`, 4 cm, del orificio). Si el orificio está
+   destapado mientras se vierte, lo que entra sale por él: la copa se vacía y no se llena.
+2. Coge el **vaso de mezcla** con la otra mano y **vierte en la copa** con el mismo gesto que las latas en el vaso (paso 1). La copa está **llena cuando rebosa
+   por el canal** del borde; lo que sobra cae a la **bandeja** (se tira y sale en el informe).
+3. **Retira la mano**: empieza el hilo. Arranca el **cronómetro con el gatillo de la otra mano** y lo **para cuando se corta el hilo** (pasa a gotas).
+4. Los 100 ml caen al **vaso de recogida**. Por defecto hay que **volcarlo en el vaso de mezcla** (gesto de verter); si no se hace, esos ml **se descuentan de
+   la mezcla** (la pistola lleva menos) y lo dice el informe. Con `devolver_copa_sola = true` (`data/rutina/`) vuelven solos al cortarse el hilo.
+5. Lee los segundos y, si no son los de la ficha, corrige la mezcla (paso 1) y vuelve a medir.
 
-**Escritorio.** Clic en la copa, ratón hasta el vaso, **Mayús + rueda** para bajarla y subirla, **Espacio** para el
-cronómetro.
+**Escritorio.** Clic en el vaso de mezcla y **rueda** para verterlo sobre la copa; **T** tapa o destapa el orificio (la otra mano se pone debajo);
+**Espacio**, el cronómetro. Clic en el vaso de recogida y rueda para devolverlo a la mezcla.
 
-**Cómo se detecta.** Copa *llena* si su centro está dentro del vaso (en horizontal) y su borde por debajo de la
-superficie del líquido (que sale del volumen mezclado y la forma del vaso) durante ≥ 1 s. *Arranque del chorro*: el fondo
-de la copa sube por encima del líquido (instante t₀). *Inclinación*: ángulo del eje de la copa con la vertical. El chorro
-real dura `viscosidad de la mezcla` segundos; al acabar, el cilindro del chorro se corta y caen unas gotas.
+**Cómo se detecta** (`rutina/copa_viscosidad.gd`, lógica pura). *Tapado*: alguna mano libre a menos de `distancia_tapar_orificio_m` del orificio. *Llena*:
+la copa ha rebosado (lo que entra pasa de su capacidad, 100 ml, calculada con su forma: cono de 1,4 cm hasta el orificio de 4 mm y cilindro de 5 cm de diámetro).
+*Hilo*: destapada, la copa se vacía a `capacidad ÷ viscosidad` ml/s, así que **llena dura exactamente la viscosidad** de la mezcla que tiene (en segundos);
+al vaciarse el hilo se corta (con el instante exacto) y caen gotas.
 
 **Cómo se mide si está bien hecho.**
 
-- Tiempo medido = parada − arranque del cronómetro, frente al tiempo real; error en s.
-- Retraso al arrancar (arranque − t₀) y al parar (parada − corte).
-- Copa inclinada más de 10°, o fuera del vaso durante el chorro: la medida «no vale» (y lo que cae fuera se derrama).
-- **[Provisional]** medida buena si el error es ≤ 0,5 s.
+- Tiempo medido = parada − arranque del cronómetro, frente a lo que dura el hilo de verdad; error en s. Buena con un error ≤ 0,5 s (`error_maximo_medida_s`).
+- La medida **no vale** si la copa no rebosó antes de soltar, si el orificio estuvo tapado **menos de 1 s** antes de soltar (`segundos_tapado_minimo`), si se
+  **siguió vertiendo** durante la medida o si el cronómetro se paró **antes del corte**.
 
 **Datos que lee.** Ficha: `viscosidad_ford4_s` y el rango (`viscosidad_min/max_ford4_s`, nuevos). La copa es la **Ford 4**
 (decisión 9, `PENDIENTE VALIDAR (Fede)` por si en clase se usa otra). `data/rutina/`:
@@ -407,13 +410,14 @@ se ve en el termómetro de la pared.
 **Ayuda por nivel.** Fácil: el cronómetro tiene una **zona verde** con el rango de la ficha y, tras medir, enseña el tiempo
 real y «añade unos 15 ml de diluyente». Medio, Difícil y examen: solo el cronómetro.
 
-**Tests headless.** `tests/rutina/test_copa_viscosidad.gd`: llenado (dentro y bajo el líquido 1 s → llena; menos → no);
-el chorro dura la viscosidad de la mezcla; arrancar y parar en el momento justo → error 0; con retraso → error del
-retraso; copa inclinada → medida no válida; temperatura 20 °C → factor 1; más frío → más segundos (monótono); con ratón y
-con mando, mismo resultado.
+**Tests headless.** `tests/rutina/test_copa_viscosidad.gd`: tapada se llena hasta rebosar (y lo que sobra va a la bandeja); destapada se vacía y no
+llena; el hilo dura la viscosidad de la mezcla; arrancar y parar en el momento justo → error casi 0; con retraso → error del retraso; sin rebosar, tapada
+menos de 1 s, vertiendo durante la medida o parando antes del corte → no vale; la forma de la copa da sus 100 ml; más frío → más segundos.
+`tests/rutina/test_controlador_rutina.gd`: el mismo flujo con gestos sintéticos en la mesa (tapar con la izquierda, verter el vaso con la derecha), devolver el
+vaso de recogida, `devolver_copa_sola`, y la tecla T del ratón.
 
 **Solo con gafas.** Que el corte del chorro se vea a la distancia de la mano (hilo de 3–4 mm a 40 cm: ~10 píxeles en la
-Pico); que sostener la copa quieta con una mano y el gatillo con la otra sea cómodo; que el cronómetro de la muñeca se lea.
+Pico); que tapar el orificio con la mano y verter con la otra sea cómodo; que el cronómetro de la muñeca se lea.
 
 **Coste.** Render: copa, cronómetro (texto 3D), gotas (`MultiMesh`), termómetro (texto 3D); el chorro es el compartido =
 **4 mallas, ~400 triángulos**. Código: **medio**. Riesgo: **bajo** (el gesto es natural; lo delicado es que el corte se
@@ -1016,3 +1020,31 @@ contexto `"rutina"` de `data/controles/`. Tests: `tests/rutina/test_purga.gd`, `
 10. **El aviso «¿Has purgado la pistola?»** sale solo en aprendizaje (en examen no hay avisos), en los niveles de `niveles_con_aviso_purga`.
 11. **«Limpiar la pistola»** de la lista de «hecho» de «Antes de pintar» ya no se marca a mano con la rutina física: el simulador lo ve (purgada, y limpiada si venía sin
     limpiar).
+
+## Arreglos de la mezcla tras la prueba de Fede con las Pico (18 nov 2026)
+
+**Qué entra:** (1) arreglo de los FPS al coger y verter (`docs/rendimiento.md`, «Mesa: coger y verter»: los avisos de la mesa y los textos 3D a 10 Hz y solo si
+cambian, la pantalla «Antes de pintar» solo toca su tema si cambia, el material del chorro y la vibración ya no se rehacen en cada fotograma, el cono guía no se
+dibuja con la pistola colgada; test `tests/rendimiento/test_coste_verter.gd`); (2) pulsador **«Empezar la mezcla de nuevo»** (R sin gafas): vacía vaso, copa y
+vaso de recogida, llena los botes y pone a cero lo medido y el cronómetro; lo tirado cuenta en el **ahorro** («tiraste X ml al reiniciar», `ResumenAhorro`) y en el
+informe de la rutina, también en examen; (3) **etiquetas** en los botes (textos en `data/rutina/`, `textos` y `nombres_etiqueta`); (4) **formas reales**: lata de
+1 l (pintura) y de 0,5 l (endurecedor) con tapa y asa de alambre, botellas de diluyente y de disolvente de limpieza, copa Ford 4 de aluminio sobre trípode con
+canal de rebosadero, orificio de 4 mm y «Ford Cup» con número de serie grabados; (5) **vaso de mezcla con escalas** (tronco de cono; escala de ml cada 50 con
+números cada 100 hasta 550 y columnas 2:1–5:1 con dos marcas, V y V × (1 + 1/n); alturas calculadas con la forma); en Fácil se ilumina la columna de la ficha;
+(6) **paso 2 con la copa sobre trípode** (arriba, «Paso 2»).
+
+**En qué se aparta de lo pedido o de la propuesta** (para que Fede lo sepa y lo cambie si no le gusta):
+
+1. **Sin fotos de referencia** en `assets/referencias/` (no existe la carpeta): las medidas del vaso Würth, la copa Ford y los botes son de catálogo y de memoria,
+   todas `PENDIENTE VALIDAR (Fede)`.
+2. **El vaso de mezcla ahora se coge** (para verterlo en la copa) y los botes vierten en él esté donde esté. Al inclinarlo, su líquido se inclina con él (no se
+   simula la superficie horizontal).
+3. **El texto de los botes redondos es geometría enrollada** en el bote (no un texto flotante): se lee pegado a la etiqueta, sin transparencia ni llamadas de dibujo
+   nuevas, pero cuesta ~18 triángulos por letra. Por eso la etiqueta de la pintura lleva un **nombre corto** del producto (`nombres_etiqueta`, p. ej. «APAREJO 2K»)
+   y «ENDURECEDOR» sale a ~0,9 cm en vez de 1,2 cm (no cabe en el frente de la lata de 0,5 l). Las etiquetas de las botellas (caras planas) y el cartel del
+   pulsador son textos 3D.
+4. **Lo que cae fuera** de la copa (rebosado a la bandeja) y lo que se derrama salen en el informe; lo **rebosado no se suma** al ahorro (solo lo tirado al reiniciar,
+   como se pidió).
+5. **Se tapa el orificio con cualquier mano libre** (la que no lleva nada), no solo la contraria a la pistola; el cronómetro es el gatillo de cualquier mano que no
+   lleve la pistola (la que tapaba, normalmente).
+6. **Rellenar** (pintando) abre la mesa como antes: botes llenos y vasos vacíos.

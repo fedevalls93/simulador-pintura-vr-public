@@ -1,7 +1,7 @@
 # data/rutina/ — la mesa de preparación (fase 3d)
 
-Aquí está **todo lo técnico** de la rutina física de preparación (la mesa con las latas, el vaso graduado y la copa de
-viscosidad): cómo se coge y se suelta, dónde está la mesa, cómo se vierte, cómo la mezcla da una viscosidad, cómo se mide
+Aquí está **todo lo técnico** de la rutina física de preparación (la mesa con los botes, el vaso de mezcla con escalas, la copa
+Ford 4 sobre su trípode y el pulsador «Empezar la mezcla de nuevo»): cómo se coge y se suelta, dónde está la mesa, cómo se vierte, cómo la mezcla da una viscosidad, cómo se mide
 con la copa y qué ayuda y qué penalización lleva cada nivel. Nada de esto está en el código.
 
 - Explicación en lenguaje llano para Fede: [`docs/docente/rutina-preparacion.md`](../../docs/docente/rutina-preparacion.md).
@@ -24,9 +24,11 @@ con la copa y qué ayuda y qué penalización lleva cada nivel. Nada de esto est
 | Mesa y objetos | Dónde está la mesa respecto al caballete, su tamaño, el sitio de cada objeto, el cuadro del termómetro y el gancho de la pistola; medidas de latas, vaso y copa |
 | Vertido | A qué inclinación empieza a caer una lata llena y una vacía, cuánto caudal da al inclinar más, tolerancia de puntería y vibración |
 | Mezcla y viscosidad | Coeficientes de la ley de la viscosidad (diluyente, endurecedor, temperatura), rango de la temperatura del taller (15–25 °C), base mínima, y cómo se estima la pintura que pide la pieza |
-| Copa de viscosidad | Cuánto hay que sumergirla, cuánto tiempo, qué inclinación vale, error de una buena medida, gotas |
+| Objetos | Medidas de los botes (lata de 1 l, lata de 0,5 l, botella), del vaso de mezcla (tronco de cono), de sus escalas (ml y columnas 2:1–5:1 con su V), de la copa Ford 4 sobre trípode y del vaso de recogida; sitio del disolvente y del pulsador; textos de las etiquetas y nombres cortos de los productos |
+| Copa de viscosidad | Distancia a la que la mano tapa el orificio, tiempo tapado mínimo (1 s), error de una buena medida, gotas, y si los 100 ml vuelven solos a la mezcla (`devolver_copa_sola`) |
+| Rendimiento de la mesa | Cada cuánto se avisa de los cambios y se reescriben los textos (0,1 s) y cada cuánto se repite la vibración (no son valores de pintura) |
 | Escritorio | Altura de la mano del ratón sobre la mesa, grados por muesca de la rueda, tecla del cronómetro |
-| Ayuda visual de Fácil | Volumen de mezcla que sugiere la marca del vaso y tolerancia |
+| Ayuda visual de Fácil | Se ilumina la columna del vaso con la relación de la ficha; sin columna, volumen de mezcla sugerido; tolerancia |
 | Niveles | Qué niveles llevan ayuda visual (`["facil"]`) y en cuáles no restan nota los defectos de la rutina (`["facil"]`; en examen restan siempre) |
 
 ## La viscosidad de la mezcla
@@ -62,3 +64,18 @@ con más segundos que el máximo de la ficha, sale más piel de naranja. No hay 
 
 Los pesos de las motas (`penalizacion_defectos["mota"]` 0,2) y la agrupación por zona afectada (radio 3 cm, 1 por dm², al menos 2 motas) están en
 `data/evaluacion/por_defecto.tres`. La tecla de coger la pistola en escritorio (G, contexto `"rutina"`) está en `data/controles/por_defecto.tres`.
+
+## Escalas del vaso de mezcla (arreglos de la mezcla, 18 nov 2026)
+
+El vaso es un tronco de cono (8,6 cm de diámetro en el fondo, 10 en la boca, 11,5 de alto: 782 ml hasta el borde). Las marcas no se ponen a
+ojo: la altura de cada una sale del volumen (`VasoMezcla.altura_de_ml`). Columna n : 1 con base V: la primera marca a V ml y la segunda a
+V × (1 + 1/n) ml. Con los valores de hoy:
+
+| Columna | 1.ª marca (base) | 2.ª marca (+ endurecedor) |
+|---|---|---|
+| 2 : 1 | 200 ml | 300 ml |
+| 3 : 1 | 210 ml | 280 ml |
+| 4 : 1 | 200 ml | 250 ml |
+| 5 : 1 | 200 ml | 240 ml |
+
+Lo comprueba `tests/rutina/test_mezcla.gd` (el volumen hasta cada marca y que base ÷ endurecedor dé n).

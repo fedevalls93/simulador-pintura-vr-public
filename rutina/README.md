@@ -14,10 +14,13 @@ manejos**.
 
 | Paso | Con los mandos (Pico) | Con ratón y teclado |
 |---|---|---|
-| **Coger** una lata o la copa | Botón de **agarre** (squeeze) con la mano cerca; se suelta soltando (con histéresis); lo soltado vuelve solo a su sitio | **Clic izquierdo** sobre el objeto; otro clic lo suelta |
-| **Verter** (lata sobre el vaso) | **Inclinar la muñeca**: cuánto cae depende del ángulo y del tiempo; una lata más vacía pide más inclinación; el mando vibra | **Rueda** inclina (5° por muesca); **Mayús + rueda** sube y baja la mano |
-| **Llenar la copa** | Sumergirla en el vaso (un buen trozo bajo el líquido) 1 s | Mayús + rueda para bajarla |
-| **Medir** | Sacarla derecha; **gatillo de la otra mano** arranca el cronómetro y lo para al cortarse el chorro | **Espacio** |
+| **Coger** un bote, el vaso de mezcla o el de recogida | Botón de **agarre** (squeeze) con la mano cerca; se suelta soltando (con histéresis); lo soltado vuelve solo a su sitio | **Clic izquierdo** sobre el objeto; otro clic lo suelta |
+| **Verter** (bote sobre el vaso; vaso sobre la copa; vaso de recogida sobre el de mezcla) | **Inclinar la muñeca**: cuánto cae depende del ángulo y del tiempo; un recipiente más vacío pide más inclinación; el mando vibra | **Rueda** inclina (5° por muesca); **Mayús + rueda** sube y baja la mano |
+| **Tapar el orificio** de la copa (sobre su trípode) | La mano libre justo debajo del orificio (a menos de 4 cm) | **T** (tapa / destapa) |
+| **Llenar la copa** | Con el orificio tapado, verter el vaso en la copa hasta que **rebose por el canal** | Clic en el vaso, rueda sobre la copa |
+| **Medir** | Retirar la mano: sale el hilo; **gatillo de la otra mano** arranca el cronómetro y lo para al cortarse el hilo. Vale si rebosó, estuvo tapado ≥ 1 s antes de soltar y no se siguió vertiendo | **Espacio** |
+| **Devolver** los 100 ml | Volcar el vaso de recogida en el de mezcla (si no, se descuentan de la mezcla; `devolver_copa_sola` en `data/rutina/`) | Clic en el vaso de recogida, rueda sobre el vaso |
+| **Empezar la mezcla de nuevo** | Pulsador de la mesa: bajar el mando sobre la seta, o agarre/gatillo junto a ella, o rayo + gatillo | Clic sobre la seta o **R** |
 
 La temperatura del taller (al azar entre 15 y 25 °C en cada intento) se ve en el **termómetro** del cuadro de la mesa.
 
@@ -28,10 +31,12 @@ La temperatura del taller (al azar entre 15 y 25 °C en cada intento) se ve en e
 | `controlador_rutina.gd` | `ControladorRutina` (Node3D): la mesa, sus objetos y el bucle de gestos. `abrir()` / `cerrar()` / `procesar()` (los tests le dan gestos sintéticos) |
 | `agarre_objetos.gd` | `AgarreObjetos`: coger y soltar sin física (umbral con histéresis, radio, desfase de la mano, vuelta al sitio) |
 | `vertido.gd` | `Vertido`: inclinación → caudal; punto por donde sale el líquido |
-| `vaso_mezcla.gd` | `VasoMezcla`: ml de cada componente, derrame, nivel |
+| `vaso_mezcla.gd` | `VasoMezcla`: un recipiente con mezcla (vaso de mezcla, copa, vaso de recogida): ml de cada componente, derrame, y nivel a partir del volumen con su **forma real** (tramos de tronco de cono) |
+| `modelos_mesa.gd` | `ModelosMesa`: las formas (botes con tapa y asa, botellas, vaso con escalas, copa Ford 4 con trípode, pulsador) y sus textos |
+| `liquido_vaso.gdshader` | El líquido del vaso cónico: ensancha el cilindro con el nivel (un parámetro por instancia, sin tocar el material) |
 | `modelo_mezcla.gd` | `ModeloMezcla`: de la mezcla a una **viscosidad** (ley de dilución, endurecedor y temperatura) |
-| `copa_viscosidad.gd` | `CopaViscosidad`: máquina de estados de la copa (llenado, chorro, cronómetro, medida válida o no) |
-| `mallas_simples.gd` | `MallasSimples`: junta cajas y cilindros en una sola malla con color por vértice |
+| `copa_viscosidad.gd` | `CopaViscosidad`: máquina de estados de la copa sobre su trípode (orificio tapado, llenado hasta rebosar, hilo, cronómetro, medida válida o no) |
+| `mallas_simples.gd` | `MallasSimples`: junta cajas, cilindros, rectángulos y textos (enrollados en un cilindro si hace falta) en una sola malla con color por vértice |
 
 En otros módulos (la interfaz pública de cada uno, no sus nodos):
 
@@ -62,8 +67,10 @@ En otros módulos (la interfaz pública de cada uno, no sus nodos):
 
 ## Presupuesto de dibujo (Pico: Android, Mobile, sin post-procesado pesado)
 
-Mallas sencillas fusionadas (color por vértice), **3 materiales sin sombreado**, sin texturas, luces, sombras, partículas ni fluidos (los
-niveles son cilindros escalados y el chorro es un solo cilindro compartido). **Pintando no se dibuja nada**: la mesa se oculta al empezar
+Mallas sencillas fusionadas (color por vértice), materiales sin sombreado, sin texturas (salvo la probeta), luces, sombras, partículas ni
+fluidos (los niveles son cilindros escalados y el chorro es un solo cilindro compartido). **Un solo objeto con transparencia** (el vaso de
+mezcla); los textos 3D van en la pasada opaca. En cada fotograma solo se mueven mallas: lo que cambia se avisa y se escribe en los textos como
+mucho 10 veces por segundo (`periodo_avisos_mesa_s`) y la vibración se repite cada 0,1 s (`docs/rendimiento.md`, «Mesa: coger y verter»). **Pintando no se dibuja nada**: la mesa se oculta al empezar
 la cuenta atrás. Lo vigila `tests/rendimiento/test_coste_escena_pico.gd`; las medidas, en `docs/rendimiento.md`.
 
 La mesa se construye con código (mallas simples), **no está horneada en la malla de la cabina** como decía la propuesta (no hay Blender en este

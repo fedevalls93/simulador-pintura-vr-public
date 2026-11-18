@@ -40,6 +40,9 @@ const CONTEXTO_RUTINA := &"rutina"
 const CONTEXTOS: Array[StringName] = [CONTEXTO_SIEMPRE, CONTEXTO_MENU, CONTEXTO_JUEGO, CONTEXTO_RUTINA]
 ## Coger la pistola del gancho de la mesa (o colgarla) sin acercar la mano: la tecla de escritorio. Con gafas se coge con el agarre.
 const ACCION_PISTOLA_MESA := &"pistola_mesa"
+## Escritorio con la mesa a la vista: «Empezar la mezcla de nuevo» (el pulsador de la mesa) y tapar o destapar el orificio de la copa.
+const ACCION_REINICIAR_MEZCLA := &"reiniciar_mezcla"
+const ACCION_TAPAR_COPA := &"tapar_copa"
 
 ## Acciones que son un joystick (se leen con eje(), no con botones).
 const ACCIONES_EJE: Array[StringName] = [ACCION_DESPLAZAR, ACCION_DESPLAZAR_PISTOLA, ACCION_GIRAR_PIEZA]

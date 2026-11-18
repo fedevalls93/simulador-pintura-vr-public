@@ -8,6 +8,8 @@ extends RefCounted
 ##   Rueda .............. inclinar lo que se lleva (verter); hacia el otro lado, inclina al contrario
 ##   Mayús + rueda ...... subir o bajar la mano (meter y sacar la copa del vaso)
 ##   Espacio (o la tecla de data/rutina/) .... cronómetro: el gatillo de la otra mano
+##   T .................. la otra mano tapa (o destapa) el orificio de la copa: se pone justo debajo de él
+##   R .................. el pulsador «Empezar la mezcla de nuevo» (también un clic sobre él)
 ##   Clic derecho + ratón, WASD ... mirar y moverse, como siempre
 ##
 ## Con la pistola cogida del gancho (tecla G, contexto «rutina» de data/controles/; fase 3d-2) el clic y la rueda dejan de ser de la mano: son de la
@@ -22,8 +24,12 @@ extends RefCounted
 var consulta_lleva: Callable = Callable()
 ## Dice si la boquilla de la pistola está dentro del cubo de purga (-> bool): con ella, la rueda gira la boquilla.
 var consulta_boquilla_en_cubo: Callable = Callable()
+## Dice dónde está el orificio de la copa (-> Vector3 global): con la tecla T, la otra mano se pone ahí (lo tapa).
+var consulta_orificio_copa: Callable = Callable()
 ## true mientras la pistola está en la mano del ratón: el clic y la rueda son de la pistola.
 var modo_pistola: bool = false
+## true mientras la otra mano tapa el orificio de la copa (tecla T).
+var tapando_copa: bool = false
 
 var activo: bool = false
 ## Altura de la mano (m, global) y lo que se ha inclinado (grados; + hacia la derecha de la pantalla).
@@ -53,6 +59,7 @@ func activar(altura_mesa_m: float) -> void:
 	_hay_posicion = false
 	_desde_clic_s = 0.0
 	modo_pistola = false
+	tapando_copa = false
 	_giro_pendiente_grados = 0.0
 
 
@@ -60,7 +67,13 @@ func desactivar() -> void:
 	activo = false
 	agarre = 0.0
 	modo_pistola = false
+	tapando_copa = false
 	_giro_pendiente_grados = 0.0
+
+
+## La otra mano tapa el orificio de la copa (o lo destapa, si ya lo tapaba).
+func alternar_tapar_copa() -> void:
+	tapando_copa = activo and not tapando_copa
 
 
 ## La pistola pasa a la mano del ratón (true: el agarre queda apretado y el clic y la rueda son de la pistola) o se cuelga (false).
@@ -111,7 +124,11 @@ func entrada(mano: StringName, camara: Camera3D, posicion_raton: Vector2, delta:
 	if mano == &"izquierda":
 		var tecla := OS.find_keycode_from_string(_cfg.escritorio_tecla_cronometro) if _cfg != null else KEY_NONE
 		var pulsada := tecla != KEY_NONE and Input.is_physical_key_pressed(tecla)
-		var aux := EntradaMano.crear(mano, Transform3D.IDENTITY, 0.0, 1.0 if pulsada else 0.0)
+		var pose_otra := Transform3D.IDENTITY
+		if tapando_copa and consulta_orificio_copa.is_valid():
+			# Justo debajo del orificio: lo tapa (la mesa decide con la distancia, igual que con un mando).
+			pose_otra.origin = Vector3(consulta_orificio_copa.call()) + Vector3(0.0, -0.01, 0.0)
+		var aux := EntradaMano.crear(mano, pose_otra, 0.0, 1.0 if pulsada else 0.0)
 		aux.activa = activo
 		return aux
 	var posicion := _punto_del_cursor(camara, posicion_raton)

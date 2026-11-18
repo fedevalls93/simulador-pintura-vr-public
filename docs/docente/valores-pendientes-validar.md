@@ -413,7 +413,7 @@ ajustan con las gafas puestas. Explicación: [`data/rutina/README.md`](../../dat
 | Tolerancia de puntería al verter | 5 cm del eje del vaso | Hasta dónde cuenta como «dentro del vaso» el pico de la lata |
 | `k_diluyente` / `k_endurecedor` / `k_temperatura` | 2 / 0,5 / 0,025 por °C | La viscosidad de la mezcla: un 10 % más de diluyente baja un 18 %; cada °C más baja un 2,5 % |
 | Temperatura del taller | al azar entre 15 y 25 °C en cada intento | **Decidido (decisión 2)**; el termómetro de la mesa la enseña |
-| Copa: inmersión / segundos de llenado / inclinación máxima / error de una buena medida | 70 % / 1 s / 10° / 0,5 s | Cuándo se llena la copa y cuándo vale y es buena una medida |
+| Copa: error de una buena medida | 0,5 s | Cuándo es buena una medida (lo de sumergir la copa se quitó el 18 nov 2026: apartado 13) |
 | Mesa: lado / delante / altura / tamaño | 65 cm / 95 cm / 90 cm / 80 × 50 cm | Dónde está la mesa respecto al caballete (lado de la mano libre). **Comprueba el sitio en el aula**: ~1 m² libre en ese lado |
 | Pintura que pide la pieza (aviso) | superficie × película húmeda ÷ eficiencia × 1,5 | Para el aviso «mezclaste X ml y la pieza pedía unos Y ml» (estimación, no lo que se gasta) |
 | Sin pintura: aviso a partir de | 0,5 s | Gatillo apretado con el depósito vacío |
@@ -442,6 +442,22 @@ gafas puestas. Explicación: [`data/rutina/README.md`](../../data/rutina/README.
 | Motas: densidad máxima / espesor / rejilla de sitios | 3 por dm² / 80 µm / 128 × 128 | Sitios posibles por dm²; con la carga de suciedad s salen motas en una fracción s de ellos. Cada mota suma 80 µm húmedos en su texel (~1 mm). Los sitios no dependen de la resolución del mapa (PC 2048, Pico 512: la misma cuenta) |
 | Zona afectada (`data/evaluacion/`) | radio 3 cm · densidad mínima 1 por dm² · al menos 2 motas | Cada zona conectada es **un** defecto, con su área y su número de motas; cuenta si el área llega a `area_minima_defecto_cm2` del nivel (1–4 cm²) |
 | `penalizacion_defectos["mota"]` | 0,2 | **Decidido (decisión 6)**: un descuelgue grave resta 0,5. En Fácil se enseñan a tamaño real y restan 0 |
+
+## 13. Valores nuevos: arreglos de la mezcla (18 nov 2026) — `data/rutina/por_defecto.tres` y `data/controles/por_defecto.tres`
+
+Todos `PENDIENTE VALIDAR (Fede)`. No había fotos de referencia: son medidas de catálogo.
+
+| Qué | Valor de hoy | Para qué sirve |
+|---|---|---|
+| Botes | Pintura: lata de 1 l (Ø 10 × 12,5 cm) · endurecedor: lata de 0,5 l (Ø 8,5 × 9,5 cm) · diluyente y disolvente: botella de 1 l (9 × 18 × 6 cm, boca de 1,5 cm de radio) | Cuánto lleva cada uno y por dónde se vierte |
+| Vaso de mezcla | Tronco de cono: Ø 8,6 cm abajo, Ø 10 cm arriba, 11,5 cm de alto (782 ml al borde; se derrama a partir de 750) | Alturas de las marcas y nivel del líquido |
+| Escalas del vaso | ml cada 50 con número cada 100, hasta 550 · columnas 2:1 (200 → 300 ml), 3:1 (210 → 280), 4:1 (200 → 250), 5:1 (200 → 240) | Lo que se lee en el vaso (las alturas salen de su forma) |
+| Copa Ford 4 | 100 ml: cuerpo Ø 5 cm × 4,59 cm, cono de 1,4 cm hasta el orificio de 4 mm; borde Ø 7,2 cm; orificio a 13 cm de la tapa | Forma de la copa y dónde se tapa |
+| Tapar el orificio | Mano a menos de 4 cm · tapado al menos 1 s antes de soltar | Cuándo está tapado y cuándo vale la medida |
+| Vaso de recogida | Ø 6,6 × 9 cm, 300 ml · `devolver_copa_sola` = no (hay que volcarlo en el vaso) | Qué pasa con los 100 ml de la copa |
+| Pulsador «Empezar la mezcla de nuevo» | Seta de 2,5 cm de radio en la esquina de delante; se pulsa a 1,5 cm o menos por encima, o con el rayo hasta 1,5 m · tecla R sin gafas | Volver a empezar si te equivocas (lo tirado cuenta en el ahorro) |
+| Etiquetas | Letra de 1,2 cm («ENDURECEDOR», ~0,9 cm) · textos y nombres cortos de producto en `textos` y `nombres_etiqueta` | Que se lean a 50 cm |
+| Rendimiento (no es de pintura) | Avisos y textos 10 veces por segundo · vibración cada 0,1 s | FPS al verter |
 
 ## Apéndice A. Otros valores provisionales (sin la marca exacta)
 

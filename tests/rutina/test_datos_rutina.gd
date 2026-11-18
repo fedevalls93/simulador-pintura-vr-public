@@ -37,8 +37,14 @@ func test_una_ficha_incoherente_se_detecta() -> void:
 	cfg.umbral_soltar = cfg.umbral_coger + 0.1
 	assert_gt(cfg.validar().size(), 0, "soltar por encima de coger no vale")
 	cfg = _cfg().duplicate() as ConfiguracionRutina
-	cfg.radio_copa_m = cfg.radio_vaso_m + 0.01
-	assert_gt(cfg.validar().size(), 0, "la copa tiene que caber en el vaso")
+	cfg.alto_cilindro_copa_m *= 1.3
+	assert_gt(cfg.validar().size(), 0, "la forma de la copa tiene que dar sus 100 ml")
+	cfg = _cfg().duplicate() as ConfiguracionRutina
+	cfg.columnas_mezcla_base_ml = PackedFloat32Array([200, 210, 200])
+	assert_gt(cfg.validar().size(), 0, "cada columna del vaso con su relación y su base")
+	cfg = _cfg().duplicate() as ConfiguracionRutina
+	cfg.textos = {}
+	assert_gt(cfg.validar().size(), 0, "los textos de las etiquetas están en data/")
 	cfg = _cfg().duplicate() as ConfiguracionRutina
 	cfg.escritorio_tecla_cronometro = "TeclaQueNoExiste"
 	assert_gt(cfg.validar().size(), 0, "la tecla tiene que existir")

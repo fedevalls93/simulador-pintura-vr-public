@@ -98,8 +98,48 @@ func test_el_vaso_cuenta_lo_que_entra_lo_que_se_derrama_y_lo_que_no_cabe() -> vo
 func test_el_nivel_del_vaso_sale_de_los_ml_y_de_su_forma() -> void:
 	var vaso := VasoMezcla.new(cfg)
 	vaso.anadir(ModeloMezcla.BASE, 100.0)
-	assert_almost_eq(vaso.altura_liquido_m(), 100.0e-6 / (PI * cfg.radio_vaso_m * cfg.radio_vaso_m), 1e-6)
 	assert_almost_eq(vaso.altura_de_ml(100.0), vaso.altura_liquido_m(), 1e-9)
+	# El vaso es un tronco de cono: el volumen hasta la altura del líquido vuelve a dar los ml (la altura es la inversa exacta).
+	for ml: float in [50.0, 100.0, 250.0, 550.0, 750.0]:
+		var h := vaso.altura_de_ml(ml)
+		assert_almost_eq(vaso.volumen_hasta_ml(h), ml, 0.01, "%s ml" % ml)
+		assert_almost_eq(ConfiguracionRutina.volumen_tronco_cono_ml(cfg.radio_fondo_vaso_m, vaso.radio_a(h), h), ml, 0.01)
+	# Más ancho arriba: 100 ml más cerca del borde suben menos que cerca del fondo.
+	var abajo := vaso.altura_de_ml(100.0) - vaso.altura_de_ml(0.0)
+	var arriba := vaso.altura_de_ml(550.0) - vaso.altura_de_ml(450.0)
+	assert_lt(arriba, abajo, "las marcas se juntan hacia arriba, como en un vaso cónico de verdad")
+	assert_almost_eq(vaso.altura_de_ml(ConfiguracionRutina.volumen_tronco_cono_ml(cfg.radio_fondo_vaso_m, cfg.radio_boca_vaso_m, cfg.alto_vaso_m)),
+			cfg.alto_vaso_m, 1e-6, "lleno hasta el borde, el alto del vaso")
+
+
+func test_las_columnas_de_mezcla_estan_a_la_altura_de_v_y_de_v_por_1_mas_1_entre_n() -> void:
+	var vaso := VasoMezcla.new(cfg)
+	assert_eq(cfg.columnas_mezcla_razon.size(), 4, "2:1, 3:1, 4:1 y 5:1")
+	for k in cfg.columnas_mezcla_razon.size():
+		var n := cfg.columnas_mezcla_razon[k]
+		var v := cfg.columnas_mezcla_base_ml[k]
+		var alturas := ModelosMesa.alturas_columna(cfg, vaso, k)
+		assert_almost_eq(vaso.volumen_hasta_ml(alturas[0]), v, 0.01, "%s:1, la base" % n)
+		assert_almost_eq(vaso.volumen_hasta_ml(alturas[1]), v * (1.0 + 1.0 / n), 0.01, "%s:1, base + endurecedor" % n)
+		# Vertiendo base hasta la primera marca y endurecedor hasta la segunda, sale la relación n : 1.
+		var endurecedor := vaso.volumen_hasta_ml(alturas[1]) - vaso.volumen_hasta_ml(alturas[0])
+		assert_almost_eq(v / endurecedor, n, 0.001)
+		assert_lte(v * (1.0 + 1.0 / n), cfg.escala_vaso_max_ml, "la segunda marca está dentro de la escala impresa")
+
+
+func test_mezcla_que_sale_de_un_vaso_mantiene_la_proporcion_y_lo_que_no_cabe_se_derrama() -> void:
+	var vaso := VasoMezcla.new(cfg)
+	vaso.anadir(ModeloMezcla.BASE, 300.0)
+	vaso.anadir(ModeloMezcla.ENDURECEDOR, 100.0)
+	var fuera := vaso.sacar(100.0)
+	assert_almost_eq(float(fuera[ModeloMezcla.BASE]), 75.0, 0.001)
+	assert_almost_eq(float(fuera[ModeloMezcla.ENDURECEDOR]), 25.0, 0.001)
+	assert_almost_eq(vaso.total_ml(), 300.0, 0.001)
+	var recogida := VasoMezcla.recogida(cfg)
+	var entra := recogida.anadir_mezcla({ModeloMezcla.BASE: cfg.capacidad_recogida_ml, ModeloMezcla.DILUYENTE: 100.0})
+	assert_almost_eq(entra, cfg.capacidad_recogida_ml, 0.001)
+	assert_almost_eq(recogida.derramado_ml, 100.0, 0.001)
+	assert_almost_eq(recogida.diluyente_ml / recogida.base_ml, 100.0 / cfg.capacidad_recogida_ml, 0.0001, "lo que entra, en su proporción")
 
 
 func test_el_vaso_solo_recibe_si_el_chorro_cae_dentro_y_por_encima_del_liquido() -> void:
