@@ -270,6 +270,16 @@ func _preparar_rutina() -> void:
 	rutina.mezcla_cambiada.connect(GestorSesion.registrar_mezcla)
 	rutina.medida_hecha.connect(GestorSesion.registrar_medida)
 	rutina.vibracion_pedida.connect(_vibrar_mano)
+	rutina.purga_cambiada.connect(GestorSesion.registrar_purga)
+	rutina.limpieza_cambiada.connect(GestorSesion.registrar_limpieza)
+	rutina.probeta_cambiada.connect(GestorSesion.registrar_probeta)
+	rutina.pistola_cogida.connect(_al_coger_pistola)
+	rutina.pistola_soltada.connect(_al_soltar_pistola)
+	# La pistola (gun/) manda su telemetría por el bus: la mesa cuenta lo que se purga en el cubo y lo que se echa en la probeta.
+	EventBus.telemetria_pistola_actualizada.connect(rutina.procesar_pistola)
+	EventBus.presion_aire_cambiada.connect(rutina.establecer_presion)
+	rig.consulta_rutina_abierta = func() -> bool: return rutina.abierta
+	rig.establecer_consulta_boquilla_en_cubo(func() -> bool: return rutina.boquilla_en_cubo())
 	GestorSesion.mesa_cambiada.connect(_al_cambiar_mesa)
 	rig.anclaje_herramienta_cambiado.connect(func(_a: Node3D) -> void: _colgar_pistola_si_hace_falta())
 	if GestorSesion.mesa_visible():
@@ -286,6 +296,7 @@ func _al_cambiar_mesa(visible_: bool) -> void:
 		return
 	if not visible_:
 		rutina.cerrar()
+		rig.activar_pistola_escritorio(false)
 		rig.activar_manos_escritorio(false)
 		pistola.establecer_colgada(false)
 		rig.sujetar_herramienta(pistola)
@@ -297,8 +308,12 @@ func _al_cambiar_mesa(visible_: bool) -> void:
 	if estado == null or producto == null:
 		return
 	rutina.colocar(puesto.global_transform, rig.obtener_mano_pistola() == String(RigAlumno.MANO_DERECHA))
+	# La pistola y los ajustes de la práctica (con ellos se calcula la mancha de la probeta); en el relleno (pintando) no se purga ni se prueba.
+	rutina.configurar_equipo(GestorSesion.pistola, AjustesPintura.por_defecto())
+	rutina.establecer_presion(pistola.obtener_presion_bar())
+	rutina.establecer_pistola_permitida(not GestorSesion.mesa_rellenando())
 	rutina.abrir(producto, estado.temperatura_c, estado.ayuda_visual, {"base": estado.base_ml, "endurecedor": estado.endurecedor_ml,
-			"diluyente": estado.diluyente_ml, "derramado": estado.derramado_ml})
+			"diluyente": estado.diluyente_ml, "derramado": estado.derramado_ml, "pistola": estado.previa_pistola()})
 	_colgar_pistola_si_hace_falta()
 	rig.activar_manos_escritorio(true, rutina.altura_tapa_m())
 	if not rig.es_vr():
@@ -315,6 +330,22 @@ func _colgar_pistola_si_hace_falta() -> void:
 		pistola.reparent(gancho, false)
 	pistola.transform = Transform3D.IDENTITY
 	pistola.reiniciar_seguimiento()
+
+
+## La mano de la pistola ha cogido la pistola del gancho: pasa a la mano (con gafas) o al ratón (sin ellas) y ya puede disparar (al cubo, a la probeta).
+func _al_coger_pistola(_mano: StringName) -> void:
+	if rutina == null or not rutina.abierta:
+		return
+	pistola.establecer_colgada(false)
+	rig.sujetar_herramienta(pistola)
+	rig.activar_pistola_escritorio(true)
+	pistola.reiniciar_seguimiento()
+
+
+## La pistola se ha dejado: vuelve al gancho.
+func _al_soltar_pistola() -> void:
+	rig.activar_pistola_escritorio(false)
+	_colgar_pistola_si_hace_falta()
 
 
 ## Sin gafas: la cámara se acerca a la mesa, por encima y desde el lado del alumno, mirando a su centro.
@@ -342,6 +373,13 @@ func _al_pedir_accion(accion: StringName) -> void:
 			interfaz.alternar_menu_mano()
 		MapaControles.ACCION_AYUDAS:
 			alternar_ayudas()
+		MapaControles.ACCION_PISTOLA_MESA:
+			# Escritorio con la mesa a la vista: coger la pistola del gancho o colgarla (con gafas se coge con el agarre).
+			if rutina != null and rutina.abierta and not rig.es_vr():
+				if rutina.pistola_en_mano():
+					rutina.colgar_pistola()
+				else:
+					rutina.coger_pistola()
 		MapaControles.ACCION_COGER_PANEL:
 			interfaz.coger_panel(_mando_libre(), _mando_pistola())
 		MapaControles.ACCION_ACEPTAR:

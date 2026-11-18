@@ -323,6 +323,27 @@ static func _filas_rutina(filas: Array, r: ResultadoEvaluacionCompleto) -> void:
 			_fila(filas, "rutina: viscosidad", "medido", float(viscosidad.get("medido_s", 0.0)), "s")
 			_fila(filas, "rutina: viscosidad", "tenía de verdad", float(viscosidad.get("real_s", 0.0)), "s")
 			_fila(filas, "rutina: viscosidad", "medida válida", "sí" if bool(viscosidad.get("valida", false)) else "no: %s" % str(viscosidad.get("motivo", "")))
+	var purga: Dictionary = pasos.get("purga", {})
+	if not purga.is_empty():
+		_fila(filas, "rutina: purga", "purgada en el cubo", "sí" if bool(purga.get("hecha", false)) else "no")
+		_fila(filas, "rutina: purga", "tiempo en el cubo", float(purga.get("segundos", 0.0)), "s")
+		_fila(filas, "rutina: purga", "pintura al cubo", float(purga.get("ml", 0.0)), "ml")
+		_fila(filas, "rutina: purga", "pintura fuera del cubo", float(purga.get("fuera_del_cubo_ml", 0.0)), "ml")
+		_fila(filas, "rutina: purga", "residuo de la pistola (0 = purgada)", float(purga.get("residuo", 0.0)))
+		_fila(filas, "rutina: purga", "tiempo que hace falta", float(purga.get("necesarios_s", 0.0)), "s")
+		_fila(filas, "rutina: purga", "la pistola venía sin limpiar", "sí" if bool(purga.get("sin_limpiar", false)) else "no")
+	var limpieza: Dictionary = pasos.get("limpieza", {})
+	if not limpieza.is_empty():
+		_fila(filas, "rutina: limpieza", "pistola limpiada con el trapo", "sí" if bool(limpieza.get("trapo", false)) else "no")
+		_fila(filas, "rutina: limpieza", "frotado", float(limpieza.get("frotado_m", 0.0)), "m")
+		_fila(filas, "rutina: limpieza", "boquilla limpiada", "sí" if bool(limpieza.get("boquilla", false)) else "no")
+		_fila(filas, "rutina: limpieza", "giro de la boquilla", float(limpieza.get("giro_grados", 0.0)), "°")
+	var probeta: Dictionary = pasos.get("probeta", {})
+	if not probeta.is_empty():
+		_fila(filas, "rutina: probeta", "prueba de abanico hecha", "sí" if bool(probeta.get("hecha", false)) else "no")
+		_fila(filas, "rutina: probeta", "veces", int(probeta.get("veces", 0)))
+		_fila(filas, "rutina: probeta", "boquilla sucia", "sí" if bool(probeta.get("boquilla_sucia", false)) else "no")
+		_fila(filas, "rutina: probeta", "asimetría del abanico", float(probeta.get("asimetria", 0.0)))
 	var deposito: Dictionary = pasos.get("deposito", {})
 	if not deposito.is_empty():
 		_fila(filas, "rutina: depósito", "mezcla que pasó al depósito", float(deposito.get("ml", 0.0)), "ml")

@@ -983,3 +983,36 @@ resultados), ocultar la mesa al pintar y el test de presupuesto, el depósito de
     (`data/productos/`, comentarios de cada ficha; `docs/docente/valores-pendientes-validar.md`, sección 11).
 11. **Se puede apagar todo** con `rutina_fisica_activa = false` en `data/sesion/por_defecto.tres` (las capturas de documentación y las mediciones
     de pintura lo hacen: son de pintura, no de la mesa).
+
+## PR 3d-2: lo que se hizo y en qué se aparta de la propuesta (17 nov 2026)
+
+**Qué entra:** pasos 3 y 4 (purgar y limpiar la pistola, prueba de abanico en la probeta) y las **motas** (camino B): la pistola se coge del gancho; cubo
+de purga, probeta y trapo con disolvente en la mesa; `PurgaPistola`, `LimpiezaPistola`, `ProbetaAbanico` (`rutina/`); `SitiosDefectos` y la capa
+`"motas"` (`paint/`); `DetectorMotas` (`evaluation/`); asimetría del abanico en el depósito (CPU y GPU); pasos `purga`, `limpieza` y `probeta` del informe;
+contexto `"rutina"` de `data/controles/`. Tests: `tests/rutina/test_purga.gd`, `test_limpieza.gd`, `test_probeta.gd`, `test_motas.gd`.
+
+**En qué se aparta** (para que Fede lo sepa y lo cambie si no le gusta):
+
+1. **Limpiar la pistola es con el trapo con disolvente**, no vertiendo disolvente en el depósito y disparando al cubo (lo pidió así el encargo del PR; la
+   propuesta decía lo segundo). La boquilla se limpia girando la muñeca en el cubo, como decía la propuesta. Verter disolvente (paso 1) sigue siendo posible
+   añadirlo después.
+2. **El modelo del abanico no tenía asimetría** (el encargo decía «que ya existe»): se ha añadido (`ModeloPulverizacion.asimetria_abanico`): inclina
+   el reparto de forma lineal, sin cambiar la masa. Cambia `deposito.glsl` (una línea y un parámetro): hay que repetir `test_motor_gpu.gd` con GPU.
+3. **La mancha de la probeta se calcula en otro hilo** (`TareaSegundoPlano`, un lote cada 0,2 s) y el «torcida» se mide al llegar el cálculo. Con el cálculo en
+   el hilo principal costaba ~2 ms por fotograma en un PC (unos 10 ms en las Pico).
+4. **«Limpiar al terminar»** (decisión de Fede, 18 nov): botón **«Limpiar la pistola»** en la pantalla de resultados, con el aviso «pistola sin limpiar: en el taller,
+   la siguiente pintura saldría con motas» (sin restar nota y sin tocar el informe ya hecho). **Entre intentos («Repetir») y con un alumno nuevo la pistola llega
+   limpia** (cambia lo que decía el apartado 10.2: «Repetir» del mismo alumno ya no empieza sucio); la pistola sucia solo se hereda **entre capas de un sistema**.
+   **Tiempo de purga: 2–3 s** (`ml_purga` 1,9 ml → ~2,5 s con la pistola de serie; el doble si viene sin limpiar de la capa anterior).
+5. **El color de las motas** no es el del producto anterior: una mota es solo espesor de más (la pintura no guarda de qué color era cada grano); el informe sí
+   dice «restos de la base».
+6. **La probeta cuenta aunque se haga antes de purgar** (la propuesta decía «después de purgar y antes de pintar»): no se ve inconveniente, la prueba sirve igual.
+7. **Los sitios** se reparten por celdas de una rejilla UV de referencia (128 × 128) para no depender de la resolución del mapa (2048 o 512). Si dos sitios caen
+   en el mismo texel (solo con mapas muy bajos) el texel guarda el de menor `u`.
+8. **Presupuesto de la mesa:** +16 mallas (tope 18), ~+1.450 triángulos (tope 3.000), **6 materiales** (antes 4: papel con textura y chorro de la purga) y
+   6 etiquetas 3D (antes 5). El test de presupuesto lo recoge. La mesa sigue sin estar horneada en la cabina.
+9. **La capa `"motas"`** es un **conteo** (al agrupar en bloques se suma, no se hace la media) y `CapasPintura.VERSION` pasa a 3. La cuenta de motas va en el canal
+   libre (A) de la textura `aplicacion` del motor de GPU; la textura de sitios (R32F) es la 12.ª del motor (el test de «sin coste por capa» pasa de 11 a 12).
+10. **El aviso «¿Has purgado la pistola?»** sale solo en aprendizaje (en examen no hay avisos), en los niveles de `niveles_con_aviso_purga`.
+11. **«Limpiar la pistola»** de la lista de «hecho» de «Antes de pintar» ya no se marca a mano con la rutina física: el simulador lo ve (purgada, y limpiada si venía sin
+    limpiar).

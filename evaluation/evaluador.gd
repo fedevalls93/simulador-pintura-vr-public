@@ -85,7 +85,7 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 				"espesor_extremo_um", "momento_s", "penalizacion", "longitud_m"]:
 			guardado[clave] = defecto[clave]
 		# Los defectos que salen de la rutina de preparación dicen de qué paso (y si no restan nota).
-		for clave: String in ["origen", "paso", "sin_descuento"]:
+		for clave: String in ["origen", "paso", "sin_descuento", "numero", "densidad_dm2"]:
 			if defecto.has(clave):
 				guardado[clave] = defecto[clave]
 

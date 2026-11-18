@@ -26,6 +26,7 @@ const NOMBRES := {
 	"chorrera": "Descuelgue con caída",
 	"piel_naranja": "Piel de naranja",
 	"pulverizado_seco": "Pulverizado seco",
+	"mota": "Motas",
 }
 ## Categorías de aspecto (piel de naranja y pulverizado seco) de cada texel.
 const ASPECTO_BIEN := 1
@@ -105,6 +106,8 @@ static func detectar(mapa: MapaEspesor, zonas: ZonasMapa, seco: PackedFloat32Arr
 		defectos.append_array(del_tipo.slice(0, criterios.maximo_defectos_por_tipo))
 	defectos.append_array(detectar_chorreras(mapa, zonas, seco, umbrales, sesion, dts, tecnica, uv_muestras,
 			area_pieza_cm2))
+	# Motas de la rutina de preparación: se agrupan por zona afectada (una mota suelta no llega nunca al área mínima).
+	defectos.append_array(DetectorMotas.detectar(mapa, zonas, sesion, area_pieza_cm2))
 	return defectos
 
 
@@ -408,6 +411,8 @@ static func _describir(tipo: String, comp: Dictionary, mapa: MapaEspesor, zonas:
 	var paso := _paso_de_rutina(tipo, sesion)
 	if paso == "mezcla" and (tipo == "sin_cubrir" or tipo == "falta_espesor"):
 		causa += "; %s" % sesion.rutina.texto_sin_pintura()
+	if paso == "probeta":
+		causa += "; %s" % sesion.rutina.texto_causa_abanico()
 	var detalle := "%s cm²" % FormatoEs.num(area_cm2, 1)
 	if tipo == "chorrera":
 		detalle = "cae %s cm" % FormatoEs.num(longitud * 100.0, 1)
@@ -460,7 +465,12 @@ static func _paso_de_rutina(tipo: String, sesion: DatosSesionEvaluacion) -> Stri
 		"piel_naranja":
 			return "mezcla" if r.estado_viscosidad() == EstadoRutina.VISCOSIDAD_ALTA else ""
 		"sin_cubrir", "falta_espesor":
-			return "mezcla" if r.se_quedo_sin_pintura() else ""
+			if r.se_quedo_sin_pintura():
+				return "mezcla"
+			# Una boquilla sucia tuerce el abanico: la carga irregular (falta o exceso de espesor) tiene esa causa más.
+			return "probeta" if r.asimetria_abanico() > 0.0 and tipo == "falta_espesor" else ""
+		"exceso_espesor":
+			return "probeta" if r.asimetria_abanico() > 0.0 else ""
 	return ""
 
 

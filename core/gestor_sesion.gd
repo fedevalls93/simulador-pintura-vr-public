@@ -226,6 +226,16 @@ var _mesa_rellenando: bool = false
 var _relleno: EstadoRutina = null
 ## La rutina del intento en curso (la que se mandó con EventBus.rutina_aplicada).
 var _rutina_aplicada: EstadoRutina = null
+## La pistola entre CAPAS de un sistema (fase 3d-2): tras pintar una capa queda sucia (restos del producto y la boquilla sin limpiar) hasta que
+## la limpia en la mesa. Entre intentos («Repetir») y con un alumno nuevo la pistola llega limpia (_limpiar_rutina lo olvida).
+var _pistola_sucia: bool = false
+## true si el alumno ha pulsado «Limpiar la pistola» en resultados tras pintar (si no, el aviso «sin limpiar» sigue).
+var _pistola_limpiada_al_terminar: bool = false
+var _pistola_restos_de: String = ""
+var _pistola_asimetria: float = 0.0
+## Aviso «¿Has purgado la pistola?» (Medio): ya se ha dado en esta capa y hasta qué segundo de la práctica se enseña.
+var _aviso_purga_dado: bool = false
+var _aviso_purga_hasta_s: float = -1.0
 ## Azar de la temperatura del taller (los tests le ponen semilla).
 var azar_rutina := RandomNumberGenerator.new()
 
@@ -626,6 +636,7 @@ func terminar_sesion(motivo: StringName = MOTIVO_COMPLETADA) -> bool:
 	if estado != ESTADO_PINTANDO:
 		return false
 	EventBus.sesion_terminada.emit(id_sesion, motivo)
+	_ensuciar_pistola()
 	if motivo == MOTIVO_CANCELADA:
 		# En un sistema, cancelar una capa cancela todo el sistema.
 		_anadir_al_historial(_resumen_intento(null, "cancelado"))
@@ -834,6 +845,9 @@ func restablecer() -> void:
 func marcar_hecho(id: StringName, hecho: bool = true) -> bool:
 	if not RutinaPrevia.HECHOS.has(id) or (estado != ESTADO_MENU and estado != ESTADO_ENTRE_CAPAS):
 		return false
+	# Con la rutina física, «limpiar la pistola» no se marca a mano: el simulador ve si se ha purgado y limpiado.
+	if id == RutinaPrevia.HECHO_LIMPIAR_PISTOLA and rutina_pedida():
+		return false
 	if hecho == esta_hecho(id):
 		return true
 	if hecho:
@@ -847,6 +861,9 @@ func marcar_hecho(id: StringName, hecho: bool = true) -> bool:
 ## true si ese paso de «hecho» está marcado. «Limpiar la pistola» se vuelve a pedir con cada capa
 ## (al empezarla); «Drenar el filtro de aire», con cada sesión (al acabarla o abandonarla).
 func esta_hecho(id: StringName) -> bool:
+	if id == RutinaPrevia.HECHO_LIMPIAR_PISTOLA and rutina_pedida():
+		var est := estado_preparando(_mesa_capa)
+		return est != null and est.purga_ml > 0.0 and not est.restos_pendientes()
 	return _hechos_rutina.has(id)
 
 
@@ -864,6 +881,8 @@ func hechos_pendientes() -> Array[StringName]:
 func aviso_oreo() -> String:
 	if modo != MODO_APRENDIZAJE or estado != ESTADO_PINTANDO:
 		return ""
+	if tiempo_pintando_s < _aviso_purga_hasta_s:
+		return "¿Has purgado la pistola? Quedan restos en ella: puede salir con motas."
 	return _ayuda_oreo.texto()
 
 
@@ -983,6 +1002,44 @@ func registrar_medida(medido_s: float, real_s: float, valida: bool, motivo: Stri
 	rutina_cambiada.emit()
 
 
+## Lo que cuenta rutina/ de la purga (ml y segundos al cubo, ml fuera del cubo) y de la pistola.
+func registrar_purga(ml: float, segundos: float, fuera_ml: float) -> void:
+	var est := estado_mesa()
+	if est == null or _mesa_rellenando:
+		return
+	est.purga_ml = ml
+	est.purga_s = segundos
+	est.purga_fuera_ml = fuera_ml
+	rutina_cambiada.emit()
+
+
+## Lo que cuenta rutina/ de la limpieza: metros frotados con el trapo con disolvente y grados girados con la boquilla en el cubo.
+func registrar_limpieza(frotado_m: float, giro_grados: float) -> void:
+	var est := estado_mesa()
+	if est == null or _mesa_rellenando or configuracion_rutina == null:
+		return
+	est.frotado_m = frotado_m
+	est.giro_boquilla_grados = giro_grados
+	est.limpieza_trapo_hecha = frotado_m >= configuracion_rutina.frotado_minimo_m
+	var limpia := giro_grados >= configuracion_rutina.giro_limpiar_boquilla_grados
+	if limpia and not est.boquilla_limpiada and est.probeta_torcida:
+		est.limpiada_tras_probeta = true
+	est.boquilla_limpiada = limpia
+	rutina_cambiada.emit()
+
+
+## Lo que cuenta rutina/ de la prueba de abanico en la probeta.
+func registrar_probeta(veces: int, distancia_m: float, desviacion: float, torcida: bool) -> void:
+	var est := estado_mesa()
+	if est == null or _mesa_rellenando:
+		return
+	est.probeta_veces = veces
+	est.probeta_distancia_m = distancia_m
+	est.probeta_desviacion = desviacion
+	est.probeta_torcida = torcida
+	rutina_cambiada.emit()
+
+
 ## ¿Se ha hecho ya este paso de la rutina de preparación (RutinaPrevia.PASO_MEZCLA o PASO_VISCOSIDAD) en el intento que se prepara?
 ## Lo que ve el simulador, no si está bien hecho. false si no hay rutina.
 func paso_de_rutina_hecho(paso: StringName, capa: int = -1) -> bool:
@@ -996,6 +1053,8 @@ func paso_de_rutina_hecho(paso: StringName, capa: int = -1) -> bool:
 			return est.hay_mezcla(configuracion_rutina.base_minima_ml) and (est.ficha_endurecedor <= 0.0 or est.endurecedor_ml > 0.0)
 		RutinaPrevia.PASO_VISCOSIDAD:
 			return est.medida_hecha and est.medida_valida
+		RutinaPrevia.PASO_ABANICO:
+			return est.probeta_veces > 0
 	return false
 
 
@@ -1071,10 +1130,32 @@ func _cerrar_mesa() -> void:
 func _estado_nuevo(prod: FichaProducto, capa: int) -> EstadoRutina:
 	var est := EstadoRutina.new()
 	est.aplicar_ficha(prod)
+	est.aplicar_configuracion(configuracion_rutina, pistola)
 	est.capa = capa
+	_sembrar_pistola(est, capa)
 	est.temperatura_c = float(azar_rutina.randi_range(roundi(configuracion_rutina.temperatura_min_c), roundi(configuracion_rutina.temperatura_max_c)))
 	est.viscosidad_s = ModeloMezcla.viscosidad_s(prod, configuracion_rutina, 0.0, 0.0, 0.0, est.temperatura_c)
 	return est
+
+
+## La pistola de un intento nuevo: sin limpiar si viene de la capa anterior de un sistema, y si la boquilla está sucia: por venir sin limpiar
+## de esa capa o «sembrada» al azar (solo en los niveles de data/rutina/: Medio y Difícil).
+func _sembrar_pistola(est: EstadoRutina, capa: int) -> void:
+	est.entre_capas = capa > 0
+	# Solo entre capas de un sistema se hereda la pistola sucia; la primera capa, un producto suelto y «Repetir» la reciben limpia.
+	var hereda := _pistola_sucia and capa > 0
+	est.pistola_sin_limpiar = hereda
+	est.restos_de = _pistola_restos_de if hereda else ""
+	if hereda:
+		est.boquilla_sucia = true
+		est.boquilla_asimetria = _pistola_asimetria
+		return
+	var nivel := nivel_dificultad_efectivo()
+	if azar_rutina.randf() < configuracion_rutina.probabilidad_sucia(nivel):
+		est.boquilla_sucia = true
+		est.boquilla_sembrada = true
+		est.boquilla_asimetria = azar_rutina.randf_range(configuracion_rutina.asimetria_boquilla_min,
+				configuracion_rutina.asimetria_boquilla_max)
 
 
 ## Lo que depende del modo y del nivel (ayuda visual y si los defectos de la rutina restan).
@@ -1111,11 +1192,18 @@ func _estado_para_pintar() -> EstadoRutina:
 	est.pintura_necesaria_ml = configuracion_rutina.pintura_necesaria_ml(pieza, producto, pistola)
 	est.rellenos = []
 	est.segundos_sin_pintura = 0.0
+	# Los sitios de motas de este intento: una semilla por intento (repetible: con la misma, los mismos sitios).
+	est.motas_semilla = azar_rutina.randi()
+	est.aplicar_configuracion(configuracion_rutina, pistola)
 	return est
 
 
 ## Olvida lo preparado (la mezcla, el modo «Practicar la rutina») y cierra la mesa: otro alumno o volver al menú.
 func _limpiar_rutina() -> void:
+	_pistola_sucia = false
+	_pistola_limpiada_al_terminar = false
+	_pistola_restos_de = ""
+	_pistola_asimetria = 0.0
 	_rutinas.clear()
 	_rutina_practicada = false
 	repitiendo_con_rutina = false
@@ -1415,6 +1503,7 @@ func _al_recibir_telemetria(telemetria: TelemetriaPistola) -> void:
 		return
 	if not telemetria.gatillo_pulsado or not telemetria.apunta_a_pieza or telemetria.caudal_ml_min <= 0.0 or en_pausa():
 		return
+	_avisar_purga()
 	_ayuda_oreo.registrar_pintura()
 	if practica_sistema == null:
 		var primera := not _hay_pintura
@@ -1430,6 +1519,52 @@ func _al_recibir_telemetria(telemetria: TelemetriaPistola) -> void:
 	if practica_sistema.manos_dadas(practica_sistema.indice_actual) != manos or practica_sistema.errores.size() != errores \
 			or mano_terminada:
 		sistema_cambiado.emit()
+
+
+## Tras pintar, la pistola queda sucia (restos de este producto, boquilla sin limpiar). La capa siguiente de un sistema empieza así si no la
+## limpia en la mesa; un intento nuevo («Repetir») o un alumno nuevo la reciben limpia (_sembrar_pistola).
+func _ensuciar_pistola() -> void:
+	var r := _rutina_aplicada
+	if r == null or not r.pedida or configuracion_rutina == null:
+		return
+	_pistola_sucia = true
+	_pistola_limpiada_al_terminar = false
+	_pistola_restos_de = producto.nombre if producto != null else ""
+	_pistola_asimetria = r.boquilla_asimetria if r.boquilla_sucia and r.boquilla_asimetria > 0.0 \
+			else azar_rutina.randf_range(configuracion_rutina.asimetria_boquilla_min, configuracion_rutina.asimetria_boquilla_max)
+
+
+## true si en resultados se puede pulsar «Limpiar la pistola» (se pidió la rutina y aún no se ha limpiado).
+func puede_limpiar_pistola() -> bool:
+	return estado == ESTADO_RESULTADOS and _rutina_aplicada != null and _rutina_aplicada.pedida and not _pistola_limpiada_al_terminar
+
+
+## true si se ha limpiado la pistola al terminar (la rutina se pidió).
+func pistola_limpiada_al_terminar() -> bool:
+	return _pistola_limpiada_al_terminar and _rutina_aplicada != null and _rutina_aplicada.pedida
+
+
+## «Limpiar la pistola» en resultados: lo que se hace en el taller al terminar. Quita el aviso «sin limpiar» y deja la pistola limpia para la
+## capa siguiente. No cambia la nota ni el informe ya hecho.
+func limpiar_pistola_al_terminar() -> bool:
+	if not puede_limpiar_pistola():
+		return false
+	_pistola_limpiada_al_terminar = true
+	_pistola_sucia = false
+	rutina_cambiada.emit()
+	return true
+
+
+## Medio (data/rutina/ dice qué niveles): la primera vez que se aprieta el gatillo sobre la pieza con la pistola sin purgar bien, un aviso
+## («¿Has purgado la pistola?», una vez por capa). No en examen (sin ayudas) ni sin rutina.
+func _avisar_purga() -> void:
+	var r := _rutina_aplicada
+	if _aviso_purga_dado or r == null or not r.pedida or configuracion_rutina == null or modo != MODO_APRENDIZAJE:
+		return
+	if not configuracion_rutina.niveles_con_aviso_purga.has(nivel_dificultad_efectivo()) or r.purga_buena():
+		return
+	_aviso_purga_dado = true
+	_aviso_purga_hasta_s = tiempo_pintando_s + configuracion_rutina.segundos_aviso_purga
 
 
 # --- Pausa (menú de pausa, gafas quitadas, mando sin señal) ------------------------------
@@ -1650,6 +1785,8 @@ func _comenzar_pintura() -> void:
 	tiempo_pintando_s = 0.0
 	# La rutina del intento se decide antes de cambiar de fase (la pantalla de pintando ya sabe si hay «Rellenar») y va antes que la
 	# sesión: gun/ pone el depósito y RegistroSesion la guarda para el informe.
+	_aviso_purga_dado = false
+	_aviso_purga_hasta_s = -1.0
 	_rutina_aplicada = _estado_para_pintar()
 	_cambiar_estado(ESTADO_PINTANDO)
 	EventBus.rutina_aplicada.emit(_rutina_aplicada)

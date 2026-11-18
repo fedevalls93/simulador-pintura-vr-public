@@ -17,8 +17,14 @@ extends Node3D
 ## sombreado, sin texturas, luces ni sombras, sin partículas ni fluidos (los niveles son cilindros escalados y el
 ## chorro es un solo cilindro compartido). Mientras se pinta no se dibuja nada: la mesa se oculta (abierta = false).
 ##
+## PR 3d-2: purgar y limpiar la pistola y la prueba de abanico. La pistola cuelga de su gancho y se COGE con la mano de la pistola (agarre):
+## apuntada al cubo de purga y con el gatillo apretado, la pintura que sale baja el residuo de la pistola (PurgaPistola); con la boquilla
+## en el cubo, girar la muñeca la limpia (LimpiezaPistola); con el trapo con disolvente se frota la boquilla (LimpiezaPistola); y una
+## pasada o un disparo sobre la probeta enseña la forma del abanico (ProbetaAbanico, 64 × 32 celdas, una textura de 8 KB). La pistola
+## llega por `procesar_pistola(muestra)` (la telemetría de gun/, que conecta core/principal): rutina/ no toca nodos de gun/.
+##
 ## Interfaz pública: abrir() / cerrar(), establecer_fuente_manos(), procesar() (los tests lo llaman con gestos
-## sintéticos), hay_objeto_al_alcance(), punto_gancho(), mezcla(), señales de abajo. Ver rutina/README.md.
+## sintéticos), procesar_pistola(), hay_objeto_al_alcance(), punto_gancho(), mezcla(), señales de abajo. Ver rutina/README.md.
 
 ## Ha cambiado lo que hay en el vaso (ml de cada componente que han llegado y ml derramados).
 signal mezcla_cambiada(base_ml: float, endurecedor_ml: float, diluyente_ml: float, derramado_ml: float)
@@ -28,11 +34,22 @@ signal medida_hecha(medido_s: float, real_s: float, valida: bool, motivo: String
 signal abierta_cambiada(abierta: bool)
 ## Hay que hacer vibrar el mando de esa mano con esa amplitud (0–1).
 signal vibracion_pedida(mano: StringName, amplitud: float)
+## Lo purgado en el cubo ha cambiado (ml y segundos al cubo, ml fuera del cubo); sale como mucho cada 0,15 s y al dejar de disparar.
+signal purga_cambiada(ml: float, segundos: float, fuera_ml: float)
+## Lo limpiado ha cambiado (metros frotados con el trapo y grados girados con la boquilla en el cubo).
+signal limpieza_cambiada(frotado_m: float, giro_grados: float)
+## Se ha hecho una prueba de abanico en la probeta (cuántas van, distancia media, reparto desigual de la mancha y si sale torcida).
+signal probeta_cambiada(veces: int, distancia_m: float, desviacion: float, torcida: bool)
+## La mano de la pistola ha cogido la pistola del gancho / la ha vuelto a dejar (core/principal la cuelga o se la da a la mano).
+signal pistola_cogida(mano: StringName)
+signal pistola_soltada
 
 const ID_LATA_BASE := &"lata_base"
 const ID_LATA_ENDURECEDOR := &"lata_endurecedor"
 const ID_LATA_DILUYENTE := &"lata_diluyente"
 const ID_COPA := &"copa"
+const ID_TRAPO := &"trapo"
+const ID_PISTOLA := &"pistola"
 const IDS_LATAS: Array[StringName] = [ID_LATA_BASE, ID_LATA_ENDURECEDOR, ID_LATA_DILUYENTE]
 const COMPONENTE_DE_LATA := {
 	ID_LATA_BASE: ModeloMezcla.BASE,
@@ -71,6 +88,22 @@ var _ultima_medida: Dictionary = {}
 var _viscosidad_s: float = 0.0
 var _gotas_reloj: float = 0.0
 var _chorro_de_lata_activo: bool = false
+var _purga: PurgaPistola = null
+var _limpieza: LimpiezaPistola = null
+var _probeta: ProbetaAbanico = null
+var _ultima_muestra: TelemetriaPistola = null
+var _tiempo_muestra_s: float = -1.0
+var _pistola_permitida: bool = true
+## true si la pistola venía sin limpiar (hace falta purgar más hasta que se frota con el trapo) y cuánto tuerce el abanico la boquilla sucia.
+var _sin_limpiar: bool = false
+var _asimetria_base: float = 0.0
+var _giro_basis_anterior: Dictionary = {}
+var _aviso_s: float = 0.0
+var _desde_emision_purga_s: float = 0.0
+var _hay_cambio_purga: bool = false
+var _desde_textura_s: float = 0.0
+var _textura_sucia: bool = false
+var _chorro_purga_activo: bool = false
 
 # Nodos.
 var _mesa: Node3D = null
@@ -87,6 +120,14 @@ var _gancho: Node3D = null
 var _punto_pistola: Marker3D = null
 var _material_liquido: StandardMaterial3D = null
 var _material_marca: StandardMaterial3D = null
+var _material_chorro_purga: StandardMaterial3D = null
+var _material_papel: StandardMaterial3D = null
+var _textura_probeta: ImageTexture = null
+var _malla_cubo: MeshInstance3D = null
+var _malla_papel: MeshInstance3D = null
+var _barra_limpio: MeshInstance3D = null
+var _texto_barra: Label3D = null
+var _texto_aviso: Label3D = null
 
 
 func _ready() -> void:
@@ -101,7 +142,12 @@ func _ready() -> void:
 	_agarre = AgarreObjetos.new(configuracion)
 	_copa = CopaViscosidad.new(configuracion)
 	_copa.medida_hecha.connect(_al_medir)
+	_purga = PurgaPistola.new(configuracion)
+	_purga.disparo_a_la_pieza.connect(func() -> void: _poner_aviso("Aún no estás pintando: dispara la pistola al cubo, a la probeta o al trapo."))
+	_limpieza = LimpiezaPistola.new(configuracion)
 	_construir()
+	_agarre.cogido.connect(_al_coger)
+	_agarre.soltado.connect(_al_soltar)
 	_poner_visible(false)
 	set_physics_process(false)
 
@@ -132,6 +178,7 @@ func colocar(puesto: Transform3D, pistola_a_la_derecha: bool) -> void:
 	_gancho.global_transform = puesto * Transform3D(Basis.IDENTITY,
 			Vector3(-lado * c.posicion_gancho_m.x, c.posicion_gancho_m.y, c.posicion_gancho_m.z))
 	_colocar_objetos()
+	_colocar_probeta()
 
 
 ## Abre la mesa para mezclar ese producto con esa temperatura del taller. Las latas están llenas y el vaso, vacío (cada intento y
@@ -159,12 +206,38 @@ func abrir(producto_: FichaProducto, temperatura: float, con_ayuda: bool, previa
 		_latas[ID_LATA_ENDURECEDOR] = maxf(configuracion.volumen_lata_ml - _vaso.endurecedor_ml, 0.0)
 		_latas[ID_LATA_DILUYENTE] = maxf(configuracion.volumen_lata_ml - _vaso.diluyente_ml, 0.0)
 	_agarre.reiniciar()
+	_restaurar_pistola(previa.get("pistola", {}))
 	_colocar_objetos()
 	abierta = true
 	_poner_visible(true)
 	set_physics_process(true)
 	_actualizar_visuales()
 	abierta_cambiada.emit(true)
+
+
+## Lo que ya se había hecho con la pistola en este intento (EstadoRutina.previa_pistola): purga, limpieza y prueba. Papel nuevo en la probeta.
+func _restaurar_pistola(previa: Dictionary) -> void:
+	_purga.reiniciar(float(previa.get("purga_ml", 0.0)), float(previa.get("purga_s", 0.0)), float(previa.get("purga_fuera_ml", 0.0)))
+	_limpieza.reiniciar(float(previa.get("giro_grados", 0.0)), float(previa.get("frotado_m", 0.0)))
+	_sin_limpiar = bool(previa.get("sin_limpiar", false))
+	_asimetria_base = float(previa.get("asimetria", 0.0))
+	_ultima_muestra = null
+	_tiempo_muestra_s = -1.0
+	_giro_basis_anterior.clear()
+	_chorro_purga_activo = false
+	_hay_cambio_purga = false
+	_aviso_s = 0.0
+	_texto_aviso.text = ""
+	_texto_aviso.visible = false
+	establecer_pistola_permitida(_pistola_permitida)
+	if _probeta != null:
+		_probeta.reiniciar()
+		_probeta.veces = int(previa.get("probeta_veces", 0))
+		_probeta.distancia_m = float(previa.get("probeta_distancia_m", 0.0))
+		_probeta.desviacion = float(previa.get("probeta_desviacion", 0.0))
+		_probeta.torcida = bool(previa.get("probeta_torcida", false))
+		_probeta.establecer_asimetria(0.0 if _limpieza.boquilla_limpia() else _asimetria_base)
+		_subir_textura()
 
 
 ## Cierra la mesa: nada se dibuja. Lo que llevaban las manos vuelve a su sitio.
@@ -250,6 +323,95 @@ func copa() -> CopaViscosidad:
 	return _copa
 
 
+## La pistola y los ajustes con los que se calcula la mancha de la probeta (los de la práctica). Sin ellos no hay probeta. Hay que llamarlo antes de
+## abrir (core/principal lo hace al abrir la mesa).
+func configurar_equipo(ficha: FichaPistola, ajustes: AjustesPintura) -> void:
+	if configuracion == null or ficha == null or ajustes == null:
+		_probeta = null
+		return
+	_probeta = ProbetaAbanico.new(configuracion, ModeloPulverizacion.crear(ficha, ajustes))
+	_probeta.prueba_hecha.connect(_al_hacer_prueba)
+	_probeta.mancha_actualizada.connect(func() -> void: _textura_sucia = true)
+	_colocar_probeta()
+
+
+## false = la pistola no se puede coger (se rellena pintando: no se purga ni se hace la prueba).
+func establecer_pistola_permitida(permitida: bool) -> void:
+	_pistola_permitida = permitida
+	if _agarre != null:
+		_agarre.objeto(ID_PISTOLA).disponible = permitida
+
+
+## Presión de entrada (bar) con la que sale el abanico de la probeta.
+func establecer_presion(presion_bar: float) -> void:
+	if _probeta != null:
+		_probeta.establecer_presion(presion_bar)
+
+
+## true si la pistola está ahora en una mano (cogida del gancho).
+func pistola_en_mano() -> bool:
+	return abierta and _agarre != null and _agarre.objeto(ID_PISTOLA).esta_llevado()
+
+
+## Coge la pistola del gancho sin acercar la mano (la tecla de escritorio) con la mano de la pistola, o la cuelga otra vez.
+func coger_pistola() -> bool:
+	if not abierta or not _pistola_permitida or pistola_en_mano():
+		return false
+	var mano := _mano_pistola()
+	return _agarre.coger_a_la_fuerza(ID_PISTOLA, mano, _agarre.objeto(ID_PISTOLA).pose)
+
+
+func colgar_pistola() -> void:
+	if _agarre != null:
+		_agarre.soltar_objeto(ID_PISTOLA)
+
+
+## Centro de la boca del cubo de purga (global).
+func centro_boca() -> Vector3:
+	return _mesa.global_transform * Vector3(configuracion.sitio_cubo_m.x * _espejo(), configuracion.alto_cubo_m, configuracion.sitio_cubo_m.y)
+
+
+## true si la boquilla de la última muestra de la pistola está dentro del cubo (a menos de distancia_boquilla_cubo_m de su boca).
+func boquilla_en_cubo() -> bool:
+	return abierta and _ultima_muestra != null and _limpieza.boquilla_en_cubo(_ultima_muestra.posicion_boquilla_m, centro_boca())
+
+
+func purga() -> PurgaPistola:
+	return _purga
+
+
+func limpieza() -> LimpiezaPistola:
+	return _limpieza
+
+
+func probeta() -> ProbetaAbanico:
+	return _probeta
+
+
+## Residuo (0–1) que tiene ahora la pistola con lo purgado: lo mismo que cuenta EstadoRutina.residuo_pistola().
+func residuo_actual() -> float:
+	var ml_efectivos := configuracion.ml_purga * (configuracion.factor_purga_sin_limpiar if _sin_limpiar and not _limpieza.pistola_limpia() else 1.0)
+	return exp(-_purga.ml / ml_efectivos)
+
+
+## Un fotograma de la pistola (la telemetría de gun/; core/principal la conecta). Cuenta lo que se purga en el cubo y lo que se
+## echa sobre la probeta. Con la mesa cerrada no hace nada.
+func procesar_pistola(muestra: TelemetriaPistola) -> void:
+	if not abierta or muestra == null:
+		return
+	var delta := clampf(muestra.tiempo_s - _tiempo_muestra_s, 0.0, 0.1) if _tiempo_muestra_s >= 0.0 else 0.0
+	_tiempo_muestra_s = muestra.tiempo_s
+	_ultima_muestra = muestra
+	var antes := _purga.ml + _purga.ml_fuera
+	_purga.procesar(delta, muestra, centro_boca())
+	if _purga.ml + _purga.ml_fuera != antes:
+		_hay_cambio_purga = true
+	if _purga.purgando:
+		vibracion_pedida.emit(_mano_pistola(), configuracion.vibracion_purga)
+	if _probeta != null:
+		_probeta.procesar(delta, muestra)
+
+
 ## Un fotograma con las manos de este fotograma (la llama _physics_process; los tests, con gestos sintéticos).
 func procesar(delta: float, entradas: Array) -> void:
 	if not abierta or configuracion == null:
@@ -262,6 +424,8 @@ func procesar(delta: float, entradas: Array) -> void:
 	_medir(delta, entradas)
 	if cambio:
 		mezcla_cambiada.emit(_vaso.base_ml, _vaso.endurecedor_ml, _vaso.diluyente_ml, _vaso.derramado_ml)
+	_procesar_limpieza(delta, entradas)
+	_procesar_purga_y_probeta(delta)
 	_actualizar_visuales()
 
 
@@ -310,18 +474,113 @@ func _medir(delta: float, entradas: Array) -> void:
 		var antes: bool = _gatillo_anterior.get(entrada.mano, false)
 		_gatillo_anterior[entrada.mano] = apretado
 		# El cronómetro es el gatillo de la mano que NO lleva la copa.
-		if apretado and not antes and o.mano != entrada.mano:
+		# (El gatillo de la mano que lleva la pistola dispara la pistola: no es el cronómetro.)
+		if apretado and not antes and o.mano != entrada.mano and _agarre.objeto(ID_PISTOLA).mano != entrada.mano:
 			gatillo = true
 	_copa.actualizar(delta, o.pose.origin, o.pose.basis.y, centro_vaso(), nivel_liquido_y(), _viscosidad_s, gatillo)
 	if _copa.chorro_visible or _copa.gotas_visibles:
 		_chorro_de_copa(o.pose.origin)
-	elif _malla_chorro.visible and not _chorro_de_lata_activo:
+	elif _malla_chorro.visible and not _chorro_de_lata_activo and not _chorro_purga_activo:
 		_malla_chorro.visible = false
 
 
 func _al_medir(medido_s: float, real_s: float, valida: bool, motivo: String) -> void:
 	_ultima_medida = {"medido_s": medido_s, "real_s": real_s, "valida": valida, "motivo": motivo}
 	medida_hecha.emit(medido_s, real_s, valida, motivo)
+
+
+# --- Purgar, limpiar y probeta ---------------------------------------------------------------------
+
+## El trapo con disolvente frota la boquilla; la mano de la pistola gira la muñeca con la boquilla en el cubo.
+func _procesar_limpieza(delta: float, entradas: Array) -> void:
+	var antes_frotado := _limpieza.frotado_m
+	var antes_giro := _limpieza.giro_grados
+	var boquilla := _ultima_muestra.posicion_boquilla_m if _ultima_muestra != null else _punto_pistola.global_position
+	var trapo := _agarre.objeto(ID_TRAPO)
+	if trapo.esta_llevado():
+		if _limpieza.frotar(delta, trapo.pose * trapo.punto_agarre, boquilla) > 0.0:
+			vibracion_pedida.emit(trapo.mano, configuracion.vibracion_frotado)
+	else:
+		_limpieza.soltar_trapo()
+	var en_cubo := boquilla_en_cubo()
+	for entrada: EntradaMano in entradas:
+		var lleva_pistola := _agarre.objeto(ID_PISTOLA).mano == entrada.mano
+		if lleva_pistola:
+			var antes: Variant = _giro_basis_anterior.get(entrada.mano)
+			if antes is Basis:
+				var eje := _ultima_muestra.direccion if _ultima_muestra != null else -entrada.pose.basis.z
+				_limpieza.girar_mano(eje, antes, entrada.pose.basis, en_cubo)
+			_limpieza.anadir_giro(entrada.giro_grados, en_cubo)
+			_giro_basis_anterior[entrada.mano] = entrada.pose.basis
+		else:
+			_giro_basis_anterior.erase(entrada.mano)
+	if _limpieza.frotado_m != antes_frotado or _limpieza.giro_grados != antes_giro:
+		if _limpieza.boquilla_limpia() and antes_giro < configuracion.giro_limpiar_boquilla_grados and _probeta != null:
+			# Boquilla limpia: el abanico sale simétrico y se pone otro papel para repetir la prueba.
+			_probeta.establecer_asimetria(0.0)
+			_probeta.limpiar_papel()
+			_textura_sucia = true
+		limpieza_cambiada.emit(_limpieza.frotado_m, _limpieza.giro_grados)
+
+
+## Emite lo purgado (como mucho cada 0,15 s), sube la mancha de la probeta a su textura (cada periodo) y apaga el aviso.
+func _procesar_purga_y_probeta(delta: float) -> void:
+	_desde_emision_purga_s += delta
+	if _hay_cambio_purga and (_desde_emision_purga_s >= 0.15 or not _purga.purgando):
+		_hay_cambio_purga = false
+		_desde_emision_purga_s = 0.0
+		purga_cambiada.emit(_purga.ml, _purga.segundos, _purga.ml_fuera)
+	_desde_textura_s += delta
+	if _textura_sucia and _probeta != null and _desde_textura_s >= configuracion.periodo_textura_probeta_s:
+		_textura_sucia = false
+		_desde_textura_s = 0.0
+		_subir_textura()
+	if _aviso_s > 0.0:
+		_aviso_s -= delta
+		if _aviso_s <= 0.0:
+			_texto_aviso.text = ""
+			_texto_aviso.visible = false
+
+
+func _subir_textura() -> void:
+	var color := producto.color if producto != null else Color(0.5, 0.5, 0.6)
+	var imagen := _probeta.imagen(color, ayuda_visual)
+	if _textura_probeta == null:
+		_textura_probeta = ImageTexture.create_from_image(imagen)
+		_material_papel.albedo_texture = _textura_probeta
+	else:
+		_textura_probeta.update(imagen)
+
+
+func _poner_aviso(texto: String) -> void:
+	_texto_aviso.text = texto
+	_texto_aviso.visible = true
+	_aviso_s = 3.0
+
+
+func _al_hacer_prueba(distancia_m: float, desviacion: float, torcida: bool) -> void:
+	probeta_cambiada.emit(_probeta.veces, distancia_m, desviacion, torcida)
+
+
+func _al_coger(id: StringName, mano: StringName) -> void:
+	if id == ID_PISTOLA:
+		_giro_basis_anterior.erase(mano)
+		pistola_cogida.emit(mano)
+
+
+func _al_soltar(id: StringName, _mano: StringName) -> void:
+	if id == ID_PISTOLA:
+		# La pistola vuelve sola al gancho: nada se cae al suelo.
+		var o := _agarre.objeto(ID_PISTOLA)
+		o.volviendo = false
+		o.pose = o.sitio
+		pistola_soltada.emit()
+	elif id == ID_TRAPO:
+		_limpieza.soltar_trapo()
+
+
+func _mano_pistola() -> StringName:
+	return &"derecha" if _pistola_a_la_derecha else &"izquierda"
 
 
 # --- Chorro compartido ---------------------------------------------------------------------------
@@ -356,9 +615,10 @@ func _chorro_de_copa(fondo: Vector3) -> void:
 
 
 ## Pone el cilindro del chorro entre un punto y una altura.
-func _poner_chorro(desde: Vector3, y_destino: float, grosor: float) -> void:
+func _poner_chorro(desde: Vector3, y_destino: float, grosor: float, material: Material = null) -> void:
 	var largo := maxf(desde.y - y_destino, 0.002)
 	_malla_chorro.visible = true
+	_malla_chorro.material_override = material if material != null else _material_liquido
 	_malla_chorro.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3(grosor, largo, grosor)),
 			Vector3(desde.x, desde.y - largo * 0.5, desde.z))
 
@@ -455,15 +715,61 @@ func _construir() -> void:
 			Transform3D(Basis.IDENTITY, Vector3(0.0, c.alto_copa_m, c.radio_copa_m + 0.03)), Color(0.9, 0.5, 0.1))]
 	_mallas_objeto[ID_COPA] = _anadir_malla(self, "Copa", MallasSimples.fusionar(copa), opaco)
 
+	# Cubo de purga (boca abierta: un disco oscuro arriba), probeta (papel con su soporte y su textura de 64 × 32) y barra de «limpio» (Fácil).
+	var cubo := [MallasSimples.parte(MallasSimples.cilindro(c.radio_cubo_m, c.radio_cubo_m * 0.85, c.alto_cubo_m),
+			Transform3D.IDENTITY, Color(0.5, 0.52, 0.56)),
+			MallasSimples.parte(MallasSimples.cilindro(c.radio_cubo_m * 0.9, c.radio_cubo_m * 0.9, 0.004),
+			Transform3D(Basis.IDENTITY, Vector3(0.0, c.alto_cubo_m * 0.5 + 0.001, 0.0)), Color(0.05, 0.05, 0.06))]
+	_malla_cubo = _anadir_malla(_mesa, "CuboPurga", MallasSimples.fusionar(cubo), opaco)
+	var soporte := Node3D.new()
+	soporte.name = "Soporte"
+	_mesa.add_child(soporte)
+	var parte_soporte := [MallasSimples.parte(MallasSimples.caja(Vector3(c.tamano_probeta_m.x * 0.5, 0.02, 0.1)),
+			Transform3D(Basis.IDENTITY, Vector3(0.0, 0.01, 0.0)), metal),
+			MallasSimples.parte(MallasSimples.caja(Vector3(0.025, c.altura_probeta_m + c.tamano_probeta_m.y * 0.5, 0.015)),
+			Transform3D(Basis.IDENTITY, Vector3(0.0, (c.altura_probeta_m + c.tamano_probeta_m.y * 0.5) * 0.5, -0.012)), metal)]
+	_anadir_malla(soporte, "Patas", MallasSimples.fusionar(parte_soporte), opaco)
+	var imagen_papel := Image.create(c.rejilla_probeta.x, c.rejilla_probeta.y, false, Image.FORMAT_RGBA8)
+	imagen_papel.fill(Color(0.93, 0.9, 0.82))
+	_textura_probeta = ImageTexture.create_from_image(imagen_papel)
+	_material_papel = StandardMaterial3D.new()
+	_material_papel.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_material_papel.albedo_texture = _textura_probeta
+	_material_papel.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_material_papel.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var plano := QuadMesh.new()
+	plano.size = c.tamano_probeta_m
+	_malla_papel = _anadir_malla(_mesa, "Probeta", plano, _material_papel)
+	# La barra usa el material con color de vértice de la mesa (sin material nuevo); su estado lo dice el color del texto.
+	_barra_limpio = _anadir_malla(_mesa, "BarraLimpio", MallasSimples.fusionar([MallasSimples.parte(
+			MallasSimples.caja(Vector3(1.0, 0.02, 0.02)), Transform3D.IDENTITY, Color(0.3, 1.0, 0.45))]), opaco)
+	_barra_limpio.visible = false
+	_texto_barra = _crear_texto(_mesa, "TextoLimpio", Vector3.ZERO, 30, Color(0.9, 0.95, 1.0))
+	_texto_barra.visible = false
+	_texto_aviso = _crear_texto(cuadro, "Aviso", Vector3(0.0, c.altura_cuadro_m + c.tamano_cuadro_m.y * 0.75, 0.012), 36, Color(1.0, 0.45, 0.2))
+	_texto_aviso.visible = false
+	_material_chorro_purga = MallasSimples.material_color(Color(0.6, 0.65, 0.7))
+
 	# El chorro: un solo cilindro de 1 m de largo que se escala.
 	_malla_chorro = _anadir_malla(self, "Chorro", MallasSimples.cilindro(0.5, 0.5, 1.0, 8), _material_liquido)
 	_malla_chorro.visible = false
 	_malla_chorro.top_level = true
 
-	for id: StringName in IDS_LATAS + [ID_COPA]:
+	var trapo := [MallasSimples.parte(MallasSimples.caja(Vector3(0.1, 0.018, 0.08)), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.009, 0.0)),
+			Color(0.45, 0.65, 0.9)), MallasSimples.parte(MallasSimples.caja(Vector3(0.06, 0.012, 0.05)),
+			Transform3D(Basis.IDENTITY, Vector3(0.0, 0.022, 0.0)), Color(0.55, 0.75, 0.95))]
+	_mallas_objeto[ID_TRAPO] = _anadir_malla(self, "Trapo", MallasSimples.fusionar(trapo), opaco)
+
+	for id: StringName in IDS_LATAS + [ID_COPA, ID_TRAPO]:
 		(_mallas_objeto[id] as MeshInstance3D).top_level = true
-		var punto := Vector3(0.0, c.alto_lata_m * 0.5, 0.0) if id != ID_COPA else Vector3(0.0, c.alto_copa_m * 0.5, 0.0)
+		var punto := Vector3(0.0, c.alto_lata_m * 0.5, 0.0)
+		if id == ID_COPA:
+			punto = Vector3(0.0, c.alto_copa_m * 0.5, 0.0)
+		elif id == ID_TRAPO:
+			punto = Vector3(0.0, 0.015, 0.0)
 		_agarre.registrar(id, Transform3D.IDENTITY, punto)
+	# La pistola colgada: no tiene malla propia (la dibuja gun/); solo se coge con la mano de la pistola.
+	_agarre.registrar(ID_PISTOLA, Transform3D.IDENTITY, Vector3.ZERO)
 	_malla_liquido.top_level = false
 
 
@@ -536,6 +842,7 @@ func _colocar_objetos() -> void:
 		ID_LATA_ENDURECEDOR: c.sitio_lata_endurecedor_m,
 		ID_LATA_DILUYENTE: c.sitio_lata_diluyente_m,
 		ID_COPA: c.sitio_copa_m,
+		ID_TRAPO: c.sitio_trapo_m,
 	}
 	var espejo := _espejo()
 	for id: StringName in sitios:
@@ -544,9 +851,28 @@ func _colocar_objetos() -> void:
 		o.sitio = _mesa.global_transform * Transform3D(Basis.IDENTITY, Vector3(sitio.x * espejo, 0.0, sitio.y))
 		if not o.esta_llevado() and not o.volviendo:
 			o.pose = o.sitio
+	# La pistola: cuelga del gancho y solo la coge la mano de la pistola.
+	var pistola := _agarre.objeto(ID_PISTOLA)
+	pistola.sitio = _punto_pistola.global_transform
+	pistola.solo_mano = _mano_pistola()
+	if not pistola.esta_llevado():
+		pistola.pose = pistola.sitio
+	_malla_cubo.position = Vector3(c.sitio_cubo_m.x * espejo, c.alto_cubo_m * 0.5, c.sitio_cubo_m.y)
+	_barra_limpio.position = Vector3(c.sitio_cubo_m.x * espejo, c.alto_cubo_m + 0.09, c.sitio_cubo_m.y)
+	_malla_papel.position = Vector3(c.sitio_probeta_m.x * espejo, c.altura_probeta_m + c.tamano_probeta_m.y * 0.5, c.sitio_probeta_m.y)
+	(_mesa.get_node("Soporte") as Node3D).position = Vector3(c.sitio_probeta_m.x * espejo, 0.0, c.sitio_probeta_m.y)
 	var vaso := _mesa.get_node("Vaso") as Node3D
 	vaso.position = Vector3(c.sitio_vaso_m.x * espejo, 0.0, c.sitio_vaso_m.y)
 	(_mesa.get_node("Cuadro") as Node3D).position = Vector3(c.sitio_cuadro_m.x * espejo, 0.0, c.sitio_cuadro_m.y)
+
+
+## El papel de la probeta: el centro (global) y la orientación de la mesa (la normal hacia el alumno).
+func _colocar_probeta() -> void:
+	if _probeta == null or _mesa == null or configuracion == null:
+		return
+	var c := configuracion
+	_probeta.colocar(_mesa.global_transform * Vector3(c.sitio_probeta_m.x * _espejo(), c.altura_probeta_m + c.tamano_probeta_m.y * 0.5,
+			c.sitio_probeta_m.y), _mesa.global_transform.basis)
 
 
 func _poner_visible(si: bool) -> void:
@@ -577,6 +903,29 @@ func _actualizar_visuales() -> void:
 	_texto_temperatura.text = "TALLER  %s °C" % String.num(temperatura_c, 0)
 	_actualizar_cronometro()
 	_actualizar_ayuda()
+	_actualizar_purga_visual()
+
+
+## El chorro de la purga (de la boquilla al cubo, gris el disolvente y del color del producto cuando sale limpia) y, con ayuda visual (Fácil), la
+## barra de «limpio» del cubo.
+func _actualizar_purga_visual() -> void:
+	var residuo := residuo_actual()
+	_chorro_purga_activo = _purga.purgando and _ultima_muestra != null
+	if _chorro_purga_activo:
+		var limpio := producto.color if producto != null else Color(0.8, 0.8, 0.3)
+		_material_chorro_purga.albedo_color = Color(0.6, 0.65, 0.7).lerp(limpio, 1.0 - residuo)
+		_poner_chorro(_ultima_muestra.posicion_boquilla_m, centro_boca().y, 0.006, _material_chorro_purga)
+	var con_barra := ayuda_visual and _pistola_permitida
+	_barra_limpio.visible = con_barra
+	_texto_barra.visible = con_barra
+	if con_barra:
+		var llenado := clampf(1.0 - residuo, 0.0, 1.0)
+		var ancho := 0.2
+		_barra_limpio.scale = Vector3(maxf(ancho * llenado, 0.002), 1.0, 1.0)
+		_barra_limpio.position.x = (_malla_cubo.position.x) - ancho * 0.5 * (1.0 - llenado)
+		_texto_barra.modulate = Color(0.3, 1.0, 0.45) if residuo <= configuracion.residuo_bueno else Color(1.0, 0.8, 0.1)
+		_texto_barra.position = _barra_limpio.position + Vector3(0.0, 0.03, 0.0)
+		_texto_barra.text = "LIMPIO %d %%" % roundi(llenado * 100.0)
 
 
 func _actualizar_cronometro() -> void:

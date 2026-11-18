@@ -70,6 +70,8 @@ var manometro: Manometro = null
 var etiqueta_presion: Label = null
 var etiqueta_rango_presion: Label = null
 var etiqueta_abanico: Label = null
+## Texto del paso del abanico: cómo es el correcto y, con la rutina (fase 3d-2), la prueba en la probeta de la mesa.
+var etiqueta_abanico_gesto: Label = null
 var etiqueta_caudal: Label = null
 var etiqueta_ficha_boquilla: Label = null
 var etiqueta_estado_boquilla: Label = null
@@ -216,7 +218,8 @@ func estado_paso(paso: StringName) -> RutinaPrevia.Estado:
 	if not GestorSesion.ayudas_visuales_activas():
 		return RutinaPrevia.Estado.INFO
 	# Mezclar y medir con las manos: ✓ cuando el simulador lo ve hecho (no si está bien). Sin rutina, la viscosidad es la de la ficha.
-	if paso == RutinaPrevia.PASO_MEZCLA or (paso == RutinaPrevia.PASO_VISCOSIDAD and GestorSesion.rutina_pedida()):
+	if paso == RutinaPrevia.PASO_MEZCLA or (paso == RutinaPrevia.PASO_VISCOSIDAD and GestorSesion.rutina_pedida()) \
+			or (paso == RutinaPrevia.PASO_ABANICO and GestorSesion.rutina_pedida()):
 		if not GestorSesion.rutina_pedida():
 			return RutinaPrevia.Estado.INFO
 		return RutinaPrevia.Estado.BIEN if GestorSesion.paso_de_rutina_hecho(paso, capa) else RutinaPrevia.Estado.INFO
@@ -300,6 +303,7 @@ func _refrescar_pasos() -> void:
 
 ## Lo que cuenta la mesa (mezcla, medida) o que cambia la rutina: se vuelve a poner lo que depende de ella.
 func _refrescar_rutina() -> void:
+	_refrescar_abanico_gesto()
 	_refrescar_mezcla()
 	_refrescar_viscosidad()
 	_refrescar_pasos()
@@ -312,6 +316,11 @@ func _refrescar_hechos() -> void:
 		var hecho := GestorSesion.esta_hecho(id)
 		b.set_pressed_no_signal(hecho)
 		b.text = ("%s  %s" % ["✓" if hecho else "·", NOMBRES_HECHO[id]]).to_upper()
+		# Con la rutina física, «limpiar la pistola» no se marca a mano: el simulador ve si se ha purgado (y limpiado si venía sucia).
+		var lo_ve_el_simulador := id == RutinaPrevia.HECHO_LIMPIAR_PISTOLA and GestorSesion.rutina_pedida()
+		b.disabled = lo_ve_el_simulador
+		if lo_ve_el_simulador:
+			b.tooltip_text = "Se marca solo: purga la pistola en el cubo de la mesa (y límpiala con el trapo si viene sin limpiar)."
 	if _aviso != null:
 		_actualizar_aviso()
 
@@ -437,9 +446,8 @@ func _pagina_abanico() -> VBoxContainer:
 	etiqueta_abanico = ComponentesUI.etiqueta("", "Subtitulo")
 	etiqueta_abanico.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pagina.add_child(_menos_mas(Pistola.AJUSTE_ABANICO, botones_abanico, etiqueta_abanico))
-	pagina.add_child(ComponentesUI.etiqueta(
-			"Abanico cerrado = chorro redondo; abierto = elipse achatada, que facilita el solape. El correcto es el más "
-			+ "alargado posible sin que el centro se estreche.", "Secundario", true))
+	etiqueta_abanico_gesto = ComponentesUI.etiqueta("", "Secundario", true)
+	pagina.add_child(etiqueta_abanico_gesto)
 	return pagina
 
 
@@ -660,7 +668,25 @@ func _refrescar_presion() -> void:
 	botones_presion[1].disabled = presion >= rango.y - 0.001
 
 
+const TEXTO_ABANICO := "Abanico cerrado = chorro redondo; abierto = elipse achatada, que facilita el solape. El correcto es el más " \
+		+ "alargado posible sin que el centro se estreche."
+
+
+## El texto del paso del abanico; con la rutina física, además, la prueba en la probeta y lo que se ha visto.
+func _refrescar_abanico_gesto() -> void:
+	if etiqueta_abanico_gesto == null:
+		return
+	var texto := TEXTO_ABANICO
+	if GestorSesion.rutina_pedida():
+		texto += " Haz la prueba en la probeta de la mesa: coge la pistola, y una pasada o un disparo corto a 10–15 cm. Si sale torcida, limpia la boquilla."
+		var est := GestorSesion.estado_preparando(capa)
+		if est != null and est.probeta_veces > 0 and GestorSesion.ayudas_visuales_activas():
+			texto += " Prueba hecha: %s." % ("mancha torcida" if est.probeta_torcida else "mancha recta")
+	etiqueta_abanico_gesto.text = texto
+
+
 func _refrescar_abanico() -> void:
+	_refrescar_abanico_gesto()
 	if _pistola == null:
 		return
 	var abanico := float(_pistola.call(&"obtener_regulacion_abanico"))

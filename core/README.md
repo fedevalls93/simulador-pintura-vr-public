@@ -158,6 +158,10 @@ recuperar un intento interrumpido (constantes `ESTADO_*`).
   taller sale al azar entre 15 y 25 °C en cada intento (`azar_rutina`). Al empezar a pintar emite `EventBus.rutina_aplicada` (antes de
   `sesion_iniciada`) y `producto_de_sesion()` lleva la viscosidad de la mezcla del alumno. Señal propia: `mesa_cambiada`. Se desactiva con
   `rutina_fisica_activa` en `data/sesion/`. Tipos: `ConfiguracionRutina` (`data/rutina/`), `EstadoRutina`, `EntradaMano`.
+  **PR 3d-2** (purgar, limpiar, probeta y motas): `registrar_purga()` / `registrar_limpieza()` / `registrar_probeta()`; cada intento nuevo siembra la
+  pistola (`_sembrar_pistola`: sin limpiar solo si viene de la capa anterior de un sistema, boquilla sucia por eso o sembrada al azar según el nivel) y tras
+  pintar la deja sucia (`_ensuciar_pistola`; «Repetir» y el alumno siguiente la reciben limpia); `limpiar_pistola_al_terminar()` (botón de resultados); la semilla de las motas es una por intento; el aviso «¿Has purgado la
+  pistola?» (Medio, aprendizaje) sale por `aviso_oreo()`; la marca «Limpiar la pistola» de «Antes de pintar» la ve el simulador (`esta_hecho`).
 
 ### Escena principal (`principal.tscn`)
 

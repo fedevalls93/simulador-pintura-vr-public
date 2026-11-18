@@ -16,6 +16,8 @@ extends RefCounted
 ##   "manos"                 manos recibidas
 ##   "exceso_fluido_max_um"  mayor exceso de película fluida sobre el umbral de descuelgue (µm)
 ##   "descuelgue_m"          lo que habrá caído el descuelgue cuando la película oree (m)
+##   "motas"                 motas que han salido (rutina de preparación, fase 3d). Es un CONTEO: al agrupar en bloques se SUMA (no se
+##                           hace la media), así que cada bloque trae cuántas motas tiene
 ##   "pendiente"             pendiente de la superficie (0–1; 0 = no puede descolgar)
 ##   "umbral_fluido_descuelgue_um"  película fluida a partir de la cual descuelga en vertical (µm)
 ##   "exponente_pendiente_descuelgue"  umbral en pendiente p = umbral / p^exponente
@@ -27,7 +29,9 @@ extends RefCounted
 ## evaluation/ lo lee con CapasMapa (evaluation/capas_mapa.gd).
 
 const META := &"capas_pintura"
-const VERSION := 2
+const VERSION := 3
+## Capas que son un conteo por texel: al agrupar se suman en vez de hacer la media ponderada por área.
+const CAPAS_CONTADAS := ["motas"]
 
 
 ## Pendiente (0–1) de cada texel de la geometría horneada; 0 fuera de la pieza y donde no
@@ -74,10 +78,17 @@ static func agrupar(capas: Dictionary, posicion_area: PackedFloat32Array, ancho:
 		var valores: PackedFloat32Array = capas[clave]
 		var suma := PackedFloat64Array()
 		suma.resize(n)
-		for k in texels.size():
-			suma[celdas[k]] += valores[texels[k]] * areas[k]
 		var agrupados := PackedFloat32Array()
 		agrupados.resize(n)
+		if CAPAS_CONTADAS.has(clave):
+			for k in texels.size():
+				suma[celdas[k]] += valores[texels[k]]
+			for c in n:
+				agrupados[c] = suma[c]
+			resultado[clave] = agrupados
+			continue
+		for k in texels.size():
+			suma[celdas[k]] += valores[texels[k]] * areas[k]
 		for c in n:
 			agrupados[c] = suma[c] / area_celda[c] if area_celda[c] > 0.0 else 0.0
 		resultado[clave] = agrupados

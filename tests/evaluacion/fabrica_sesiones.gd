@@ -115,7 +115,10 @@ static func criterios() -> CriteriosEvaluacion:
 	c.area_severidad_maxima_pct = 5.0
 	c.maximo_defectos_por_tipo = 5
 	c.penalizacion_defectos = {"descuelgue": 0.5, "exceso_espesor": 0.2, "falta_espesor": 0.2, "sin_cubrir": 0.4,
-			"piel_naranja": 0.15, "pulverizado_seco": 0.25}
+			"piel_naranja": 0.15, "pulverizado_seco": 0.25, "mota": 0.2}
+	c.agrupacion_radio_m = 0.03
+	c.agrupacion_densidad_minima_dm2 = 1.0
+	c.agrupacion_numero_minimo = 2
 	c.piel_naranja_distancia_m = 0.25
 	c.piel_naranja_factor_velocidad = 1.5
 	c.piel_naranja_fraccion_minima = 0.5

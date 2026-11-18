@@ -29,6 +29,10 @@ class Objeto extends RefCounted:
 	var mano: StringName = &""
 	var desfase: Transform3D = Transform3D.IDENTITY
 	var volviendo: bool = false
+	## Si no está vacío, solo esa mano lo coge (la pistola: solo la mano de la pistola).
+	var solo_mano: StringName = &""
+	## false = no se puede coger ahora (la pistola mientras se rellena pintando).
+	var disponible: bool = true
 	var _desde: Transform3D = Transform3D.IDENTITY
 	var _avance: float = 0.0
 
@@ -80,7 +84,7 @@ func al_alcance(entrada: EntradaMano) -> Objeto:
 	var mejor: Objeto = null
 	var distancia_mejor := _cfg.radio_agarre_m
 	for o: Objeto in objetos.values():
-		if o.esta_llevado():
+		if o.esta_llevado() or not o.disponible or (o.solo_mano != &"" and o.solo_mano != entrada.mano):
 			continue
 		var distancia := entrada.pose.origin.distance_to(o.punto_agarre_global())
 		if distancia <= distancia_mejor:
@@ -96,6 +100,28 @@ func actualizar(entradas: Array, delta: float) -> void:
 	for o: Objeto in objetos.values():
 		if o.volviendo:
 			_avanzar_vuelta(o, delta)
+
+
+## Pone el objeto en la mano ya (sin acercar la mano ni apretar): la tecla de coger la pistola sin gafas. Lo suelta la mano al soltar el
+## agarre o `soltar_objeto`. Devuelve false si el objeto no existe, ya lo lleva alguien o la mano ya lleva otro.
+func coger_a_la_fuerza(id: StringName, mano: StringName, pose_mano: Transform3D) -> bool:
+	var o := objeto(id)
+	if o == null or o.esta_llevado() or llevado_por(mano) != null:
+		return false
+	o.mano = mano
+	o.volviendo = false
+	o.desfase = pose_mano.affine_inverse() * o.pose
+	# La mano ya está apretando (si no, en el siguiente fotograma soltaría lo que acaba de coger).
+	_apretada[mano] = true
+	cogido.emit(id, mano)
+	return true
+
+
+## Suelta ese objeto (si lo lleva alguien) y lo manda a su sitio.
+func soltar_objeto(id: StringName) -> void:
+	var o := objeto(id)
+	if o != null and o.esta_llevado():
+		_soltar(o)
 
 
 ## Suelta lo que lleve cada mano (sin esperar al agarre) y lo manda a su sitio. Al cerrar la mesa.

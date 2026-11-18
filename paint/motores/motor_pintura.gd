@@ -20,7 +20,8 @@ const SUBPASOS_MAXIMOS_GPU := 32
 ##   manos                 número de manos recibidas
 ##   exceso_fluido_max_um  mayor exceso de película fluida sobre el umbral de descuelgue
 ##   descuelgue_m          lo que habrá caído el descuelgue cuando la película oree
-const CAPAS := ["pulverizado_seco_um", "fluido_previo_um", "manos", "exceso_fluido_max_um", "descuelgue_m"]
+##   motas                 motas que han salido en el texel (0 o 1; rutina de preparación, fase 3d-2)
+const CAPAS := ["pulverizado_seco_um", "fluido_previo_um", "manos", "exceso_fluido_max_um", "descuelgue_m", "motas"]
 ## "Nunca": instante inicial del último depósito y de la película fluida.
 const NUNCA_S := -1e30
 
@@ -41,6 +42,19 @@ func preparar(_geometria: MapaGeometria, _modelo: ModeloPulverizacion, _configur
 ## llegó a la pieza: enseguida en CPU, unos frames después en GPU.
 func depositar(_subpasos: PackedFloat32Array, _tiempo_s: float, _condiciones: CondicionesPulverizacion,
 		_al_terminar: Callable) -> void:
+	pass
+
+
+## Sitios de motas (defectos que salen con el chorro, ver SitiosDefectos): `u` de cada texel del mapa (SIN_SITIO donde no hay) y el
+## espesor húmedo (µm) que añade cada mota. Un sitio se convierte en mota si le llega pintura mientras la carga de suciedad es
+## mayor que su `u` (establecer_carga_motas). Sin sitios (por defecto) no hay motas.
+func establecer_sitios_motas(_u_por_texel: PackedFloat32Array, _espesor_mota_um: float) -> void:
+	pass
+
+
+## Carga de suciedad `s` (0–1) para los depósitos que vengan: 0 = ninguna, y el depósito se salta todo lo de las motas (el shader lo
+## hace con una condición uniforme: coste 0 si no hay fallo activo).
+func establecer_carga_motas(_s: float) -> void:
 	pass
 
 

@@ -41,6 +41,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	GestorSesion.configuracion.rutina_fisica_activa = true
 	GestorSesion.restablecer()
 
 
@@ -243,6 +244,8 @@ func test_en_examen_se_ve_la_ficha_pero_no_las_marcas_ni_los_avisos() -> void:
 # --- «Hecho» ---------------------------------------------------------------------------------------
 
 func test_limpiar_la_pistola_y_drenar_el_filtro_son_una_lista_de_hecho() -> void:
+	# Sin rutina física (con ella, «limpiar la pistola» lo ve el simulador: tests/rutina/test_limpieza.gd).
+	GestorSesion.configuracion.rutina_fisica_activa = false
 	var pantalla := _al_equipo()
 	# Con algo mezclado (sin mezcla, el pie avisa antes de que no saldrá pintura: ver test_en_el_pie_avisa_de_que_no_se_ha_mezclado_nada…).
 	GestorSesion.registrar_mezcla(240.0, 80.0, 0.0, 0.0)
@@ -397,6 +400,7 @@ func test_en_examen_hay_que_elegir_capa_antes_de_preparar_el_equipo() -> void:
 
 
 func test_la_rutina_de_la_capa_pide_limpiar_la_pistola_otra_vez() -> void:
+	GestorSesion.configuracion.rutina_fisica_activa = false
 	var entre := _entre_capas()
 	entre.elegir(0)
 	GestorSesion.marcar_hecho(RutinaPrevia.HECHO_LIMPIAR_PISTOLA)

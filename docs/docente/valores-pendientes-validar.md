@@ -421,6 +421,28 @@ ajustan con las gafas puestas. Explicación: [`data/rutina/README.md`](../../dat
 | Piel de naranja por viscosidad (`ajustes_pintura`) | exponente 1,0 · exceso completo 30 % | Una mezcla por encima del máximo de la ficha multiplica la piel de naranja; con +30 %, toda la pintura cuenta como mal salida |
 | **Por producto** (`data/productos/`): relación de mezcla, diluyente recomendado y rango, tolerancia del endurecedor, viscosidad mínima y máxima (Ford 4) | epoxi 3 : 1, 0 % (0–10), ± 10 %, 12–16 s · esmalte 2 : 1 : 1, 33,3 % (25–40), ± 10 %, 15–23 s · aparejo 3 : 1, 10 % (0–25), ± 10 %, 14–22 s · barniz 2 : 1, 0 % (0–5), ± 10 %, 16–20 s · wash primer 4 : 1, 50 % (40–60), ± 10 %, 12–18 s · bases (bicapa, intermedia) 2 : 0 + 50 % (40–60), 18–22 s | Salen de las hojas técnicas ya citadas en cada ficha (relación y rango de viscosidad) o están **estimados** (rangos de diluyente, tolerancia del endurecedor, y el rango de viscosidad de los productos cuya hoja la da en DIN 4 / ISO 4 mm). **Copa Ford 4** (decisión 9): si en clase se usa otra, hay que revisarlos (el libro habla de la DIN 4 mm) |
 
+## 12. Valores nuevos: purgar, limpiar, probeta y motas (PR 3d-2) — `data/rutina/por_defecto.tres` y `data/evaluacion/por_defecto.tres`
+
+La pistola se coge del gancho; se **purga** en el cubo, se **limpia** (boquilla girando la muñeca y pistola con el trapo con disolvente), se
+hace la **prueba de abanico** en la probeta y, si algo falla, salen **motas**. Todos son `PENDIENTE VALIDAR (Fede)` y se ajustan con las
+gafas puestas. Explicación: [`data/rutina/README.md`](../../data/rutina/README.md) y [`propuesta-fase-3d.md`](../propuesta-fase-3d.md), apartados 3.6, 4
+(pasos 3 y 4) y 9.
+
+| Valor | Por defecto | Qué hace |
+|---|---|---|
+| Purga: `ml_purga` / residuo bueno | 1,9 ml / 0,05 | El residuo de la pistola baja como e^(−ml ÷ 1,9) con la pintura que sale **al cubo**; la purga es buena con 0,05 o menos (~5,7 ml, **~2,5 s** con la pistola de serie a 135 ml/min; **decidido por Fede: 2–3 s**) |
+| Pistola sin limpiar: factor de purga | ×2 | Solo entre capas de un sistema: si la pistola viene sin limpiar de la capa anterior hace falta purgar el doble hasta que se frota con el trapo (**~5 s**). Entre intentos («Repetir») y con alumno nuevo llega limpia |
+| Distancia al cubo | 25 cm | La boquilla tiene que apuntar a la boca del cubo (radio 9 cm) desde menos de 25 cm |
+| Limpiar la boquilla | 720° (2 vueltas) de giro acumulado con la boquilla a menos de 20 cm del centro de la boca del cubo | En escritorio, la rueda gira 30° por muesca (24 muescas) |
+| Limpiar la pistola con el trapo | 50 cm de frotado con el trapo a menos de 6 cm de la boquilla; a más de 1 m/s cuenta la mitad | Quita los restos |
+| Aviso «¿Has purgado la pistola?» | niveles `["medio"]`, 8 s | **Decidido** (en Medio, una vez por capa); en Fácil hay una barra de «limpio» en el cubo; en Difícil y examen, nada |
+| Probeta: tamaño / rejilla / distancia buena / ángulo / ml mínimos | 30 × 20 cm / 64 × 32 celdas / 8–20 cm / 10° / 0,3 ml | Cuándo cuenta como hecha una pasada o un disparo (0,5 s sin disparar separan una prueba de la siguiente) |
+| Boquilla sucia «sembrada» | Fácil 0 · Medio 0,25 · Difícil 0,25 | **Decidido (decisión 3)**: 1 de cada 4 intentos en Medio y Difícil, nunca en Fácil ni en feria. Por no limpiar la pistola del intento anterior sale en **cualquier** nivel |
+| Asimetría del abanico con la boquilla sucia | 20–40 % | Un lado carga hasta un 20–40 % más y el otro otro tanto menos (misma masa total). Con ≥ 5 % de reparto desigual entre los dos lados la mancha de la probeta se ve «torcida» |
+| Motas: densidad máxima / espesor / rejilla de sitios | 3 por dm² / 80 µm / 128 × 128 | Sitios posibles por dm²; con la carga de suciedad s salen motas en una fracción s de ellos. Cada mota suma 80 µm húmedos en su texel (~1 mm). Los sitios no dependen de la resolución del mapa (PC 2048, Pico 512: la misma cuenta) |
+| Zona afectada (`data/evaluacion/`) | radio 3 cm · densidad mínima 1 por dm² · al menos 2 motas | Cada zona conectada es **un** defecto, con su área y su número de motas; cuenta si el área llega a `area_minima_defecto_cm2` del nivel (1–4 cm²) |
+| `penalizacion_defectos["mota"]` | 0,2 | **Decidido (decisión 6)**: un descuelgue grave resta 0,5. En Fácil se enseñan a tamaño real y restan 0 |
+
 ## Apéndice A. Otros valores provisionales (sin la marca exacta)
 
 No llevan la marca `PENDIENTE VALIDAR (Fede)`, pero también los puso Claude y conviene

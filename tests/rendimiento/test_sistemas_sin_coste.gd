@@ -9,8 +9,9 @@ extends GutTest
 ##     salto de tiempo cuando el alumno lo pide (no hay reloj de espera).
 
 const RUTA_HISTORIAL := "user://tests/historial_sistemas_rendimiento.json"
-## Texturas que crea el motor de GPU por pieza (antes y después de la Fase 3): 11.
-const TEXTURAS_GPU := 11
+## Texturas que crea el motor de GPU por pieza: 11 antes y después de la Fase 3 y 12 con los sitios de motas (fase 3d-2: R32F, una por pieza,
+## no por capa; el depósito solo la lee si hay carga de suciedad).
+const TEXTURAS_GPU := 12
 ## Tope generoso del coste por frame del sistema en el hilo principal (ms). En un PC son
 ## unos microsegundos; en las Pico, del mismo orden (no hay GPU de por medio).
 const MS_POR_FRAME_MAXIMO := 0.05

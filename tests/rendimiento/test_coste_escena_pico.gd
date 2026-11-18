@@ -90,10 +90,11 @@ func test_en_el_pc_sigue_la_iluminacion_completa() -> void:
 # sombreado, pocos materiales y ninguna luz, sombra ni partícula nuevas; y PINTANDO, 0 más (la mesa se oculta al empezar la cuenta atrás).
 const MAX_MALLAS_MESA := 18
 const MAX_TRIANGULOS_MESA := 3000
-## Materiales de la mesa: de vértices (todo lo opaco), vidrio, líquido y marca de Fácil.
-const MAX_MATERIALES_MESA := 4
-## Etiquetas 3D (Label3D: no las cuenta CosteEscena): termómetro, cronómetro, escala del vaso y cifras de Fácil.
-const MAX_ETIQUETAS_MESA := 5
+## Materiales de la mesa: de vértices (todo lo opaco), vidrio, líquido y marca de Fácil (PR 3d-1) y, en el 3d-2, el papel de la probeta (con su
+## textura de 64 × 32) y el chorro de la purga (gris → color del producto).
+const MAX_MATERIALES_MESA := 6
+## Etiquetas 3D (Label3D: no las cuenta CosteEscena): termómetro, cronómetro, escala del vaso y cifras de Fácil y (3d-2) la barra de «limpio» de Fácil.
+const MAX_ETIQUETAS_MESA := 6
 
 
 func _montar_principal(id_preset: String) -> Node3D:

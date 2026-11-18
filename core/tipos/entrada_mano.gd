@@ -18,6 +18,9 @@ var velocidad: Vector3 = Vector3.ZERO
 var agarre: float = 0.0
 ## Gatillo, de 0 (suelto) a 1 (a fondo).
 var gatillo: float = 0.0
+## Giro de la boquilla pedido en este fotograma (grados): solo lo rellena el adaptador del ratón (la rueda, con la boquilla en el cubo).
+## Con los mandos el giro sale de la propia pose de la muñeca.
+var giro_grados: float = 0.0
 
 
 static func crear(mano_: StringName, pose_: Transform3D, agarre_: float = 0.0, gatillo_: float = 0.0,

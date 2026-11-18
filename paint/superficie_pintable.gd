@@ -90,6 +90,10 @@ var _generacion := 0
 var _criterios: CriteriosEvaluacion
 var _configuracion: ConfiguracionMotor
 var _niebla: NieblaOverspray
+## La rutina de preparación del intento (EstadoRutina; la manda EventBus.rutina_aplicada antes de empezar) y los sitios de motas que
+## reparte para esta pieza. Sin rutina pedida no hay motas y el depósito no lee los sitios (coste 0).
+var _rutina: EstadoRutina = null
+var _sitios_motas: SitiosDefectos = null
 ## Capas de render de la malla antes de ponerla en la capa propia (niebla).
 var _capas_render_originales := -1
 ## Presión de aire actual (bar) y las condiciones de pulverizado que le corresponden.
@@ -121,6 +125,7 @@ func _ready() -> void:
 		ajustes = AjustesPintura.por_defecto()
 	if escuchar_bus:
 		EventBus.sesion_iniciada.connect(_al_iniciar_sesion)
+		EventBus.rutina_aplicada.connect(aplicar_rutina)
 		EventBus.telemetria_pistola_actualizada.connect(depositar)
 		EventBus.sesion_terminada.connect(_al_terminar_sesion)
 		EventBus.presion_aire_cambiada.connect(establecer_presion_aire)
@@ -220,6 +225,7 @@ func inicializar(ficha_pieza_: FichaPieza, producto_: FichaProducto, pistola_: F
 	_crear_niebla()
 	_reiniciar_contabilidad()
 	_motor.actualizar_acabado(_reloj_s)
+	_configurar_rutina()
 	# La geometría horneada está en coordenadas del mundo con la pieza así colocada.
 	_transform_horneado = _malla_instancia.global_transform
 	_activa = true
@@ -327,12 +333,43 @@ func depositar(telemetria: TelemetriaPistola) -> void:
 		return
 	var emitido_ml := ModeloPulverizacion.volumen_emitido_ml(subpasos)
 	_emitida_ml += emitido_ml
+	if _sitios_motas != null:
+		# La pistola sigue purgándose con la pintura que gasta: la carga de suciedad baja con los ml que han salido antes de esta muestra.
+		_motor.establecer_carga_motas(_rutina.carga_suciedad(_emitida_ml - emitido_ml))
 	_presion_por_ml += condiciones.presion_bar * emitido_ml
 	_presion_maxima_bar = maxf(_presion_maxima_bar, condiciones.presion_bar)
 	_ultimo_deposito_s = instante_s
 	_acabado_pendiente = true
 	_motor.depositar(subpasos, instante_s, condiciones,
 			_al_contabilizar.bind(muestra, emitido_ml, condiciones.factor_eficiencia, _generacion))
+
+
+## La rutina de preparación del intento que empieza (EventBus.rutina_aplicada llega antes que sesion_iniciada): la boquilla sucia tuerce
+## el abanico y la pistola mal purgada tiene una carga de suciedad que saca motas. Se puede llamar antes o después de inicializar().
+func aplicar_rutina(estado: EstadoRutina) -> void:
+	_rutina = estado
+	# Con una práctica en marcha se aplica ya; si no, inicializar() lo hace al terminar de preparar la pieza (no se reparten sitios dos veces).
+	if _activa:
+		_configurar_rutina()
+
+
+## Los sitios de motas de este intento (null si no hay): para tests.
+func sitios_motas() -> SitiosDefectos:
+	return _sitios_motas
+
+
+func _configurar_rutina() -> void:
+	_sitios_motas = null
+	if _motor == null or _modelo == null:
+		return
+	var pedida := _rutina != null and _rutina.pedida
+	_modelo.asimetria_abanico = _rutina.asimetria_abanico() if pedida else 0.0
+	_motor.establecer_carga_motas(0.0)
+	if pedida and _rutina.hay_motas_posibles():
+		_sitios_motas = SitiosDefectos.generar(_geometria, _rutina.motas_densidad_dm2, _rutina.motas_semilla, _rutina.motas_rejilla)
+		_motor.establecer_sitios_motas(_sitios_motas.u_por_texel, _rutina.motas_espesor_um)
+	else:
+		_motor.establecer_sitios_motas(PackedFloat32Array(), 0.0)
 
 
 ## Si la pieza se ha movido desde que se horneó (p. ej. el alumno gira la sección de
