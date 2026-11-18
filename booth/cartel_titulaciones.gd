@@ -52,7 +52,8 @@ func construir() -> void:
 	_malla.mesh = MallasSimples.fusionar(partes())
 
 
-## Las piezas del cartel (cada una con su color), de atrás hacia delante: tablero, banda y letras.
+## Las piezas del cartel (cada una con su color), de atrás hacia delante: tablero, banda y letras. Los colores de la ficha son los de los menús
+## (sRGB, como en TemaIndustrial); el color de vértice de la malla es lineal, así que se convierten para que se vean igual que en los menús.
 func partes() -> Array:
 	lineas_dibujadas.clear()
 	var f := ficha
@@ -61,7 +62,7 @@ func partes() -> Array:
 	var z_tablero := f.separacion_pared_m + f.grosor_m * 0.5
 	var z_cara := f.separacion_pared_m + f.grosor_m
 	partes_.append(MallasSimples.parte(MallasSimples.caja(Vector3(f.tamano_m.x, f.tamano_m.y, f.grosor_m)),
-			Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, z_tablero)), f.color_fondo))
+			Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, z_tablero)), f.color_fondo.srgb_to_linear()))
 	# El texto se reparte de arriba abajo, centrado en el tablero.
 	var y := f.alto_contenido_m() * 0.5
 	var arriba_acento := 0.0
@@ -76,14 +77,14 @@ func partes() -> Array:
 		var escala := alto / maxf(referencia.size.y, 0.0001)
 		var desplazamiento := Vector3(-caja_texto.get_center().x, -referencia.get_center().y * escala, 0.0)
 		partes_.append(MallasSimples.parte(malla_texto, Transform3D(Basis.IDENTITY, Vector3(0.0, y - alto * 0.5, z_cara + 0.002) + desplazamiento),
-				linea["color"]))
+				(linea["color"] as Color).srgb_to_linear()))
 		lineas_dibujadas.append({"texto": linea["texto"], "alto_m": alto, "es_titulo": linea["es_titulo"], "ancho_m": caja_texto.size.x})
 		if linea["es_titulo"]:
 			arriba_acento = y - alto - (f.separacion_titulo_m + f.grosor_acento_m) * 0.5
 		y -= alto
 	if f.grosor_acento_m > 0.0:
 		partes_.append(MallasSimples.parte(MallasSimples.caja(Vector3(f.tamano_m.x - 2.0 * f.margen_m, f.grosor_acento_m, 0.004)),
-				Transform3D(Basis.IDENTITY, Vector3(0.0, arriba_acento, z_cara + 0.002)), f.color_acento))
+				Transform3D(Basis.IDENTITY, Vector3(0.0, arriba_acento, z_cara + 0.002)), f.color_acento.srgb_to_linear()))
 	return partes_
 
 

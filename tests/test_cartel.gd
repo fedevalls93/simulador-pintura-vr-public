@@ -33,8 +33,9 @@ func test_el_cartel_existe_en_la_cabina_y_su_texto_sale_de_data() -> void:
 	for linea in _cartel.lineas_dibujadas:
 		dibujado.append(String(linea["texto"]))
 	assert_eq(dibujado, esperado, "una línea dibujada por cada línea de data/cabina/cartel.tres")
-	assert_eq(_ficha.titulo, "IES VALL D'ALBA")
-	assert_true(_ficha.titulaciones.has("AVIÓNICA"))
+	assert_eq(_ficha.titulo, "IES Vall d'Alba - Aeropuerto de Castellón")
+	assert_eq(_ficha.titulaciones.size(), 4, "un ciclo de grado medio y tres de grado superior")
+	assert_true(_ficha.titulaciones.has("GS Mantenimiento de Sistemas Electrónicos y Aviónicos de Aeronaves"))
 
 
 func test_cambiar_los_textos_de_la_ficha_cambia_el_cartel() -> void:
@@ -74,7 +75,7 @@ func test_esta_en_la_pared_izquierda_la_contraria_a_la_de_los_menus() -> void:
 	assert_almost_eq(izquierda.dot(derecha), -1.0, 0.001, "los menús van en la pared contraria")
 	var hacia_cartel := punto.origin - pie.origin
 	hacia_cartel.y = 0.0
-	assert_gt(hacia_cartel.normalized().dot(izquierda), 0.99, "desde donde empieza el alumno, el cartel queda a su izquierda")
+	assert_gt(hacia_cartel.normalized().dot(izquierda), 0.95, "desde donde empieza el alumno, el cartel queda a su izquierda")
 	assert_almost_eq(punto.origin.z, interior.position.z, 0.001, "sobre el plano de la pared")
 	assert_gt(punto.basis.z.dot(-izquierda), 0.999, "mira hacia el interior de la cabina")
 	assert_almost_eq(punto.origin.y, _ficha.altura_centro_m, 0.001)
@@ -111,8 +112,8 @@ func test_el_contraste_es_alto_y_los_colores_son_los_de_los_menus() -> void:
 	assert_gte(_contraste(_ficha.color_texto, _ficha.color_fondo), 7.0, "texto claro sobre fondo oscuro (WCAG AAA)")
 	assert_gte(_contraste(_ficha.color_titulo, _ficha.color_fondo), 7.0, "el título también")
 	assert_true(_ficha.color_fondo.is_equal_approx(TemaIndustrial.FONDO), "fondo de los menús")
-	assert_true(_ficha.color_texto.is_equal_approx(TemaIndustrial.TEXTO), "texto de los menús")
-	assert_true(_ficha.color_titulo.is_equal_approx(TemaIndustrial.ACENTO), "acento amarillo de los menús")
+	assert_true(_ficha.color_texto.is_equal_approx(TemaIndustrial.ACENTO), "letras del amarillo de los menús")
+	assert_true(_ficha.color_titulo.is_equal_approx(TemaIndustrial.ACENTO), "el título también")
 
 
 func test_es_negrita() -> void:

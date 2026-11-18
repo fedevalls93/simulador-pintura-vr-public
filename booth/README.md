@@ -78,7 +78,7 @@ cartel y el puesto no las tapen. Medidas y distancias: [`docs/colocacion-cabina.
 El cartel **no está en el `.glb`** (no hay Blender en esta sesión): `cartel_titulaciones.gd` lo construye con mallas simples (`MallasSimples`), una sola
 malla, material sin sombreado ni transparencia, sin luces ni sombras nuevas. Es hijo de `Cabina`, así que se ve siempre que se ve la cabina (portada,
 menús, práctica y modo feria). Textos, sitio, tamaño y colores: `data/cabina/cartel.tres` (`PENDIENTE VALIDAR (Fede)`; los textos son provisionales,
-tomados de las titulaciones del centro: no existía ningún cartel antes en el historial). Hornearlo en la cabina de Blender sería una mejora posterior.
+los que dio Fede, con el centro y los cuatro ciclos; no existía ningún cartel antes en el historial; colores: azul marino y amarillo de los menús). Hornearlo en la cabina de Blender sería una mejora posterior.
 
 ## Iluminación
 
@@ -149,4 +149,4 @@ luminarias, panorámica HDR como cielo de reflejos y respuesta a los presets.
 `tests/test_cartel.gd`: el cartel (texto de `data/`, una malla sin sombreado, legible a 3 m con `data/legibilidad/`, contraste, sin tapar puerta ni mandos).
 `tests/test_colocacion_cabina.gd`: menús más atrás, nada se solapa (menús, cartel, puesto, puerta, mandos y pieza), alcance del puesto con la pistola en
 cada mano, zona de juego y el cartel en feria.
-`tests/rendimiento/test_coste_escena_pico.gd`: presupuesto del menú en las Pico (con el cartel: 20 mallas, ~13.340 triángulos).
+`tests/rendimiento/test_coste_escena_pico.gd`: presupuesto del menú en las Pico (con el cartel: 20 mallas, ~20.500 triángulos).
