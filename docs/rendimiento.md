@@ -480,7 +480,7 @@ las Pico y «Antes de pintar» en Fácil, gestos sintéticos de coger y verter a
 El test falla si la media pasa de 0,5 ms, el 95 % de 1 ms, el peor de 6 ms o si verter sube el fotograma entero más de 1,5 ms.
 
 **Presupuesto de dibujo de la mesa nueva** (`test_coste_escena_pico.gd`, peor caso: Fácil, vaso con líquido, copa y vaso de recogida con mezcla, un bote
-vertiendo): **+16 mallas** (tope 18), **~2.950 triángulos** (tope 3.000; las letras enrolladas en los botes, ~18 triángulos cada una, son casi un tercio),
+vertiendo): **+15 mallas** (tope 18), **+2.943 triángulos** (tope 3.000; las letras enrolladas en los botes, ~18 triángulos cada una, son casi un tercio),
 **7 materiales** sin sombreado, **7 textos 3D** (tope 8) y **1 objeto con transparencia**. Pintando, 0.
 
 **Qué tiene que medir Fede con las gafas** (no se da por resuelto sin esto): `adb logcat | grep "\[rendimiento\]"` en «Antes de pintar» con la mesa a la
