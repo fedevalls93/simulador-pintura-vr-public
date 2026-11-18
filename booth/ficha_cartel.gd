@@ -24,6 +24,8 @@ const RUTA_POR_DEFECTO := "res://data/cabina/cartel.tres"
 @export var triangulos_max: int = 11000
 ## true: tablero de fondo (color_fondo). false: solo las letras y la banda, directamente sobre la pared.
 @export var mostrar_tablero: bool = true
+## true: los ciclos (las líneas bajo el título) van justificados a la izquierda, con el borde izquierdo de la banda; false: centrados.
+@export var ciclos_a_la_izquierda: bool = true
 
 @export_group("Texto")
 ## Fuente en negrita (fichero de ui/estilo/fuentes/, la de los títulos de los menús).

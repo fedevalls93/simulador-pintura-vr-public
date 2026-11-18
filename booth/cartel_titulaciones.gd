@@ -60,7 +60,8 @@ func partes() -> Array:
 	var fuente := _cargar_fuente()
 	var partes_: Array = []
 	var z_tablero := f.separacion_pared_m + f.grosor_m * 0.5
-	var z_cara := f.separacion_pared_m + f.grosor_m
+	# Con tablero, las letras van sobre su cara; sin él, directamente sobre la pared.
+	var z_cara := f.separacion_pared_m + (f.grosor_m if f.mostrar_tablero else 0.0)
 	if f.mostrar_tablero:
 		partes_.append(MallasSimples.parte(MallasSimples.caja(Vector3(f.tamano_m.x, f.tamano_m.y, f.grosor_m)),
 				Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, z_tablero)), f.color_fondo.srgb_to_linear()))
@@ -77,6 +78,9 @@ func partes() -> Array:
 		# para que las tildes no muevan la línea.
 		var escala := alto / maxf(referencia.size.y, 0.0001)
 		var desplazamiento := Vector3(-caja_texto.get_center().x, -referencia.get_center().y * escala, 0.0)
+		# Los ciclos, justificados a la izquierda: la tinta empieza en el borde izquierdo de la banda.
+		if f.ciclos_a_la_izquierda and not linea["es_titulo"]:
+			desplazamiento.x = -(f.tamano_m.x * 0.5 - f.margen_m) - caja_texto.position.x
 		partes_.append(MallasSimples.parte(malla_texto, Transform3D(Basis.IDENTITY, Vector3(0.0, y - alto * 0.5, z_cara + 0.002) + desplazamiento),
 				(linea["color"] as Color).srgb_to_linear()))
 		lineas_dibujadas.append({"texto": linea["texto"], "alto_m": alto, "es_titulo": linea["es_titulo"], "ancho_m": caja_texto.size.x})
