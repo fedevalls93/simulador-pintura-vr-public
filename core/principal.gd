@@ -234,6 +234,8 @@ func colocar_en_la_cabina() -> void:
 	puesto.global_transform = Transform3D(base, origen)
 	interfaz.global_transform = puesto.global_transform
 	rig.global_transform = cabina.obtener_punto_alumno()
+	# Los paneles de menú se anclan a una pared de la cabina, vista desde donde empieza el alumno.
+	interfaz.establecer_cabina(cabina.obtener_aabb_interior(), cabina.obtener_punto_alumno(), cabina.obtener_altura_pared_m())
 
 
 ## Sin gafas: cámara mirando la pieza de frente (la pistola queda perpendicular a
@@ -489,7 +491,6 @@ func _al_cambiar_modo(es_vr: bool) -> void:
 func _al_recentrar_pose() -> void:
 	await get_tree().process_frame
 	interfaz.recolocar_pausa()
-	interfaz.recolocar_panel_practica()
 
 
 func _al_cambiar_uso_gafas(en_uso: bool) -> void:
@@ -500,7 +501,6 @@ func _al_cambiar_uso_gafas(en_uso: bool) -> void:
 		GestorSesion.reanudar(PAUSA_GAFAS)
 		interfaz.soltar_panel()
 		interfaz.recolocar_pausa()
-		interfaz.recolocar_panel_practica()
 	else:
 		var texto := "Te has quitado las gafas o has abierto el menú del sistema."
 		GestorSesion.pausar(PAUSA_GAFAS, texto)

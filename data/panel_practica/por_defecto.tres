@@ -3,31 +3,14 @@
 [ext_resource type="Script" path="res://ui/estilo/configuracion_panel_practica.gd" id="1_panel"]
 
 ; Panel de la práctica (reloj, ayudas, «Terminar», «Dejar secar» y el mapa de calor en directo)
-; mientras se pinta. Va al lado de la mano que NO lleva la pistola, algo por debajo de la vista y
-; girado hacia el alumno. Ver ui/estilo/configuracion_panel_practica.gd.
+; mientras se pinta. Dónde va (pared, altura, tamaño) está en data/anclaje_paneles/ (panel «practica»):
+; como todos los paneles de menú, va anclado a la pared de la cabina. Ver
+; ui/estilo/configuracion_panel_practica.gd.
 ; Todos estos valores son comodidad, no pintura: se ajustan al probar con las gafas.
 
 [resource]
 script = ExtResource("1_panel")
 id = "por_defecto"
-; --- Con gafas ---
-; PENDIENTE VALIDAR (Fede): distancia, lado, bajada, inclinación y ancho con las gafas puestas.
-; A 0,75 m y 0,25 m por debajo de los ojos, un panel de 0,80 m de ancho ocupa unos 53° × 40° y el
-; texto pequeño se ve a 1,07° (mínimo 1°, data/legibilidad/). tools/comprobar_menus.sh lo comprueba.
-distancia_vr_m = 0.75
-angulo_lateral_vr_grados = 42.0
-bajada_vr_m = 0.25
-inclinacion_vr_grados = 20.0
-ancho_vr_m = 0.8
-; --- Sin gafas (Mac y PC) ---
-; La ventana ve menos ancho que las gafas: más cerca del centro y más pequeño.
-; PENDIENTE VALIDAR (Fede): como se ve en la pantalla.
-distancia_escritorio_m = 0.9
-angulo_lateral_escritorio_grados = 48.0
-bajada_escritorio_m = 0.35
-inclinacion_escritorio_grados = 12.0
-ancho_escritorio_m = 0.45
-; --- Mapa de calor en directo ---
 ; PENDIENTE VALIDAR (Fede): tamaño con el que se lee bien el mapa con las gafas (px de la maqueta
 ; del panel; a 0,8 m de ancho son unos 19 cm).
 lado_mapa_px = 330.0

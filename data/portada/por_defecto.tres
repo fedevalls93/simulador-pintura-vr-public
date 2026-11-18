@@ -71,6 +71,10 @@ altura_pieza_m = 1.62
 giro_pieza_amplitud_grados = 55.0
 giro_pieza_periodo_s = 44.0
 distancia_vr_m = 2.5
+; PENDIENTE VALIDAR (Fede): sin gafas, la cámara del menú mira al panel de la pared y un 10 % hacia la pieza.
+mirada_menu_hacia_pieza = 0.1
+; PENDIENTE VALIDAR (Fede): la cámara del menú se echa 1,5 m atrás de los ojos del alumno para ver el panel entero.
+retroceso_vista_menu_m = 1.5
 ; La cabina es de tiro descendente: el aire entra por el filtro plenum del techo y sale por el
 ; foso con rejilla del suelo, así que la bruma baja (y desaparece en la rejilla).
 direccion_aire = Vector3(0, -1, 0)

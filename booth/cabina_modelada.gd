@@ -46,6 +46,12 @@ func aabb_interior() -> AABB:
 	return ficha.aabb_interior()
 
 
+## Hasta dónde sube la pared recta (m): por encima, las paredes laterales se doblan en chaflán hacia el
+## techo. La usa Cabina.
+func altura_pared_recta_m() -> float:
+	return ficha.altura_chaflan_m
+
+
 ## El modelo cargado ahora (nodo "Modelo"), o null.
 func modelo() -> Node3D:
 	return _modelo

@@ -60,8 +60,8 @@ const MENUS := {
 }
 ## La raíz: el único sin Atrás.
 const RAIZ := &"portada_inicio"
-## El panel de la práctica: va a un lado, por debajo de la vista (data/panel_practica/), no en el
-## sitio del menú. mostrar() lo coloca con los ojos de un alumno con gafas, de pie.
+## El panel de la práctica: acoplado a la pared en su sitio de la práctica (data/anclaje_paneles/, panel
+## «practica»), no en el del menú: el componente de anclaje lo lleva solo al empezar a pintar.
 const PANTALLAS_PRACTICA: Array[StringName] = [&"pintando", &"pintando_examen", &"pintando_capas", &"tutorial_pintando",
 		&"pintando_oreo"]
 
@@ -73,6 +73,7 @@ var menu_portada: MenuPrincipal = null
 var preset: PresetCalidad = null
 
 var _config_original: ConfiguracionSesion = null
+var _duracion_movimiento_original: float = 0.0
 var _historial_original: Array[Dictionary] = []
 
 
@@ -104,7 +105,8 @@ func montar() -> void:
 	vista.add_child(principal)
 	interfaz = principal.get("interfaz") as InterfazSesion
 	# Sin animación al mover el panel: las medidas se toman donde queda, no a medio camino.
-	interfaz.duracion_movimiento_s = 0.0
+	_duracion_movimiento_original = interfaz.configuracion_anclajes.duracion_movimiento_s
+	interfaz.configuracion_anclajes.duracion_movimiento_s = 0.0
 	# Tamaño de panel de las Pico: los flotantes con menos píxeles (misma maqueta).
 	for flotante: PanelMenu3D in [interfaz.panel_pausa, interfaz.panel_mano]:
 		var maqueta := flotante.tamano_maqueta()
@@ -117,16 +119,22 @@ func montar() -> void:
 	panel_portada.name = "PanelPortada"
 	panel_portada.tamano_m = Portada.PANEL_TAMANO_M
 	panel_portada.resolucion_px = Portada.PANEL_RESOLUCION
-	panel_portada.position = Vector3(0.0, 1.5, -40.0)
+	panel_portada.visible = false
 	var config_portada := ConfiguracionPortada.por_defecto().duplicate() as ConfiguracionPortada
 	config_portada.duracion_transicion_menu_s = 0.0
 	menu_portada = MenuPrincipal.new(config_portada, AjustesJugador.compartidos(), true, true)
 	panel_portada.establecer_contenido(menu_portada)
 	principal.add_child(panel_portada)
+	# El de la portada de verdad se monta en portada/portada.gd; aquí, el mismo panel anclado a la
+	# misma pared con los datos del principal.
+	AnclajePanel.instalar(panel_portada, interfaz.configuracion_anclajes, RegistroPaneles.PORTADA, interfaz.contexto_anclaje)
+	panel_portada.anclaje.recolocar()
 	await _frames(3)
 
 
 func desmontar() -> void:
+	if interfaz != null and interfaz.configuracion_anclajes != null:
+		interfaz.configuracion_anclajes.duracion_movimiento_s = _duracion_movimiento_original
 	if GestorSesion.practica_en_marcha():
 		GestorSesion.terminar_sesion(GestorSesion.MOTIVO_CANCELADA)
 	GestorSesion.intento_recuperable = {}
@@ -144,6 +152,10 @@ func desmontar() -> void:
 func mostrar(id: StringName) -> Dictionary:
 	interfaz.cerrar_pausa()
 	interfaz.cerrar_menu_mano()
+	# Solo se ve el panel de la portada o el principal, para que no se tapen en la pared.
+	var es_portada := String(id).begins_with("portada_")
+	panel_portada.visible = es_portada
+	interfaz.panel.visible = not es_portada
 	match id:
 		&"portada_inicio", &"portada_ajustes", &"portada_salir":
 			menu_portada.ir_a({&"portada_inicio": MenuPrincipal.PANTALLA_INICIO,
@@ -224,7 +236,6 @@ func mostrar(id: StringName) -> Dictionary:
 					editor.elegir_ficha("aeronautico")
 		&"pintando", &"pintando_examen":
 			await _pintando(GestorSesion.MODO_EXAMEN if id == &"pintando_examen" else GestorSesion.MODO_APRENDIZAJE)
-			_colocar_panel_practica()
 		&"pintando_oreo":
 			await _pintando(GestorSesion.MODO_APRENDIZAJE)
 			# Sale pintura y la mano se da por terminada (pasa el tiempo que separa una mano de otra): sigue húmeda.
@@ -235,7 +246,6 @@ func mostrar(id: StringName) -> Dictionary:
 			EventBus.telemetria_pistola_actualizada.emit(muestra)
 			GestorSesion.avanzar(AjustesPintura.por_defecto().separacion_manos_s + 1.0)
 			await _frames(2)
-			_colocar_panel_practica()
 		&"pintando_capas":
 			await _con_pieza()
 			GestorSesion.seleccionar_sistema("tricapa")
@@ -244,7 +254,6 @@ func mostrar(id: StringName) -> Dictionary:
 			GestorSesion.empezar_capa(0)
 			GestorSesion.avanzar(1.0)
 			await _frames(2)
-			_colocar_panel_practica()
 		&"entre_capas_primera":
 			await _con_pieza()
 			GestorSesion.seleccionar_sistema("aeronautico")
@@ -277,7 +286,6 @@ func mostrar(id: StringName) -> Dictionary:
 			controlador.empezar_paso(0)
 			await _frames(3)
 			GestorSesion.avanzar(1.0)
-			_colocar_panel_practica()
 		&"pausa_inicio", &"pausa_ajustes", &"pausa_confirmar":
 			await _pintando(GestorSesion.MODO_APRENDIZAJE)
 			interfaz.abrir_pausa()
@@ -299,18 +307,9 @@ func mostrar(id: StringName) -> Dictionary:
 	return _en(interfaz.panel, interfaz.menu, interfaz.menu.marco_activo(), id)
 
 
-## Pone el panel de la práctica donde lo pone la partida con gafas (data/panel_practica/): con los
-## ojos de un alumno de pie delante de la pieza. Sin esto el panel se quedaría donde lo dejó la
-## cámara de escritorio, y las medidas de legibilidad saldrían de un sitio que en las gafas no es.
-func _colocar_panel_practica() -> void:
-	interfaz.panel.global_transform = interfaz.transformacion_panel_practica(ojos_de_pie(), true)
-
-
 ## Los ojos de un alumno con la estatura por defecto, de pie en su sitio de la cabina.
 func ojos_de_pie() -> Vector3:
-	var jugador := ConfiguracionJugador.por_defecto()
-	return principal.get("cabina").obtener_punto_alumno().origin \
-			+ Vector3.UP * jugador.estatura_defecto_m * jugador.proporcion_ojos_estatura
+	return interfaz.contexto_anclaje().ojos()
 
 
 func _en(panel_3d: PanelMenu3D, raiz: Control, marco: MarcoMenu, id: StringName) -> Dictionary:

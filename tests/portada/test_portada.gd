@@ -116,6 +116,37 @@ func test_la_portada_pasa_de_la_entrada_al_menu() -> void:
 	assert_almost_eq(portada.titulo.progreso, 1.0, 0.001, "el título se ha pintado entero")
 
 
+## El panel del menú principal va anclado a una pared de la cabina, como todos los paneles de menú: lleva
+## el componente de anclaje (RegistroPaneles), está acoplado en su sitio de la pared, y sin gafas la
+## cámara se queda mirando el panel con el menú a la vista.
+func test_el_panel_de_la_portada_esta_anclado_a_la_pared_y_la_camara_lo_ve() -> void:
+	# En una ventana de 1280 × 720, como las del PC.
+	var vista := SubViewport.new()
+	vista.size = Vector2i(1280, 720)
+	vista.own_world_3d = true
+	add_child_autofree(vista)
+	var portada := ESCENA_PORTADA.instantiate() as Portada
+	portada.configurar(_configuracion, AjustesJugador.compartidos())
+	vista.add_child(portada)
+	await wait_physics_frames(2)
+	assert_not_null(portada.panel.anclaje, "lleva el componente")
+	assert_eq(portada.panel.anclaje.id, RegistroPaneles.PORTADA)
+	assert_true(portada.panel.anclaje.acoplado, "nace acoplado")
+	assert_eq(RegistroPaneles.sin_componente(get_tree()), [], "ningún panel de la portada sin componente")
+	var esperado := portada.panel.anclaje.transformacion_acoplada()
+	assert_true(portada.panel.global_transform.origin.is_equal_approx(esperado.origin), "en su sitio de la pared")
+	assert_gt(portada.panel.global_transform.basis.get_scale().x, 1.5, "y grande")
+	# Con el menú a la vista, la cámara de escritorio lo tiene dentro de la imagen.
+	portada.saltar_intro()
+	for k in 40:
+		portada.avanzar(0.1)
+	var camara := portada.rig.camara_escritorio
+	camara.aplicar()
+	var puntos := CalculoAnclaje.puntos_del_panel(portada.panel.global_transform, portada.panel.tamano_m)
+	for punto in puntos:
+		assert_true(camara.is_position_in_frustum(punto), "el panel entero se ve desde la cámara del menú (%s)" % punto)
+
+
 func test_saltar_la_entrada_con_un_clic() -> void:
 	var portada := ESCENA_PORTADA.instantiate() as Portada
 	portada.configurar(_configuracion, AjustesJugador.compartidos())

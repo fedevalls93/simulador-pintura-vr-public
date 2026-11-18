@@ -28,7 +28,9 @@ const ACENTO_ALTO_M := 0.008
 ## Si false, los punteros lo ignoran.
 @export var interactivo: bool = true
 ## Si el alumno lo puede coger con el grip del mando libre (o la rueda pulsada) y
-## dejarlo donde quiera.
+## dejarlo donde quiera. Todo panel agarrable lleva el componente de anclaje a la pared
+## (AnclajePanel, ui/anclaje/); el único que no se agarra es el menú de mano
+## (RegistroPaneles).
 @export var agarrable: bool = true
 
 ## Veces por segundo que se redibuja la interfaz (0 = en cada frame). La pone el
@@ -36,7 +38,12 @@ const ACENTO_ALTO_M := 0.008
 ## un evento del puntero se redibuja enseguida, así que responde igual.
 var frecuencia_redibujado_hz: float = 0.0
 var viewport: SubViewport = null
+## El componente que lo ancla a la pared de la cabina (null en el menú de mano).
+var anclaje: AnclajePanel = null
 var _desde_redibujado_s: float = 0.0
+## Todo lo que se ve del panel (pantalla, marco y franja): se encoge en vertical al abrirse la
+## portada como una persiana (establecer_apertura) sin tocar la escala del panel.
+var _visual: Node3D = null
 var _pantalla: MeshInstance3D = null
 var _contenido_pendiente: Control = null
 var _ultimo_pixel: Vector2 = Vector2(-1.0, -1.0)
@@ -64,6 +71,9 @@ func _ready() -> void:
 		viewport.add_child(_contenido_pendiente)
 		_contenido_pendiente = null
 
+	_visual = Node3D.new()
+	_visual.name = "Visual"
+	add_child(_visual)
 	var quad := QuadMesh.new()
 	quad.size = tamano_m
 	var material := StandardMaterial3D.new()
@@ -75,7 +85,7 @@ func _ready() -> void:
 	_pantalla.mesh = quad
 	_pantalla.material_override = material
 	_pantalla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_pantalla)
+	_visual.add_child(_pantalla)
 	_crear_marco()
 	if not is_visible_in_tree():
 		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -102,20 +112,6 @@ func _aplicar_resolucion_logica() -> void:
 	else:
 		viewport.size_2d_override = Vector2i.ZERO
 		viewport.size_2d_override_stretch = false
-
-
-## Pone el panel a distancia_m delante de una cámara, a la altura de los ojos menos
-## bajada_m y mirándola (solo gira sobre la vertical: no se tumba si se mira al suelo).
-func colocar_delante_de(camara: Node3D, distancia_m: float, bajada_m: float = 0.0) -> void:
-	if camara == null:
-		return
-	var ojos := camara.global_position
-	var delante := -camara.global_transform.basis.z
-	delante.y = 0.0
-	delante = delante.normalized() if not delante.is_zero_approx() else Vector3.FORWARD
-	var posicion := ojos + delante * distancia_m + Vector3.DOWN * bajada_m
-	# La cara visible (+Z) mira hacia los ojos.
-	global_transform = Transform3D(Basis.looking_at(delante, Vector3.UP), posicion)
 
 
 ## Cada cuánto se redibuja (veces por segundo; 0 = en cada frame).
@@ -168,6 +164,13 @@ func establecer_contenido(contenido: Control) -> void:
 		_contenido_pendiente = contenido
 	else:
 		viewport.add_child(contenido)
+
+
+## Abre o cierra la «persiana» del panel (0 = cerrado, 1 = abierto): solo cambia cómo se ve, no su
+## tamaño ni su escala. La usa la portada al aparecer el menú.
+func establecer_apertura(apertura: float) -> void:
+	if _visual != null:
+		_visual.scale = Vector3(1.0, maxf(0.02, apertura), 1.0)
 
 
 ## Dónde corta un rayo (coordenadas globales) a la pantalla.
@@ -286,7 +289,7 @@ func _crear_marco() -> void:
 	material.metallic = 0.4
 	material.roughness = 0.55
 	marco.material_override = material
-	add_child(marco)
+	_visual.add_child(marco)
 	# Franja amarilla en el canto superior: misma seña que la cabecera de la interfaz.
 	var acento := MeshInstance3D.new()
 	acento.name = "Acento"
@@ -298,4 +301,4 @@ func _crear_marco() -> void:
 	material_acento.albedo_color = TemaIndustrial.ACENTO
 	material_acento.roughness = 0.5
 	acento.material_override = material_acento
-	add_child(acento)
+	_visual.add_child(acento)

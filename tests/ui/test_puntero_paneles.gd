@@ -2,8 +2,10 @@ extends GutTest
 ## El rayo apunta donde se activa: para cada panel (todos los menús de tests/ui/recorrido_menus.gd,
 ## con los paneles flotantes a la resolución reducida de las Pico) se lanza un rayo oblicuo, como
 ## el de un mando, al centro de cada botón y se comprueba que el que se pulsa es ESE botón y no
-## otro. Y el botón de menú y Atrás cierran la pausa sin apuntar. La pausa que se abre al quitarse
-## las gafas está en tests/ui/test_pausa_gafas_puntero.gd.
+## otro. Se hace con cada panel del registro (RegistroPaneles) ACOPLADO a la pared de la cabina (lejos,
+## grande) y SUELTO (llevado delante del alumno y dejado donde sea), con el botón «Volver a la pared» a
+## la vista. Y el botón de menú y Atrás cierran la pausa sin apuntar. La pausa que se abre al quitarse
+## las gafas y tras recentrar está en tests/ui/test_pausa_gafas_puntero.gd.
 
 const Recorrido := preload("res://tests/ui/recorrido_menus.gd")
 ## Desde dónde sale el rayo: delante del panel, algo a un lado y por encima (m).
@@ -114,12 +116,64 @@ func test_el_rayo_al_centro_de_cada_boton_aprieta_ese_boton_en_todos_los_menus()
 	for id in Recorrido.ids():
 		var m: Dictionary = await _recorrido.mostrar(id)
 		var panel: PanelMenu3D = m["panel"]
-		# La portada se coloca lejos y con animación de entrada: se la deja visible y quieta.
+		# La portada tiene animación de entrada: se la deja visible y quieta.
 		panel.interactivo = true
-		var n := await _pulsar_cada_boton(panel, m["raiz"], m["nombre"])
+		var n := await _pulsar_cada_boton(panel, m["raiz"], m["nombre"] + " (acoplado)")
 		assert_gt(n, 0, "%s: se ha probado algún botón" % m["nombre"])
 		total += n
 	assert_gt(total, 60, "se han probado muchos botones")
+
+
+## Lo mismo con el panel SUELTO: el alumno lo coge de la pared, lo lleva delante de él y lo deja. El rayo
+## acierta en cada botón de los menús y también en «Volver a la pared».
+func test_el_rayo_acierta_en_cada_boton_con_el_panel_suelto() -> void:
+	var total := 0
+	for id in Recorrido.ids():
+		var m: Dictionary = await _recorrido.mostrar(id)
+		var panel: PanelMenu3D = m["panel"]
+		if panel.anclaje == null:
+			# El menú de mano (fuera del registro): no se suelta, va en la muñeca.
+			assert_eq(id, &"mano_aprendizaje" if id == &"mano_aprendizaje" else &"mano_examen")
+			continue
+		panel.interactivo = true
+		_dejar_suelto(panel)
+		assert_false(panel.anclaje.acoplado, "%s: el panel está suelto" % m["nombre"])
+		var n := await _pulsar_cada_boton(panel, m["raiz"], m["nombre"] + " (suelto)")
+		assert_gt(n, 0, "%s: se ha probado algún botón" % m["nombre"])
+		total += n
+		# «Volver a la pared» también se acierta con el rayo (suelto es cuando se ve).
+		assert_true(panel.anclaje.boton_volver_visible(), "%s: «Volver a la pared» se ve con el panel suelto" % m["nombre"])
+		var asa := panel.anclaje.asa
+		await get_tree().process_frame
+		var n_volver := await _pulsar_cada_boton(asa, asa.get_node("Interfaz").get_child(0) as Control, m["nombre"] + " (asa)")
+		assert_eq(n_volver, 1, "%s: el rayo acierta en «Volver a la pared»" % m["nombre"])
+		panel.anclaje.volver_a_la_pared()
+	assert_gt(total, 60, "se han probado muchos botones")
+
+
+## Los paneles acoplados están lejos (a unos 2,5 m de los ojos): dentro del alcance del rayo del mando.
+func test_los_paneles_acoplados_estan_al_alcance_del_rayo_del_mando() -> void:
+	var alcance := PunteroMando.new().alcance_m
+	var contexto := _interfaz().contexto_anclaje()
+	for id: StringName in RegistroPaneles.IDS:
+		var t := CalculoAnclaje.transformacion_acoplada(contexto, _interfaz().configuracion_anclajes, _interfaz().configuracion_anclajes.ficha(id))
+		# El mando va a ~0,5 m de los ojos: aun así llega con holgura.
+		assert_lt(contexto.ojos().distance_to(t.origin) + 0.5, alcance, "«%s» al alcance del rayo (%.1f m)" % [id, alcance])
+
+
+## Deja el panel suelto, delante del alumno: lo coge con una mano que lo apunta desde los ojos, mueve la
+## mano hasta que se suelta de la pared, y lo deja lejos de su zona (queda suelto).
+func _dejar_suelto(panel: PanelMenu3D) -> void:
+	var ojos := _interfaz().contexto_anclaje().ojos()
+	var origen := ojos + Vector3(0.0, -0.3, 0.0)
+	var estado := {"pose": Transform3D(Basis.looking_at((panel.global_position - origen).normalized(), Vector3.UP), origen)}
+	assert_true(panel.anclaje.coger(func() -> Transform3D: return estado["pose"]))
+	# La mano gira hacia delante del alumno (lejos de la pared donde está el anclaje).
+	var delante := -_interfaz().contexto_anclaje().pie.basis.z
+	estado["pose"] = Transform3D(Basis.looking_at(delante, Vector3.UP), origen)
+	for k in 10:
+		panel.anclaje._process(0.1)
+	panel.anclaje.soltar()
 
 
 ## Los paneles flotantes se dibujan con el 75 % de los píxeles (Pico): el rayo tiene que

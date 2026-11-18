@@ -6,6 +6,7 @@ extends Node3D
 ##   obtener_punto_pieza()  -> dónde se coloca la pieza.
 ##   obtener_punto_alumno() -> dónde aparece el alumno.
 ##   obtener_aabb_interior() -> caja interior de la cabina (suelo a techo).
+##   obtener_altura_pared_m() -> hasta dónde sube la pared recta (después viene el chaflán).
 ##   luces() / luz_simple()  -> luces del techo y luz única de las Pico.
 ## No usa EventBus. Escucha Calidad.preset_aplicado para ajustar luces, reflejos y
 ## entorno (aplicar_calidad).
@@ -46,6 +47,14 @@ func obtener_aabb_interior() -> AABB:
 	if _geometria.has_method(&"aabb_interior"):
 		return global_transform * (_geometria.call(&"aabb_interior") as AABB)
 	return AABB()
+
+
+## Hasta dónde sube la pared recta (m): por encima, las paredes laterales se doblan en chaflán hacia el
+## techo. Los paneles de menú no pasan de ahí (ui/anclaje/).
+func obtener_altura_pared_m() -> float:
+	if _geometria.has_method(&"altura_pared_recta_m"):
+		return float(_geometria.call(&"altura_pared_recta_m"))
+	return obtener_aabb_interior().size.y
 
 
 ## Los focos del techo de la cabina. Solo iluminan la pieza y la pistola: la cabina lleva

@@ -1,11 +1,8 @@
 extends GutTest
-## Panel de la práctica (reloj, ayudas y mapa de calor en directo): dónde va (data/panel_practica/),
-## el mapa de calor grande con su leyenda, y lo que cuesta (docs/rendimiento.md).
+## Panel de la práctica (reloj, ayudas y mapa de calor en directo): el mapa de calor grande con su
+## leyenda (data/panel_practica/) y lo que cuesta (docs/rendimiento.md).
 
 const Fabrica := preload("res://tests/evaluacion/fabrica_sesiones.gd")
-
-const OJOS := Vector3(0.0, 1.6, 1.4)
-const PIEZA := Vector3(0.0, 0.0, 0.0)
 
 
 func after_each() -> void:
@@ -16,51 +13,12 @@ func _config() -> ConfiguracionPanelPractica:
 	return ConfiguracionPanelPractica.por_defecto()
 
 
-# --- Dónde va el panel ---------------------------------------------------------------------
+# --- La ficha ------------------------------------------------------------------------------
 
+## Dónde va el panel (pared, altura, tamaño) está en data/anclaje_paneles/ y lo prueba
+## tests/ui/test_anclaje_paneles.gd.
 func test_la_ficha_del_panel_de_la_practica_es_valida() -> void:
 	assert_eq(_config().validar(), PackedStringArray())
-
-
-func test_con_la_pistola_a_la_derecha_el_panel_va_a_la_izquierda_y_por_debajo() -> void:
-	var c := _config()
-	var t := c.transformacion(OJOS, PIEZA, true, true, 1.1)
-	var hacia_pieza := (PIEZA - OJOS)
-	hacia_pieza.y = 0.0
-	hacia_pieza = hacia_pieza.normalized()
-	var izquierda := Vector3.UP.cross(hacia_pieza)
-	var relativo := t.origin - OJOS
-	assert_gt(relativo.dot(izquierda), 0.1, "a la izquierda del alumno (la mano libre)")
-	assert_lt(relativo.y, -c.bajada_vr_m + 0.01, "por debajo de la vista")
-	assert_gt(relativo.dot(hacia_pieza), 0.1, "y por delante, no a su lado del todo")
-	var horizontal := Vector3(relativo.x, 0.0, relativo.z).length()
-	assert_almost_eq(horizontal, c.distancia_vr_m, 0.001, "a la distancia de la ficha")
-
-
-func test_con_la_pistola_a_la_izquierda_el_panel_se_espeja() -> void:
-	var c := _config()
-	var a := c.transformacion(OJOS, PIEZA, true, true, 1.1).origin - OJOS
-	var b := c.transformacion(OJOS, PIEZA, true, false, 1.1).origin - OJOS
-	assert_almost_eq(a.x, -b.x, 0.001, "espejo respecto al eje alumno → pieza")
-	assert_almost_eq(a.y, b.y, 0.001)
-
-
-func test_el_panel_mira_al_alumno_y_tiene_el_ancho_de_la_ficha() -> void:
-	var c := _config()
-	var t := c.transformacion(OJOS, PIEZA, true, true, 1.1)
-	var hacia_ojos := (OJOS - t.origin).normalized()
-	assert_gt(t.basis.z.normalized().dot(hacia_ojos), 0.9, "la cara visible (+Z) mira a los ojos")
-	assert_almost_eq(t.basis.x.length() * 1.1, c.ancho_vr_m, 0.001, "ancho en metros")
-
-
-func test_el_panel_va_donde_dice_la_ficha_en_la_interfaz() -> void:
-	var interfaz := load("res://ui/interfaz_sesion.tscn").instantiate() as InterfazSesion
-	interfaz.mostrar_panel_profesor = false
-	add_child_autofree(interfaz)
-	await wait_process_frames(2)
-	var t := interfaz.transformacion_panel_practica(OJOS, true)
-	var esperado := interfaz.configuracion_panel_practica.transformacion(OJOS, interfaz.global_position, true, true, interfaz.panel.tamano_m.x)
-	assert_almost_eq(t.origin.distance_to(esperado.origin), 0.0, 0.001)
 
 
 # --- El mapa de calor en directo -----------------------------------------------------------
