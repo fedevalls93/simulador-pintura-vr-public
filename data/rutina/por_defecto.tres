@@ -144,11 +144,11 @@ periodo_textura_probeta_s = 0.2
 sitio_trapo_m = Vector2(-0.18, 0.19)
 
 ; --- Purgar la pistola ---
-; PENDIENTE VALIDAR (Fede): el residuo de la pistola baja como exp(−ml ÷ 3) con la pintura que sale al cubo (3 ml = 1/e; con la
-; pistola de serie, ~1,3 s a caudal máximo). La purga es buena con un residuo de 0,05 o menos (unos 9 ml, ~4 s). Con la pistola
-; sin limpiar (restos del intento o de la capa anterior) hace falta purgar el doble. Se apunta al cubo desde menos de 25 cm.
-; Provisional (docs/propuesta-fase-3d.md, apartado 4, paso 3); purgar con disolvente: libro, ud. 3, p. 77.
-ml_purga = 3.0
+; PENDIENTE VALIDAR (Fede): el residuo de la pistola baja como exp(−ml ÷ 1,9) con la pintura que sale al cubo (1,9 ml = 1/e; con la
+; pistola de serie, ~0,85 s a caudal máximo). La purga es buena con un residuo de 0,05 o menos (unos 5,7 ml, ~2,5 s: Fede pidió 2–3 s).
+; Con la pistola sin limpiar (restos de la capa anterior de un sistema) hace falta purgar el doble (~5 s). Se apunta al cubo desde menos
+; de 25 cm. Provisional (docs/propuesta-fase-3d.md, apartado 4, paso 3); purgar con disolvente: libro, ud. 3, p. 77.
+ml_purga = 1.9
 residuo_bueno = 0.05
 factor_purga_sin_limpiar = 2.0
 distancia_maxima_cubo_m = 0.25

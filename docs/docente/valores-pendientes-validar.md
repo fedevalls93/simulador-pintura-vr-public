@@ -430,8 +430,8 @@ gafas puestas. Explicación: [`data/rutina/README.md`](../../data/rutina/README.
 
 | Valor | Por defecto | Qué hace |
 |---|---|---|
-| Purga: `ml_purga` / residuo bueno | 3 ml / 0,05 | El residuo de la pistola baja como e^(−ml ÷ 3) con la pintura que sale **al cubo**; la purga es buena con 0,05 o menos (~9 ml, **~4 s** con la pistola de serie a 135 ml/min) |
-| Pistola sin limpiar: factor de purga | ×2 | Si viene sin limpiar (restos del intento o de la capa anterior) hace falta purgar el doble hasta que se frota con el trapo (**~8 s**) |
+| Purga: `ml_purga` / residuo bueno | 1,9 ml / 0,05 | El residuo de la pistola baja como e^(−ml ÷ 1,9) con la pintura que sale **al cubo**; la purga es buena con 0,05 o menos (~5,7 ml, **~2,5 s** con la pistola de serie a 135 ml/min; **decidido por Fede: 2–3 s**) |
+| Pistola sin limpiar: factor de purga | ×2 | Solo entre capas de un sistema: si la pistola viene sin limpiar de la capa anterior hace falta purgar el doble hasta que se frota con el trapo (**~5 s**). Entre intentos («Repetir») y con alumno nuevo llega limpia |
 | Distancia al cubo | 25 cm | La boquilla tiene que apuntar a la boca del cubo (radio 9 cm) desde menos de 25 cm |
 | Limpiar la boquilla | 720° (2 vueltas) de giro acumulado con la boquilla a menos de 20 cm del centro de la boca del cubo | En escritorio, la rueda gira 30° por muesca (24 muescas) |
 | Limpiar la pistola con el trapo | 50 cm de frotado con el trapo a menos de 6 cm de la boquilla; a más de 1 m/s cuenta la mitad | Quita los restos |

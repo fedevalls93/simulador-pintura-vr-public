@@ -148,7 +148,7 @@ radio y la densidad pasa de `agrupacion_densidad_minima_dm2`; (3) cada zona cone
 (4) solo cuenta si el área llega a `area_minima_defecto_cm2` del nivel y resta `penalizacion_defectos["mota"]` (0,2) × `factor_penalizacion_defectos` ×
 gravedad (área y densidad) × peso de la zona. Los tres valores de agrupación y el peso están en `data/evaluacion/por_defecto.tres`. El defecto lleva
 `origen = "rutina"`, `paso` (`purga`, o `limpieza` si la pistola venía sin limpiar) y su causa en el estilo del libro: *«pistola sin purgar (purgaste
-0,9 s; hacen falta unos 4 s). Salen en las primeras pasadas»*. En Fácil (`niveles_sin_descuento`) se enseña igual y resta 0; en examen resta siempre.
+0,9 s; hacen falta unos 3 s). Salen en las primeras pasadas»*. En Fácil (`niveles_sin_descuento`) se enseña igual y resta 0; en examen resta siempre.
 
 La **boquilla sucia** (abanico torcido) no es un defecto nuevo: la carga irregular sale por las métricas de siempre y a la causa de la falta o el exceso
 de espesor se le añade *«abanico torcido (boquilla sucia); no hiciste la prueba de abanico»* (`paso = "probeta"`). El informe (JSON y CSV) lleva los pasos

@@ -291,7 +291,7 @@ func test_la_primera_vez_la_pistola_viene_limpia() -> void:
 	assert_almost_eq(est.residuo_pistola(), 1.0, 0.0001, "hay que purgar")
 
 
-func test_tras_pintar_repetir_del_mismo_alumno_empieza_con_la_pistola_sucia_en_cualquier_nivel() -> void:
+func test_repetir_del_mismo_alumno_recibe_la_pistola_limpia() -> void:
 	_preparar_gestor("facil")
 	_gestor.pedir_mesa(true)
 	_gestor.registrar_mezcla(240.0, 80.0, 0.0, 0.0)
@@ -299,27 +299,64 @@ func test_tras_pintar_repetir_del_mismo_alumno_empieza_con_la_pistola_sucia_en_c
 	assert_true(_gestor.repetir())
 	_gestor.pedir_mesa(true)
 	var est: EstadoRutina = _gestor.estado_mesa()
-	assert_true(est.pistola_sin_limpiar, "no la limpió: el intento siguiente empieza con restos")
+	assert_false(est.pistola_sin_limpiar, "entre intentos, la pistola llega limpia (el sistema normal: purgar como siempre)")
+	assert_false(est.boquilla_sucia)
+	assert_almost_eq(est.residuo_pistola(), 1.0, 0.0001, "hay que purgar como siempre")
+	assert_almost_eq(est.ml_purga_necesarios(), cfg.ml_purga * log(20.0), 0.01)
+
+
+func test_entre_capas_de_un_sistema_la_pistola_viene_sucia_en_cualquier_nivel() -> void:
+	_preparar_gestor("facil")
+	_gestor._pistola_sucia = true
+	_gestor._pistola_restos_de = "la imprimación"
+	_gestor._pistola_asimetria = 0.3
+	var est: EstadoRutina = _gestor._estado_nuevo(Fichas.producto("imprimacion_epoxi"), 1)
+	assert_true(est.pistola_sin_limpiar)
 	assert_true(est.boquilla_sucia)
-	assert_false(est.boquilla_sembrada, "por su propio fallo, no sembrada")
+	assert_false(est.boquilla_sembrada)
 	assert_gt(est.asimetria_abanico(), 0.0)
-	assert_gt(est.ml_purga_necesarios(), 3.0 * log(20.0), "hace falta purgar más")
+	assert_gt(est.ml_purga_necesarios(), cfg.ml_purga * log(20.0), "hace falta purgar más")
+	var primera: EstadoRutina = _gestor._estado_nuevo(Fichas.producto("imprimacion_epoxi"), 0)
+	assert_false(primera.pistola_sin_limpiar, "la primera capa llega limpia")
 
 
-func test_limpiarla_en_la_mesa_la_deja_como_nueva() -> void:
+func test_limpiarla_en_la_mesa_entre_capas_la_deja_como_nueva() -> void:
 	_preparar_gestor("facil")
-	_gestor.pedir_mesa(true)
-	_gestor.registrar_mezcla(240.0, 80.0, 0.0, 0.0)
-	_pintar_y_terminar()
-	assert_true(_gestor.repetir())
-	_gestor.pedir_mesa(true)
-	var est: EstadoRutina = _gestor.estado_mesa()
+	_gestor._pistola_sucia = true
+	_gestor._pistola_asimetria = 0.3
+	var est: EstadoRutina = _gestor._estado_nuevo(Fichas.producto("imprimacion_epoxi"), 1)
+	est.pedida = true
+	_gestor._rutinas[1] = est
+	_gestor.pedir_mesa(true, 1)
 	_gestor.registrar_limpieza(cfg.frotado_minimo_m + 0.01, cfg.giro_limpiar_boquilla_grados + 1.0)
 	assert_true(est.limpieza_trapo_hecha)
 	assert_true(est.boquilla_limpiada)
 	assert_false(est.restos_pendientes())
 	assert_eq(est.asimetria_abanico(), 0.0, "la boquilla limpia deja el abanico simétrico")
-	assert_almost_eq(est.ml_purga_necesarios(), 3.0 * log(20.0), 0.01)
+	assert_almost_eq(est.ml_purga_necesarios(), cfg.ml_purga * log(20.0), 0.01)
+
+
+func test_el_boton_de_limpiar_la_pistola_de_resultados() -> void:
+	_preparar_gestor("medio")
+	_gestor.pedir_mesa(true)
+	_gestor.registrar_mezcla(240.0, 80.0, 0.0, 0.0)
+	_pintar_y_terminar()
+	assert_true(_gestor.puede_limpiar_pistola(), "tras pintar, en resultados")
+	assert_false(_gestor.pistola_limpiada_al_terminar())
+	assert_true(_gestor.limpiar_pistola_al_terminar())
+	assert_false(_gestor.puede_limpiar_pistola())
+	assert_true(_gestor.pistola_limpiada_al_terminar())
+	assert_false(_gestor.limpiar_pistola_al_terminar(), "una vez")
+
+
+func test_sin_rutina_no_hay_boton_de_limpiar_la_pistola() -> void:
+	_preparar_gestor("medio")
+	_gestor.configuracion.rutina_fisica_activa = false
+	assert_true(_gestor.iniciar_sesion())
+	_gestor.avanzar(3.01)
+	_gestor.terminar_sesion()
+	_gestor._cambiar_estado(_gestor.ESTADO_RESULTADOS)
+	assert_false(_gestor.puede_limpiar_pistola())
 
 
 func test_nunca_pasa_al_alumno_siguiente() -> void:
@@ -398,3 +435,16 @@ func test_en_medio_aviso_de_purga_una_vez_por_capa_y_en_dificil_no() -> void:
 	assert_eq(_gestor.aviso_oreo().find("purgado"), -1, "el aviso se va a los 8 s y no vuelve")
 	EventBus.telemetria_pistola_actualizada.emit(m)
 	assert_eq(_gestor.aviso_oreo().find("purgado"), -1, "una vez por capa")
+
+
+func test_la_pantalla_de_resultados_tiene_el_boton_y_el_aviso_de_la_pistola() -> void:
+	var pantalla := PantallaResultados.new(null)
+	add_child_autofree(pantalla)
+	var caja := VBoxContainer.new()
+	pantalla.add_child(caja)
+	pantalla._anadir_limpiar_pistola(caja)
+	assert_not_null(pantalla.boton_limpiar_pistola)
+	assert_string_contains(pantalla.etiqueta_pistola.text, "Pistola sin limpiar")
+	assert_string_contains(pantalla.boton_limpiar_pistola.text.to_lower(), "limpiar la pistola")
+	# Sin resultados de una práctica con rutina, el botón no se puede pulsar.
+	assert_true(pantalla.boton_limpiar_pistola.disabled)

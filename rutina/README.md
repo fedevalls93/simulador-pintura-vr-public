@@ -87,7 +87,7 @@ Todo con las manos y con el mismo código con mandos y con ratón (`EntradaMano`
 | Paso | Con los mandos | Con ratón y teclado |
 |---|---|---|
 | **Coger la pistola** del gancho | Mano de la pistola cerca del gancho + **agarre** | Tecla **G** (también la cuelga) |
-| **Purgar** | Apuntar la boquilla al **cubo** (a menos de 25 cm) y **gatillo**: el chorro baja el residuo de la pistola (3 ml = 1/e; ~4 s) | Apuntar y clic |
+| **Purgar** | Apuntar la boquilla al **cubo** (a menos de 25 cm) y **gatillo**: el chorro baja el residuo de la pistola (1,9 ml = 1/e; ~2,5 s) | Apuntar y clic |
 | **Limpiar la boquilla** | Con la boquilla en el cubo, **girar la muñeca** 720° (acumulado; se puede soltar y volver) | La **rueda** (30° por muesca) con la boquilla en el cubo |
 | **Limpiar la pistola** | Coger el **trapo con disolvente** y frotar la boquilla (50 cm, a menos de 6 cm) | Clic en el trapo y **arrastrar** sobre la boquilla |
 | **Prueba de abanico** | Una pasada o un disparo corto sobre la **probeta** a 8–20 cm | Apuntar a la probeta y clic |
@@ -108,10 +108,12 @@ Todo con las manos y con el mismo código con mandos y con ratón (`EntradaMano`
 - **Residuo** = `exp(−ml al cubo ÷ ml_purga)`; con la pistola sin limpiar hace falta purgar el doble hasta frotarla con el trapo. La **carga de suciedad** `s`
   con la que se pinta es ese residuo, que sigue bajando con la pintura que sale; saca **motas** en los sitios con `u < s` (`paint/`, `SitiosDefectos`;
   `docs/propuesta-fase-3d.md`, 3.6). Purga buena (0,05) → casi ninguna; sin purgar → motas en las primeras pasadas.
-- **Boquilla sucia**: sembrada al azar (1 de cada 4 en Medio y Difícil, nunca en Fácil) o por no haber limpiado la pistola en el intento anterior (**cualquier nivel**):
+- **Boquilla sucia**: sembrada al azar (1 de cada 4 en Medio y Difícil, nunca en Fácil) o por venir sin limpiar de la capa anterior de un sistema (**cualquier nivel**):
   el abanico sale torcido (asimetría 20–40 %). La probeta lo enseña; limpiar la boquilla (720°) lo arregla y pone papel nuevo.
-- **Después de pintar la pistola queda sucia** (restos del producto y boquilla sin limpiar): «Repetir» del mismo alumno, o la capa siguiente de un sistema,
-  empiezan así; **nunca pasa al alumno siguiente**. `GestorSesion._ensuciar_pistola()`.
+- **Después de pintar la pistola queda sucia** (restos del producto y boquilla sin limpiar): la **capa siguiente de un sistema** empieza así si no la limpia en la
+  mesa (hace falta purgar el doble). **Entre intentos («Repetir») y con un alumno nuevo la pistola llega limpia** (decisión de Fede, 18 nov). En
+  resultados, el botón **«Limpiar la pistola»** y su aviso («en el taller, la siguiente pintura saldría con motas») son lo que se hace al terminar; no cambian la
+  nota ni el informe. `GestorSesion._ensuciar_pistola()`, `limpiar_pistola_al_terminar()`.
 - Niveles: Fácil, barra de «limpio» en el cubo, elipse ideal en la probeta y sin restar; Medio, aviso «¿Has purgado la pistola?» (una vez por capa, en
   aprendizaje); Difícil y examen, nada. Presupuesto (`tests/rendimiento/`): **+16 mallas, ~+1.450 triángulos, 6 materiales** y 1 textura de 8 KB.
 

@@ -62,7 +62,7 @@ gafas puestas. Para **apagar toda la rutina**: `rutina_fisica_activa = false` en
 **Qué hace el alumno.** En la mesa hay ahora un **cubo de purga**, una **probeta** (un papel de enmascarar en un soporte) y un **trapo con disolvente**; la
 pistola cuelga de su **gancho** y se **coge** con la mano de la pistola (agarre, acercándola). Con ratón y teclado: **G** coge o cuelga la pistola.
 
-1. **Purgar:** apuntar la pistola al cubo y apretar el gatillo hasta que sale limpia (unos **4 segundos** con la pistola de serie; el chorro pasa del
+1. **Purgar:** apuntar la pistola al cubo y apretar el gatillo hasta que sale limpia (unos **2,5 segundos** con la pistola de serie; el chorro pasa del
    gris del disolvente al color del producto). Si la pistola viene **sin limpiar**, hace falta el doble.
 2. **Limpiar la boquilla:** con la boquilla dentro del cubo, **girar la muñeca dos vueltas**. Con el ratón, la rueda gira la boquilla (30° por muesca).
 3. **Limpiar la pistola:** coger el **trapo** y **frotar la boquilla** (medio metro de frotado en total). Con el ratón, clic en el trapo y arrastrar.
@@ -73,12 +73,11 @@ pistola cuelga de su **gancho** y se **coge** con la mano de la pistola (agarre,
 
 | Fallo | Qué sale en la pintura | Qué dice el informe |
 |---|---|---|
-| Pistola sin purgar (o purgada a medias) | **Motas** (granos de ~1 mm) **en las primeras pasadas**: tantas más cuanto menos se purgó; con una purga buena, casi ninguna | «Motas … (zona afectada 14 cm², 9 motas): pistola sin purgar (purgaste 0,9 s; hacen falta unos 4 s). Salen en las primeras pasadas» |
+| Pistola sin purgar (o purgada a medias) | **Motas** (granos de ~1 mm) **en las primeras pasadas**: tantas más cuanto menos se purgó; con una purga buena, casi ninguna | «Motas … (zona afectada 14 cm², 9 motas): pistola sin purgar (purgaste 0,9 s; hacen falta unos 3 s). Salen en las primeras pasadas» |
 | Pistola sin limpiar de antes (restos del intento o de la capa anterior) | Hace falta purgar el doble; si no, motas | «pistola sin limpiar entre capas (restos de la base)» |
-| Boquilla sucia (por no limpiarla, o sembrada al azar 1 de cada 4 veces en Medio y Difícil) | **Abanico torcido**: un lado carga más y la pieza sale con carga irregular (rayas, exceso y falta de espesor) | «… abanico torcido (boquilla sucia); no hiciste la prueba de abanico» |
+| Boquilla sucia (por venir sin limpiar de la capa anterior, o sembrada al azar 1 de cada 4 veces en Medio y Difícil) | **Abanico torcido**: un lado carga más y la pieza sale con carga irregular (rayas, exceso y falta de espesor) | «… abanico torcido (boquilla sucia); no hiciste la prueba de abanico» |
 
-Después de pintar, la pistola **queda sucia**: si el mismo alumno **repite** (o pasa a la capa siguiente) sin limpiarla, empieza con restos y la boquilla torcida.
-**Nunca pasa al alumno siguiente.** Las motas se **agrupan por zona** (una sola mota mide una milésima de cm² y no contaría nunca): lo que se compara con el
+Después de pintar, la pistola **queda sucia**: si el alumno pasa a la **capa siguiente de un sistema** sin limpiarla, empieza con restos y la boquilla torcida. **Entre intentos («Repetir») y con un alumno nuevo llega limpia.** En **resultados** hay un botón **«Limpiar la pistola»** (lo que se hace en el taller al terminar; avisa si no se pulsa, sin restar nota). Las motas se **agrupan por zona** (una sola mota mide una milésima de cm² y no contaría nunca): lo que se compara con el
 «área mínima de defecto» del nivel es el área de la zona. **En Fácil** las motas se enseñan igual pero **no restan**; en Medio y Difícil restan poco (0,2 como
 máximo por defecto: un descuelgue grave resta 0,5); en examen, siempre. **Fácil** tiene además una **barra de «limpio»** en el cubo y la **elipse ideal** dibujada
 en la probeta; **Medio** avisa «¿Has purgado la pistola?» una vez por capa; Difícil y examen, nada.

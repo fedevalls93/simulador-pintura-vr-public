@@ -1000,9 +1000,10 @@ contexto `"rutina"` de `data/controles/`. Tests: `tests/rutina/test_purga.gd`, `
    el reparto de forma lineal, sin cambiar la masa. Cambia `deposito.glsl` (una línea y un parámetro): hay que repetir `test_motor_gpu.gd` con GPU.
 3. **La mancha de la probeta se calcula en otro hilo** (`TareaSegundoPlano`, un lote cada 0,2 s) y el «torcida» se mide al llegar el cálculo. Con el cálculo en
    el hilo principal costaba ~2 ms por fotograma en un PC (unos 10 ms en las Pico).
-4. **No hay aviso «pistola sin limpiar al terminar»** en el informe: limpiar al terminar no tiene dónde hacerse (la mesa solo se abre antes de pintar o con
-   «Rellenar», y entonces no se puede coger la pistola). En su lugar, la consecuencia: tras pintar la pistola **queda sucia** y el intento siguiente del mismo
-   alumno (o la capa siguiente) empieza con restos y la boquilla torcida si no la limpia antes. Ver la pregunta 2 del PR.
+4. **«Limpiar al terminar»** (decisión de Fede, 18 nov): botón **«Limpiar la pistola»** en la pantalla de resultados, con el aviso «pistola sin limpiar: en el taller,
+   la siguiente pintura saldría con motas» (sin restar nota y sin tocar el informe ya hecho). **Entre intentos («Repetir») y con un alumno nuevo la pistola llega
+   limpia** (cambia lo que decía el apartado 10.2: «Repetir» del mismo alumno ya no empieza sucio); la pistola sucia solo se hereda **entre capas de un sistema**.
+   **Tiempo de purga: 2–3 s** (`ml_purga` 1,9 ml → ~2,5 s con la pistola de serie; el doble si viene sin limpiar de la capa anterior).
 5. **El color de las motas** no es el del producto anterior: una mota es solo espesor de más (la pintura no guarda de qué color era cada grano); el informe sí
    dice «restos de la base».
 6. **La probeta cuenta aunque se haga antes de purgar** (la propuesta decía «después de purgar y antes de pintar»): no se ve inconveniente, la prueba sirve igual.

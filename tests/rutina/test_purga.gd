@@ -46,7 +46,7 @@ func _disparar_al_cubo(segundos: float) -> void:
 func _estado(purga_ml := 0.0, purga_s := 0.0) -> EstadoRutina:
 	var e := EstadoRutina.new()
 	e.pedida = true
-	# La pistola de serie (135 ml/min): purgar hasta residuo bueno son unos 9 ml, ~4 s.
+	# La pistola de serie (135 ml/min): purgar hasta residuo bueno son unos 5,7 ml, ~2,5 s.
 	e.aplicar_configuracion(cfg, Fichas.pistola("hvlp_gravedad_1_3"))
 	e.purga_ml = purga_ml
 	e.purga_s = purga_s
@@ -142,11 +142,12 @@ func test_el_residuo_baja_exponencialmente_con_los_ml_purgados() -> void:
 		assert_almost_eq(e.residuo_pistola(), exp(-ml / cfg.ml_purga), 0.0001)
 
 
-func test_la_purga_buena_son_unos_9_ml_y_unos_4_s() -> void:
+func test_la_purga_buena_son_unos_6_ml_y_unos_2_5_s() -> void:
 	var e := _estado()
 	assert_false(e.purga_buena())
-	assert_almost_eq(e.ml_purga_necesarios(), 3.0 * log(20.0), 0.01)
-	assert_almost_eq(e.segundos_purga_necesarios(), 4.0, 0.1)
+	assert_almost_eq(e.ml_purga_necesarios(), cfg.ml_purga * log(20.0), 0.01)
+	assert_almost_eq(e.segundos_purga_necesarios(), 2.5, 0.1)
+	assert_between(e.segundos_purga_necesarios(), 2.0, 3.0)
 	e.purga_ml = e.ml_purga_necesarios()
 	assert_true(e.purga_buena())
 
@@ -210,11 +211,11 @@ func test_el_residuo_de_la_mesa_coincide_con_el_del_estado() -> void:
 
 
 func test_sin_limpiar_hay_que_purgar_el_doble() -> void:
-	var e := _estado(3.0)
+	var e := _estado(cfg.ml_purga)
 	var limpia := e.residuo_pistola()
 	e.pistola_sin_limpiar = true
 	assert_gt(e.residuo_pistola(), limpia)
-	assert_almost_eq(e.ml_purga_necesarios(), 2.0 * 3.0 * log(20.0), 0.01)
+	assert_almost_eq(e.ml_purga_necesarios(), 2.0 * cfg.ml_purga * log(20.0), 0.01)
 	# Con el trapo se limpia y vuelve a hacer falta lo normal.
 	e.limpieza_trapo_hecha = true
 	assert_almost_eq(e.residuo_pistola(), limpia, 0.0001)
@@ -222,9 +223,9 @@ func test_sin_limpiar_hay_que_purgar_el_doble() -> void:
 
 func test_el_texto_de_la_causa_dice_cuanto_se_purgo_y_cuanto_hacia_falta() -> void:
 	var e := _estado(2.0, 0.9)
-	assert_string_contains(e.texto_causa_motas(), "pistola sin purgar (purgaste 0,9 s; hacen falta unos 4 s)")
+	assert_string_contains(e.texto_causa_motas(), "pistola sin purgar (purgaste 0,9 s; hacen falta unos 3 s)")
 	var lineas := "\n".join(e.lineas_pistola())
-	assert_string_contains(lineas, "Purga: 0,9 s en el cubo (2 ml); hacen falta unos 4 s.")
+	assert_string_contains(lineas, "Purga: 0,9 s en el cubo (2 ml); hacen falta unos 3 s.")
 
 
 func test_con_la_purga_buena_la_causa_es_otra_y_la_linea_dice_bien() -> void:

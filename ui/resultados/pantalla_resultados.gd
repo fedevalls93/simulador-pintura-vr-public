@@ -42,6 +42,9 @@ var panel_repeticion: PanelRepeticion = null
 
 ## Línea del resumen de ahorro frente a pintar de verdad (null si no hay resultado).
 var etiqueta_ahorro: Label = null
+## «Limpiar la pistola» (lo que se hace en el taller al terminar) y su aviso, si se pidió la rutina física.
+var boton_limpiar_pistola: Button = null
+var etiqueta_pistola: Label = null
 ## «Antes de pintar»: una línea por paso de la rutina de preparación (null si no se pidió la rutina).
 var etiqueta_rutina: Label = null
 ## Los descuentos mayores de la nota con su motivo.
@@ -120,6 +123,8 @@ func _exit_tree() -> void:
 	if _construccion != null:
 		_construccion.cancelar()
 		_construccion = null
+	if GestorSesion.rutina_cambiada.is_connected(_refrescar_limpiar_pistola):
+		GestorSesion.rutina_cambiada.disconnect(_refrescar_limpiar_pistola)
 
 
 func _mostrar_sin_resultado() -> void:
@@ -208,6 +213,30 @@ func _mostrar_resultado(r: ResultadoEvaluacion) -> void:
 	_pendientes.append(func() -> void: _construir_perdidas(perdidas_col, r))
 
 
+## El aviso «pistola sin limpiar» y el botón «Limpiar la pistola»: al terminar, el alumno limpia la pistola (no cambia la nota ni el informe).
+func _anadir_limpiar_pistola(contenedor: VBoxContainer) -> void:
+	etiqueta_pistola = ComponentesUI.etiqueta("", "Secundario", true)
+	etiqueta_pistola.name = "AvisoPistola"
+	contenedor.add_child(etiqueta_pistola)
+	boton_limpiar_pistola = ComponentesUI.boton("Limpiar la pistola", "Opcion", 64.0)
+	boton_limpiar_pistola.name = "LimpiarPistola"
+	boton_limpiar_pistola.pressed.connect(func() -> void: GestorSesion.limpiar_pistola_al_terminar())
+	contenedor.add_child(boton_limpiar_pistola)
+	if not GestorSesion.rutina_cambiada.is_connected(_refrescar_limpiar_pistola):
+		GestorSesion.rutina_cambiada.connect(_refrescar_limpiar_pistola)
+	_refrescar_limpiar_pistola()
+
+
+func _refrescar_limpiar_pistola() -> void:
+	if boton_limpiar_pistola == null or not is_instance_valid(boton_limpiar_pistola):
+		return
+	var limpiada := GestorSesion.pistola_limpiada_al_terminar()
+	boton_limpiar_pistola.disabled = not GestorSesion.puede_limpiar_pistola()
+	etiqueta_pistola.text = "✓ Pistola limpiada." if limpiada \
+			else "Pistola sin limpiar: en el taller, la siguiente pintura saldría con motas (no resta nota)."
+	etiqueta_pistola.add_theme_color_override("font_color", TemaIndustrial.BIEN if limpiada else TemaIndustrial.AVISO)
+
+
 func _construir_cifras(derecha: VBoxContainer, r: ResultadoEvaluacion, criterios: CriteriosEvaluacion,
 		pieza: FichaPieza, producto: FichaProducto) -> void:
 	var rejilla := GridContainer.new()
@@ -235,6 +264,7 @@ func _construir_perdidas(columna: VBoxContainer, r: ResultadoEvaluacion) -> void
 		consejos.add_child(ComponentesUI.etiqueta("ANTES DE PINTAR", "Rotulo"))
 		etiqueta_rutina = ComponentesUI.etiqueta("\n".join(completo.rutina_lineas), "Secundario", true)
 		consejos.add_child(etiqueta_rutina)
+		_anadir_limpiar_pistola(consejos)
 	if completo != null and not completo.ahorro.is_empty():
 		consejos.add_child(ComponentesUI.etiqueta("AHORRO FRENTE A PINTAR DE VERDAD", "Rotulo"))
 		etiqueta_ahorro = ComponentesUI.etiqueta(texto_ahorro(completo.ahorro), "Secundario", true)

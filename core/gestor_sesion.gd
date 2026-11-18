@@ -226,9 +226,11 @@ var _mesa_rellenando: bool = false
 var _relleno: EstadoRutina = null
 ## La rutina del intento en curso (la que se mandó con EventBus.rutina_aplicada).
 var _rutina_aplicada: EstadoRutina = null
-## La pistola entre intentos del MISMO alumno (fase 3d-2): tras pintar queda sucia (restos del producto y la boquilla sin limpiar) hasta que
-## la limpia en la mesa. Nunca pasa al alumno siguiente (_limpiar_rutina lo olvida).
+## La pistola entre CAPAS de un sistema (fase 3d-2): tras pintar una capa queda sucia (restos del producto y la boquilla sin limpiar) hasta que
+## la limpia en la mesa. Entre intentos («Repetir») y con un alumno nuevo la pistola llega limpia (_limpiar_rutina lo olvida).
 var _pistola_sucia: bool = false
+## true si el alumno ha pulsado «Limpiar la pistola» en resultados tras pintar (si no, el aviso «sin limpiar» sigue).
+var _pistola_limpiada_al_terminar: bool = false
 var _pistola_restos_de: String = ""
 var _pistola_asimetria: float = 0.0
 ## Aviso «¿Has purgado la pistola?» (Medio): ya se ha dado en esta capa y hasta qué segundo de la práctica se enseña.
@@ -1136,13 +1138,15 @@ func _estado_nuevo(prod: FichaProducto, capa: int) -> EstadoRutina:
 	return est
 
 
-## La pistola de un intento nuevo: si viene sin limpiar del intento (o la capa) anterior del mismo alumno, y si la boquilla está sucia: por
-## no haberla limpiado (en cualquier nivel: es su fallo) o «sembrada» al azar (solo en los niveles de data/rutina/: Medio y Difícil).
+## La pistola de un intento nuevo: sin limpiar si viene de la capa anterior de un sistema, y si la boquilla está sucia: por venir sin limpiar
+## de esa capa o «sembrada» al azar (solo en los niveles de data/rutina/: Medio y Difícil).
 func _sembrar_pistola(est: EstadoRutina, capa: int) -> void:
-	est.pistola_sin_limpiar = _pistola_sucia
-	est.restos_de = _pistola_restos_de if _pistola_sucia else ""
 	est.entre_capas = capa > 0
-	if _pistola_sucia:
+	# Solo entre capas de un sistema se hereda la pistola sucia; la primera capa, un producto suelto y «Repetir» la reciben limpia.
+	var hereda := _pistola_sucia and capa > 0
+	est.pistola_sin_limpiar = hereda
+	est.restos_de = _pistola_restos_de if hereda else ""
+	if hereda:
 		est.boquilla_sucia = true
 		est.boquilla_asimetria = _pistola_asimetria
 		return
@@ -1197,6 +1201,7 @@ func _estado_para_pintar() -> EstadoRutina:
 ## Olvida lo preparado (la mezcla, el modo «Practicar la rutina») y cierra la mesa: otro alumno o volver al menú.
 func _limpiar_rutina() -> void:
 	_pistola_sucia = false
+	_pistola_limpiada_al_terminar = false
 	_pistola_restos_de = ""
 	_pistola_asimetria = 0.0
 	_rutinas.clear()
@@ -1516,16 +1521,38 @@ func _al_recibir_telemetria(telemetria: TelemetriaPistola) -> void:
 		sistema_cambiado.emit()
 
 
-## Tras pintar, la pistola queda sucia (restos de este producto, boquilla sin limpiar) hasta que el alumno la limpia en la mesa: el intento
-## siguiente (Repetir) o la capa siguiente del MISMO alumno empieza así. Nunca pasa al alumno siguiente.
+## Tras pintar, la pistola queda sucia (restos de este producto, boquilla sin limpiar). La capa siguiente de un sistema empieza así si no la
+## limpia en la mesa; un intento nuevo («Repetir») o un alumno nuevo la reciben limpia (_sembrar_pistola).
 func _ensuciar_pistola() -> void:
 	var r := _rutina_aplicada
 	if r == null or not r.pedida or configuracion_rutina == null:
 		return
 	_pistola_sucia = true
+	_pistola_limpiada_al_terminar = false
 	_pistola_restos_de = producto.nombre if producto != null else ""
 	_pistola_asimetria = r.boquilla_asimetria if r.boquilla_sucia and r.boquilla_asimetria > 0.0 \
 			else azar_rutina.randf_range(configuracion_rutina.asimetria_boquilla_min, configuracion_rutina.asimetria_boquilla_max)
+
+
+## true si en resultados se puede pulsar «Limpiar la pistola» (se pidió la rutina y aún no se ha limpiado).
+func puede_limpiar_pistola() -> bool:
+	return estado == ESTADO_RESULTADOS and _rutina_aplicada != null and _rutina_aplicada.pedida and not _pistola_limpiada_al_terminar
+
+
+## true si se ha limpiado la pistola al terminar (la rutina se pidió).
+func pistola_limpiada_al_terminar() -> bool:
+	return _pistola_limpiada_al_terminar and _rutina_aplicada != null and _rutina_aplicada.pedida
+
+
+## «Limpiar la pistola» en resultados: lo que se hace en el taller al terminar. Quita el aviso «sin limpiar» y deja la pistola limpia para la
+## capa siguiente. No cambia la nota ni el informe ya hecho.
+func limpiar_pistola_al_terminar() -> bool:
+	if not puede_limpiar_pistola():
+		return false
+	_pistola_limpiada_al_terminar = true
+	_pistola_sucia = false
+	rutina_cambiada.emit()
+	return true
 
 
 ## Medio (data/rutina/ dice qué niveles): la primera vez que se aprieta el gatillo sobre la pieza con la pistola sin purgar bien, un aviso
