@@ -14,7 +14,7 @@ const GUIA_COMPLETA := 2
 ## Textos de la mesa que tiene que haber en `textos` (validar()).
 const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_diluyente", "disolvente", "pulsador", "copa",
 		"cartel_gancho", "cartel_gancho_escritorio", "cartel_mano_equivocada", "mano_derecha", "mano_izquierda", "pistola_en_mano", "pistola_en_mano_escritorio",
-		"deposito_lleno", "sobrante"]
+		"deposito_lleno", "sobrante", "aviso_relleno"]
 
 ## Identificador; debe coincidir con el nombre del fichero .tres.
 @export var id: String = ""
@@ -29,17 +29,36 @@ const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_dil
 ## Lo que tarda un objeto soltado en volver solo a su sitio de la mesa (s).
 @export var segundos_volver_al_sitio: float = 0.0
 
-@export_group("Mesa (m, en el sistema del caballete: origen en el suelo bajo la pieza, +Z hacia el alumno)")
-## Cuánto se aparta la mesa de la línea de la pieza hacia el lado de la mano libre (la contraria a la pistola).
-@export var lado_mesa_m: float = 0.0
-## Cuánto se adelanta la mesa hacia el alumno (+Z).
-@export var delante_mesa_m: float = 0.0
+@export_group("Puesto de preparación (m, respecto a la pared izquierda y al cartel de titulaciones)")
+## El puesto (mesa, gancho de la pistola, cubo, probeta y el sitio del filtro de aire) es un bloque pegado a la pared izquierda de la
+## cabina, debajo del cartel de titulaciones. Su marco (rutina/colocacion_puesto.gd): origen en el suelo bajo el centro de la mesa, +Z
+## hacia el alumno (la normal de la pared) y +X a la derecha de quien mira la pared.
+## Distancia de la pared al borde de atrás de la mesa.
+@export var distancia_pared_mesa_m: float = 0.0
+## Cuánto se desplaza el centro de la mesa, a lo largo de la pared, respecto al centro del cartel (+ = hacia la derecha de quien mira la
+## pared, hacia la pieza). 0 = justo debajo del centro del cartel.
+@export var desplazamiento_cartel_m: float = 0.0
 ## Altura de la tapa de la mesa sobre el suelo.
 @export var altura_mesa_m: float = 0.0
-## Ancho (a lo largo) y fondo de la tapa de la mesa.
+## Ancho (a lo largo de la pared) y fondo de la tapa de la mesa.
 @export var tamano_mesa_m: Vector2 = Vector2.ZERO
-## Sitio del gancho de la pistola: lado hacia la mano de la pistola, altura y delante (+Z).
+## Sitio del gancho de la pistola, respecto al centro de la tapa: x hacia el lado de la mano de la pistola (se espeja con la mano), altura
+## sobre el SUELO y z hacia el alumno (negativo = hacia la pared). Un brazo lo une a la pared.
 @export var posicion_gancho_m: Vector3 = Vector3.ZERO
+## Sitio reservado del grupo de tratamiento del aire (PR 3d-3: manómetro + filtro con vaso y llave de purga, en un poste): su centro en el
+## suelo (x hacia el lado de la mano de la pistola, se espeja; z hacia el alumno, respecto al centro de la tapa) y su radio. Todavía no se
+## dibuja: cuenta como parte de lo que ocupa el puesto. Va en el lado contrario al del gancho.
+@export var sitio_filtro_m: Vector2 = Vector2.ZERO
+@export var radio_filtro_m: float = 0.0
+## Dónde está de pie el alumno para trabajar en el puesto: a esta distancia del borde de delante de la mesa (hasta la línea de los hombros).
+@export var distancia_de_pie_m: float = 0.0
+## Los hombros: separación de cada uno al centro del cuerpo y cuánto por debajo de los ojos están (m).
+@export var semiancho_hombros_m: float = 0.0
+@export var bajada_hombros_m: float = 0.0
+## Hasta dónde llega la mano desde el hombro sin dar un paso (m).
+@export var alcance_brazo_m: float = 0.0
+## Radio (m) de la zona de juego de las gafas a la que llega el alumno desde donde empieza (el borde del área de juego de las Pico).
+@export var radio_zona_juego_m: float = 0.0
 ## Sitio de cada objeto en la tapa de la mesa (x a lo largo, z hacia el alumno), con el origen en el centro de la
 ## tapa. Para quien tiene la pistola en la derecha; con la izquierda se espeja.
 @export var sitio_lata_base_m: Vector2 = Vector2.ZERO
@@ -455,6 +474,11 @@ func validar() -> PackedStringArray:
 		errores.append("Agarre: radio mayor que 0 y tiempo de vuelta no negativo.")
 	if altura_mesa_m <= 0.0 or tamano_mesa_m.x <= 0.0 or tamano_mesa_m.y <= 0.0:
 		errores.append("Mesa: altura y tamaño mayores que 0.")
+	if distancia_pared_mesa_m < 0.0 or radio_filtro_m <= 0.0 or distancia_de_pie_m <= 0.0 or semiancho_hombros_m <= 0.0 \
+			or bajada_hombros_m <= 0.0 or alcance_brazo_m <= 0.0 or radio_zona_juego_m <= 0.0:
+		errores.append("Puesto: la distancia a la pared no puede ser negativa y el radio del filtro, el sitio de pie, los hombros, el alcance y la zona de juego deben ser mayores que 0.")
+	if posicion_gancho_m.y <= altura_mesa_m or posicion_gancho_m.y > 1.8:
+		errores.append("Puesto: el gancho debe quedar por encima de la tapa de la mesa y al alcance (hasta 1,8 m del suelo).")
 	if radio_lata_m <= 0.0 or alto_lata_m <= 0.0 or radio_lata_pequena_m <= 0.0 or alto_lata_pequena_m <= 0.0 \
 			or tamano_botella_m.x <= 0.0 or tamano_botella_m.y <= 0.0 or tamano_botella_m.z <= 0.0 or radio_boca_botella_m <= 0.0 \
 			or volumen_lata_pequena_ml <= 0.0 or volumen_botella_ml <= 0.0:

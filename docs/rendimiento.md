@@ -177,6 +177,12 @@ Pico hasta medirla) y la opción `materiales_cabina_simples` se ha quitado (no h
 cabina que iluminar). En el menú de las Pico: 19 mallas (antes 77) y ~10.100 triángulos (la
 cabina pone ~2.200). La luz simple ya solo ilumina la pieza y la pistola.
 
+**18 nov 2026 — cartel de titulaciones** (`booth/cartel_titulaciones.gd`, `data/cabina/cartel.tres`): suma **una malla** (letras planas en negrita, tablero y banda;
+**3.437 triángulos**) a la cabina, con material sin sombreado y sin transparencia: ni luces, ni sombras, ni más materiales por píxel que antes. En el menú de las Pico:
+20 mallas y ~13.340 triángulos (el límite de `test_coste_escena_pico.gd` sube de 14.000 a 14.500). Son triángulos planos que casi no rellenan píxeles, pero
+**con gafas hay que confirmar que los 72 FPS se mantienen con el cartel a la vista** (`docs/pruebas-pendientes-gafas.md`). Si hiciera falta recortarlo: menos
+texto en `data/cabina/cartel.tres` o hornearlo en la malla de la cabina con Blender (una textura en lugar de letras en geometría).
+
 **Nuevo en `adb logcat`:** la línea `[rendimiento]` lleva ahora
 `dibujo: N llamadas · N triángulos · N objetos · escala 1.00` (los dos ojos y el panel de
 menú juntos) y al arrancar sale `[calidad] Resolución de render: … × … por ojo (escala 1.00).`

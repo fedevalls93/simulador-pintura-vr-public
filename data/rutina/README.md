@@ -21,7 +21,8 @@ con la copa y qué ayuda y qué penalización lleva cada nivel. Nada de esto est
 | Grupo | Qué fija |
 |---|---|
 | Agarre | Con qué fuerza se aprieta el agarre para coger y para soltar (con histéresis), a qué distancia, y cuánto tarda en volver un objeto soltado |
-| Mesa y objetos | Dónde está la mesa respecto al caballete, su tamaño, el sitio de cada objeto, el cuadro de la guía, el termómetro y el cronómetro (30 × 28 cm), y el gancho de la pistola (95 cm de altura, con la taza hacia arriba); medidas de latas, vaso y copa |
+| Puesto de preparación | Dónde está **respecto a la pared izquierda y al cartel** (distancia a la pared, desplazamiento a lo largo de ella), la tapa de la mesa, el gancho de la pistola (a 95 cm de altura, con la taza hacia arriba), el sitio reservado del filtro de aire, dónde está de pie el alumno, su alcance y el radio de la zona de juego (`docs/colocacion-cabina.md`) |
+| Mesa y objetos | El sitio de cada objeto sobre la tapa (para quien tiene la pistola en la derecha; con la izquierda se espeja), el cuadro de la guía, el termómetro y el cronómetro (30 × 28 cm); medidas de latas, vaso y copa |
 | Vertido | A qué inclinación empieza a caer una lata llena y una vacía, cuánto caudal da al inclinar más, tolerancia de puntería y vibración |
 | Mezcla y viscosidad | Coeficientes de la ley de la viscosidad (diluyente, endurecedor, temperatura), rango de la temperatura del taller (15–25 °C), base mínima, y cómo se estima la pintura que pide la pieza |
 | Objetos | Medidas de los botes (lata de 1 l, lata de 0,5 l, botella), del vaso de mezcla (tronco de cono), de sus escalas (ml y columnas 2:1–5:1 con su V), de la copa Ford 4 sobre trípode y del vaso de recogida; sitio del disolvente y del pulsador; textos de las etiquetas y nombres cortos de los productos |

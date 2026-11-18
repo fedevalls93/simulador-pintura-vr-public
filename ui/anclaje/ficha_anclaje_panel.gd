@@ -11,7 +11,8 @@ extends Resource
 ## Pared donde se acopla (CalculoAnclaje.PAREDES). Vacío = la pared por defecto común.
 @export var pared: StringName = &""
 ## Cuánto se adelanta, a lo largo de la pared, desde donde está el alumno hacia la pieza (m).
-## Negativo = hacia atrás.
+## Negativo = hacia atrás. A este valor se le resta el retroceso común de todos los paneles
+## (ConfiguracionAnclajes.retroceso_paneles_m).
 @export var adelante_m: float = 0.0
 ## Altura del centro del panel respecto a los ojos del alumno (m). Negativo = por debajo.
 @export var altura_sobre_ojos_m: float = 0.0

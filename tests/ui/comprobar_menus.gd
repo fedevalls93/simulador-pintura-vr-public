@@ -102,7 +102,7 @@ func _paneles_anclados(recorrido: Node, criterios: ConfiguracionLegibilidad, min
 	for id: StringName in RegistroPaneles.IDS:
 		visibles[id] = {"fraccion": 1.0, "centro": true, "donde": ""}
 	for derecha in [true, false]:
-		rutina.call("colocar", puesto.global_transform, derecha)
+		rutina.call("colocar", Anclaje.marco_del_puesto(recorrido.principal), derecha)
 		for pieza_id in Fichas.listar(Fichas.CARPETA_PIEZAS):
 			puesto.montar_pieza(Fichas.pieza(pieza_id))
 			await get_tree().process_frame

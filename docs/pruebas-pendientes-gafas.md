@@ -33,10 +33,10 @@ al instante), era un fallo de `core/principal.gd` ya corregido: comprobar que ah
      mesa? `radio_agarre_pistola_m`.
    - [ ] El **cartel** sobre el gancho se lee («Mano de la pistola: DERECHA…») y **cambia de lado** al cambiar la mano en Ajustes. Con la otra mano, el **aviso**
      («¡Con esa mano no!») sale y el mando vibra.
-   - [ ] **Coger y colgar la pistola es natural** con cada mano (se coge a 15 cm del gancho, se cuelga soltando el agarre); el gancho (95 cm de altura, a 35 cm de la
-     línea de la pieza) queda **al alcance sin dar un paso**. Si no, `posicion_gancho_m`.
+   - [ ] **Coger y colgar la pistola es natural** con cada mano (se coge a 15 cm del gancho, se cuelga soltando el agarre); el gancho (95 cm de altura, a 50 cm del centro de la mesa del puesto de la pared)
+     queda **al alcance sin dar un paso**. Si no, `posicion_gancho_m`.
 4. **Llenar el depósito de la pistola con el vaso** (la pistola colgada, taza hacia arriba; 600 ml):
-   - [ ] **Verter el vaso en la boca** de la taza es cómodo con la mano libre y con la de la pistola (boca a ~1,24 m de altura); el chorro se ve y se nota la
+   - [ ] **Verter el vaso en la boca** de la taza es cómodo con la mano de la pistola (boca a ~1,24 m de altura; la otra mano no llega a ella: coge la pistola y la lleva al centro); el chorro se ve y se nota la
      vibración; el **nivel** del depósito se lee y la marca de **lleno** (borde verde) también.
    - [ ] Con la **pistola en la mano** también se puede (la boca sigue a la pistola). ¿Estorba el cable o el mando?
    - [ ] Lo que se derrama se avisa («Depósito lleno…») y el informe dice «te sobraron X ml en el vaso». Al **empezar sin llenar**, la pistola echa solo aire.
@@ -46,10 +46,37 @@ al instante), era un fallo de `core/principal.gd` ya corregido: comprobar que ah
    copa y en el depósito, y cogiendo la pistola. La transparencia por tramado de la zona de agarre (esfera de 15 cm) puede costar GPU: si baja, quitarla
    (`color_halo_pistola` con alfa 0 la oculta).
 
+## Colocación de la cabina: menús más atrás, cartel y puesto de preparación (18 nov 2026) — probar primero, 15 minutos
+
+Lo nuevo: los **menús** (pared derecha) están **0,8 m más atrás**, hay un **cartel de titulaciones** en la pared izquierda y **todo el puesto de preparación**
+(mesa, gancho de la pistola, cubo de purga, probeta) está **pegado a esa pared, debajo del cartel**. Solo está probado en headless. Medidas y
+distancias: [`docs/colocacion-cabina.md`](colocacion-cabina.md). Todo se cambia en `data/`.
+
+1. **Menús más atrás** (`retroceso_paneles_m` 0,8 en `data/anclaje_paneles/por_defecto.tres`):
+   - [ ] ¿Se alcanza a ver el menú sin torcer el cuello (quedan a ~73° de la mirada de frente, antes ~55°)? Si cuesta, bajar el retroceso (0,4–0,6).
+   - [ ] ¿Algún menú queda tapado por la puerta, el caballete o la pieza (el alerón)?
+   - [ ] La **pausa**: ahora sale pegada a la pared con la pared hasta a 80° de la mirada (`angulo_pared_visible_max_grados`). ¿Mejor delante de la cara (bajar a 70°)?
+2. **Cartel de titulaciones** (`data/cabina/cartel.tres`, textos provisionales):
+   - [ ] ¿Se **lee** a la distancia (2 m desde donde empieza el alumno, y a 3 m)? Letras de 13 y 7,5 cm; si se lee justo, subir `alto_letra_titulaciones_m`.
+   - [ ] ¿El **contraste** (fondo oscuro, texto claro, banda amarilla) es bueno con la luz de la cabina? ¿Deslumbra o se ve apagado?
+   - [ ] ¿No tapa la puerta de personal ni el panel de mandos? ¿Se ve **también en la portada y en feria**?
+   - [ ] ¿Los 72 FPS se mantienen con el cartel a la vista (3.437 triángulos planos, una malla)?
+   - [ ] Cambiar los textos por los definitivos de las titulaciones.
+3. **Puesto de preparación pegado al cartel** (`data/rutina/por_defecto.tres`):
+   - [ ] **Alcance:** de pie delante de la mesa (a 25 cm del borde), ¿se llega **sin dar un paso** a las tres latas, el vaso, la copa, el pulsador, el cubo, la probeta
+     y al **gancho** (con la pistola en la derecha y en la izquierda)? Si no, `distancia_de_pie_m`, `posicion_gancho_m` o los `sitio_*`.
+   - [ ] **Distancia a la pieza:** del puesto al caballete hay ~1,4 m (2 pasos). ¿Es cómodo ir y volver con la pistola en la mano? ¿Estorba el cable?
+   - [ ] **El alumno no choca con la pared** (queda a 0,8 m de ella) **ni con el cable** de las gafas al ir al puesto: ¿tira del cable al llegar a la pared?
+   - [ ] **Zona de juego:** el punto de pie está a 1,2 m de donde empieza el alumno. ¿Cabe en el área de juego de la Pico del aula (`radio_zona_juego_m` 1,5)?
+   - [ ] El alumno queda **de cara al cartel** al mezclar; la mesa ya no estorba a la pieza.
+   - [ ] **Rellenar** pintando: abre la mesa y el panel de la práctica avisa «Ve al puesto de preparación de la pared izquierda»; ¿se entiende y se encuentra el puesto?
+   - [ ] Con la pistola en la izquierda (zurdos): el orden de los objetos y el gancho se espejan, y cada mano alcanza lo suyo.
+   - [ ] Al empezar la cuenta atrás, la mesa se oculta y la pistola vuelve a la mano.
+
 ## Menús anclados a la pared (18 nov 2026) — probar primero, 20 minutos
 
 Lo nuevo: **todos los paneles** (portada, menú, panel de la práctica, feria y pausa) nacen acoplados a la pared
-derecha de la cabina, grandes (~2,4 × 1,7 m a 2,44 m de los ojos), y se sueltan con el grip del mando libre.
+derecha de la cabina, grandes (~2,0 × 1,5 m a 2,09 m de los ojos, desde el retroceso de 0,8 m), y se sueltan con el grip del mando libre.
 Solo está probado en headless; con las gafas hay que mirar:
 
 1. **Legibilidad a la distancia de la pared.** Los márgenes son justos (texto 1,03° frente al mínimo de 1°;
@@ -57,11 +84,11 @@ Solo está probado en headless; con las gafas hay que mirar:
    - [ ] ¿Se lee bien el texto pequeño de cada pantalla (alumno, pieza, trabajo, equipo, resultados, tutorial)
      de pie en el sitio de la cabina? Apuntar cuál se lee mal.
    - [ ] ¿Se acierta con el rayo a los botones pequeños (los de «Antes de pintar», 64 px de la maqueta)?
-   - [ ] ¿Se ve **entero** cada panel sin girar más que unos 55° la cabeza? Si cuesta, probar
-     `adelante_m` menor o la pared `fondo`/`izquierda` en `data/anclaje_paneles/por_defecto.tres`.
+   - [ ] ¿Se ve **entero** cada panel sin girar más que unos 73° la cabeza (con el retroceso de 0,8 m)? Si cuesta, probar
+     `retroceso_paneles_m` menor o la pared `fondo`/`izquierda` en `data/anclaje_paneles/por_defecto.tres`.
    - [ ] ¿Algún panel queda **tapado** por la pieza o el caballete (el alerón) o por la mesa de preparación?
 2. **Rayo en paneles lejanos.**
-   - [ ] ¿El rayo (amarillo) llega y acierta a 2,4 m de distancia, con la mano de la pistola y con la libre?
+   - [ ] ¿El rayo (amarillo) llega y acierta a 2,1 m de distancia, con la mano de la pistola y con la libre?
    - [ ] ¿El gatillo de la pistola se bloquea mientras el rayo apunta a un panel (y no pinta sin querer)?
 3. **Soltar y acoplar: comodidad del imán.**
    - [ ] Coger con el grip y mover la mano: ¿se suelta bien (6 cm, `umbral_desacople_m`) y viene a 1 m de la mano
@@ -73,7 +100,7 @@ Solo está probado en headless; con las gafas hay que mirar:
      `mantener_suelto`): ¿es lo cómodo, o mejor `acoplar`? Con un alumno nuevo vuelven a la pared.
 4. **Pausa tras quitarse las gafas.**
    - [ ] Quitarse las gafas mirando a la pieza y volver a ponérselas: la pausa sale **acoplada a la pared**.
-   - [ ] Volver a ponérselas mirando a otro lado (a más de 70° de la pared): sale **delante** y se acopla con
+   - [ ] Volver a ponérselas mirando a otro lado (a más de 80° de la pared): sale **delante** y se acopla con
      «Volver a la pared» o al soltarla.
    - [ ] Tras recentrar el espacio (botón de menú de Pico mantenido) con la pausa abierta, se vuelve a colocar.
    - [ ] El botón de menú del mando y Atrás cierran la pausa sin apuntar.
@@ -161,7 +188,7 @@ la copa hasta que rebosa, se suelta y se cronometra. Probado en headless y en es
 
 ## Mesa de preparación: mezclar y medir la viscosidad (fase 3d, PR 3d-1, 16 nov 2026) — probar con el APK, 30 minutos
 
-Lo nuevo: en **«Antes de pintar»** aparece una **mesa** junto al caballete (lado de la mano libre) con tres latas (base, endurecedor y
+Lo nuevo: en **«Antes de pintar»** aparece una **mesa** en el **puesto de la pared izquierda, bajo el cartel de titulaciones** (hasta el 18 nov estaba junto al caballete), con tres latas (base, endurecedor y
 diluyente), un **vaso graduado**, una **copa de viscosidad Ford 4**, un **termómetro** y un **cronómetro**; la **pistola cuelga de su gancho**.
 Se mezcla **cogiendo las latas con el botón de agarre e inclinándolas** sobre el vaso; se mide **metiendo la copa en el vaso, sacándola derecha y
 arrancando el cronómetro con el gatillo de la otra mano** (se para al cortarse el chorro). Lo mezclado pasa **solo** al depósito al empezar; si
@@ -169,11 +196,10 @@ se mezcla poco, la pistola se queda sin pintura (**«Rellenar»** abre la mesa p
 (15–25 °C, al azar en cada intento) cambia la viscosidad. En el Mac está probado en headless y en modo escritorio (ratón y teclado); **nada de lo
 de abajo se ha visto con las gafas ni dibujado** (no hay GPU en los tests). Explicación: `rutina/README.md` y `data/rutina/README.md`.
 
-1. **La mesa y el sitio** (hace falta ~1 m² libre al lado de la mano libre, dentro del área de juego):
-   - [ ] La mesa aparece al **lado de la mano libre**, a la altura de la cadera, **al alcance con un paso** y sin salirse del área de juego. Si no
-     cabe o queda lejos, ajustar `lado_mesa_m`, `delante_mesa_m` y `altura_mesa_m` en `data/rutina/por_defecto.tres` (y los `sitio_*`).
-   - [ ] Con la pistola en la **izquierda** (zurdos) todo se espeja: mesa a la derecha, gancho a la izquierda.
-   - [ ] La mesa **no tapa el panel** de «Antes de pintar» (que está a la izquierda del caballete): ¿se ven los dos a la vez?
+1. **La mesa y el sitio** (hace falta ~1,2 m de pared libre y 1 m hacia dentro, dentro del área de juego; ver el apartado «Colocación de la cabina»):
+   - [ ] La mesa aparece **pegada a la pared izquierda, bajo el cartel**, a la altura de la cadera, **al alcance sin dar un paso** y sin salirse del área de juego. Si no
+     cabe o queda lejos, ajustar `distancia_pared_mesa_m`, `desplazamiento_cartel_m`, `altura_mesa_m` y los `sitio_*` en `data/rutina/por_defecto.tres`.
+   - [ ] Con la pistola en la **izquierda** (zurdos) se espeja el orden de los objetos y el gancho pasa al otro lado; la mesa no se mueve de la pared.
    - [ ] La pistola cuelga bien del gancho (¿al derecho? ¿se ve cómo cuelga?) y **no dispara** aunque se apriete el gatillo.
 2. **Coger y soltar** (agarre, `umbral_coger` 0,7 · `umbral_soltar` 0,3 · `radio_agarre_m` 8 cm):
    - [ ] Coger una lata y la copa con el **agarre** se siente natural; no se coge sin querer al pasar la mano; no se cae al apretar un poco menos.

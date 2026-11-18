@@ -184,9 +184,9 @@ func _exit_tree() -> void:
 func establecer_mano_pistola(mano: String) -> void:
 	rig.establecer_mano_pistola(mano)
 	_anclar_menu_mano()
-	# Con la mesa abierta, la mesa y el gancho cambian de lado (la mesa va en el de la mano libre).
+	# Con la mesa abierta, el orden de los objetos de la mesa y el lado del gancho se espejan (el puesto sigue en la pared izquierda).
 	if rutina != null and rutina.abierta:
-		rutina.colocar(puesto.global_transform, mano == String(RigAlumno.MANO_DERECHA))
+		rutina.colocar(_marco_del_puesto_de_preparacion(), mano == String(RigAlumno.MANO_DERECHA))
 		_colgar_pistola_si_hace_falta()
 
 
@@ -291,7 +291,7 @@ func _preparar_rutina() -> void:
 		_al_cambiar_mesa(true)
 
 
-## GestorSesion pide ver (o ocultar) la mesa. Visible: la mesa se coloca junto al caballete (en el lado de la mano libre), la pistola
+## GestorSesion pide ver (o ocultar) la mesa. Visible: el puesto de preparación se coloca en la pared izquierda, bajo el cartel, la pistola
 ## cuelga de su gancho y, sin gafas, la cámara mira la mesa. Oculta: la pistola vuelve a la mano y la cámara, a su sitio.
 func _al_cambiar_mesa(visible_: bool) -> void:
 	if rutina == null or rutina.configuracion == null:
@@ -312,7 +312,7 @@ func _al_cambiar_mesa(visible_: bool) -> void:
 	var producto := GestorSesion.producto_mesa()
 	if estado == null or producto == null:
 		return
-	rutina.colocar(puesto.global_transform, rig.obtener_mano_pistola() == String(RigAlumno.MANO_DERECHA))
+	rutina.colocar(_marco_del_puesto_de_preparacion(), rig.obtener_mano_pistola() == String(RigAlumno.MANO_DERECHA))
 	# La pistola y los ajustes de la práctica (con ellos se calcula la mancha de la probeta); en el relleno (pintando) no se purga ni se prueba.
 	rutina.configurar_equipo(GestorSesion.pistola, AjustesPintura.por_defecto())
 	rutina.establecer_presion(pistola.obtener_presion_bar())
@@ -359,11 +359,17 @@ func _al_soltar_pistola() -> void:
 	_colgar_pistola_si_hace_falta()
 
 
-## Sin gafas: la cámara se acerca a la mesa, por encima y desde el lado del alumno, mirando al punto medio entre la mesa y el gancho de la pistola.
+## El marco del puesto de preparación: pegado a la pared izquierda de la cabina y debajo de su cartel de titulaciones (no depende del
+## caballete ni de la mano de la pistola).
+func _marco_del_puesto_de_preparacion() -> Transform3D:
+	return ColocacionPuesto.marco(cabina.obtener_punto_cartel(), cabina.obtener_aabb_interior().position.y, rutina.configuracion)
+
+
+## Sin gafas: la cámara se acerca a la mesa, por encima y desde el lado del alumno (el de delante de la mesa), mirando al punto medio entre la mesa y el
+## gancho de la pistola, para que se vean los dos (el depósito de la pistola se llena colgada).
 func _encuadrar_mesa() -> void:
-	# Mirando al punto medio entre la mesa y el gancho de la pistola, para que se vean los dos (el depósito de la pistola se llena colgada).
 	var centro := (rutina.centro_mesa() + rutina.punto_gancho().global_position) * 0.5
-	var desde := centro + puesto.global_transform.basis * rutina.configuracion.escritorio_encuadre_m
+	var desde := centro + rutina.marco_puesto().basis * rutina.configuracion.escritorio_encuadre_m
 	rig.encuadrar_escritorio(desde, (centro - desde).normalized(), 0.45)
 
 

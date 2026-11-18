@@ -1092,7 +1092,7 @@ diccionario aparte), que `estado_mesa()` ya envía a `GestorSesion.registrar_rec
 1. **El líquido es opaco, no translúcido.** La mesa solo admite un objeto con transparencia visible a la vez (apartado 3.7): el vidrio del vaso. Las bolas de las manos
    y la zona de agarre de la pistola sí son «translúcidas», pero **por tramado** (`ALPHA_HASH`), que se dibuja en la pasada opaca, en **un solo multimalla**.
 2. **La pistola cuelga con la taza hacia arriba** (giro 0°), no con la boquilla hacia abajo y la taza hacia la pieza (−90°): así la boca del depósito queda arriba y se
-   puede verter dentro colgada. El gancho sube/baja a 95 cm y a 35 cm de la línea de la pieza (antes 1,15 m y 50 cm).
+   puede verter dentro colgada. El gancho baja a 95 cm de altura (antes 1,15 m) y se acerca al alumno 10 cm del centro del fondo de la mesa del puesto de la pared.
 3. **Presupuesto de dibujo** (apartado 3.7: ≤ 18 mallas y ≤ 3.000 triángulos): estaba al límite (15 mallas y 2.943 triángulos). Para caber: se quita el número de
    serie de la copa y la línea «PINTURA» de la etiqueta del bote (que lleva solo el nombre del producto), los rótulos del vaso pasan a una **fuente de segmentos**
    (4–14 triángulos por cifra), el líquido del vaso de recogida va en la malla del propio vaso, la copa y las cajas llevan menos lados y las bolas son esferas de 6 × 3. Las

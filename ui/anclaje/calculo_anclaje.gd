@@ -50,13 +50,13 @@ static func pose_en_pared(contexto: ContextoAnclaje, config: ConfiguracionAnclaj
 	var hacia := direccion_pared(contexto.pie, config.pared_de(ficha.id))
 	var distancia := distancia_a_pared(contexto.interior, ojos, hacia)
 	var adelante := _horizontal(-contexto.pie.basis.z, Vector3.FORWARD)
-	# A lo largo de la pared: el avance del alumno hacia la pieza (si la pared es la del fondo o la
-	# de la entrada, el avance «adelante» no corre por ella: se usa su derecha).
+	# A lo largo de la pared: el avance del alumno hacia la pieza menos el retroceso común de los paneles
+	# (si la pared es la del fondo o la de la entrada, el avance «adelante» no corre por ella: se usa su derecha).
 	var tangente := adelante - hacia * adelante.dot(hacia)
 	if tangente.length() < 0.1:
 		tangente = _horizontal(contexto.pie.basis.x, Vector3.RIGHT)
 	tangente = tangente.normalized()
-	var centro := ojos + hacia * (distancia - config.separacion_pared_m) + tangente * ficha.adelante_m \
+	var centro := ojos + hacia * (distancia - config.separacion_pared_m) + tangente * (ficha.adelante_m - config.retroceso_paneles_m) \
 			+ Vector3.UP * ficha.altura_sobre_ojos_m
 	return Transform3D(Basis.looking_at(hacia, Vector3.UP), centro)
 

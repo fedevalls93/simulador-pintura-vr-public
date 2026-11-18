@@ -71,6 +71,29 @@ const RUTA_POR_DEFECTO := "res://data/cabina/por_defecto.tres"
 @export var muestras_horneado: int = 512
 
 
+## Lo que ocupa la pared lateral z negativa (la de la puerta de personal), como rectángulos (x = a lo largo de la cabina, y = altura)
+## en las coordenadas de la cabina. Son las medidas de tools/blender/crear_cabina.py (ANCHO_MARCO_M, el hueco de la puerta y
+## panel_mandos(): armario de 0,42 m de ancho junto a la puerta, manómetro encima y los tubos que suben hasta el chaflán). Si se cambia
+## aquello, cambiar esto: el cartel y el puesto de preparación se colocan en el tramo libre que dejan.
+const MARCO_PUERTA_M := 0.09
+const SEPARACION_PANEL_MANDOS_M := 0.45
+const ANCHO_PANEL_MANDOS_M := 0.42
+const ALTO_PANEL_MANDOS_DESDE_M := 1.0
+
+
+## La puerta de personal con su marco (de x a x, del suelo al dintel).
+func huella_puerta_personal() -> Rect2:
+	var mitad := puerta_personal_m.x * 0.5 + MARCO_PUERTA_M
+	return Rect2(Vector2(puerta_personal_x_m - mitad, 0.0), Vector2(mitad * 2.0, puerta_personal_m.y + MARCO_PUERTA_M))
+
+
+## El panel de mandos con su manómetro y los tubos que suben hasta el techo (hasta donde acaba la pared recta).
+func huella_panel_mandos() -> Rect2:
+	var centro := puerta_personal_x_m + puerta_personal_m.x * 0.5 + MARCO_PUERTA_M + SEPARACION_PANEL_MANDOS_M
+	return Rect2(Vector2(centro - ANCHO_PANEL_MANDOS_M * 0.5, ALTO_PANEL_MANDOS_DESDE_M),
+			Vector2(ANCHO_PANEL_MANDOS_M, altura_chaflan_m - ALTO_PANEL_MANDOS_DESDE_M))
+
+
 ## Caja interior (suelo a techo) en las coordenadas de la cabina.
 func aabb_interior() -> AABB:
 	return AABB(Vector3(-dimensiones_m.x / 2.0, 0.0, -dimensiones_m.z / 2.0), dimensiones_m)

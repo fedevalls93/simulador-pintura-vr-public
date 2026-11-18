@@ -22,22 +22,39 @@ umbral_soltar = 0.3
 radio_agarre_m = 0.08
 segundos_volver_al_sitio = 0.3
 
-; --- Mesa (metros, en el sistema del caballete: origen en el suelo bajo la pieza, +Z hacia el alumno) ---
-; PENDIENTE VALIDAR (Fede): la mesa va en el lado de la mano libre (la contraria a la pistola), a 65 cm de la línea de la
-; pieza y 95 cm hacia el alumno: un paso a un lado. Hace falta ~1 m² libre en ese lado dentro del área de juego de las
-; gafas. Si no cabe en el aula, se cambia aquí. La tapa está a 0,9 m (la cadera) y mide 80 × 50 cm.
-lado_mesa_m = 0.65
-delante_mesa_m = 0.95
+; --- Puesto de preparación (metros, respecto a la pared izquierda de la cabina y al cartel de titulaciones) ---
+; Decidido (cambio de la colocación de la cabina): TODO el puesto (la mesa, el gancho de la pistola, el cubo de purga, la probeta con su soporte y
+; el sitio reservado del filtro de aire de la 3d-3) es UN bloque pegado a la pared izquierda, la de la puerta de personal, debajo del
+; cartel de titulaciones (data/cabina/cartel.tres). Ya no depende del caballete: ni de la pieza, ni de la mano de la pistola.
+; Marco del bloque: origen en el suelo bajo el centro de la mesa, +Z hacia el alumno (la normal de la pared, hacia dentro de la cabina) y
+; +X a la derecha de quien mira la pared. El alumno trabaja de cara al cartel. Con cada mano lo que cambia es el ORDEN de los objetos sobre
+; la mesa y el lado del gancho (se espejan; abajo): el puesto está siempre en la misma pared.
+; PENDIENTE VALIDAR (Fede, con gafas): la mesa está a 5 cm de la pared, centrada bajo el cartel (desplazamiento 0), con la tapa a 0,9 m (la
+; cadera) y de 80 × 50 cm. Quedan libres 4,9 m de pared desde el panel de mandos: hace falta ~1,2 m de ancho y 1 m hacia dentro (el alumno de
+; pie delante de la mesa), dentro del área de juego de las gafas (docs/colocacion-cabina.md).
+distancia_pared_mesa_m = 0.05
+desplazamiento_cartel_m = 0.0
 altura_mesa_m = 0.9
 tamano_mesa_m = Vector2(0.8, 0.5)
-; Gancho de la pistola (su punto es el agarre de la pistola colgada): en el lado de la pistola, a 35 cm de la línea de la pieza, a 95 cm de altura
-; (el brazo relajado llega sin levantarlo) y a 80 cm hacia el alumno (que está a 90 cm: la pistola queda a la altura de su mano y un poco por
-; delante). Desde el sitio del alumno (de 1,70 m), con la mano de la pistola llega a menos de 50 cm del hombro y la boca del depósito queda a
-; menos de 60 cm del hombro de la otra mano, para poder llenarlo con la mano libre (tests/rutina/test_coger_pistola.gd lo comprueba). La
-; pistola cuelga con la taza hacia arriba (giro 0°), así se llena el depósito colgada; antes colgaba con la boquilla hacia abajo y la taza
-; mirando a la pieza (giro −90°), sin poder verter dentro.
-posicion_gancho_m = Vector3(0.35, 0.95, 0.8)
+; Gancho de la pistola (su punto es el agarre de la pistola colgada; unido a la pared por un brazo): en el lado de la pistola, a 50 cm del centro de la
+; mesa (10 cm más allá de su borde), a 95 cm de altura y a 10 cm del centro del fondo hacia el alumno. Así lo alcanza la mano de la pistola desde donde se
+; trabaja (a 66 cm del hombro, con 70 de alcance) y la boca de la taza queda a ~1,24 m, a 53 cm del hombro de esa mano: con ella se vierte el vaso en el
+; depósito (la otra mano no llega a la boca; coge la pistola y la lleva al centro). La pistola cuelga con la taza hacia arriba (giro 0°); antes
+; colgaba con la boquilla hacia abajo y la taza mirando a la pared (giro −90°), sin poder verter dentro. Lo comprueba tests/rutina/test_rutina_escena.gd.
+posicion_gancho_m = Vector3(0.5, 0.95, 0.1)
 giro_pistola_colgada_grados = 0.0
+; Sitio reservado del grupo de tratamiento del aire (PR 3d-3: poste con manómetro y filtro): 62 cm a un lado de la mesa, en el lado contrario al
+; del gancho, pegado a la pared, de 15 cm de radio. Hoy no se dibuja nada: solo cuenta como espacio del puesto (docs/colocacion-cabina.md).
+sitio_filtro_m = Vector2(-0.62, -0.1)
+radio_filtro_m = 0.15
+; El alumno trabaja de pie a 25 cm del borde de la mesa (tripa casi en el borde), con los hombros a ±20 cm del centro del cuerpo y 20 cm por
+; debajo de los ojos, y llega con la mano a 70 cm del hombro sin dar un paso. Zona de juego de las Pico: 1,5 m de radio desde donde empieza el
+; alumno. Provisional: se comprueba con las gafas (docs/pruebas-pendientes-gafas.md).
+distancia_de_pie_m = 0.25
+semiancho_hombros_m = 0.2
+bajada_hombros_m = 0.2
+alcance_brazo_m = 0.7
+radio_zona_juego_m = 1.5
 ; Sitio de cada objeto en la tapa (x a lo largo, z hacia el alumno; origen en el centro de la tapa). Para quien tiene la
 ; pistola en la derecha; con la izquierda se espeja.
 sitio_lata_base_m = Vector2(-0.31, 0.04)
@@ -144,7 +161,8 @@ textos = {
 "mano_derecha": "DERECHA",
 "mano_izquierda": "IZQUIERDA",
 "deposito_lleno": "Depósito lleno: lo que eches de más se derrama",
-"sobrante": "te sobraron {ml} ml"
+"sobrante": "te sobraron {ml} ml",
+"aviso_relleno": "Ve al puesto de preparación\nde la pared izquierda"
 }
 alto_letra_etiquetas_m = 0.012
 ; Nombre del producto en la etiqueta del bote de pintura (corto: cada letra enrollada en el bote cuesta ~18 triángulos). Si un producto no
@@ -346,8 +364,8 @@ ancho_anillo_relativo = 0.12
 ; como una esfera translúcida alrededor del gancho (más clara cuando la mano que puede cogerla está dentro). Cada mando lleva una bola
 ; translúcida de 1,2 cm de radio en su punto de agarre: azul claro sin nada al alcance y verde con algo al alcance de esa mano (y el mando
 ; vibra un pulso corto, 25 %). Con la otra mano, apretar el agarre junto a la pistola avisa («¡Con esa mano no!», 3 s) y vibra un 40 %. El
-; cartel está sobre el gancho (62 cm por encima de su punto), con letra de 3 cm y 50 cm de ancho. Sin gafas, la cámara se pone a 80 cm de altura
-; y 1,1 m hacia el alumno, mirando al punto medio entre la mesa y el gancho (lo que se ve de cada lado depende del campo de visión).
+; cartel está sobre el gancho (62 cm por encima de su punto), con letra de 3 cm y 50 cm de ancho. Sin gafas, la cámara se pone a 60 cm de altura
+; y 75 cm hacia el alumno (en el sistema del puesto), mirando al punto medio entre la mesa y el gancho (lo que se ve de cada lado depende del campo de visión).
 radio_agarre_pistola_m = 0.15
 radio_bola_mano_m = 0.012
 color_bola_mano = Color(0.55, 0.8, 1, 0.5)
@@ -360,7 +378,7 @@ segundos_aviso_mano = 3.0
 sitio_cartel_gancho_m = Vector3(0, 0.62, 0.02)
 alto_letra_cartel_m = 0.03
 ancho_cartel_m = 0.5
-escritorio_encuadre_m = Vector3(0, 0.8, 1.1)
+escritorio_encuadre_m = Vector3(0, 0.6, 0.75)
 
 ; --- Depósito de la pistola: se llena a mano con el vaso (arreglos de la mesa, 18 nov 2026, 2.ª tanda) ---
 ; PENDIENTE VALIDAR (Fede): el depósito de la pistola de gravedad cabe 0,61 l (libro, ud. 3, p. 72): 600 ml, en una taza de 7,8 cm de diámetro

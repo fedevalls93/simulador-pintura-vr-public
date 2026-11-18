@@ -24,6 +24,9 @@ var etiqueta_capa: Label = null
 ## «Rellenar» (solo si este intento pide la rutina): abre la mesa con el reloj en marcha para mezclar más pintura; al cerrarla, la mezcla
 ## nueva pasa al depósito de la pistola.
 var boton_rellenar: Button = null
+## Aviso mientras «Rellenar» tiene la mesa abierta: hay que ir al puesto de preparación (texto «aviso_relleno» de data/rutina/). Ocupa el sitio de
+## la línea de oreo; null si este intento no pide la rutina.
+var aviso_relleno: Label = null
 ## «Dejar secar»: abre o cierra el panel con la lista de tiempos.
 var boton_secar: Button = null
 var panel_secado: PanelDejarSecar = null
@@ -128,6 +131,15 @@ func _init() -> void:
 		zona_aviso.add_child(ComponentesUI.expansor())
 	pie.add_child(zona_aviso)
 	if GestorSesion.puede_rellenar():
+		aviso_relleno = ComponentesUI.etiqueta(GestorSesion.configuracion_rutina.texto("aviso_relleno"), "Secundario", true)
+		aviso_relleno.name = "AvisoRelleno"
+		aviso_relleno.add_theme_color_override("font_color", TemaIndustrial.AVISO)
+		aviso_relleno.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		aviso_relleno.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		aviso_relleno.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		aviso_relleno.custom_minimum_size.x = 0.0
+		aviso_relleno.visible = false
+		zona_aviso.add_child(aviso_relleno)
 		boton_rellenar = ComponentesUI.boton("Rellenar", "", 96.0)
 		boton_rellenar.custom_minimum_size.x = 170.0
 		boton_rellenar.toggle_mode = true
@@ -172,7 +184,8 @@ func _process(delta: float) -> void:
 
 
 
-## «Rellenar»: abre la mesa (la pistola cuelga de su gancho, el reloj sigue) o, al cerrar, pasa la mezcla nueva al depósito.
+## «Rellenar»: abre la mesa (la pistola cuelga de su gancho, el reloj sigue) o, al cerrar, pasa la mezcla nueva al depósito. Mientras
+## está abierta, un aviso dice que hay que ir al puesto de preparación de la pared (en el sitio de la línea de oreo).
 func _al_alternar_relleno(abierto: bool) -> void:
 	if abierto:
 		if not GestorSesion.abrir_relleno():
@@ -182,6 +195,9 @@ func _al_alternar_relleno(abierto: bool) -> void:
 	else:
 		GestorSesion.cerrar_relleno()
 		boton_rellenar.text = "Rellenar"
+	aviso_relleno.visible = abierto
+	if aviso_oreo != null:
+		aviso_oreo.visible = not abierto
 
 
 ## Abre (o cierra) «Dejar secar» en lugar de las ayudas.

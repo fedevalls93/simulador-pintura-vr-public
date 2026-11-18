@@ -18,6 +18,10 @@ const REGLAS := [REGLA_MANTENER_SUELTO, REGLA_ACOPLAR]
 @export var pared_por_defecto: StringName = &"derecha"
 ## A cuánto de la pared queda el panel (m): para que no se mezcle con ella.
 @export var separacion_pared_m: float = 0.03
+## Cuánto se retrasan TODOS los paneles acoplados, a lo largo de la pared, hacia donde empieza el alumno (m). Se resta
+## al `adelante_m` de cada panel: un solo valor para ajustar dónde queda el conjunto de menús sin tocar uno a uno
+## (0 = donde dice cada ficha; mayor = más cerca del alumno y más lejos de la pieza).
+@export var retroceso_paneles_m: float = 0.0
 
 @export_group("Soltar y acoplar")
 ## Cuánto hay que mover la mano (m) con el grip apretado para que el panel se suelte de la pared
@@ -97,6 +101,8 @@ func validar() -> PackedStringArray:
 		errores.append("El radio del imán debe ser mayor o igual que el de acople, y este mayor que 0.")
 	if umbral_desacople_m < 0.0 or distancia_al_coger_m <= 0.0 or separacion_pared_m < 0.0:
 		errores.append("Umbral, distancia al coger y separación de la pared: mayores que 0.")
+	if absf(retroceso_paneles_m) > 3.0:
+		errores.append("El retroceso de los paneles (%.2f m) es mayor que lo que mide la cabina por la pared." % retroceso_paneles_m)
 	if not REGLAS.has(regla_cambio_de_pantalla):
 		errores.append("Regla de cambio de pantalla «%s» desconocida (%s)." % [regla_cambio_de_pantalla, ", ".join(REGLAS)])
 	if angulo_pared_visible_max_grados <= 0.0 or angulo_pared_visible_max_grados >= 180.0:

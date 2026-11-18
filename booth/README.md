@@ -12,6 +12,7 @@ pintura y la pistola: la cabina no se ilumina en tiempo real.
 | `cabina_modelada.tscn` / `.gd` | Nodo `Geometria`: carga el `.glb` de la cabina (PC o Pico) y tiene los 6 focos que iluminan la pieza. |
 | `ficha_cabina.gd` | Clase de la ficha `data/cabina/por_defecto.tres` (medidas, rutas, luz, presupuesto). |
 | `luminaria.gdshader` | Difusores de las luminarias: un color fijo muy por encima del blanco. |
+| `cartel_titulaciones.gd` / `ficha_cartel.gd` | El **cartel de titulaciones** de la pared izquierda: una sola malla fusionada (tablero, banda y letras en negrita hechas de geometría), sin sombreado ni transparencia. Datos en `../data/cabina/cartel.tres` |
 | `reflejos_cabina.gd` | Pone la panorámica de la cabina como cielo de reflejos (Cabina y portada). |
 | `entorno_cabina.tres` | Entorno: interior sin cielo visible, luz ambiente suave, tonemap AgX neutro. |
 | `vista_previa.tscn` / `.gd` | Herramienta para ver la cabina sin gafas (no forma parte del simulador). |
@@ -50,6 +51,8 @@ Escena `booth/cabina.tscn` (script `Cabina`):
 - `obtener_punto_pieza() -> Transform3D` — centro de la pieza; su eje −Z mira al alumno.
 - `obtener_punto_alumno() -> Transform3D` — en el suelo; su eje −Z mira a la pieza.
 - `obtener_aabb_interior() -> AABB` — caja interior (suelo a techo).
+- `obtener_punto_cartel() -> Transform3D` / `obtener_tamano_cartel_m() -> Vector2` — el cartel de titulaciones de la pared izquierda (centro sobre
+  la pared, +Z hacia el interior). El puesto de preparación (`rutina/`) se coloca respecto a él.
 - `obtener_altura_pared_m() -> float` — hasta dónde sube la pared recta (después, el chaflán).
 - `luces() -> Array[Light3D]` — los 6 focos del techo (solo iluminan pieza y pistola).
 - `luz_simple() -> DirectionalLight3D` — luz única de las Pico (ver *Iluminación*).
@@ -61,13 +64,21 @@ Escena `booth/cabina.tscn` (script `Cabina`):
 No usa `EventBus`. El soporte de la pieza lo pone `pieces/` (depende del tamaño de cada pieza).
 `ReflejosCabina` (clase estática) la usa también la portada para que su pieza refleje la cabina.
 
-## Paredes y menús
+## Paredes, menús, cartel y puesto
 
-Los paneles de menú se anclan a una pared de la cabina (`ui/anclaje/`, `data/anclaje_paneles/`). Las paredes se
-nombran **desde donde empieza el alumno mirando a la pieza** (`obtener_punto_alumno()`): `izquierda`, `derecha`,
-`fondo` (detrás de la pieza) y `entrada` (detrás de él). Los menús van en la **derecha**: la izquierda lleva la
-puerta de personal y el panel de mandos. La pared recta sube hasta `obtener_altura_pared_m()` (2,2 m); por encima
-viene el chaflán del techo, así que ningún panel pasa de ahí. No hay geometría nueva: los paneles son de `ui/`.
+Las paredes se nombran **desde donde empieza el alumno mirando a la pieza** (`obtener_punto_alumno()`): `izquierda`, `derecha`, `fondo` (detrás
+de la pieza) y `entrada` (detrás de él). Los paneles de menú se anclan a la **derecha** (`ui/anclaje/`, `data/anclaje_paneles/`; 0,8 m más cerca del
+alumno que antes: `retroceso_paneles_m`). La **izquierda** lleva la puerta de personal (de x = −3,14 a −2,06 m, con su marco) y el panel de mandos con
+el manómetro y sus tubos (de −1,82 a −1,40 m); desde −1,40 m hasta el fondo quedan 4,9 m libres, y ahí van, uno encima del otro, el **cartel de
+titulaciones** (`Cartel`, de 1,42 a 2,18 m de altura) y el **puesto de preparación** (mesa, gancho, cubo, probeta, sitio del filtro; `rutina/`). La
+pared recta sube hasta `obtener_altura_pared_m()` (2,2 m); por encima viene el chaflán del techo, así que nada pasa de ahí. `FichaCabina` da las
+huellas de la puerta y de los mandos (`huella_puerta_personal()`, `huella_panel_mandos()`, las medidas de `tools/blender/crear_cabina.py`) para que el
+cartel y el puesto no las tapen. Medidas y distancias: [`docs/colocacion-cabina.md`](../docs/colocacion-cabina.md).
+
+El cartel **no está en el `.glb`** (no hay Blender en esta sesión): `cartel_titulaciones.gd` lo construye con mallas simples (`MallasSimples`), una sola
+malla, material sin sombreado ni transparencia, sin luces ni sombras nuevas. Es hijo de `Cabina`, así que se ve siempre que se ve la cabina (portada,
+menús, práctica y modo feria). Textos, sitio, tamaño y colores: `data/cabina/cartel.tres` (`PENDIENTE VALIDAR (Fede)`; los textos son provisionales,
+tomados de las titulaciones del centro: no existía ningún cartel antes en el historial). Hornearlo en la cabina de Blender sería una mejora posterior.
 
 ## Iluminación
 
@@ -135,4 +146,7 @@ F3 = monitor de rendimiento.
 `tests/test_cabina.gd`: medidas, los dos `.glb` (cargan, triángulos, materiales, lado del atlas),
 puntos de pieza y alumno dentro del modelo, cabina sin sombreado ni sombras, focos delante de las
 luminarias, panorámica HDR como cielo de reflejos y respuesta a los presets.
-`tests/rendimiento/test_coste_escena_pico.gd`: presupuesto del menú en las Pico.
+`tests/test_cartel.gd`: el cartel (texto de `data/`, una malla sin sombreado, legible a 3 m con `data/legibilidad/`, contraste, sin tapar puerta ni mandos).
+`tests/test_colocacion_cabina.gd`: menús más atrás, nada se solapa (menús, cartel, puesto, puerta, mandos y pieza), alcance del puesto con la pistola en
+cada mano, zona de juego y el cartel en feria.
+`tests/rendimiento/test_coste_escena_pico.gd`: presupuesto del menú en las Pico (con el cartel: 20 mallas, ~13.340 triángulos).

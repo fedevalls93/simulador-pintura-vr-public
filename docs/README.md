@@ -15,6 +15,7 @@ instalar, probar en el Mac y llevar el simulador a las Pico. Lo que queda pendie
 | `docente/modo-feria.md` | Modo feria (ferias y exposiciones): activarlo, salir, qué hacer si falla y consejos para el stand. |
 | `controles.md` | Qué hace cada botón de los mandos y cada tecla, el menú de pausa, el menú de mano, mover paneles y cómo se cambia todo en `data/controles/`. |
 | `menus.md` | Auditoría de todos los menús y la navegación común: Atrás, Aceptar, desplazar con los dos joysticks, mover el panel; `tools/comprobar_menus.sh`. |
+| `colocacion-cabina.md` | Dónde está cada cosa dentro de la cabina: los menús (0,8 m más atrás), el **cartel de titulaciones** de la pared izquierda y el **puesto de preparación** pegado a él; medidas, distancia a la pieza, alcance y zona de juego. |
 | `propuesta-menus.md` | Propuesta (sin código) para reorganizar los pasos 3 y 4: elegir el **trabajo** (imprimar, aparejar, monocapa, bicapa…) y preparar el equipo como **rutina previa** del libro. **Aprobada (alternativa C)**, con la tabla pieza → trabajos y la fase 3d (rutina hecha con las manos). |
 | `como-ejecutar.md` | Abrir y ejecutar el proyecto en el Mac, y pasar los tests. |
 | `instalacion-mac.md` | Preparar el Mac, generar el APK e instalarlo en las Pico (y qué hacer si no las detecta). |

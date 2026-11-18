@@ -16,7 +16,10 @@ const MAX_MALLAS := 110
 ## (docs/pruebas-pendientes-gafas.md).
 ## 12 nov 2026: 10000 → 14000 con la cabina de Blender (versión Pico: ~2.300 triángulos, una sola
 ## malla con 2 materiales y sin sombreado; las mallas del menú bajan de 77 a 19). Medido: ~10.100.
-const MAX_TRIANGULOS := 14000
+## 18 nov 2026: 14000 → 14500 con el cartel de titulaciones de la pared izquierda (booth/cartel_titulaciones.gd: UNA malla más, letras planas
+## sin sombreado, sin luces ni transparencia; 3.437 triángulos). Medido: 20 mallas y ~13.340 triángulos. PENDIENTE VALIDAR (gafas): FPS con el
+## cartel a la vista (docs/pruebas-pendientes-gafas.md).
+const MAX_TRIANGULOS := 14500
 
 var _preset_original: PresetCalidad
 

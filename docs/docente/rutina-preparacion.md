@@ -1,6 +1,6 @@
 # La mesa de preparación: mezclar y medir la viscosidad (para Fede)
 
-Antes de pintar, el alumno **prepara la pintura con las manos** en una mesa junto al caballete. Es la primera parte de la «fase 3d»
+Antes de pintar, el alumno **prepara la pintura con las manos** en un puesto de preparación pegado a la pared izquierda de la cabina, debajo del cartel de titulaciones. Es la primera parte de la «fase 3d»
 (`docs/propuesta-fase-3d.md`): la **mesa**, **mezclar** con el vaso graduado y **medir la viscosidad** con la copa Ford 4. Purgar la pistola, la
 probeta, el filtro de aire, colar y desengrasar llegan después (PR 3d-2 y 3d-3).
 
@@ -69,12 +69,13 @@ Todo está en `data/rutina/por_defecto.tres` (agarre, vertido, mezcla, temperatu
 números son provisionales** (`PENDIENTE VALIDAR (Fede)`, lista en `docs/docente/valores-pendientes-validar.md`, sección 11): se ajustan con las
 gafas puestas. Para **apagar toda la rutina**: `rutina_fisica_activa = false` en `data/sesion/por_defecto.tres`.
 
-**Compruébalo en el aula:** hace falta ~1 m² libre al lado de la mano libre, dentro del área de juego de las gafas. Si no cabe, cambia
-`lado_mesa_m` y `delante_mesa_m`.
+**Compruébalo en el aula:** el puesto está pegado a la pared izquierda de la cabina, debajo del cartel de titulaciones: hace falta ~1,2 m de pared
+libre y 1 m hacia dentro (para estar de pie delante de la mesa), dentro del área de juego de las gafas. Si no cabe, cambia `distancia_pared_mesa_m` y
+`desplazamiento_cartel_m` (o la `x` del cartel en `data/cabina/cartel.tres`: el puesto va con él). Medidas: `docs/colocacion-cabina.md`.
 
 ## Purgar y limpiar la pistola, y la prueba de abanico (PR 3d-2)
 
-**Qué hace el alumno.** En la mesa hay ahora un **cubo de purga**, una **probeta** (un papel de enmascarar en un soporte) y un **trapo con disolvente**; la
+**Qué hace el alumno.** En el puesto hay ahora un **cubo de purga**, una **probeta** (un papel de enmascarar en un soporte) y un **trapo con disolvente**; la
 pistola cuelga de su **gancho** y se **coge** con la mano de la pistola (agarre, acercándola). Con ratón y teclado: **G** coge o cuelga la pistola.
 
 1. **Purgar:** apuntar la pistola al cubo y apretar el gatillo hasta que sale limpia (unos **2,5 segundos** con la pistola de serie; el chorro pasa del
