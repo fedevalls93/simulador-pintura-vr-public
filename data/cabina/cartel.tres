@@ -4,35 +4,38 @@
 
 ; Cartel de titulaciones de la pared IZQUIERDA de la cabina (la de la puerta de personal; los menús van en la derecha), encima del puesto
 ; de preparación. booth/cartel_titulaciones.gd lo dibuja con mallas simples en UNA sola malla sin sombreado y con el texto en negrita.
-; No existía ningún cartel antes en el proyecto (se buscó en el historial de git): los textos son PROVISIONALES, tomados de las
-; titulaciones del centro. PENDIENTE VALIDAR (Fede): textos, sitio, tamaño, colores y letra, con las gafas puestas.
+; Textos: los que dio Fede (centro y ciclos con su sigla GM/GS), tal cual. Sin tablero: letras y banda en el azul marino de los menús (#101316) directamente sobre la pared; ciclos justificados a la izquierda.
+; PENDIENTE VALIDAR (Fede): sitio, tamaño, colores y letra, con las gafas puestas.
 ; Se edita con un editor de texto (si se guarda desde Godot se borran los comentarios).
 ;
 ; Sitio: a lo largo de la pared izquierda (x) quedan libres desde x = -1,40 m (el panel de mandos acaba en -1,40 m; la puerta de
-; personal, con su marco, en -2,06 m) hasta el fondo de la cabina (3,5 m). El cartel va centrado en x = 0,2 m (el alumno empieza en 0,1 m,
-; casi enfrente) y de 1,42 a 2,18 m de altura: bajo el chaflán (la pared recta acaba en 2,2 m) y por encima de lo más alto que se
-; ve sobre la mesa de preparación (1,3 m). El puesto de preparación se coloca respecto a él (data/rutina/).
+; personal, con su marco, en -2,06 m) hasta el fondo de la cabina (3,5 m). El cartel mide 3 m de ancho (la línea más larga, de 2,8 m, con
+; sus márgenes) y va centrado en x = 0,4 m (de -1,1 a 1,9 m; el alumno empieza en 0,1 m) y de 1,42 a 2,18 m de altura: bajo el chaflán
+; (la pared recta acaba en 2,2 m) y por encima de lo más alto que se ve sobre la mesa de preparación (1,3 m). El puesto de preparación se
+; coloca respecto a él (data/rutina/).
 ;
 ; Legibilidad: con el alumno a 2 m de la pared (donde empieza) y hasta 3 m, las mayúsculas del título miden 13 cm (2,5° a 3 m, el
-; mínimo de data/legibilidad/ para títulos es 1,5° contando la altura de la fuente) y las de las titulaciones 7,5 cm (1,4° a 3 m con
-; la mayúscula sola, 2° con el cuerpo de la fuente; el mínimo es 1°). Colores como los menús: fondo oscuro y texto claro (contraste
-; ~16:1) con la banda amarilla de aviso bajo el título.
+; mínimo de data/legibilidad/ para títulos es 1,5°) y las de los ciclos 7,5 cm (1,4° a 3 m con la mayúscula sola; el mínimo es 1°).
 
 [resource]
 script = ExtResource("1_cartel")
-posicion_x_m = 0.2
+posicion_x_m = 0.4
 altura_centro_m = 1.8
-tamano_m = Vector2(2.4, 0.76)
+tamano_m = Vector2(3, 0.76)
 grosor_m = 0.03
 separacion_pared_m = 0.01
 distancia_lectura_max_m = 3.0
-; Una sola malla: título + 4 líneas de titulaciones son ~110 letras de ~31 triángulos cada una (3.437 hoy). Planos y sin sombreado:
-; no cuestan nada de relleno; tests/rendimiento/test_coste_escena_pico.gd cuenta con ellos.
-triangulos_max = 3600
+; Una sola malla: título + 4 ciclos son ~300 letras de ~35 triángulos cada una (10.565 hoy). Planos y sin sombreado: casi no rellenan
+; píxeles; tests/rendimiento/test_coste_escena_pico.gd cuenta con ellos. Si con gafas pesara, hornear el texto en una textura.
+triangulos_max = 11000
+; Sin tablero: las letras y la banda van directamente sobre la pared (decidido por Fede tras ver las capturas).
+mostrar_tablero = false
+; Los ciclos (líneas bajo el título), justificados a la izquierda con el borde de la banda.
+ciclos_a_la_izquierda = true
 ruta_fuente = "res://ui/estilo/fuentes/barlow-condensed-latin-700-normal.woff2"
-titulo = "IES VALL D'ALBA"
-; Un «\n» parte la línea en dos (la última titulación es larga).
-titulaciones = PackedStringArray("MANTENIMIENTO AERONÁUTICO", "AVIÓNICA", "MONTAJE DE ESTRUCTURAS E\nINSTALACIÓN DE SISTEMAS AERONÁUTICOS")
+titulo = "IES la Vall d'Alba - Aeropuerto de Castellón"
+; Un «\n» parte una línea en dos (hoy cada ciclo cabe en una).
+titulaciones = PackedStringArray("GM Montaje de Estructuras e Instalación de Sistemas Aeronáuticos", "GS Mantenimiento Aeromecánico de Aviones con Motor de Turbina", "GS Mantenimiento Aeromecánico de Helicópteros con Motor de Turbina", "GS Mantenimiento de Sistemas Electrónicos y Aviónicos de Aeronaves")
 alto_letra_titulo_m = 0.13
 alto_letra_titulaciones_m = 0.075
 separacion_lineas_m = 0.03
@@ -41,6 +44,6 @@ separacion_titulo_m = 0.08
 grosor_acento_m = 0.012
 margen_m = 0.04
 color_fondo = Color(0.0627451, 0.0745098, 0.0862745, 1)
-color_titulo = Color(0.9490196, 0.7176471, 0.0196078, 1)
-color_texto = Color(0.945098, 0.9529412, 0.9568627, 1)
-color_acento = Color(0.9490196, 0.7176471, 0.0196078, 1)
+color_titulo = Color(0.0627451, 0.0745098, 0.0862745, 1)
+color_texto = Color(0.0627451, 0.0745098, 0.0862745, 1)
+color_acento = Color(0.0627451, 0.0745098, 0.0862745, 1)

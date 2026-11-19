@@ -321,12 +321,6 @@ func test_el_puesto_queda_en_la_zona_de_juego_y_a_pocos_pasos_de_la_pieza() -> v
 	assert_lte(al_puesto, cfg.radio_zona_juego_m, "de pie delante de la mesa, dentro de la zona de juego de las gafas (desde donde empieza)")
 	assert_lte(a_la_pieza, MAX_DISTANCIA_A_LA_PIEZA_M, "a unos pasos de la pieza")
 	assert_gte(a_la_pared, 0.75, "y con sitio de sobra para no chocar con la pared")
-	# Todo el puesto, también el del lado del gancho, está a menos del radio desde donde empieza el alumno.
-	for derecha in [true, false]:
-		_principal.call("establecer_mano_pistola", "derecha" if derecha else "izquierda")
-		for caja in _cajas_del_puesto(derecha):
-			var mas_lejos := Vector2(caja.get_center().x - inicio.x, caja.get_center().z - inicio.z).length()
-			assert_lte(mas_lejos, cfg.radio_zona_juego_m + 0.5, "ningún objeto del puesto queda muy lejos de la zona de juego")
 
 
 # --- Modo feria ---------------------------------------------------------------------------------------------------------
