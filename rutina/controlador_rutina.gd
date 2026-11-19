@@ -1170,7 +1170,7 @@ func _construir() -> void:
 	# Su soporte es una malla aparte, colgada del gancho (no de la mesa): así sigue al gancho, y la malla fija de la mesa no se ensancha hasta él. Un
 	# brazo une la placa a la pared (que queda en z = pared − sitio del gancho, en su sistema).
 	var al_muro: float = ColocacionPuesto.z_pared_local(c) - c.posicion_gancho_m.z
-	_anadir_malla(_gancho, "Soporte", MallasSimples.fusionar(ModelosMesa.gancho(maxf(-al_muro - 0.035, 0.0))), _material_opaco)
+	_anadir_malla(_gancho, "Soporte", MallasSimples.fusionar(ModelosMesa.gancho(maxf(-al_muro - ModelosMesa.ATRAS_PLACA_GANCHO_M, 0.0))), _material_opaco)
 	_punto_pistola = Marker3D.new()
 	_punto_pistola.name = "PuntoPistola"
 	_gancho.add_child(_punto_pistola)

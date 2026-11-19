@@ -13,7 +13,7 @@ La cabina mide 7 m de largo (eje X) por 4 m de ancho (eje Z). El alumno empieza 
 ```
                     pared izquierda  (z = −2)   puerta de personal + panel de mandos + CARTEL + PUESTO
    x = −3,5 ┌──────────────────────────────────────────────────────────────────────────────┐ x = +3,5
-            │  [puerta]   [mandos]      ╔═══ CARTEL (x −1,0 … 1,4) ═══╗                    │
+            │  [puerta]   [mandos]      ╔═══ CARTEL (x −1,1 … 1,9) ═══╗                    │
             │                           ║ filtro · MESA · gancho      ║                    │
  entrada    │                           ╚═════════ ● de pie ═══════════╝                    │ fondo
  (puerta    │                                                                              │
@@ -38,26 +38,28 @@ empieza el alumno (a lo largo de la pared, hacia la pieza); ahora **0,8 m menos*
 
 ## 2. Cartel de titulaciones (pared izquierda)
 
-Busqué en el historial de git si hubo antes algún cartel de titulaciones: **no existió** (solo el cartel del pulsador de la mesa). Los textos son
-los provisionales: «IES VALL D'ALBA» (título), «MANTENIMIENTO AERONÁUTICO», «AVIÓNICA» y «MONTAJE DE ESTRUCTURAS E INSTALACIÓN DE SISTEMAS
-AERONÁUTICOS» (partido en dos líneas).
+Busqué en el historial de git si hubo antes algún cartel de titulaciones: **no existió** (solo el cartel del pulsador de la mesa). Los textos son los que
+dio Fede: «IES la Vall d'Alba - Aeropuerto de Castellón» (título) y, debajo, «GM Montaje de Estructuras e Instalación de Sistemas Aeronáuticos»,
+«GS Mantenimiento Aeromecánico de Aviones con Motor de Turbina», «GS Mantenimiento Aeromecánico de Helicópteros con Motor de Turbina» y
+«GS Mantenimiento de Sistemas Electrónicos y Aviónicos de Aeronaves» (GM = grado medio, GS = grado superior).
 
 | Qué | Valor | Dónde se cambia |
 |---|---|---|
-| Sitio | centrado en `x = 0,2 m` (el alumno empieza en 0,1), de 1,42 a 2,18 m de altura | `data/cabina/cartel.tres` (`posicion_x_m`, `altura_centro_m`) |
-| Tamaño | 2,4 × 0,76 m, sobre la pared | `tamano_m` |
+| Sitio | centrado en `x = 0,4 m` (el alumno empieza en 0,1), de 1,42 a 2,18 m de altura | `data/cabina/cartel.tres` (`posicion_x_m`, `altura_centro_m`) |
+| Tamaño | zona de 3,0 × 0,76 m en la pared (la línea más larga mide 2,9 m); sin tablero de fondo (`mostrar_tablero`) |
+| Alineación | título centrado; ciclos justificados a la izquierda (`ciclos_a_la_izquierda`) | `tamano_m` |
 | Letra | negrita (Barlow Condensed 700, la de los títulos de los menús); mayúsculas de 13 cm (título) y 7,5 cm (titulaciones) | `alto_letra_titulo_m`, `alto_letra_titulaciones_m` |
-| Colores | fondo oscuro, texto claro y banda amarilla: los de los menús (contraste ~16:1) | `color_fondo`, `color_texto`, `color_titulo`, `color_acento` |
-| Textos | los de arriba | `titulo`, `titulaciones` (un `\n` parte una línea) |
+| Colores | **sin tablero**: letras y banda en el azul marino de los menús (`#101316`) directamente sobre la pared blanca (contraste ~11:1) | `color_fondo`, `color_texto`, `color_titulo`, `color_acento` |
+| Textos | los de arriba (un `\n` parte una línea en dos) | `titulo`, `titulaciones` (un `\n` parte una línea) |
 
 **Por qué ahí.** En la pared izquierda la puerta de personal (con su marco) ocupa de `x = −3,14` a `−2,06 m` y el panel de mandos con su manómetro y
-sus tubos, de `−1,82` a `−1,40 m`. Desde `−1,40 m` hasta el fondo (3,5 m) hay **4,9 m libres**. El cartel (de −1,0 a 1,4 m) deja 0,4 m al panel de
+sus tubos, de `−1,82` a `−1,40 m`. Desde `−1,40 m` hasta el fondo (3,5 m) hay **4,9 m libres**. El cartel (de −1,1 a 1,9 m) deja 0,3 m al panel de
 mandos y queda bajo el chaflán del techo (la pared recta acaba en 2,2 m). Está en el tramo libre más cercano a donde empieza el alumno.
 
 **Legibilidad.** Desde donde empieza el alumno hay 2,0 m hasta el cartel; se comprueba a 3 m (`distancia_lectura_max_m`). A 3 m las mayúsculas del título
 miden 2,5° y las de las titulaciones 1,4° (con el cuerpo de la fuente, ~2°); los mínimos de `data/legibilidad/` son 1,5° y 1°.
 
-**Coste.** Una sola malla fusionada (3.437 triángulos de letras planas), material sin sombreado y sin transparencia, sin luces ni sombras nuevas. Va con la
+**Coste.** Una sola malla fusionada (10.565 triángulos de letras planas), material sin sombreado y sin transparencia, sin luces ni sombras nuevas. Va con la
 cabina, así que se ve también en la portada y en el modo feria. Dibujado por código (`booth/cartel_titulaciones.gd`), sin Blender.
 
 ## 3. Puesto de preparación pegado al cartel

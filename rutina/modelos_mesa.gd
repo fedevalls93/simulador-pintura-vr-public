@@ -464,6 +464,10 @@ static func nivel_deposito(cfg: ConfiguracionRutina, vaso: VasoMezcla, ml: float
 
 ## El soporte de la pistola (placa + clavija y, si se pide, un brazo hasta la pared), en su sistema: el origen es el agarre de la pistola colgada (+Z hacia el alumno; la boquilla mira
 ## a la placa). La pistola cuelga de la clavija por el guardamonte, con la taza hacia arriba.
+## Lo que queda la cara de atrás de la placa por detrás del agarre de la pistola colgada (m): de ahí sale el brazo hacia la pared.
+const ATRAS_PLACA_GANCHO_M := 0.17
+
+
 static func gancho(largo_brazo: float = 0.0) -> Array:
 	var metal := Color(0.35, 0.37, 0.4)
 	var partes: Array = [MallasSimples.parte(MallasSimples.caja(Vector3(0.08, 0.42, 0.02)), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.03, -0.16)), metal),
@@ -471,5 +475,5 @@ static func gancho(largo_brazo: float = 0.0) -> Array:
 	# Un brazo une la placa a la pared (largo_brazo m más atrás de la placa).
 	if largo_brazo > 0.0:
 		partes.append(MallasSimples.parte(MallasSimples.caja(Vector3(0.03, 0.03, largo_brazo)),
-				Transform3D(Basis.IDENTITY, Vector3(0.0, 0.05, -0.17 - largo_brazo * 0.5)), metal))
+				Transform3D(Basis.IDENTITY, Vector3(0.0, 0.05, -ATRAS_PLACA_GANCHO_M - largo_brazo * 0.5)), metal))
 	return partes
