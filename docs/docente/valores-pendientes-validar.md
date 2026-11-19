@@ -453,8 +453,8 @@ Todos `PENDIENTE VALIDAR (Fede)`. No había fotos de referencia: son medidas de 
 | Qué | Valor de hoy | Para qué sirve |
 |---|---|---|
 | Botes | Pintura: lata de 1 l (Ø 10 × 12,5 cm) · endurecedor: lata de 0,5 l (Ø 8,5 × 9,5 cm) · diluyente y disolvente: botella de 1 l (9 × 18 × 6 cm, boca de 1,5 cm de radio) | Cuánto lleva cada uno y por dónde se vierte |
-| Vaso de mezcla | Tronco de cono: Ø 8,6 cm abajo, Ø 10 cm arriba, 11,5 cm de alto (782 ml al borde; se derrama a partir de 750) | Alturas de las marcas y nivel del líquido |
-| Escalas del vaso | ml cada 50 con número cada 100, hasta 550 · columnas 2:1 (200 → 300 ml), 3:1 (210 → 280), 4:1 (200 → 250), 5:1 (200 → 240) | Lo que se lee en el vaso (las alturas salen de su forma) |
+| Vaso de mezcla | Tronco de cono alto y estrecho: Ø 5,4 cm abajo, Ø 7,2 cm arriba, 24 cm de alto (753 ml al borde; se derrama a partir de 700; antes Ø 8,6 → 10 × 11,5 cm) | Alturas de las marcas y nivel del líquido |
+| Escalas del vaso | ml cada 50 con número cada 100, hasta 550 · escalera de relaciones: parte de 70 ml, 3:1 = 210 → 280 ml (ver la sección 14) | Lo que se lee en el vaso (las alturas salen de su forma) |
 | Copa Ford 4 | 100 ml: cuerpo Ø 5 cm × 4,59 cm, cono de 1,4 cm hasta el orificio de 4 mm; borde Ø 7,2 cm; orificio a 13 cm de la tapa | Forma de la copa y dónde se tapa |
 | Tapar el orificio | Mano a menos de 4 cm · tapado al menos 1 s antes de soltar | Cuándo está tapado y cuándo vale la medida |
 | Vaso de recogida | Ø 6,6 × 9 cm, 300 ml · `devolver_copa_sola` = no (hay que volcarlo en el vaso) | Qué pasa con los 100 ml de la copa |
@@ -469,12 +469,13 @@ Todos `PENDIENTE VALIDAR (Fede)`; ajustar con las gafas puestas.
 | Qué | Valor de hoy | Para qué sirve |
 |---|---|---|
 | Líquido de la rutina | Gris azulado oscuro (0,09 · 0,17 · 0,28), **opaco** · anillo de nivel amarillo (verde con el recipiente lleno) de 3 mm · borde de las bocas rojo anaranjado de 2 mm · orificio de la copa iluminado en verde | Que el nivel se lea con cualquier color de pintura (también la blanca) |
-| Porcentajes de diluyente del vaso | 5, 10 y 20 % del volumen de la mezcla (base + endurecedor), letras de 5 mm · columna 2:1:1 (200 → 300 → 400 ml con el 33,3 %) · una ficha «encaja» en una marca a ±1,5 puntos | Las marcas de los vasos Würth y Novol; las alturas salen de la forma del vaso |
-| Columnas del vaso | Cinco de 34° (−68°, −34°, 0°, 34°, 68°) y la escala de ml a −106°; cada una sobre una tira de papel claro | Lo que hace falta para rotular los porcentajes a los dos lados de cada columna; se gira el vaso para leerlas |
+| Escalera del vaso (foto de un vaso Mafer) | **Parte fija de 70 ml**; relaciones 1:1 a 5:1: base hasta n partes, endurecedor hasta n + 1 (3:1 = 210 → 280 ml) · regla de diluyente del 5 al 30 % cada 5 %, con número en 10 y 20 · marcas extra: 2:1 con el 33,3 % (2:1:1, esmalte) y 4:1 con el 50 % (wash primer) · letras de 5 mm · una ficha «encaja» en una marca a ±1,5 puntos | La escalera se aprende contando; las alturas salen de la forma del vaso |
+| Vaso alto y estrecho | Ø 5,4 → 7,2 cm × 24 cm (700 ml útiles) · escalera de cara (−25°) y escala de ml a −105° · se agarra a 7 cm del fondo | Que las marcas de 5 % queden a ≥ 3,5 mm y se lean |
 | Coger la pistola | Radio de agarre **15 cm** (el de los demás objetos: 8 cm) · bola de la mano de 1,2 cm · zona de agarre visible de 15 cm de radio · vibración 25 % al tener algo al alcance y 40 % con la mano equivocada · aviso de 3 s | Que coger la pistola sea cómodo y se vea |
-| Gancho de la pistola | 50 cm del centro de la mesa, **95 cm** de altura, 10 cm del centro del fondo hacia el alumno · la pistola cuelga con la taza hacia arriba | Que se alcance sin dar un paso y se pueda verter en su taza (antes 50 cm, 1,15 m y taza hacia la pieza) |
+| Gancho de la pistola | 50 cm del centro de la mesa, **95 cm** de altura, 10 cm del centro del fondo hacia el alumno, sobre un poste hasta el suelo · la pistola cuelga con la taza hacia arriba | Que se alcance sin dar un paso y se pueda verter en su taza (antes 50 cm, 1,15 m y taza hacia la pieza) |
 | Depósito de la pistola | **600 ml** (0,61 l en las de gravedad, libro ud. 3 p. 72) en una taza de Ø 7,8 × 12,6 cm · boca a 16,8 cm por encima y 12 cm por detrás de la boquilla · se vierte a 4,5 cm del eje de la boca como mucho | Cuánto cabe y dónde se vierte (medido en el modelo de la pistola) |
 | Guía del cuadro | Fácil: título y qué hacer · Medio: solo el título · Difícil y examen: nada · «casi vacío» = menos del 30 % de la capacidad | Orientar sin obligar a un orden |
+| Mesa del puesto | **55 cm de la pared** (antes 5): el puesto se acerca al centro de la cabina para no salirse del área de las gafas (de pie a 0,7 m de donde empieza el alumno; gancho a 1,2 m) | Que quepa en el área de juego |
 | Escritorio | **Ctrl + rueda** gira lo que se lleva 15° por muesca · la mano llega hasta 55 cm sobre la mesa (antes 45) | Leer las columnas del vaso y llegar a la boca del depósito sin gafas |
 
 ## Apéndice A. Otros valores provisionales (sin la marca exacta)

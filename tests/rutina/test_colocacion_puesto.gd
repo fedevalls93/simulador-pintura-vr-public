@@ -64,13 +64,14 @@ func test_el_gancho_y_el_filtro_van_en_lados_contrarios_y_se_espejan_con_la_mano
 	assert_lt((h_derecha["gancho"] as Rect2).get_center().x * (h_derecha["filtro"] as Rect2).get_center().x, 0.0, "gancho y filtro, en lados contrarios")
 
 
-func test_las_huellas_no_se_pisan_entre_si_y_el_gancho_llega_a_la_pared() -> void:
+func test_las_huellas_no_se_pisan_entre_si_y_el_gancho_esta_sobre_su_poste() -> void:
 	for espejo: float in [1.0, -1.0]:
 		var h := ColocacionPuesto.huellas_suelo(_cfg, espejo)
 		assert_false((h["mesa"] as Rect2).intersects(h["gancho"]), "la mesa y el gancho no se pisan")
 		assert_false((h["mesa"] as Rect2).intersects(h["filtro"]), "ni la mesa y el filtro")
 		assert_false((h["gancho"] as Rect2).intersects(h["filtro"]), "ni el gancho y el filtro")
-		assert_almost_eq((h["gancho"] as Rect2).position.y, ColocacionPuesto.z_pared_local(_cfg), 0.0001, "el brazo del gancho nace en la pared")
+		assert_almost_eq((h["gancho"] as Rect2).get_center().x, ColocacionPuesto.posicion_gancho(_cfg, espejo).x, 0.0001, "el poste, bajo el gancho")
+		assert_gt((h["gancho"] as Rect2).position.y, ColocacionPuesto.z_pared_local(_cfg), "y delante de la pared")
 		var total := ColocacionPuesto.huella_total(_cfg, espejo)
 		for r: Rect2 in h.values():
 			assert_true(total.grow(0.0001).encloses(r))

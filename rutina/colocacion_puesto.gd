@@ -47,14 +47,13 @@ static func alcanza(c: ConfiguracionRutina, hombro_: Vector3, punto: Vector3, ho
 	return hombro_.distance_to(punto) <= c.alcance_brazo_m + holgura_m
 
 
-## Lo que ocupa el puesto en el suelo (en el marco), como rectángulos (x, z): la mesa, el gancho con su brazo y el sitio del filtro. `espejo`
+## Lo que ocupa el puesto en el suelo (en el marco), como rectángulos (x, z): la mesa, el gancho con su poste y el sitio del filtro. `espejo`
 ## es +1 con la pistola en la derecha y −1 con la izquierda.
 static func huellas_suelo(c: ConfiguracionRutina, espejo: float) -> Dictionary:
 	var mesa := Rect2(Vector2(-c.tamano_mesa_m.x * 0.5, -c.tamano_mesa_m.y * 0.5), c.tamano_mesa_m)
 	var gancho := posicion_gancho(c, espejo)
-	var z_pared := z_pared_local(c)
-	# El gancho (6 cm de ancho) con su brazo hasta la pared.
-	var gancho_rect := Rect2(Vector2(gancho.x - 0.03, z_pared), Vector2(0.06, gancho.z + 0.08 - z_pared))
+	# El gancho: su poste (4 cm, 19 cm detrás del agarre de la pistola) y la pistola colgada (hasta 8 cm por delante del agarre), de 8 cm de ancho.
+	var gancho_rect := Rect2(Vector2(gancho.x - 0.04, gancho.z - 0.21), Vector2(0.08, 0.29))
 	var filtro := Vector2(c.sitio_filtro_m.x * espejo, c.sitio_filtro_m.y)
 	var filtro_rect := Rect2(filtro - Vector2.ONE * c.radio_filtro_m, Vector2.ONE * c.radio_filtro_m * 2.0)
 	return {"mesa": mesa, "gancho": gancho_rect, "filtro": filtro_rect}

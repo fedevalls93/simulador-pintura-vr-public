@@ -13,7 +13,7 @@ manejos**.
 ## Dónde está el puesto
 
 Un solo bloque pegado a la **pared izquierda** de la cabina, **debajo del cartel de titulaciones**: la mesa (con el cubo de purga y la probeta
-encima), el gancho de la pistola (unido a la pared por un brazo) y el sitio reservado del filtro de aire (PR 3d-3). El alumno prepara la mezcla
+encima), el gancho de la pistola (sobre un poste hasta el suelo) y el sitio reservado del filtro de aire (PR 3d-3). El alumno prepara la mezcla
 **de cara al cartel**. Su sitio sale de la pared y del cartel (`Cabina.obtener_punto_cartel()`), no del caballete, y de `data/rutina/`
 (`distancia_pared_mesa_m`, `desplazamiento_cartel_m`, `altura_mesa_m`, `posicion_gancho_m`, `sitio_filtro_m`…). Con la pistola en la otra mano el
 puesto **no cambia de pared**: solo se espeja el orden de los objetos sobre la mesa y el lado del gancho. Medidas, distancias a la pieza y a la
@@ -43,8 +43,8 @@ La temperatura del taller (al azar entre 15 y 25 °C en cada intento) se ve en e
 | `agarre_objetos.gd` | `AgarreObjetos`: coger y soltar sin física (umbral con histéresis, radio, desfase de la mano, vuelta al sitio) |
 | `vertido.gd` | `Vertido`: inclinación → caudal; punto por donde sale el líquido |
 | `vaso_mezcla.gd` | `VasoMezcla`: un recipiente con mezcla (vaso de mezcla, copa, vaso de recogida): ml de cada componente, derrame, y nivel a partir del volumen con su **forma real** (tramos de tronco de cono) |
-| `modelos_mesa.gd` | `ModelosMesa`: las formas (botes con tapa y asa, botellas, vaso con escalas y porcentajes de diluyente, copa Ford 4 con trípode, pulsador, soporte de la pistola, niveles con su anillo, avisos de la copa, nivel del depósito) y sus textos |
-| `escalas_vaso.gd` | `EscalasVaso`: las marcas del vaso (columnas 2 : 1 a 5 : 1 y la de 2 : 1 : 1, con la base, base + endurecedor y el 5, 10 y 20 % de diluyente), sus alturas a partir de la forma real del vaso y qué columna pide cada ficha |
+| `modelos_mesa.gd` | `ModelosMesa`: las formas (botes con tapa y asa, botellas, vaso con escalas (escalera de relaciones y regla de diluyente), copa Ford 4 con trípode, pulsador, soporte de la pistola, niveles con su anillo, avisos de la copa, nivel del depósito) y sus textos |
+| `escalas_vaso.gd` | `EscalasVaso`: la escalera del vaso (relaciones 1 : 1 a 5 : 1 con la base a n partes, el endurecedor a n + 1 y la regla de diluyente), sus alturas a partir de la forma real del vaso y qué escalón pide cada ficha |
 | `fuente_segmentos.gd` | `FuenteSegmentos`: letras de segmentos (como una calculadora) para rotular las escalas con 4–14 triángulos por cifra (con la fuente del sistema cuestan 20–30) |
 | `guia_rutina.gd` | `GuiaRutina`: en qué paso está el alumno, deducido de lo que ya ha hecho (la guía del cuadro de la mesa) |
 | `liquido_vaso.gdshader` | El líquido del vaso cónico: ensancha el cilindro con el nivel (un parámetro por instancia, sin tocar el material) |
@@ -95,15 +95,21 @@ Con pintura blanca no se veía hasta dónde llegaba el líquido. Ahora, **sea cu
 - en la copa, la **zona del orificio se ilumina** mientras una mano lo tapa y, **llena, se ve el exceso en el canal** y el hilo que cae a la bandeja con el
   mismo tono. Las mallas de cada estado están hechas de antes y solo se cambia de una a otra (nada se rehace en el fotograma).
 
-## El vaso de mezcla: porcentajes de diluyente
+## El vaso medidor: la escalera de relaciones y la regla de diluyente
 
-Marcas pintadas en el lateral, sobre tiras de papel claro (así se leen con el líquido oscuro detrás): **escala de ml** cada 50 con números cada 100 y
-**cinco columnas**: 2 : 1, 3 : 1, 4 : 1, 5 : 1 y **2 : 1 : 1** (la del esmalte, que lleva diluyente en la relación). En cada columna n : 1, la marca de la
-**base** (V), la de **base + endurecedor** (V × (1 + 1/n)) y encima las de **diluyente al 5, 10 y 20 %** del volumen de la mezcla, con su rótulo. Las
-alturas salen del volumen en función de la altura del vaso (`VasoMezcla.altura_de_ml`), no a ojo; los números y las posiciones están en `data/rutina/`
-(`PENDIENTE VALIDAR (Fede)`). Los rótulos son de segmentos (`FuenteSegmentos`) para no gastar triángulos. **En Fácil** el vaso nace girado con la columna de
-la ficha de cara al alumno y su tira se ilumina (amarilla; verde al llegar a la marca que toca); en **Medio, Difícil y examen**, nada: solo lo impreso, y
-el vaso nace derecho. Las fichas sin columna (bases sin endurecedor; el wash primer, 4 : 1 con el 50 %) usan la escala de ml.
+Es el diseño de los vasos medidores de taller con escalera (Mafer, Würth, Novol). **Una parte fija** (70 ml: la del segundo componente, el endurecedor) y las
+relaciones **1 : 1 a 5 : 1**. Para la relación *n* : 1, la **base** (primer componente) se vierte hasta la línea de **n partes** (el número de la izquierda) y el
+**endurecedor** (segundo componente) hasta la de **n + 1 partes** (el número de la derecha); la línea del segundo componente de una relación es la del primero de
+la siguiente: los escalones de una escalera, así que se aprende **contando** (3 : 1 = base hasta el 3, endurecedor hasta el 3 de la derecha: 210 → 280 ml). A la
+derecha de cada relación, la **regla de diluyente** («medición para diluyente»): marcas cada 5 % (de 5 a 30 %) del volumen base + endurecedor desde la línea del
+segundo componente, con número en el 10 y el 20 y marcas **extra** para las fichas que piden otro %: 2 : 1 con el 33,3 % (el 2 : 1 : 1 del esmalte) y 4 : 1 con el
+50 % (el wash primer). Más la **escala de ml** (cada 50, números cada 100).
+
+Las alturas salen del volumen en función de la altura del vaso (`VasoMezcla.altura_de_ml`), no a ojo: la escalera vale para cualquier forma de vaso. Todo está
+en `data/rutina/` (`PENDIENTE VALIDAR (Fede)`) y va sobre tiras de papel claro (se lee con el líquido oscuro detrás). El vaso es **alto y estrecho** (Ø 5,4 → 7,2 cm,
+24 cm de alto, 700 ml) para que las marcas de 5 % queden a ≥ 3,5 mm (con el vaso de antes eran 2 mm y no se leían). Los números son de segmentos
+(`FuenteSegmentos`) para no gastar triángulos. **En Fácil** se ilumina el escalón de la ficha y su marca de diluyente (amarillo; verde al llegar a la marca que
+toca); en **Medio, Difícil y examen**, nada: solo lo impreso. Las bases sin endurecedor usan la escala de ml.
 
 ## Coger la pistola: que se vea y se entienda
 
