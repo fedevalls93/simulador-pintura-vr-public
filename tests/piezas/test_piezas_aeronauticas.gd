@@ -641,13 +641,12 @@ func test_el_menu_ofrece_las_piezas_nuevas() -> void:
 	var menu := MenuSesion.new()
 	menu.size = Vector2(1280, 800)
 	add_child_autofree(menu)
-	var alumno := menu.pantalla_actual as PantallaAlumno
-	alumno.campo.text = "Alumno de prueba"
-	alumno.campo.text_changed.emit("Alumno de prueba")
-	alumno.boton_siguiente.pressed.emit()
-	var pantalla := menu.pantalla_actual as PantallaPieza
-	assert_not_null(pantalla, "pantalla de selección de pieza")
-	if pantalla == null:
+	var asistente := menu.pantalla_actual as AsistentePasos
+	menu.eleccion.preparar_para("Alumno de prueba", {})
+	asistente.ir_a(menu.ficha_asistente.indice(MenuSesion.PASO_PIEZA))
+	var pantalla := asistente.paso_actual
+	assert_eq(asistente.id_actual(), MenuSesion.PASO_PIEZA, "pantalla de selección de pieza")
+	if asistente.id_actual() != MenuSesion.PASO_PIEZA:
 		return
 	for id in PIEZAS:
 		assert_true(pantalla.botones_pieza.has(id), "el menú ofrece '%s'" % id)

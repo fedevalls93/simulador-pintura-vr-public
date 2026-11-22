@@ -102,12 +102,12 @@ func test_los_botones_del_menu_3d_hacen_clic() -> void:
 	var audio := _audio()
 	await wait_until(audio.sonidos_listos, 10.0)
 	var interfaz := _principal.get("interfaz") as InterfazSesion
-	var alumno := interfaz.menu.pantalla_actual as PantallaAlumno
-	assert_not_null(alumno, "el menú empieza pidiendo el alumno")
-	if alumno == null:
+	var asistente := interfaz.menu.pantalla_actual as AsistentePasos
+	assert_not_null(asistente, "el menú empieza con el asistente de la práctica")
+	if asistente == null:
 		return
-	alumno.campo.text = "Prueba Audio"
-	alumno.campo.text_changed.emit(alumno.campo.text)
+	asistente.paso_actual.call(&"mostrar", &"teclado")
+	(asistente.paso_actual.get(&"campo") as LineEdit).text_changed.emit("Prueba Audio")
 	watch_signals(audio)
-	alumno.boton_siguiente.pressed.emit()
+	asistente.boton_aceptar.pressed.emit()
 	assert_signal_emit_count(audio, "clic_reproducido", 1, "el botón del panel 3D suena")

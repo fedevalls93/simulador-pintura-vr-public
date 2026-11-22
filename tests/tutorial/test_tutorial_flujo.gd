@@ -54,12 +54,14 @@ func _pantalla() -> Control:
 	return _menu.pantalla_actual
 
 
+## Como la opción Tutorial de la portada: pide el nombre y entra.
 func _entrar(nombre: String = ALUMNO) -> PantallaTutorialPasos:
+	assert_true(_menu.preparar_tutorial())
 	var alumno := _pantalla() as PantallaAlumno
-	assert_not_null(alumno, "se entra desde la primera pantalla del menú")
+	assert_not_null(alumno, "se entra con el nombre")
 	alumno.campo.text = nombre
 	alumno.campo.text_changed.emit(nombre)
-	alumno.boton_tutorial.pressed.emit()
+	alumno.boton_siguiente.pressed.emit()
 	return _pantalla() as PantallaTutorialPasos
 
 
@@ -86,9 +88,10 @@ func _superar_anteriores(hasta: int) -> void:
 # --- Tests ---------------------------------------------------------------------------
 
 func test_entrar_desde_el_menu_principal() -> void:
+	assert_true(_menu.preparar_tutorial())
 	var alumno := _pantalla() as PantallaAlumno
-	assert_true(alumno.boton_tutorial.visible, "hay botón de tutorial en el menú principal")
-	assert_true(alumno.boton_tutorial.disabled, "sin nombre no se puede entrar")
+	assert_eq(alumno.boton_siguiente.text, "EMPEZAR TUTORIAL")
+	assert_true(alumno.boton_siguiente.disabled, "sin nombre no se puede entrar")
 	var pasos := _entrar()
 	assert_not_null(pasos, "enseña la lista de pasos")
 	assert_eq(GestorSesion.modo, GestorSesion.MODO_TUTORIAL)
@@ -188,7 +191,7 @@ func test_pieza_entera_se_decide_con_la_nota() -> void:
 	resultado.boton_siguiente.pressed.emit()
 	assert_eq(GestorSesion.modo, GestorSesion.MODO_APRENDIZAJE, "sale del tutorial")
 	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_MENU)
-	assert_is(_pantalla(), PantallaAlumno, "vuelve al menú principal")
+	assert_is(_pantalla(), AsistentePasos, "vuelve al menú de la práctica")
 
 
 func test_la_bola_de_ritmo_va_a_la_velocidad_correcta_y_la_sigue_al_cambiar_el_equipo() -> void:
@@ -214,13 +217,11 @@ func test_salir_deja_el_modo_de_antes() -> void:
 	assert_eq(GestorSesion.modo, GestorSesion.MODO_TUTORIAL)
 	pasos.boton_salir.pressed.emit()
 	assert_eq(GestorSesion.modo, GestorSesion.MODO_EXAMEN)
-	assert_is(_pantalla(), PantallaAlumno)
+	assert_is(_pantalla(), AsistentePasos)
 	assert_eq(_tutorial.indice_paso, -1)
-	# El menú normal sigue funcionando (el modo vuelve a ser uno de los suyos).
-	_menu.ir_a_paso(MenuSesion.PASO_TRABAJO)
-	var trabajo := _pantalla() as PantallaTrabajo
-	assert_not_null(trabajo)
-	assert_true((trabajo.botones_modo[GestorSesion.MODO_EXAMEN] as Button).button_pressed)
+	# El menú normal sigue funcionando: el asistente de la práctica, con el nombre del tutorial ya elegido.
+	assert_eq((_pantalla() as AsistentePasos).id_actual(), MenuSesion.PASO_ALUMNO)
+	assert_eq(_menu.eleccion.nombre, ALUMNO)
 
 
 func test_guias_segun_el_modo_y_nunca_en_examen() -> void:
@@ -268,7 +269,7 @@ func test_las_guias_se_ven_en_aprendizaje_y_no_en_examen() -> void:
 func test_sin_tutorial_en_la_escena_no_hay_boton() -> void:
 	_tutorial.remove_from_group(ControladorTutorial.GRUPO)
 	var menu := _nuevo_menu()
-	var alumno := menu.pantalla_actual as PantallaAlumno
-	assert_false(alumno.boton_tutorial.visible)
+	assert_false(menu.preparar_tutorial(), "sin tutorial en la escena no se puede entrar")
+	assert_is(menu.pantalla_actual, AsistentePasos)
 	assert_false(menu.abrir_tutorial(ALUMNO))
 	assert_eq(GestorSesion.modo, GestorSesion.MODO_APRENDIZAJE)

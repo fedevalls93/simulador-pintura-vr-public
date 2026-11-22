@@ -23,7 +23,12 @@ Tests actuales:
 | `test_puesto_pieza.gd` | Caballete: altura, cambio de pieza, mapa de calor y zonas críticas como ayuda. |
 | `test_gestor_sesion.gd` | Flujo de la práctica (cuenta atrás, pintar, evaluar, repetir, cancelar) e historial. |
 | `test_panel_menu_3d.gd` | Paneles 3D: cálculo del rayo y clic simulado que llega a los botones. |
-| `test_flujo_menus.gd` | Recorre los menús reales de principio a fin (nombre → resultados → repetir). |
+| `test_flujo_menus.gd` | Recorre los menús reales de principio a fin (asistente de la práctica → Antes de pintar → resultados → repetir). |
+| `ui/test_asistente_practica.gd` | Asistente de la práctica: orden de los pasos (data/asistente/), Siguiente apagado hasta elegir, sin Atrás en el paso 1, salir con doble confirmación, lo elegido se conserva atrás y adelante y se recuerda entre sesiones, lista de nombres alfabética, pulsación larga y borrado (solo de la lista / todos sus datos / cancelar), colores apagados por contraste, productos por capas (1–4) y lo que entrega Empezar. `ui/conductor_asistente.gd` lo rellena para los tests que no prueban el asistente. |
+| `eleccion/test_contraste_colores.gd` | Regla de contraste: ΔE y luminancia, colores apagados con su motivo, y para cada pieza, cada color de pieza posible y cada sistema hay un color con contraste; con cualquier color debajo, siempre queda uno elegible en cada capa. |
+| `eleccion/test_eleccion_practica.gd` | `EleccionPractica`: valores de partida, productos por capas (1–4), coherencia tras cada cambio, recordar y preseleccionar, y que `aplicar()` entrega a GestorSesion y a la pistola exactamente lo elegido. |
+| `jugadores/test_lista_jugadores.gd` | Lista de nombres (orden alfabético, guardar, primera vez con el historial) y borrado «solo de la lista» (los datos se quedan) o «todos sus datos» (historial, informes, repeticiones y tutorial). |
+| `piezas/test_piezas_sistemas.gd` | Tabla pieza → pintura del asistente (sistemas y productos de una capa por pieza) y espesor coherente de todo lo que admite cada pieza. |
 | `test_monitor_y_recomendaciones.gd` | Indicadores en directo, recomendaciones y formato de números en español. |
 | `test_calidad.gd` | Presets de calidad, elección por plataforma, autoload `Calidad`, monitor de rendimiento (también su línea de logcat con fase y errores), recortes del preset de las Pico y ajustes de OpenXR de `project.godot` que necesita la Pico 4 (`target_api_version="1.0.0"`, foveado sin ojos, sin imágenes submuestreadas, `hand_tracking`): falla si alguno se quita. |
 | `test_vistas_gafas.gd` | En la escena principal ningún SubViewport se dibuja con la vista de las gafas (multivista). |

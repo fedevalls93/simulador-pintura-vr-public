@@ -3,10 +3,10 @@ extends Control
 ## Interfaz 2D del panel principal: cabecera fija y la pantalla de cada fase.
 ##
 ## Se dibuja dentro de un PanelMenu3D (VR y escritorio). Sigue al autoload
-## GestorSesion: en el menú enseña los pasos alumno → pieza → trabajo (un producto suelto o un
-## sistema de capas, de data/trabajos/; con el modo y la dificultad en una franja) → equipo
-## (boquilla, presión, abanico y color) (o, con práctica rápida,
-## solo el nombre; o, si hay un intento interrumpido,
+## GestorSesion: en el menú enseña el ASISTENTE DE LA PRÁCTICA (ui/asistente/, pasos de
+## data/asistente/practica.tres: nombre → dificultad → pieza → pintura → producto → equipo → resumen); al
+## pulsar «Empezar», «Antes de pintar» (PantallaEquipo), como antes (o, con práctica rápida, solo el nombre; o, si
+## hay un intento interrumpido,
 ## la pantalla para recuperarlo); después cuenta atrás, pintando, evaluando,
 ## resultados y, al recuperar un intento, recuperando. Con un sistema de pintado, entre capa
 ## y capa, «Dejar secar» y la elección de capa (PantallaEntreCapas), y al
@@ -16,23 +16,36 @@ extends Control
 ## recuperando) son un MarcoMenu (ui/comun/marco_menu.gd): Atrás, Aceptar y contenido que
 ## se desplaza. marco_activo() da el de la pantalla actual (null si no es un menú).
 
-const PASO_ALUMNO := 0
-const PASO_PIEZA := 1
-const PASO_TRABAJO := 2
-const PASO_EQUIPO := 3
+## Ids de los pasos del asistente (data/asistente/practica.tres).
+const PASO_ALUMNO := "nombre"
+const PASO_DIFICULTAD := "dificultad"
+const PASO_PIEZA := "pieza"
+const PASO_PINTURA := "pintura"
+const PASO_PRODUCTO := "producto"
+const PASO_EQUIPO := "equipo"
+const PASO_RESUMEN := "resumen"
+## Ficha del asistente de la práctica (data/asistente/).
+const ASISTENTE_PRACTICA := "practica"
 ## Aire de arriba del contenido (px de la maqueta): con la barra de la cabina encima basta poco;
 ## sin ella (pintando) es el 5 % del lado menor del panel (data/legibilidad/).
 const MARGEN_ARRIBA := 20
 const MARGEN_ARRIBA_SIN_CABECERA := 44
-const NOMBRES_PASOS := ["Alumno", "Pieza", "Trabajo", "Equipo"]
 
-var paso: int = PASO_ALUMNO
+## El paso del asistente que se ve (o al que se vuelve).
+var paso: String = PASO_ALUMNO
 var pantalla_actual: Control = null
-## La pistola (gun/), puesta por core/principal: la preparación del equipo la ajusta por
-## su interfaz pública (los mismos valores que el menú de mano). null = sin pistola.
+## La pistola (gun/), puesta por core/principal: el asistente (paso «Equipo») y la preparación del equipo la
+## ajustan por su interfaz pública (los mismos valores que el menú de mano). null = sin pistola.
 var pistola: Object = null
-## Con práctica rápida, se está viendo la preparación del equipo (botón «Equipo»).
-var en_equipo_rapido: bool = false
+## Se está viendo «Antes de pintar» (PantallaEquipo): tras «Empezar» del asistente (si el intento pide la rutina)
+## o con el botón «Equipo» de la práctica rápida.
+var en_antes_de_pintar: bool = false
+## Asistente de la práctica: su ficha, lo que va eligiendo el alumno y la pantalla (si se ve).
+var ficha_asistente: FichaAsistente = null
+var eleccion: EleccionPractica = null
+var asistente: AsistentePasos = null
+## Lo elegido ya se ha pasado a GestorSesion («Empezar»): con el siguiente alumno se empieza una elección nueva.
+var _eleccion_aplicada: bool = false
 ## Entre capas de un sistema, se está preparando el equipo de la capa `capa_equipo` («Preparar el
 ## equipo» de PantallaEntreCapas). Atrás y «Listo» vuelven a las capas, con la que se había elegido.
 var en_equipo_entre_capas: bool = false
@@ -57,7 +70,6 @@ var boton_editor: Button = null
 var suspendido: bool = false
 
 var _contenedor: MarginContainer = null
-var _pasos: HBoxContainer = null
 var _barra_cabecera: Control = null
 
 
@@ -86,9 +98,13 @@ func _ready() -> void:
 	GestorSesion.recuperacion_disponible_cambiada.connect(_al_cambiar_recuperacion)
 	GestorSesion.pausa_cambiada.connect(_al_cambiar_pausa)
 	# El botón «Fichas» depende del modo (no en examen).
-	GestorSesion.configuracion_cambiada.connect(_actualizar_visibilidad_pasos)
+	GestorSesion.configuracion_cambiada.connect(_actualizar_cabecera)
 	_al_cambiar_pausa(GestorSesion.en_pausa(), GestorSesion.motivo_pausa())
-	paso = PASO_ALUMNO if GestorSesion.alumno.is_empty() else PASO_PIEZA
+	ficha_asistente = FichaAsistente.cargar(ASISTENTE_PRACTICA)
+	for error in ficha_asistente.validar(RegistroPasosAsistente.ids()):
+		push_error("MenuSesion: data/asistente/%s.tres incorrecto: %s" % [ASISTENTE_PRACTICA, error])
+	# Al entrar en la práctica se recorren los pasos desde el primero (con lo recordado ya elegido).
+	paso = PASO_ALUMNO
 	_al_cambiar_estado(GestorSesion.estado)
 
 
@@ -107,23 +123,25 @@ func suspender(si: bool) -> void:
 		_al_cambiar_estado(GestorSesion.estado)
 
 
-## Cambia de paso dentro del menú (alumno, pieza, trabajo y equipo).
-func ir_a_paso(nuevo_paso: int) -> void:
-	paso = clampi(nuevo_paso, PASO_ALUMNO, PASO_EQUIPO)
+## Va a un paso del asistente (id de data/asistente/). Si falta algo de un paso anterior, al primero que falte.
+func ir_a_paso(nuevo_paso: String) -> void:
+	paso = nuevo_paso
+	en_antes_de_pintar = false
 	if GestorSesion.estado == GestorSesion.ESTADO_MENU:
 		_al_cambiar_estado(GestorSesion.estado)
 
 
-## Con práctica rápida: enseña la preparación del equipo (y Atrás vuelve al nombre).
+## «Antes de pintar»: tras «Empezar» del asistente o, con práctica rápida, con el botón «Equipo» (Atrás vuelve al
+## resumen o al nombre).
 func mostrar_equipo() -> void:
 	if GestorSesion.estado != GestorSesion.ESTADO_MENU:
 		return
-	en_equipo_rapido = true
+	en_antes_de_pintar = true
 	_mostrar_menu()
 
 
 func salir_de_equipo() -> void:
-	en_equipo_rapido = false
+	en_antes_de_pintar = false
 	if GestorSesion.estado == GestorSesion.ESTADO_MENU:
 		_mostrar_menu()
 
@@ -198,7 +216,7 @@ func _al_cambiar_estado(estado: StringName) -> void:
 	var inicio := Time.get_ticks_usec()
 	if estado != GestorSesion.ESTADO_MENU:
 		en_repeticiones = false
-		en_equipo_rapido = false
+		en_antes_de_pintar = false
 		en_editor = false
 	if estado != GestorSesion.ESTADO_ENTRE_CAPAS:
 		en_equipo_entre_capas = false
@@ -209,7 +227,6 @@ func _al_cambiar_estado(estado: StringName) -> void:
 	var pantalla_tutorial: Control = null if recuperar else PantallasTutorial.para_estado(estado, self)
 	if pantalla_tutorial != null:
 		_poner(pantalla_tutorial)
-		_pasos.visible = false
 		_barra_cabecera.visible = estado != GestorSesion.ESTADO_PINTANDO
 		_contenedor.add_theme_constant_override("margin_top", MARGEN_ARRIBA_SIN_CABECERA if not _barra_cabecera.visible else MARGEN_ARRIBA)
 		Rendimiento.anotar("menú: cambiar de pantalla", inicio)
@@ -233,12 +250,17 @@ func _al_cambiar_estado(estado: StringName) -> void:
 		_:
 			if GestorSesion.alumno.is_empty():
 				paso = PASO_ALUMNO
+				en_antes_de_pintar = false
+				# Otro alumno (Siguiente alumno): una elección nueva, con lo suyo cuando diga su nombre.
+				if _eleccion_aplicada:
+					eleccion = null
+					_eleccion_aplicada = false
 			elif GestorSesion.repitiendo_con_rutina:
 				# «Repetir» con la rutina pedida: otro intento pide otra mezcla, en «Antes de pintar».
-				paso = PASO_EQUIPO
-				en_equipo_rapido = true
+				paso = PASO_RESUMEN
+				en_antes_de_pintar = true
 			_mostrar_menu()
-	_actualizar_visibilidad_pasos()
+	_actualizar_cabecera()
 	Rendimiento.anotar("menú: cambiar de pantalla", inicio)
 
 
@@ -292,33 +314,78 @@ func _mostrar_menu() -> void:
 	elif en_repeticiones:
 		_poner(PantallaRepeticiones.new(self))
 	elif destino_tutorial:
-		paso = PASO_ALUMNO
+		# Desde la opción Tutorial de la portada: el nombre y al tutorial (su propia pantalla, como siempre).
 		_poner(PantallaAlumno.new(self))
-		_actualizar_pasos()
 	elif GestorSesion.practica_rapida_lista():
-		_poner(PantallaEquipo.new(self) if en_equipo_rapido else PantallaPracticaRapida.new(self))
+		_poner(PantallaEquipo.new(self) if en_antes_de_pintar else PantallaPracticaRapida.new(self))
+	elif en_antes_de_pintar:
+		_poner(PantallaEquipo.new(self))
 	else:
-		match paso:
-			PASO_ALUMNO:
-				_poner(PantallaAlumno.new(self))
-			PASO_PIEZA:
-				_poner(PantallaPieza.new(self))
-			PASO_TRABAJO:
-				_poner(PantallaTrabajo.new(self))
-			_:
-				_poner(PantallaEquipo.new(self))
-		_actualizar_pasos()
-	_actualizar_visibilidad_pasos()
+		_mostrar_asistente()
+	_actualizar_cabecera()
 
 
-## Los pasos de la cabecera solo tienen sentido en el menú completo.
-func _actualizar_visibilidad_pasos() -> void:
-	_pasos.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU and not en_repeticiones and not en_editor \
-			and GestorSesion.intento_recuperable.is_empty() and not GestorSesion.practica_rapida_lista()
+## El asistente de la práctica en el paso `paso` (o en el primero que falte por completar antes de él).
+func _mostrar_asistente() -> void:
+	_preparar_eleccion()
+	var k := maxi(ficha_asistente.indice(paso), 0)
+	var pendiente := AsistentePasos.primero_sin_completar(ficha_asistente, eleccion)
+	if pendiente >= 0:
+		k = mini(k, pendiente)
+	asistente = AsistentePasos.new(ficha_asistente, eleccion, {"pistola": pistola}, k)
+	asistente.paso_cambiado.connect(func(id: String) -> void: paso = id)
+	asistente.terminado.connect(empezar_practica)
+	asistente.salida_pedida.connect(salir_del_asistente)
+	paso = asistente.id_actual()
+	_poner(asistente)
+
+
+## Una elección para el asistente si no la hay; si ya hay alumno (volver de resultados, de la práctica rápida o del
+## tutorial), con su nombre y lo que eligió la última vez.
+func _preparar_eleccion() -> void:
+	if eleccion == null:
+		eleccion = EleccionPractica.para_practica(ficha_asistente, GestorSesion)
+	# Un alumno puesto desde fuera del asistente (práctica rápida, tutorial): su nombre y lo suyo.
+	if not GestorSesion.alumno.is_empty() and not _eleccion_aplicada \
+			and ListaJugadores.clave(GestorSesion.alumno) != ListaJugadores.clave(eleccion.nombre_preparado):
+		var recuerdo := GestorSesion.jugadores.recuerdo(GestorSesion.alumno) if GestorSesion.jugadores != null else {}
+		eleccion.preparar_para(GestorSesion.alumno, recuerdo)
+
+
+## «Empezar» del resumen: lo elegido pasa a GestorSesion y a la pistola, se recuerda para la próxima vez y se entra
+## al flujo de juego de siempre, que sigue en «Antes de pintar» (la rutina con la mesa, el abanico, la mano…) y su
+## «Empezar». La mezcla y la mesa no cambian en esta pantalla (docs/menus.md).
+func empezar_practica() -> bool:
+	if eleccion == null or not eleccion.aplicar(GestorSesion):
+		push_warning("MenuSesion: no se puede empezar: %s" % ", ".join(GestorSesion.requisitos_pendientes()))
+		return false
+	eleccion.aplicar_a_pistola(pistola)
+	if GestorSesion.jugadores != null:
+		GestorSesion.jugadores.recordar(eleccion.nombre, eleccion.a_diccionario())
+	_eleccion_aplicada = true
+	mostrar_equipo()
+	return true
+
+
+## «Sí, salir» del asistente: se olvida lo elegido y se vuelve a la portada.
+func salir_del_asistente() -> void:
+	eleccion = null
+	_eleccion_aplicada = false
+	paso = PASO_ALUMNO
+	if hay_portada():
+		EventBus.menu_principal_pedido.emit()
+	else:
+		_mostrar_menu()
+
+
+## Botones de la cabecera según la pantalla.
+func _actualizar_cabecera() -> void:
 	# Pintando, el panel va a un lado y cada píxel cuenta: sin la barra con el nombre de la cabina.
 	_barra_cabecera.visible = GestorSesion.estado != GestorSesion.ESTADO_PINTANDO
 	_contenedor.add_theme_constant_override("margin_top", MARGEN_ARRIBA_SIN_CABECERA if not _barra_cabecera.visible else MARGEN_ARRIBA)
-	boton_menu_principal.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU and hay_portada()
+	# El asistente lleva su propio «Menú principal» (con confirmación).
+	boton_menu_principal.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU and hay_portada() \
+			and not (pantalla_actual is AsistentePasos)
 	boton_editor.visible = GestorSesion.estado == GestorSesion.ESTADO_MENU and not en_editor \
 			and GestorSesion.puede_editar_fichas()
 
@@ -378,26 +445,5 @@ func _crear_cabecera() -> Control:
 	boton_editor.visible = false
 	boton_editor.pressed.connect(func() -> void: mostrar_editor())
 	fila.add_child(boton_editor)
-	_pasos = HBoxContainer.new()
-	_pasos.add_theme_constant_override("separation", 26)
-	fila.add_child(_pasos)
 	return barra
 
-
-func _actualizar_pasos() -> void:
-	for hijo in _pasos.get_children():
-		hijo.queue_free()
-	for k in NOMBRES_PASOS.size():
-		var activo := k == paso
-		var hecho := k < paso
-		var caja := VBoxContainer.new()
-		caja.add_theme_constant_override("separation", 4)
-		var texto := ComponentesUI.etiqueta("%d  %s" % [k + 1, String(NOMBRES_PASOS[k]).to_upper()], "Rotulo")
-		var color := TemaIndustrial.TEXTO if activo else (TemaIndustrial.TEXTO_SECUNDARIO if hecho else TemaIndustrial.TEXTO_APAGADO)
-		texto.add_theme_color_override("font_color", color)
-		caja.add_child(texto)
-		var subrayado := ColorRect.new()
-		subrayado.custom_minimum_size = Vector2(0.0, 4.0)
-		subrayado.color = TemaIndustrial.ACENTO if activo else (TemaIndustrial.LINEA if not hecho else TemaIndustrial.TEXTO_APAGADO)
-		caja.add_child(subrayado)
-		_pasos.add_child(caja)

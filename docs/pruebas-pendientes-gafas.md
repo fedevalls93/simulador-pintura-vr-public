@@ -9,6 +9,43 @@ recorrido una práctica completa (ver `docs/como-ejecutar.md`). Con gafas, de mo
 el APK en una Pico 4 Enterprise (5 nov 2026: arranca, 72 FPS en el menú; ver *Cabina,
 calidad y exportación*).
 
+## Asistente de la práctica: una decisión por pantalla (22 nov 2026) — probar primero, 20 minutos
+
+Lo nuevo (`docs/menus.md`, «Asistente de la práctica»): al elegir **Práctica** en la portada, siete pantallas en orden
+(**Nombre → Dificultad → Pieza → Pintura → Producto → Equipo → Resumen**) y, con **Empezar**, «Antes de pintar» como
+siempre. Todo probado en headless y con el ratón (`tools/comprobar_menus.sh`: todas caben sin desplazar y cumplen los
+mínimos de letra); **nada se ha visto con las gafas**. El alerón se ha corrido 3 cm (ver el punto 8).
+
+1. **Legibilidad, una por una, con el panel acoplado a la pared** (a ~2 m): [ ] Nombre (lista de nombres y teclado),
+   [ ] Dificultad, [ ] Pieza (¿se reconocen las piezas por el nombre y el icono, la silueta a escala?), [ ] Pintura,
+   [ ] Producto con 1, 2, 3 y 4 capas (bicapa y tricapa con el alerón; monocapa y cuatricapa con el panel plano),
+   [ ] Equipo, [ ] Resumen, [ ] la pregunta «¿Salir al menú principal?». ¿Se lee el «PASO 3 DE 7» de arriba a la derecha
+   y se ven las rayas del progreso? ¿Las notas de los colores apagados (letra pequeña) se leen?
+2. **Manejo con los mandos** en cada pantalla: [ ] el rayo acierta los botones (los de color miden 150 × 82 px de la
+   maqueta, los de nombre una columna de tres); [ ] **A** = Siguiente y **B** = Atrás; [ ] en el paso 1 no hay Atrás y B no
+   hace nada; [ ] **Siguiente** apagado se nota (y el texto ámbar del pie dice qué falta).
+3. **Salir con doble confirmación**: [ ] «Menú principal» (arriba a la izquierda) pregunta y avisa de que se pierde lo
+   elegido; «Seguir aquí» y B vuelven al paso con todo igual; «Sí, salir» vuelve a la portada. ¿Se entiende? ¿Hace falta
+   que esté más lejos de los botones del paso para no pulsarlo sin querer?
+4. **Pulsación larga para borrar un nombre** (1 s, `segundos_pulsacion_larga` de `data/asistente/practica.tres`): [ ] con
+   el gatillo mantenido sobre un nombre sale la pregunta; ¿1 s es cómodo o se dispara sin querer (o cuesta)? [ ] Los tres
+   botones («Solo de la lista», «Todos sus datos» en rojo, «Cancelar») se leen y se entiende qué borra cada uno. Probar
+   «Solo de la lista» con un alumno de prueba y comprobar en la ventana del profesor que su historial sigue; «Todos sus
+   datos» con otro y comprobar que desaparecen sus informes.
+5. **Contraste de colores** (regla de Fede): [ ] en las gafas, ¿se entiende por qué un color sale apagado (atenuado y la
+   nota «Sin contraste con la pieza: …» o «… con la capa de debajo»)? [ ] ¿Los colores elegibles se ven de verdad bien sobre
+   la pieza (aluminio con varias capas; la imprimación epoxi con el esmalte de una capa)? Si alguno no contrasta lo
+   bastante, o se apagan demasiados, subir o bajar `delta_e_minimo` (40) o `luminancia_minima` (3) en
+   `data/contraste_colores/por_defecto.tres`. [ ] El barniz dice «transparente, no lleva color».
+6. **Recordar al alumno**: [ ] con un nombre que ya practicó, cada pantalla sale con lo suyo marcado y basta con pulsar
+   Siguiente; con un nombre nuevo, nada marcado salvo la dificultad y el equipo de serie.
+7. **Empezar**: [ ] la pieza, los colores de cada capa, la pistola y la boquilla son los elegidos al pintar (en el menú de
+   mano y en «Antes de pintar»); **Atrás** en «Antes de pintar» vuelve al resumen.
+8. **Alerón corrido 3 cm** (`desplazamiento_lateral_m` de `data/piezas/aleron.tres`): [ ] no se nota descentrado y el pie
+   del colgador no estorba al ponerse delante de la mesa de preparación.
+9. **Rendimiento (Pico)**: [ ] 72 FPS al cambiar de pantalla del asistente y en el paso Pintura con el sistema de 4 capas
+   (es el que más botones tiene).
+
 ## Mesa de preparación, 2.ª tanda (18 nov 2026) — probar con el APK, 30 minutos
 
 Lo nuevo (`rutina/README.md`): **el nivel del líquido se lee con cualquier color**, el vaso lleva la **escalera de relaciones con la regla de diluyente**, **coger la pistola se ve y se

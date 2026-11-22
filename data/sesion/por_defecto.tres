@@ -31,6 +31,8 @@ altura_soporte_defecto_m = 1.2
 paso_altura_m = 0.05
 ruta_historial = "user://historial/intentos.json"
 max_intentos_historial = 1000
+; Lista de nombres del asistente de la práctica (paso «Nombre») y lo último que eligió cada uno.
+ruta_jugadores = "user://jugadores/jugadores.json"
 ; --- Cambio de alumno ---
 ; «Siguiente alumno» conserva pieza, producto y modo, y solo pide el nombre.
 practica_rapida = true

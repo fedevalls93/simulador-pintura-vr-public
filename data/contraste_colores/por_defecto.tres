@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ConfiguracionContraste" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/configuracion_contraste.gd" id="1_contraste"]
+
+; Regla de contraste de colores del paso «Pintura» del asistente de la práctica (ui/asistente/).
+; Un color se puede elegir para una capa si contrasta con la superficie sobre la que se pinta: la pieza
+; (aluminio desnudo, o la imprimación de debajo si se pinta un producto suelto que va sobre ella) para la
+; primera capa y la capa de debajo (su color) para las demás. Sin contraste sale apagado con una nota.
+; Hay contraste si se cumple CUALQUIERA de las dos condiciones. Explicación: docs/menus.md («Regla de contraste»).
+; Se edita con un editor de texto (si se guarda desde Godot, se borran los comentarios).
+
+[resource]
+script = ExtResource("1_contraste")
+; PENDIENTE VALIDAR (Fede): diferencia de color mínima (ΔE CIE76). Con 40: sobre la imprimación epoxi
+; (verde amarillento) no se pueden elegir el amarillo cromato (ΔE 13), el amarillo de seguridad (36) ni el
+; verde epoxi (35); sobre el aluminio, ni el blanco (3) ni los dos grises (26 y 32). 20–25 ya se distingue de
+; cerca; 40 es «se ve claro desde lejos».
+delta_e_minimo = 40.0
+; PENDIENTE VALIDAR (Fede): relación de luminancias mínima (claro / oscuro, la de WCAG). 3 = un gris medio sobre
+; blanco. Un color que la cumpla vale aunque su ΔE sea menor.
+luminancia_minima = 3.0
+; PENDIENTE VALIDAR (Fede): una capa lleva color si su producto tapa al menos esto (opacidad_maxima de su ficha,
+; 0–1). Con 0,5: el barniz (0,06) y la intermedia perlada (0,35) no llevan color; el wash primer (0,75), sí.
+opacidad_minima_color = 0.5

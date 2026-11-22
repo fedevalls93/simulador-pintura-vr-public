@@ -48,7 +48,7 @@ func _montar() -> Node3D:
 	EventBus.pieza_seleccionada.emit(Fichas.pieza("panel_plano"))
 	GestorSesion.seleccionar_producto("imprimacion_epoxi")
 	GestorSesion.establecer_dificultad("facil")
-	(principal.get("interfaz") as InterfazSesion).menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
+	(principal.get("interfaz") as InterfazSesion).menu.mostrar_equipo()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	return principal

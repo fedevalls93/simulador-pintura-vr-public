@@ -161,13 +161,14 @@ func _pasada_con_raton(y: float, x0: float, x1: float, comprobar_ritmo: bool = f
 	await wait_physics_frames(20)
 
 
+## Como la opción Tutorial de la portada: pide el nombre y entra.
 func _entrar_en_el_tutorial() -> PantallaTutorialPasos:
+	assert_true(_interfaz().menu.preparar_tutorial(), "la escena principal tiene tutorial")
 	var alumno := _pantalla() as PantallaAlumno
 	assert_not_null(alumno)
-	assert_true(alumno.boton_tutorial.visible, "la escena principal tiene tutorial")
 	alumno.campo.text = ALUMNO
 	alumno.campo.text_changed.emit(ALUMNO)
-	alumno.boton_tutorial.pressed.emit()
+	alumno.boton_siguiente.pressed.emit()
 	return _pantalla() as PantallaTutorialPasos
 
 

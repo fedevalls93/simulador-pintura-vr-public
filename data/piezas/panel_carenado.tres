@@ -55,9 +55,9 @@ parametros_generador = {
 }
 ; Provisional: altura cómoda del centro de la pieza (m); el alumno la ajusta en el menú.
 altura_trabajo_m = 1.2
-; Trabajos que admite (paso «¿Qué trabajo vas a hacer?», data/trabajos/): Imprimación epoxi, Acabado monocapa
-; (esmalte), Bicapa (base_bicapa + barniz_2k) y Tricapa (base_bicapa + intermedia_perlada + barniz_2k). Un
-; sistema sale si la pieza admite TODAS sus capas; por eso van aquí base_bicapa e intermedia_perlada.
+; Pintura que admite (asistente de la práctica, data/asistente/practica.tres): una capa de imprimación epoxi o de
+; esmalte, Bicapa (base_bicapa + barniz_2k) y Tricapa (base_bicapa + intermedia_perlada + barniz_2k). Un sistema
+; sale si cada capa tiene algún producto que admita la pieza; por eso van aquí base_bicapa e intermedia_perlada.
 ; La tabla pieza → trabajos la fija tests/piezas/test_piezas_trabajos.gd.
 productos_permitidos = PackedStringArray("acabado_poliuretano", "imprimacion_epoxi", "barniz_2k", "base_bicapa", "intermedia_perlada")
 zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes")])

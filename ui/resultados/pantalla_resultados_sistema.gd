@@ -170,7 +170,7 @@ func _crear_pie() -> void:
 
 func _atras() -> void:
 	if _menu != null:
-		_menu.paso = MenuSesion.PASO_EQUIPO
+		_menu.paso = MenuSesion.PASO_RESUMEN
 	GestorSesion.volver_al_menu()
 
 

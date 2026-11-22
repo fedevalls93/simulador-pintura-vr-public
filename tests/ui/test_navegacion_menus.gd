@@ -59,6 +59,10 @@ func test_cada_menu_menos_la_portada_tiene_atras() -> void:
 		if id == Recorrido.RAIZ:
 			assert_false(marco.boton_atras.visible, "la portada es la raíz: sin Atrás")
 			continue
+		if id in Recorrido.SIN_ATRAS:
+			assert_false(marco.boton_atras.visible, "%s: el primer paso del asistente no tiene Atrás" % m["nombre"])
+			assert_false(marco.tiene_atras(), "%s: ni B ni Esc vuelven atrás" % m["nombre"])
+			continue
 		assert_true(marco.boton_atras.visible, "%s tiene Atrás" % m["nombre"])
 		assert_true(marco.boton_atras.get_global_rect().size.y >= 56.0, "%s: Atrás se puede apuntar con el rayo" % m["nombre"])
 
@@ -137,14 +141,14 @@ func test_sin_rayo_encima_el_joystick_desplaza_el_menu_que_manda() -> void:
 # --- Atrás y Aceptar --------------------------------------------------------------------------
 
 func test_atras_y_aceptar_con_el_teclado() -> void:
-	await _recorrido.mostrar(&"pieza")
+	await _recorrido.mostrar(&"asistente_pieza")
 	assert_true(_interfaz().hay_menu_abierto())
 	_tecla(KEY_ENTER)
-	assert_eq(_interfaz().menu.paso, MenuSesion.PASO_TRABAJO, "Intro = Aceptar (Siguiente)")
+	assert_eq(_interfaz().menu.paso, MenuSesion.PASO_PINTURA, "Intro = Aceptar (Siguiente)")
 	_tecla(KEY_ESCAPE)
 	assert_eq(_interfaz().menu.paso, MenuSesion.PASO_PIEZA, "Esc = Atrás")
 	assert_false(_interfaz().pausa_abierta(), "con un menú abierto Esc no abre la pausa")
-	assert_eq(GestorSesion.pieza.id, "panel_plano", "Atrás no pierde lo elegido")
+	assert_eq(_interfaz().menu.eleccion.pieza_id, "panel_plano", "Atrás no pierde lo elegido")
 	# Pintando no hay menú: Esc vuelve a ser la pausa, y en la pausa Esc es Atrás (Continuar).
 	await _recorrido.mostrar(&"mano_aprendizaje")
 	_interfaz().cerrar_menu_mano()
@@ -165,9 +169,9 @@ func test_atras_y_aceptar_con_los_mandos_y_el_caudal_solo_sin_menu() -> void:
 		AjustesJugador.compartidos().establecer_mano(StringName(mano))
 		await wait_process_frames(1)
 		var pistola := _rig().obtener_mando(mano)
-		await _recorrido.mostrar(&"pieza")
+		await _recorrido.mostrar(&"asistente_pieza")
 		_pulsar(pistola, "ax_button")
-		assert_eq(_interfaz().menu.paso, MenuSesion.PASO_TRABAJO, "A de la mano de la pistola (%s) = Aceptar" % mano)
+		assert_eq(_interfaz().menu.paso, MenuSesion.PASO_PINTURA, "A de la mano de la pistola (%s) = Aceptar" % mano)
 		_pulsar(pistola, "by_button")
 		assert_eq(_interfaz().menu.paso, MenuSesion.PASO_PIEZA, "B de la mano de la pistola (%s) = Atrás" % mano)
 		# Pintando (sin menú), A/B vuelven a ser el caudal.
@@ -207,7 +211,7 @@ func test_el_nombre_escrito_sin_aceptar_se_avisa_al_volver_a_la_portada() -> voi
 	var pedidos := [0]
 	var oyente := func() -> void: pedidos[0] += 1
 	EventBus.menu_principal_pedido.connect(oyente)
-	var m: Dictionary = await _recorrido.mostrar(&"alumno")
+	var m: Dictionary = await _recorrido.mostrar(&"tutorial_nombre")
 	var alumno := _interfaz().menu.pantalla_actual as PantallaAlumno
 	alumno.campo.text = "Nombre nuevo"
 	assert_true(_interfaz().atras())

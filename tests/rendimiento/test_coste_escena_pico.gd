@@ -159,7 +159,7 @@ func test_la_mesa_de_preparacion_cabe_en_el_presupuesto_de_las_pico() -> void:
 	await get_tree().process_frame
 	var antes := CosteEscena.contar(principal)
 	var interfaz := principal.get("interfaz") as InterfazSesion
-	interfaz.menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
+	interfaz.menu.mostrar_equipo()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(mesa.abierta, "«Antes de pintar» enseña la mesa")
@@ -217,7 +217,7 @@ func test_pintando_la_mesa_no_dibuja_nada() -> void:
 	GestorSesion.establecer_alumno("Prueba")
 	EventBus.pieza_seleccionada.emit(Fichas.pieza("panel_plano"))
 	GestorSesion.seleccionar_producto("imprimacion_epoxi")
-	(principal.get("interfaz") as InterfazSesion).menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
+	(principal.get("interfaz") as InterfazSesion).menu.mostrar_equipo()
 	await get_tree().process_frame
 	assert_true(mesa.abierta)
 	GestorSesion.registrar_mezcla(100.0, 33.0, 0.0, 0.0)

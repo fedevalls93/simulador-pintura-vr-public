@@ -124,6 +124,36 @@ func test_el_rayo_al_centro_de_cada_boton_aprieta_ese_boton_en_todos_los_menus()
 	assert_gt(total, 60, "se han probado muchos botones")
 
 
+## Las pantallas del asistente de la práctica están en el recorrido (así las prueban los dos tests de arriba) y, con
+## el rayo, mantener el gatillo sobre un nombre abre la pregunta de borrado y sus tres botones se aciertan.
+func test_el_asistente_de_la_practica_con_el_rayo() -> void:
+	var ficha := FichaAsistente.cargar("practica")
+	for paso in ficha.pasos:
+		var en_recorrido := Recorrido.ids().any(func(id: StringName) -> bool: return String(id).begins_with("asistente_" + paso.id))
+		assert_true(en_recorrido, "el paso «%s» está en el recorrido de menús" % paso.id)
+	for id: StringName in [&"asistente_nombre_teclado", &"asistente_borrar", &"asistente_salir", &"asistente_producto_1",
+			&"asistente_producto_2", &"asistente_producto_3", &"asistente_producto_4"]:
+		assert_true(Recorrido.MENUS.has(id), "«%s» en el recorrido" % id)
+	# Pulsación larga con el rayo sobre un nombre de la lista.
+	var m: Dictionary = await _recorrido.mostrar(&"asistente_nombre")
+	var panel: PanelMenu3D = m["panel"]
+	var paso: PasoAsistente = _interfaz().menu.asistente.paso_actual
+	var boton: Button = paso.get(&"botones_nombre")["Lucía Pérez"]
+	var rayo := _rayo_al_pixel(panel, boton.get_global_rect().get_center())
+	var puntero := PunteroMenu.new()
+	assert_false(puntero.actualizar(get_tree(), rayo[0], rayo[1]).is_empty())
+	await get_tree().process_frame
+	puntero.pulsar(true)
+	paso.call(&"avanzar", ficha.segundos_pulsacion_larga + 0.1)
+	assert_eq(paso.get(&"vista"), &"borrar", "mantener el gatillo sobre el nombre pregunta qué borrar")
+	panel.enviar_movimiento(Vector2(-1000.0, -1000.0), true)
+	panel.enviar_boton(Vector2(-1000.0, -1000.0), false)
+	await get_tree().process_frame
+	var n := await _pulsar_cada_boton(panel, m["raiz"], "¿Borrar un nombre? (con el rayo)")
+	assert_gte(n, 4, "los tres botones de la pregunta y «Menú principal»")
+	assert_true(GestorSesion.jugadores.contiene("Lucía Pérez"), "apuntar y soltar fuera no borra nada")
+
+
 ## Lo mismo con el panel SUELTO: el alumno lo coge de la pared, lo lleva delante de él y lo deja. El rayo
 ## acierta en cada botón de los menús y también en «Volver a la pared».
 func test_el_rayo_acierta_en_cada_boton_con_el_panel_suelto() -> void:

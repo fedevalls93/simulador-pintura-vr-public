@@ -95,7 +95,7 @@ func after_each() -> void:
 
 
 func _abrir_equipo() -> void:
-	_interfaz.menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
+	_interfaz.menu.mostrar_equipo()
 	await wait_physics_frames(2)
 
 

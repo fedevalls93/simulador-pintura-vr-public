@@ -65,9 +65,16 @@ func test_el_nombre_del_alumno_no_abre_el_teclado_del_sistema() -> void:
 	var menu := MenuSesion.new()
 	menu.size = Vector2(1280, 800)
 	add_child_autofree(menu)
+	var asistente := menu.pantalla_actual as AsistentePasos
+	assert_not_null(asistente)
+	asistente.paso_actual.call(&"mostrar", &"teclado")
+	var campo := asistente.paso_actual.get(&"campo") as LineEdit
+	assert_not_null(campo, "el nombre nuevo se escribe en un campo")
+	assert_false(campo.virtual_keyboard_enabled)
+	menu.preparar_tutorial()
 	var alumno := menu.pantalla_actual as PantallaAlumno
-	assert_not_null(alumno)
-	assert_false(alumno.campo.virtual_keyboard_enabled)
+	if alumno != null:
+		assert_false(alumno.campo.virtual_keyboard_enabled, "tampoco el del tutorial")
 	for nodo: Node in menu.find_children("*", "LineEdit", true, false):
 		assert_false((nodo as LineEdit).virtual_keyboard_enabled, str(menu.get_path_to(nodo)))
 

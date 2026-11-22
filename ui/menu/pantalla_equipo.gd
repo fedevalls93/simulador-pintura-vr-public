@@ -1,6 +1,6 @@
 class_name PantallaEquipo
 extends MarcoMenu
-## Paso 4: «Antes de pintar», el equipo como rutina guiada (apartado 6.2 de docs/docente/base-libro.md).
+## «Antes de pintar», el equipo como rutina guiada (apartado 6.2 de docs/docente/base-libro.md).
 ## A la izquierda, los pasos numerados, cada uno con su marca (✓ cumple la ficha, ⚠ no la cumple,
 ## · nada que comprobar); a la derecha, el paso elegido con lo que pide la ficha del producto
 ## (data/productos/) y su ajuste:
@@ -29,10 +29,10 @@ extends MarcoMenu
 ## y se evalúa. En aprendizaje, el pie avisa de lo que no cumple la ficha y de lo que falta marcar; en
 ## examen no hay pistas: los datos de la ficha se ven, las marcas y los avisos no.
 ##
-## Quién la abre: el paso 4 del menú, el botón «Equipo» de la práctica rápida (opcional: esa práctica
+## Quién la abre: «Empezar» del asistente de la práctica, el botón «Equipo» de la práctica rápida (opcional: esa práctica
 ## no pide la rutina) y «Preparar el equipo» de PantallaEntreCapas (capa >= 0: el producto de esa capa
 ## del sistema; Atrás y «Listo» vuelven a las capas). El modo feria y el tutorial no pasan por aquí.
-## Atrás: al paso del trabajo (o, con práctica rápida, al nombre). Aceptar («Empezar»):
+## Atrás: al resumen del asistente (o, con práctica rápida, al nombre). Aceptar («Empezar»):
 ## GestorSesion.iniciar_sesion().
 
 const TITULOS := {
@@ -825,10 +825,8 @@ func _al_cambiar_configuracion() -> void:
 func _atras() -> void:
 	if capa >= 0:
 		_menu.salir_de_equipo_entre_capas()
-	elif GestorSesion.practica_rapida_lista():
-		_menu.salir_de_equipo()
 	else:
-		_menu.ir_a_paso(MenuSesion.PASO_TRABAJO)
+		_menu.salir_de_equipo()
 
 
 func _aridad(senal: StringName) -> int:
