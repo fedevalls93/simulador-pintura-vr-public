@@ -11,12 +11,14 @@ const PRACTICA := &"practica"
 const PRACTICA_RAPIDA := &"practica_rapida"
 const TUTORIAL := &"tutorial"
 const REPETICION := &"repeticion"
+## El modo feria (feria/): título y descripción salen de data/feria/, y la escena es la de la práctica.
+const FERIA := &"feria"
 const PROFESOR := &"profesor"
 const AJUSTES := &"ajustes"
 const SALIR := &"salir"
 
-## Orden en el menú.
-const ORDEN: Array[StringName] = [PRACTICA, PRACTICA_RAPIDA, TUTORIAL, REPETICION, PROFESOR, AJUSTES, SALIR]
+## Orden en el menú (el modo feria, lejos de Salir y de Práctica: se elige sin querer menos).
+const ORDEN: Array[StringName] = [PRACTICA, PRACTICA_RAPIDA, TUTORIAL, REPETICION, FERIA, PROFESOR, AJUSTES, SALIR]
 
 const ESTADO_DISPONIBLE := ""
 const ESTADO_PROXIMAMENTE := "Próximamente"
@@ -45,14 +47,15 @@ const DESCRIPCIONES := {
 
 ## Lista de opciones en orden. Cada una: {"id", "titulo", "descripcion", "disponible", "estado"}.
 ## admite_ventanas: si se pueden abrir ventanas en el PC (false en las gafas y en headless).
-static func lista(config: ConfiguracionPortada, admite_ventanas: bool) -> Array[Dictionary]:
+## feria: los textos del modo feria (null = data/feria/por_defecto.tres).
+static func lista(config: ConfiguracionPortada, admite_ventanas: bool, feria: ConfiguracionFeria = null) -> Array[Dictionary]:
 	var opciones: Array[Dictionary] = []
 	for id: StringName in ORDEN:
 		var estado := estado_de(config, id, admite_ventanas)
 		opciones.append({
 			"id": id,
-			"titulo": TITULOS[id],
-			"descripcion": descripcion_de(config, id),
+			"titulo": titulo_de(id, feria),
+			"descripcion": descripcion_de(config, id, feria),
 			"disponible": estado == ESTADO_DISPONIBLE,
 			"estado": estado,
 		})
@@ -62,7 +65,7 @@ static func lista(config: ConfiguracionPortada, admite_ventanas: bool) -> Array[
 ## ESTADO_DISPONIBLE, ESTADO_PROXIMAMENTE o ESTADO_SOLO_PC.
 static func estado_de(config: ConfiguracionPortada, id: StringName, admite_ventanas: bool) -> String:
 	match id:
-		PRACTICA, PRACTICA_RAPIDA, TUTORIAL, REPETICION:
+		PRACTICA, PRACTICA_RAPIDA, TUTORIAL, REPETICION, FERIA:
 			return ESTADO_DISPONIBLE if escena_existe(escena_de(config, id)) else ESTADO_PROXIMAMENTE
 		PROFESOR:
 			return ESTADO_DISPONIBLE if admite_ventanas else ESTADO_SOLO_PC
@@ -74,7 +77,7 @@ static func estado_de(config: ConfiguracionPortada, id: StringName, admite_venta
 ## Escena que abre una opción ("" si no abre ninguna).
 static func escena_de(config: ConfiguracionPortada, id: StringName) -> String:
 	match id:
-		PRACTICA, PRACTICA_RAPIDA:
+		PRACTICA, PRACTICA_RAPIDA, FERIA:
 			return config.escena_practica
 		TUTORIAL:
 			return config.escena_tutorial
@@ -87,9 +90,22 @@ static func escena_existe(ruta: String) -> bool:
 	return not ruta.is_empty() and ResourceLoader.exists(ruta)
 
 
-static func descripcion_de(config: ConfiguracionPortada, id: StringName) -> String:
+## El texto de la opción: los de siempre están aquí; el del modo feria sale de su ficha.
+static func titulo_de(id: StringName, feria: ConfiguracionFeria = null) -> String:
+	if id == FERIA:
+		return _ficha_feria(feria).texto("menu_titulo")
+	return TITULOS[id]
+
+
+static func descripcion_de(config: ConfiguracionPortada, id: StringName, feria: ConfiguracionFeria = null) -> String:
+	if id == FERIA:
+		return _ficha_feria(feria).texto("menu_descripcion")
 	if id == PRACTICA_RAPIDA:
 		var ficha := Fichas.pieza(config.pieza_practica_rapida) if not config.pieza_practica_rapida.is_empty() else null
 		var pieza := "«%s»" % ficha.nombre if ficha != null else "la pieza de práctica"
 		return DESCRIPCIONES[id] % [pieza, String(config.modo_practica_rapida)]
 	return DESCRIPCIONES.get(id, "")
+
+
+static func _ficha_feria(feria: ConfiguracionFeria) -> ConfiguracionFeria:
+	return feria if feria != null else ConfiguracionFeria.por_defecto()

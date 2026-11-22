@@ -34,7 +34,7 @@ const FASE_TITULO := &"titulo"
 const FASE_MENU := &"menu"
 const FASE_SALIENDO := &"saliendo"
 ## Opciones que salen de la portada (las demás se quedan en el menú).
-const OPCIONES_QUE_SALEN: Array[StringName] = [&"practica", &"practica_rapida", &"tutorial", &"repeticion", &"salir"]
+const OPCIONES_QUE_SALEN: Array[StringName] = [&"practica", &"practica_rapida", &"tutorial", &"repeticion", &"feria", &"salir"]
 
 ## 1,2 × 0,78 m (1536 × 998 px, la misma densidad que antes): a 1,12 m de los ojos ocupa unos
 ## 57° × 38°, dentro de los 60° × 45° máximos. Los ajustes necesitan ese alto para verse enteros.

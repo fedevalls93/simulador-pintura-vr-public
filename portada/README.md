@@ -17,6 +17,9 @@ gafas (rayo del mando) y sin ellas (ratón).
     `data/portada/` y la cuenta atrás ya en marcha.
   - *Tutorial* → la práctica, pidiendo el nombre y entrando en el tutorial (tutorial/).
   - *Repetir sesiones* → la práctica, con la lista de prácticas grabadas (replay/).
+  - *Modo feria* → pide confirmación («¿Activar el modo feria?», Sí / No, textos y tiempo de
+    `data/feria/`) y activa el modo igual que el panel del profesor: queda guardado y la práctica se abre en
+    feria (`Arranque.alternar_feria`). Está también en el APK. Sigue valiendo la combinación de botones.
   - *Profesor* → la ventana del profesor en el monitor del PC (no en las gafas).
   - *Ajustes* → volumen, mano dominante y estatura (`AjustesJugador.compartidos()`, de core/:
     los mismos que los del menú de pausa, guardados en un solo fichero).

@@ -112,6 +112,11 @@ tecla_salida_escritorio = "F9"
 ; Cuánto hay que mantenerla (s). La misma combinación, en la portada, ENTRA en el modo feria.
 segundos_salida = 5.0
 
+; Entrada desde el menú normal (portada): la opción «Modo feria» pide confirmación (Sí / No) para que no se
+; active sin querer. Sin contestar, la pregunta se cancela sola a los segundos de abajo (0 = nunca).
+; PENDIENTE VALIDAR (Fede): el tiempo, probado con las gafas.
+segundos_confirmar_entrada = 20.0
+
 ; Único fichero que guarda el modo feria: si está activo, visitantes de hoy y mejor nota de hoy.
 ruta_estado = "user://feria.cfg"
 
@@ -132,5 +137,12 @@ textos = {
 "resultado_titulo": "Tu nota",
 "resultado_siguiente": "Siguiente persona",
 "celebracion": "¡Nueva mejor nota del día!",
-"salida": "Saliendo del modo feria…"
+"salida": "Saliendo del modo feria…",
+"menu_titulo": "Modo feria",
+"menu_descripcion": "Para ferias y exposiciones: cada visitante pinta una pieza en 90 segundos y ve su nota. Se reinicia solo para el siguiente. Se sale con los dos grips y el botón de menú izquierdo, 5 segundos.",
+"menu_confirmar_pregunta": "¿Activar el modo feria?",
+"menu_confirmar_nota": "Se reinicia para cada visitante. Queda guardado: si la app se cierra, arranca directa en feria.",
+"menu_confirmar_cuenta": "Se cancela solo en %d s",
+"menu_confirmar_si": "Sí",
+"menu_confirmar_no": "No"
 }

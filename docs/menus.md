@@ -74,7 +74,7 @@ por panel, con una pared por defecto común; cada panel puede llevar la suya). C
 
 | Panel | Pantallas | Ojos → panel | Tamaño en la pared | Texto / título / botón (°) | Se ve |
 |---|---|---|---|---|---|
-| `portada` | menú principal, ajustes, salir | 2,09 m | 2,24 × 1,45 m | 1,04 / 2,00 / 2,96 | centro y 100 % |
+| `portada` | menú principal, ajustes, modo feria, salir | 2,09 m | 2,24 × 1,45 m | 1,04 / 2,00 / 2,96 | centro y 100 % |
 | `menu` | alumno, pieza, trabajo, equipo, práctica rápida, recuperar, repeticiones, resultados, tutorial, editor | 2,09 m | 2,03 × 1,46 m | 1,03 / 1,98 / 2,54 | centro y 100 % |
 | `practica` | pintando (reloj, ayudas, cobertura en directo) | 2,09 m | 2,01 × 1,44 m | 1,02 / 1,96 / 3,33 | centro y 100 % |
 | `feria` | espera, mano, tutorial, reto, evaluando, resultado | 2,09 m | 2,03 × 1,46 m | `tests/feria/test_legibilidad_feria.gd` | centro y 100 % |
@@ -170,6 +170,7 @@ todos los paneles menos el menú de mano están anclados a la pared y se sueltan
 | Portada: menú principal (raíz) | — / — (Esc: salir) | — (B/Esc: ¿salir?) / **Entrar** en la opción resaltada | Sí → sí | No hace falta | Ninguno → los dos (cambian la opción) | Antes no → **sí** (grip, con gafas) |
 | Portada: ajustes | Atrás / — | Atrás / — (se guardan solos) | Sí, **pero daba un error de script al abrirse** → sí, sin error | No hace falta | Ninguno → los dos | Antes no → **sí** |
 | Portada: salir | Cancelar / Salir | Atrás (Cancelar) / Aceptar (Salir) | Sí → sí | No hace falta | — | Antes no → **sí** |
+| Portada: ¿activar el modo feria? (nuevo) | — / — | Atrás (No) / Aceptar (Sí) | Sí | No hace falta | — | Sí (como todos) |
 | Alumno (nombre y teclado) | **No** (solo «Menú» arriba) / Siguiente | Atrás (portada; avisa si hay nombre sin aceptar) / Siguiente | Sí → sí | Sí si hiciera falta | Libre con su rayo → los dos | Sí (grip libre) |
 | Selección de pieza | Atrás / Siguiente | Atrás / Siguiente | Sí → sí | Lista de piezas, ficha y pantalla | Libre con su rayo → los dos | Sí |
 | Trabajo (antes «Producto, modo, dificultad») | Atrás / Siguiente | Atrás / Siguiente: equipo | **No: Atrás y «Siguiente: equipo» quedaban fuera del panel, por abajo** → sí (y sigue sí tras el cambio del 16 nov: ver «El paso «¿Qué trabajo vas a hacer?»») | **Sí** (la columna de dificultad; aviso ▼) → no | Ninguno (no había lista) → los dos | Sí |
