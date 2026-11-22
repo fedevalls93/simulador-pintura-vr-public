@@ -127,7 +127,26 @@ Con un producto distinto del de partida, la capa pide el espesor y las manos de 
 
 ### Cuánto sitio ocupa (`tools/comprobar_menus.sh`, maqueta de 1408 × 1011 px, letra en los mínimos de `data/legibilidad/`)
 
-TABLA_SITIO
+La zona del contenido mide 626 px de alto (bajo el título con «Menú principal» y el progreso).
+
+| Pantalla | Contenido | Sobran |
+|---|---|---|
+| 1 Nombre: lista de una clase de 15 | 599 px | 27 px |
+| 1 Nombre nuevo (teclado) | 541 px | 85 px |
+| 1 ¿Borrar un nombre? | 286 px | 340 px |
+| 2 Dificultad (y modo) | 317 px | 309 px |
+| 3 Pieza (las 9) | 396 px | 230 px |
+| 4 Pintura, cuatricapa (4 capas con color y sus notas) | 619 px | **7 px** |
+| 4 Pintura, una capa (9 colores en dos filas) | 297 px | 329 px |
+| 5 Productos: 1 / 2 / 3 / 4 capas | 354 / 235 / 284 / 488 px | 272 / 391 / 342 / 138 px |
+| 6 Equipo | 485 px | 141 px |
+| 7 Resumen | 612 px | 14 px |
+| ¿Salir al menú principal? | 183 px | 443 px |
+
+**La cuatricapa va justa** (7 px): para que quepa, los botones de color miden 74 px de alto (caben dos líneas, «Amarillo /
+seguridad») y los de sistema 64 px (el mínimo para el rayo). Un sistema de 4 capas con más colores por capa (una fila de
+muestras más) ya no cabría: la salida sería partir el paso en dos subpantallas (sistema y colores), que contarían como un
+solo paso.
 
 Todas caben sin desplazar y se leen; `tools/comprobar_menus.sh` comprueba también los casos de 1, 2, 3 y 4 capas del paso 5,
 la lista de 15 nombres, el teclado, la pregunta de borrado y la confirmación de salida.
