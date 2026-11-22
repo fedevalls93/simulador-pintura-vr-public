@@ -36,8 +36,10 @@ espera ──gatillo──> mano ──Izquierda/Derecha──> mini tutorial (~
   aprendizaje (ayudas y mapa de calor en directo). El tutorial y el reto son prácticas de verdad: el tutorial se
   cancela al pasar al reto, así que la pieza empieza limpia.
 - **Entrar y salir:** `EventBus.feria_pedida(activar)` lo atiende `Arranque` (`portada/arranque.gd`): guarda el
-  modo y cambia de escena. Lo emite el botón *Modo feria* del panel del profesor (`ui/profesor/`), el propio modo
-  al completarse la combinación de salida y `Arranque` al completarse la combinación en la portada. Si el modo
+  modo y cambia de escena. Se pide desde la opción *Modo feria* del menú principal de la portada (con
+  confirmación Sí / No: textos y tiempo en `data/feria/`; `Arranque._al_elegir_opcion_de_portada`), con el botón
+  *Modo feria* del panel del profesor (`ui/profesor/`, solo PC), con la combinación de botones en la portada
+  (`Arranque`) y, para salir, con la combinación de salida del propio modo. Si el modo
   estaba guardado como activo, `Arranque` arranca directamente en feria.
 - **Espectador (PC):** `VistaEspectador` enseña lo que pinta el visitante y, al terminar, la nota y el mapa de
   calor en grande (`mostrar_resultado_feria`).
@@ -54,5 +56,6 @@ hacen sin querer. Se cambia en `data/feria/por_defecto.tres` (`validar()` exige 
 `test_estado_feria.gd`, `test_combinacion_salida.gd`, `test_consejos_feria.gd`, `test_datos_feria.gd`,
 `test_modo_feria_escena.gd` (la escena principal de verdad: pantallas, nada guardado, ningún botón lleva a
 menús, sin la combinación no se sale, el modo se mantiene al reiniciar), `test_arranque_feria.gd` (arranque,
-panel del profesor, vista de espectador) y `test_legibilidad_feria.gd` (mínimos de `data/legibilidad/`, todo cabe
+panel del profesor, vista de espectador), `test_menu_feria.gd` (la opción del menú normal también sin panel del
+profesor, la confirmación, que activa y guarda, y que la combinación de entrada y la salida siguen) y `test_legibilidad_feria.gd` (mínimos de `data/legibilidad/`, todo cabe
 a la vez).

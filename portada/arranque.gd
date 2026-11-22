@@ -10,8 +10,9 @@ extends Node
 ##           ──Repetir sesiones> core/principal.tscn: lista de prácticas grabadas
 ##           ──Profesor────────> abre la ventana del profesor (PC) sin salir de la portada
 ##           ──Salir───────────> cierra el programa
-##           ──modo feria──────> core/principal.tscn en modo feria (feria/): se entra desde el panel
-##                               del profesor o, con gafas, manteniendo la combinación de botones
+##           ──modo feria──────> core/principal.tscn en modo feria (feria/): se entra desde la opción
+##                               «Modo feria» del menú (con confirmación), desde el panel del
+##                               profesor o, con gafas, manteniendo la combinación de botones
 ##                               en la portada; el modo se recuerda y, al reiniciar, arranca directo
 ##                               en feria (la portada solo se ve un instante). Se sale desde el
 ##                               panel del profesor o con la combinación de botones.
@@ -191,13 +192,22 @@ func abrir_panel_profesor() -> bool:
 func _mostrar_portada() -> void:
 	var portada := (load(ESCENA_PORTADA) as PackedScene).instantiate() as Portada
 	portada.configurar(configuracion, ajustes)
-	portada.opcion_elegida.connect(func(id: StringName) -> void: ir_a(id))
+	portada.opcion_elegida.connect(_al_elegir_opcion_de_portada)
 	_poner_escena(portada, DESTINO_PORTADA)
 	# Mientras se ve la portada, se va cargando la práctica (el cambio será inmediato).
 	var ruta := configuracion.escena_practica
 	if OpcionesMenuPrincipal.escena_existe(ruta) and not _cargando.has(ruta):
 		if ResourceLoader.load_threaded_request(ruta) == OK:
 			_cargando[ruta] = true
+
+
+## La opción «Modo feria» del menú (ya confirmada) se activa igual que desde el panel del profesor:
+## queda guardada y, si la app se cierra, arranca directa en feria. Las demás, a su destino.
+func _al_elegir_opcion_de_portada(id: StringName) -> void:
+	if id == OpcionesMenuPrincipal.FERIA:
+		alternar_feria(true)
+	else:
+		ir_a(id)
 
 
 func _poner_escena(nueva: Node, nombre: StringName) -> void:

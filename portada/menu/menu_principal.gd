@@ -4,9 +4,10 @@ extends Control
 ## con el rayo del mando que con el ratón.
 ##
 ## Pantallas:
-##   inicio  -> siete opciones a la izquierda y, a la derecha, qué hace la que está
+##   inicio  -> ocho opciones a la izquierda y, a la derecha, qué hace la que está
 ##              resaltada. Las que aún no existen salen apagadas con "Próximamente".
 ##   ajustes -> volumen, mano dominante y estatura (se guardan solos).
+##   feria   -> confirmación «¿Activar el modo feria?» (Sí / No; sin contestar se cancela sola).
 ##   salir   -> confirmación.
 ## Cambia de pantalla con un deslizamiento; los botones entran escalonados.
 ## Cada pantalla es un MarcoMenu (ui/comun/marco_menu.gd), como todos los menús: inicio es
@@ -17,7 +18,7 @@ extends Control
 ## el sonido).
 
 ## Se ha elegido una opción que sale del menú: practica, practica_rapida, tutorial,
-## repeticion, profesor o salir (ya confirmado).
+## repeticion, feria (ya confirmada), profesor o salir (ya confirmado).
 signal opcion_elegida(id: StringName)
 ## Con gafas: el alumno pide medir su estatura con la altura de las gafas.
 signal medir_estatura_pedido
@@ -25,10 +26,13 @@ signal medir_estatura_pedido
 const PANTALLA_INICIO := &"inicio"
 const PANTALLA_AJUSTES := &"ajustes"
 const PANTALLA_SALIR := &"salir"
+const PANTALLA_FERIA := &"feria"
 const DESPLAZAMIENTO_TRANSICION := 70.0
 const SEGUNDOS_AVISO := 3.5
 
 var configuracion: ConfiguracionPortada = null
+## Textos y tiempos del modo feria (data/feria/): la opción del menú y su confirmación.
+var configuracion_feria: ConfiguracionFeria = null
 var ajustes: AjustesJugador = null
 var admite_ventanas: bool = true
 var modo_vr: bool = false
@@ -53,6 +57,9 @@ var boton_restablecer: Button = null
 var boton_atras: Button = null
 var boton_cancelar_salir: Button = null
 var boton_confirmar_salir: Button = null
+var boton_no_feria: Button = null
+var boton_si_feria: Button = null
+var etiqueta_cuenta_feria: Label = null
 var aviso: Label = null
 
 var _escenario: Control = null
@@ -66,10 +73,12 @@ var _caja_aviso: PanelContainer = null
 var _animacion_aviso: Tween = null
 var _opciones: Array[Dictionary] = []
 var _boton_entrar: Button = null
+var _espera_feria_s: float = 0.0
 
 
 func _init(config: ConfiguracionPortada, ajustes_jugador: AjustesJugador, ventanas: bool, vr: bool) -> void:
 	configuracion = config
+	configuracion_feria = ConfiguracionFeria.por_defecto()
 	ajustes = ajustes_jugador
 	admite_ventanas = ventanas
 	modo_vr = vr
@@ -116,6 +125,8 @@ func ir_a(destino: StringName, hacia_atras: bool = false, animar: bool = true) -
 			nueva = _crear_ajustes()
 		PANTALLA_SALIR:
 			nueva = _crear_salir()
+		PANTALLA_FERIA:
+			nueva = _crear_feria()
 		_:
 			destino = PANTALLA_INICIO
 			nueva = _crear_inicio()
@@ -203,6 +214,8 @@ func elegir(id: StringName) -> void:
 			ir_a(PANTALLA_AJUSTES)
 		OpcionesMenuPrincipal.SALIR:
 			ir_a(PANTALLA_SALIR)
+		OpcionesMenuPrincipal.FERIA:
+			ir_a(PANTALLA_FERIA)
 		_:
 			opcion_elegida.emit(id)
 
@@ -235,7 +248,7 @@ func mostrar_aviso(texto: String) -> void:
 
 func _crear_inicio() -> MarcoMenu:
 	botones.clear()
-	_opciones = OpcionesMenuPrincipal.lista(configuracion, admite_ventanas)
+	_opciones = OpcionesMenuPrincipal.lista(configuracion, admite_ventanas, configuracion_feria)
 	var marco := MarcoMenu.new()
 	marco.name = "Inicio"
 	var raiz := HBoxContainer.new()
@@ -547,6 +560,72 @@ func _crear_salir() -> MarcoMenu:
 	boton_confirmar_salir.custom_minimum_size.x = 300.0
 	boton_confirmar_salir.mouse_entered.connect(_avisar_bus.bind(&"menu_elemento_resaltado", [&"salir_confirmado"]))
 	return marco
+
+
+# --- Pantalla del modo feria ------------------------------------------------------------------
+
+## Confirmación de «Modo feria»: Sí lo activa (opcion_elegida(feria)) y No (o Atrás, o el tiempo
+## de configuracion_feria.segundos_confirmar_entrada sin contestar) vuelve a la lista.
+func _crear_feria() -> MarcoMenu:
+	var marco := MarcoMenu.new("", 86.0)
+	marco.name = "Feria"
+	var raiz := CenterContainer.new()
+	raiz.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	marco.contenido.add_child(raiz)
+	var tarjeta := ComponentesUI.tarjeta()
+	tarjeta.custom_minimum_size = Vector2(900.0, 0.0)
+	raiz.add_child(tarjeta)
+	var columna := VBoxContainer.new()
+	columna.add_theme_constant_override("separation", 18)
+	columna.alignment = BoxContainer.ALIGNMENT_CENTER
+	tarjeta.add_child(columna)
+	var dibujo := IconoGrande.new()
+	dibujo.id = IconosMenu.FERIA
+	dibujo.color = TemaIndustrial.ACENTO
+	dibujo.custom_minimum_size = Vector2(84.0, 84.0)
+	dibujo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	columna.add_child(dibujo)
+	var pregunta := ComponentesUI.etiqueta(configuracion_feria.texto("menu_confirmar_pregunta"), "Titulo")
+	pregunta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	columna.add_child(pregunta)
+	var nota := ComponentesUI.etiqueta(configuracion_feria.texto("menu_confirmar_nota"), "Secundario", true)
+	nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	columna.add_child(nota)
+	etiqueta_cuenta_feria = ComponentesUI.etiqueta("", "Rotulo")
+	etiqueta_cuenta_feria.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	etiqueta_cuenta_feria.visible = configuracion_feria.segundos_confirmar_entrada > 0.0
+	columna.add_child(etiqueta_cuenta_feria)
+	marco.poner_atras(func() -> void:
+		_pulsar_elemento(&"cancelar", true)
+		ir_a(PANTALLA_INICIO, true), configuracion_feria.texto("menu_confirmar_no"))
+	boton_no_feria = marco.boton_atras
+	boton_no_feria.custom_minimum_size.x = 300.0
+	boton_no_feria.mouse_entered.connect(_avisar_bus.bind(&"menu_elemento_resaltado", [&"feria_no"]))
+	marco.poner_aceptar(func() -> void:
+		_pulsar_elemento(&"feria_si", true)
+		opcion_elegida.emit(OpcionesMenuPrincipal.FERIA), configuracion_feria.texto("menu_confirmar_si"))
+	boton_si_feria = marco.boton_aceptar
+	boton_si_feria.custom_minimum_size.x = 300.0
+	boton_si_feria.mouse_entered.connect(_avisar_bus.bind(&"menu_elemento_resaltado", [&"feria_si"]))
+	_espera_feria_s = configuracion_feria.segundos_confirmar_entrada
+	_refrescar_cuenta_feria()
+	return marco
+
+
+## Sin contestar a «¿Activar el modo feria?», se cancela sola (no se queda abierta delante de un visitante).
+func _process(delta: float) -> void:
+	if pantalla != PANTALLA_FERIA or configuracion_feria.segundos_confirmar_entrada <= 0.0:
+		return
+	_espera_feria_s -= delta
+	if _espera_feria_s <= 0.0:
+		ir_a(PANTALLA_INICIO, true)
+		return
+	_refrescar_cuenta_feria()
+
+
+func _refrescar_cuenta_feria() -> void:
+	if etiqueta_cuenta_feria != null and is_instance_valid(etiqueta_cuenta_feria):
+		etiqueta_cuenta_feria.text = configuracion_feria.texto("menu_confirmar_cuenta") % ceili(maxf(_espera_feria_s, 0.0))
 
 
 # --- Cabecera y aviso -------------------------------------------------------------------------

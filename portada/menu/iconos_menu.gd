@@ -7,6 +7,7 @@ const PRACTICA := &"practica"
 const PRACTICA_RAPIDA := &"practica_rapida"
 const TUTORIAL := &"tutorial"
 const REPETICION := &"repeticion"
+const FERIA := &"feria"
 const PROFESOR := &"profesor"
 const AJUSTES := &"ajustes"
 const SALIR := &"salir"
@@ -44,6 +45,18 @@ static func dibujar(lienzo: CanvasItem, id: StringName, caja: Rect2, color: Colo
 				punta + Vector2(0.28, 0.0) * s, punta + Vector2(-0.12, -0.3) * s, punta + Vector2(-0.18, 0.22) * s]), color)
 			lienzo.draw_colored_polygon(PackedVector2Array([
 				c + Vector2(-0.22, -0.32) * s, c + Vector2(0.34, 0.0) * s, c + Vector2(-0.22, 0.32) * s]), color)
+		FERIA:
+			# Podio con tres escalones y una estrella encima: el visitante que gana la nota del día.
+			_cerrado(lienzo, PackedVector2Array([
+				c + Vector2(-0.95, 0.9) * s, c + Vector2(-0.95, 0.35) * s, c + Vector2(-0.32, 0.35) * s,
+				c + Vector2(-0.32, 0.05) * s, c + Vector2(0.32, 0.05) * s, c + Vector2(0.32, 0.5) * s,
+				c + Vector2(0.95, 0.5) * s, c + Vector2(0.95, 0.9) * s]), color, grosor)
+			var estrella := PackedVector2Array()
+			for k in 10:
+				var angulo := -PI / 2.0 + TAU * k / 10.0
+				var r := s * (0.5 if k % 2 == 0 else 0.22)
+				estrella.append(c + Vector2(0.0, -0.45) * s + Vector2(cos(angulo), sin(angulo)) * r)
+			_cerrado(lienzo, estrella, color, grosor * 0.8)
 		PROFESOR:
 			# Portapapeles con una gráfica.
 			_cerrado(lienzo, _rectangulo(c + Vector2(-0.68, -0.72) * s, Vector2(1.36, 1.6) * s), color, grosor)

@@ -22,6 +22,7 @@ const MENUS := {
 	&"portada_inicio": "Portada: menú principal",
 	&"portada_ajustes": "Portada: ajustes",
 	&"portada_salir": "Portada: salir",
+	&"portada_feria": "Portada: ¿activar el modo feria?",
 	&"alumno": "Alumno (nombre)",
 	&"pieza": "Selección de pieza",
 	&"trabajo_fondos": "¿Qué trabajo vas a hacer? (pieza con más fondos)",
@@ -157,10 +158,11 @@ func mostrar(id: StringName) -> Dictionary:
 	panel_portada.visible = es_portada
 	interfaz.panel.visible = not es_portada
 	match id:
-		&"portada_inicio", &"portada_ajustes", &"portada_salir":
+		&"portada_inicio", &"portada_ajustes", &"portada_salir", &"portada_feria":
 			menu_portada.ir_a({&"portada_inicio": MenuPrincipal.PANTALLA_INICIO,
 					&"portada_ajustes": MenuPrincipal.PANTALLA_AJUSTES,
-					&"portada_salir": MenuPrincipal.PANTALLA_SALIR}[id], false, false)
+					&"portada_salir": MenuPrincipal.PANTALLA_SALIR,
+					&"portada_feria": MenuPrincipal.PANTALLA_FERIA}[id], false, false)
 			await _frames(3)
 			return _en(panel_portada, menu_portada, menu_portada.marco_activo(), id)
 		&"alumno":

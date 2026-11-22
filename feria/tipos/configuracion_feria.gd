@@ -60,6 +60,11 @@ const RUTA_POR_DEFECTO := "res://data/feria/por_defecto.tres"
 ## Cuánto hay que mantenerla (s). La misma sirve, en la portada, para entrar en el modo feria.
 @export var segundos_salida: float = 0.0
 
+@export_group("Entrada desde el menú")
+## Segundos que la pregunta «¿Activar el modo feria?» espera respuesta; pasado el tiempo se cancela sola y
+## el menú vuelve a la lista (así no se queda abierta delante de un visitante). 0 = no se cancela sola.
+@export var segundos_confirmar_entrada: float = 0.0
+
 @export_group("Guardado")
 ## Solo guarda si está activo, el contador del día y la mejor nota. Nada de personas.
 @export var ruta_estado: String = ""
@@ -70,7 +75,9 @@ const RUTA_POR_DEFECTO := "res://data/feria/por_defecto.tres"
 
 @export_group("Textos de las pantallas")
 ## Claves: espera_titulo, espera_ayuda, mano_titulo, mano_izquierda, mano_derecha, tutorial_saltar,
-## reto_titulo, reto_terminar, evaluando, resultado_titulo, resultado_siguiente, celebracion, salida.
+## reto_titulo, reto_terminar, evaluando, resultado_titulo, resultado_siguiente, celebracion, salida;
+## y las del menú normal: menu_titulo, menu_descripcion, menu_confirmar_pregunta, menu_confirmar_nota,
+## menu_confirmar_cuenta (con un %d: los segundos que quedan), menu_confirmar_si, menu_confirmar_no.
 @export var textos: Dictionary = {}
 
 
@@ -118,10 +125,14 @@ func validar() -> PackedStringArray:
 		errores.append("tecla_salida_escritorio no es una tecla válida.")
 	if segundos_salida < 2.0:
 		errores.append("segundos_salida debe ser al menos 2 s (si no, se saldría sin querer).")
+	if segundos_confirmar_entrada < 0.0:
+		errores.append("segundos_confirmar_entrada no puede ser negativo.")
 	if ruta_estado.is_empty():
 		errores.append("Falta ruta_estado.")
 	for clave in ["espera_titulo", "espera_ayuda", "mano_titulo", "mano_izquierda", "mano_derecha", "tutorial_saltar",
-			"reto_titulo", "reto_terminar", "evaluando", "resultado_titulo", "resultado_siguiente", "celebracion", "salida"]:
+			"reto_titulo", "reto_terminar", "evaluando", "resultado_titulo", "resultado_siguiente", "celebracion", "salida",
+			"menu_titulo", "menu_descripcion", "menu_confirmar_pregunta", "menu_confirmar_nota", "menu_confirmar_cuenta",
+			"menu_confirmar_si", "menu_confirmar_no"]:
 		if not textos.has(clave):
 			errores.append("Falta el texto «%s»." % clave)
 	return errores

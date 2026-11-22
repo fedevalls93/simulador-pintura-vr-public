@@ -37,7 +37,8 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
    interfaz pública (`MenuSesion.pistola`, la pone core/principal): los mismos valores que el menú de mano. **No
    bloquea Empezar**; en aprendizaje, el pie avisa de lo que no cumple la ficha y de lo que falta marcar; en **examen,
    sin pistas** (la ficha se ve, las marcas y los avisos no). **Práctica rápida**: no la pide; su botón **Equipo** la
-   abre, opcional, y su botón **Rutina** («Practicar la rutina») la abre **con la mesa** para mezclar y medir. **Modo feria** y **tutorial**: nunca pasan por aquí. Entre capas de un sistema, **«Preparar el
+   abre, opcional, y su botón **Rutina** («Practicar la rutina») la abre **con la mesa** para mezclar y medir. El **tutorial** nunca pasa por aquí, y el **modo feria** tampoco recorre estos pasos: se elige en el
+   menú principal de la portada (**Modo feria**, con confirmación Sí / No, `portada/menu/`) y trae sus propias pantallas (`feria/`). Entre capas de un sistema, **«Preparar el
    equipo»** (`PantallaEntreCapas`) la abre para el producto de la capa elegida (`PantallaEquipo.new(menu, capa)`;
    `MenuSesion.mostrar_equipo_entre_capas()`): se puede cambiar de boquilla, presión, abanico y color antes de la capa
    siguiente; **Atrás** y **Listo** vuelven a las capas con la misma capa elegida.
@@ -195,8 +196,9 @@ dibuja nada.
 Las letras de todos los tamaños del tema se dibujan por adelantado en el menú, un tamaño por
 frame (`comun/precalentador_texto.gd`): al cambiar de pantalla no hay que dibujarlas de golpe.
 
-**Modo feria** (`feria/`, `docs/docente/modo-feria.md`): el panel del profesor tiene el botón **Modo feria**
-(activar o salir, `EventBus.feria_pedida`) y la vista de espectador enseña, con el modo activo, la nota y el mapa
+**Modo feria** (`feria/`, `docs/docente/modo-feria.md`): se activa desde la opción **Modo feria** del menú
+principal (también en el APK), desde la combinación de botones de la portada o desde el botón **Modo feria**
+del panel del profesor (activar o salir, `EventBus.feria_pedida`) y la vista de espectador enseña, con el modo activo, la nota y el mapa
 de calor en grande al terminar cada visitante (`mostrar_resultado_feria`). `MenuSesion.suspender(true)` deja el
 menú de la práctica sin dibujar mientras el panel lleva las pantallas de feria (`InterfazFeria`).
 

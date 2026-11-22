@@ -121,6 +121,21 @@ Lo nuevo: **modo feria** (`feria/`, guía en `docs/docente/modo-feria.md`). En e
 persistencia, legibilidad medida de cada pantalla). **Nada de lo de abajo se ha visto con las gafas** ni se ha
 visto dibujado (no hay GPU en los tests): hace falta comprobarlo.
 
+0. **Modo feria en el menú normal** (nuevo, 22 nov 2026; probar con el APK **y** con el PC y las gafas):
+   - [ ] En la portada aparece **Modo feria** entre *Repetir sesiones* y *Profesor*, con el mismo aspecto y
+     tamaño que las demás, anclado a la pared. Las **8 opciones** caben sin desplazar y se leen a la distancia
+     normal. En el APK, *Profesor* sale «Solo en el PC» y *Modo feria* **no**.
+   - [ ] Al elegirlo (rayo y gatillo, o joystick + **A**) sale «¿Activar el modo feria?» con **Sí / No**. **B** =
+     No. Sin contestar, a los 20 s (`segundos_confirmar_entrada`) se cierra sola. ¿Se acierta **sin querer** al
+     pasar el rayo? ¿Son suficientes 20 s?
+   - [ ] **Sí** entra en feria (espera) y, con el modo activo, **cerrar la app a la fuerza y abrirla** arranca
+     directo en feria. La combinación de la portada (dos grips + menú izquierdo, 5 s) sigue entrando y la
+     misma sale.
+   - [ ] **Fede:** el texto de la pregunta y el de la descripción (`menu_*` en `data/feria/por_defecto.tres`).
+   - [ ] **Ver lo que hace el visitante en el APK** (la vista de espectador no existe en las Pico; ver
+     `docs/docente/modo-feria.md`): probar **scrcpy por cable USB** (Windows y Mac) y el **Cast to Browser** de
+     Pico con las Pico 4 de Fede. Anotar: ¿se ve un ojo o los dos?, resolución, **retraso**, y si funciona con
+     el modo feria y con la pistola en marcha. Ninguna de las dos está probada todavía.
 1. **Entrar y salir con los mandos** (APK):
    - [ ] En la **portada**, mantener **los dos grips + botón de menú izquierdo** 5 s entra en modo feria
      (aviso «Entrando en el modo feria…»). ¿La combinación es cómoda y **no se hace sin querer**? Si no,
@@ -635,7 +650,7 @@ apuntándolo con **cualquiera de los dos rayos**, y se lee sin acercarse.
 1. **Portada.**
    - [ ] Menú principal: el joystick de **cada** mano sube y baja la opción resaltada (el mando
      vibra) y **A** entra en ella; el botón amarillo «ENTRAR: …» dice cuál. **B** pregunta si
-     salir; **B** otra vez cancela. Caben las 7 opciones sin desplazar.
+     salir; **B** otra vez cancela. Caben las 8 opciones sin desplazar.
    - [ ] **Ajustes:** se abre sin errores (antes salía un error de script en logcat), los − / +
      de la estatura se apagan en los límites, **B** vuelve.
    - [ ] **Salir:** B = Cancelar, A = Salir.

@@ -74,6 +74,18 @@ Todo lo instala `export/preparar_mac.sh`; detalle en `docs/instalacion-mac.md`.
   *Editor → Gestionar plantillas de exportación*.
 - **Gradle:** lo descarga solo la primera exportación del APK.
 
+## Para ver la pantalla de las gafas en el modo feria (opcional, fuera del proyecto)
+
+Solo en el ordenador del profesor, **sin tocar el proyecto** ni el APK; no hace falta para jugar ni exportar.
+Sirve para enseñar en una pantalla lo que ve el visitante con el APK, donde no existe la vista de espectador
+(`docs/docente/modo-feria.md`). Aún sin probar con las Pico 4.
+
+- **scrcpy** (Genymobile, licencia Apache 2.0): duplica la pantalla de un dispositivo Android por cable USB.
+  Windows: `winget install --id Genymobile.scrcpy`; Mac: `brew install scrcpy`.
+- **adb** (herramientas de Android de Google): viene con scrcpy en Windows; en el Mac,
+  `brew install --cask android-platform-tools` (si ya se hizo `export/preparar_mac.sh`, ya está).
+- **Cast to Browser** (función de la propia gafa Pico): no se instala nada; solo un navegador Chromium.
+
 ## Para usar las gafas en el PC
 
 Ver `docs/instalacion-pc.md`: controlador NVIDIA, PICO Business Streaming y SteamVR.
