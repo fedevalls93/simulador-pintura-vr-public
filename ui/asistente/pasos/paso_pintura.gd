@@ -8,8 +8,8 @@ extends PasoAsistente
 const ANCHO_ROTULO := 260.0
 const ANCHO_COLOR := 150.0
 ## Alto de los botones de color: caben dos líneas («Amarillo / seguridad»).
-const ALTO_COLOR := 82.0
-const ALTO_SISTEMA := 72.0
+const ALTO_COLOR := 74.0
+const ALTO_SISTEMA := 64.0
 ## Atenuación de un color que no se puede elegir.
 const ALFA_APAGADO := 0.28
 
