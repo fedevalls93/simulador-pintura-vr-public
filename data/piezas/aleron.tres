@@ -106,9 +106,13 @@ parametros_generador = {
 }
 ; PENDIENTE VALIDAR (Fede): altura del centro del alerón colgado (cresta a 1,4 m).
 altura_trabajo_m = 1.25
-; Trabajos que admite (paso «¿Qué trabajo vas a hacer?», data/trabajos/): Imprimación epoxi, Acabado monocapa
-; (esmalte), Bicapa (base_bicapa + barniz_2k) y Tricapa (base_bicapa + intermedia_perlada + barniz_2k). Un
-; sistema sale si la pieza admite TODAS sus capas; por eso van aquí barniz_2k e intermedia_perlada.
-; La tabla pieza → trabajos la fija tests/piezas/test_piezas_trabajos.gd.
+; Corrido 3 cm hacia la derecha del alumno (22 nov 2026): con la mesa de preparación a 55 cm de la pared izquierda
+; (decisión de Fede para el área de juego), el pie izquierdo del colgador pisaba 1,5 cm la mesa. Con 3 cm queda
+; 1,5 cm de hueco (tests/test_colocacion_cabina.gd). PENDIENTE VALIDAR (Fede): que no se note descentrado con gafas.
+desplazamiento_lateral_m = 0.03
+; Pintura que admite (pasos «Pintura» y «Producto» del asistente, data/asistente/practica.tres): una capa de
+; imprimación epoxi o de esmalte, Bicapa (base_bicapa + barniz_2k) y Tricapa (base_bicapa + intermedia_perlada +
+; barniz_2k). Un sistema sale si cada capa tiene algún producto que admita la pieza; por eso van aquí barniz_2k e
+; intermedia_perlada. La tabla pieza → pintura la fija tests/piezas/test_piezas_sistemas.gd.
 productos_permitidos = PackedStringArray("acabado_poliuretano", "imprimacion_epoxi", "base_bicapa", "barniz_2k", "intermedia_perlada")
 zonas = Array[ExtResource("2_zona")]([SubResource("zona_general"), SubResource("zona_bordes"), SubResource("zona_morro"), SubResource("zona_borde_salida"), SubResource("zona_remaches")])

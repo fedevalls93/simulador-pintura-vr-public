@@ -159,6 +159,12 @@ func poner_atras(accion: Callable, texto: String = "Atrás", habilitado: bool = 
 	boton_atras.disabled = not habilitado or not accion.is_valid()
 
 
+## Pantalla sin Atrás (la primera de un asistente): el botón no se ve y B / Esc no hacen nada.
+func quitar_atras() -> void:
+	_al_atras = Callable()
+	boton_atras.visible = false
+
+
 ## Qué hace Aceptar (la decisión de la pantalla: Siguiente, Empezar, Confirmar…).
 func poner_aceptar(accion: Callable, texto: String = "Aceptar", variacion: String = "BotonPrimario") -> void:
 	_al_aceptar = accion

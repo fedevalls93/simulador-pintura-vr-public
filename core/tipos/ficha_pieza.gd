@@ -41,6 +41,9 @@ extends Resource
 ## Altura (m) del centro de la pieza sobre el suelo al elegirla.
 ## 0 = la altura por defecto de la configuración de sesión (data/sesion/).
 @export var altura_trabajo_m: float = 0.0
+## Cuánto se corre la pieza (con su soporte) a lo largo de su largo, respecto al centro del puesto (m): + hacia la
+## derecha del alumno (la pared de los menús), − hacia la izquierda (la del puesto de preparación). 0 = centrada.
+@export var desplazamiento_lateral_m: float = 0.0
 
 @export_group("Productos")
 ## Productos (ids de data/productos/) que el alumno puede elegir para esta pieza.

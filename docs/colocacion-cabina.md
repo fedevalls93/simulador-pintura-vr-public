@@ -103,6 +103,17 @@ las gafas dan menos, se acerca el cartel con `posicion_x_m` (el puesto lo sigue)
 Antes, la mesa iba junto al caballete (a 65 cm de la línea de la pieza y 95 cm hacia el alumno, en el lado de la mano libre) y el gancho en el lado de la
 pistola; podía estorbar a la pieza. Esa colocación (`lado_mesa_m` y `delante_mesa_m`) **se ha borrado**.
 
+## 4. El alerón, 3 cm hacia la derecha (22 nov 2026)
+
+Con la mesa a 55 cm de la pared (`distancia_pared_mesa_m`, decisión de Fede para el área de juego), el pie izquierdo del
+colgador del **alerón** (la pieza más larga, 1,4 m, colgada con los postes a 22 cm de sus extremos) pisaba **1,5 cm** el
+puesto de preparación. La mesa no se mueve: la pieza se corre **3 cm hacia la derecha del alumno** con
+`desplazamiento_lateral_m = 0.03` en `data/piezas/aleron.tres` (campo nuevo de las fichas de pieza; + hacia la pared de los
+menús, 0 = centrada; las demás piezas siguen centradas). Queda 1,5 cm de hueco. Siguen en verde las demás comprobaciones
+de este documento: nada se solapa (menús, cartel, puesto, puerta, mandos y piezas), los menús se ven enteros con cada
+pieza y el puesto queda al alcance (`tests/test_colocacion_cabina.gd`, `tests/ui/test_anclaje_paneles.gd` y
+`tools/comprobar_menus.sh`).
+
 ## Qué no se ha podido probar sin gafas
 
 Está en `pruebas-pendientes-gafas.md`: el cartel legible a la distancia, el puesto cómodo de alcanzar, la distancia al caballete y que el alumno no choque

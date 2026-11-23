@@ -23,6 +23,11 @@ extends Resource
 ## Peso de esta capa en la nota de las capas (1 = como las demás).
 @export var peso: float = 1.0
 
+## Otros productos (id de data/productos/) que el alumno puede elegir para esta capa en el asistente de la
+## práctica (paso «Producto»), además de producto_id, que es el de partida. Vacío = solo producto_id.
+## Con otro producto, la capa pide el espesor y las manos de la ficha de ese producto (con_producto()).
+@export var productos_validos: PackedStringArray = PackedStringArray()
+
 ## Por qué esta capa va antes que las de encima (texto para el informe). Sale si el alumno
 ## aplica una capa posterior sin haber aplicado esta, p. ej. «el barniz protege la base: sin
 ## base debajo no hay color que proteger».
@@ -54,6 +59,34 @@ func producto_efectivo() -> FichaProducto:
 	return copia
 
 
+## Los productos que se pueden elegir para la capa: producto_id el primero y luego productos_validos, sin repetir.
+func productos_posibles() -> PackedStringArray:
+	var lista := PackedStringArray([producto_id]) if not producto_id.is_empty() else PackedStringArray()
+	for id in productos_validos:
+		if not id.is_empty() and not lista.has(id):
+			lista.append(id)
+	return lista
+
+
+## Una copia de la capa con otro producto (uno de productos_posibles()). Si es el de partida, la capa tal cual;
+## si es otro, con el espesor y las manos de la ficha de ese producto (y sin nombre propio: se ve el del producto).
+## null si el producto no es de esta capa o no existe.
+func con_producto(id: String) -> CapaSistema:
+	if id.is_empty() or id == producto_id:
+		return self
+	if not productos_posibles().has(id) or not ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_PRODUCTOS, id)):
+		return null
+	var ficha := Fichas.producto(id)
+	var copia := duplicate() as CapaSistema
+	copia.nombre = ""
+	copia.producto_id = id
+	copia.manos = maxi(ficha.manos_recomendadas, 1)
+	copia.espesor_seco_objetivo_um = ficha.espesor_seco_objetivo_um
+	copia.espesor_seco_min_um = ficha.espesor_seco_min_um
+	copia.espesor_seco_max_um = ficha.espesor_seco_max_um
+	return copia
+
+
 ## Nombre para el alumno: el de la capa o, si no tiene, el del producto.
 func nombre_mostrado() -> String:
 	if not nombre.is_empty():
@@ -69,6 +102,9 @@ func validar() -> PackedStringArray:
 		errores.append("Falta el producto de la capa.")
 	elif producto_base() == null:
 		errores.append("El producto «%s» no existe en data/productos/." % producto_id)
+	for id in productos_validos:
+		if not ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_PRODUCTOS, id)):
+			errores.append("El producto válido «%s» no existe en data/productos/." % id)
 	if manos < 1:
 		errores.append("Las manos deben ser 1 o más.")
 	if espesor_seco_min_um <= 0.0:

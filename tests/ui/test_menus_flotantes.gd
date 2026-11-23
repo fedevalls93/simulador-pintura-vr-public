@@ -185,7 +185,9 @@ func test_cambiar_de_pieza_vuelve_al_paso_de_la_pieza() -> void:
 	_pausa().elegir(MenuPausa.OPCION_CAMBIAR_PIEZA)
 	_pausa().confirmar()
 	assert_eq(GestorSesion.estado, GestorSesion.ESTADO_MENU)
-	assert_true(_interfaz().menu.pantalla_actual is PantallaPieza)
+	var asistente := _interfaz().menu.pantalla_actual as AsistentePasos
+	assert_not_null(asistente)
+	assert_eq(asistente.id_actual(), MenuSesion.PASO_PIEZA)
 	assert_false(GestorSesion.en_pausa())
 
 
@@ -272,7 +274,10 @@ func test_mando_sin_senal_mientras_se_quitan_las_gafas_no_cuelga() -> void:
 # --- Menú de mano --------------------------------------------------------------------------
 
 func test_tab_abre_el_menu_de_mano_en_la_vista() -> void:
-	assert_true(_interfaz().menu.pantalla_actual is PantallaAlumno, "con el campo del nombre activo")
+	var asistente := _interfaz().menu.pantalla_actual as AsistentePasos
+	assert_not_null(asistente, "en el asistente de la práctica")
+	# Con el teclado del nombre a la vista (el campo de texto se queda el foco).
+	asistente.paso_actual.call(&"mostrar", &"teclado")
 	_tecla(KEY_TAB)
 	assert_true(_interfaz().menu_mano_abierto())
 	var camara := _rig().obtener_camara()

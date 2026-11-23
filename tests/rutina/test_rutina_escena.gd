@@ -77,7 +77,7 @@ func after_each() -> void:
 
 
 func _abrir_equipo() -> void:
-	_interfaz.menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
+	_interfaz.menu.mostrar_equipo()
 	await wait_physics_frames(2)
 
 
@@ -89,13 +89,13 @@ func _echar_en_el_deposito(base: float, endurecedor: float) -> void:
 
 func test_la_mesa_solo_se_ve_en_antes_de_pintar() -> void:
 	assert_false(_mesa.abierta, "en el menú de la pieza no hay mesa")
-	_interfaz.menu.ir_a_paso(MenuSesion.PASO_TRABAJO)
+	_interfaz.menu.ir_a_paso(MenuSesion.PASO_PINTURA)
 	await wait_physics_frames(2)
-	assert_false(_mesa.abierta, "ni en el paso del trabajo")
+	assert_false(_mesa.abierta, "ni en el paso de la pintura del asistente")
 	await _abrir_equipo()
 	assert_true(_mesa.abierta, "en «Antes de pintar» sí")
 	assert_gt(CosteEscena.contar(_mesa).mallas, 5)
-	_interfaz.menu.ir_a_paso(MenuSesion.PASO_TRABAJO)
+	_interfaz.menu.ir_a_paso(MenuSesion.PASO_PINTURA)
 	await wait_physics_frames(2)
 	assert_false(_mesa.abierta, "al salir de la pantalla se oculta")
 	assert_eq(CosteEscena.contar(_mesa).mallas, 0)
@@ -308,7 +308,7 @@ func test_el_cartel_y_la_guia_de_la_mesa_siguen_el_nivel_y_el_modo_de_la_escena(
 	_mesa.procesar(1.0, [])
 	assert_eq(_mesa.paso_guia(), GuiaRutina.PASO_MEZCLAR)
 	GestorSesion.establecer_dificultad("dificil")
-	_interfaz.menu.ir_a_paso(MenuSesion.PASO_TRABAJO)
+	_interfaz.menu.ir_a_paso(MenuSesion.PASO_PINTURA)
 	await wait_physics_frames(2)
 	await _abrir_equipo()
 	assert_eq(_mesa.modo_guia, ConfiguracionRutina.GUIA_NINGUNA, "Difícil: sin guía")

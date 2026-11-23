@@ -87,7 +87,7 @@ parametros_generador = {
 altura_trabajo_m = 1.2
 ; Productos que el alumno puede elegir con esta pieza.
 ; Un sistema de capas (data/sistemas/) encaja con la pieza cuando TODAS sus capas están aquí
-; (regla del paso «¿Qué trabajo vas a hacer?»: un trabajo sale solo si la pieza lo admite; ver data/trabajos/).
+; (regla del asistente de la práctica: un sistema sale si cada capa tiene algún producto que admita la pieza).
 ; Añadido el 16 nov 2026: anclaje_wash_primer: con él admite las 4 capas del sistema aeronáutico completo (anclaje → imprimación → aparejo → acabado).
 ; Trabajos que admite: Anclaje, Imprimación epoxi, Aparejo, Acabado monocapa (esmalte) y Sistema aeronáutico
 ; completo. La tabla pieza → trabajos la fija tests/piezas/test_piezas_trabajos.gd.

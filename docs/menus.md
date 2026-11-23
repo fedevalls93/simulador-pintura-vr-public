@@ -3,8 +3,9 @@
 Todos los menús del simulador se manejan igual, con gafas y sin ellas:
 
 - **Atrás** abajo a la izquierda (`‹ ATRÁS`) en todos los menús menos la portada, que es la
-  raíz. Vuelve al menú anterior **sin perder lo elegido**. Si hay algo escrito sin aceptar
-  (el nombre del alumno), el primer Atrás lo avisa y el segundo vuelve.
+  raíz, y el primer paso del asistente de la práctica (el nombre: allí se sale con «Menú principal», arriba).
+  Vuelve al menú anterior **sin perder lo elegido**. Si hay algo escrito sin aceptar
+  (el nombre del alumno en la entrada al tutorial), el primer Atrás lo avisa y el segundo vuelve.
 - **Aceptar** abajo a la derecha, en amarillo, donde hay una decisión (Siguiente, Empezar,
   Sí…). Es siempre el botón principal de la pantalla.
 - **Todo a la vez, sin desplazar** (13 nov 2026): cada panel es lo bastante grande para que TODO su
@@ -19,7 +20,162 @@ Todos los menús del simulador se manejan igual, con gafas y sin ellas:
   pared». El menú de mano no se suelta ni se acopla: va en la muñeca.
 
 Capturas de cada menú: [`capturas/menus/`](capturas/menus/) (se rehacen con
-`tools/capturas.sh navegacion`; rehechas el 16 nov 2026, con los paneles ya agrandados y «Antes de pintar»).
+`tools/capturas.sh navegacion`; ver «Asistente de la práctica» para las del 22 nov 2026).
+
+## Asistente de la práctica (22 nov 2026)
+
+**Qué es.** Al elegir **Práctica** en la portada, el alumno recorre **una decisión por pantalla**, en este orden
+(lo diseñó Fede), y al final entra a jugar con todo ya elegido:
+
+| Paso | Pantalla | Qué se elige | Siguiente se enciende… |
+|---|---|---|---|
+| 1 | Nombre | un nombre de la lista (orden alfabético) o «Nombre nuevo» con el teclado | con un nombre |
+| 2 | Dificultad | Fácil / Medio / Difícil (`data/dificultad/`) y, en una fila pequeña, el modo (aprendizaje / examen) | ya: la dificultad por defecto de `data/sesion/` viene elegida |
+| 3 | Pieza | las piezas de `data/piezas/`, con su nombre y un icono (su silueta a escala); se monta en el caballete; altura con − / + en el pie | con una pieza |
+| 4 | Pintura | el sistema (monocapa, bicapa, tricapa, cuatricapa…) y el **color de cada capa que lo lleva** | con el sistema y el color de cada capa |
+| 5 | Producto | el producto de cada capa: 1 capa = toda la pantalla, 2 = dos mitades, 3 = tres columnas, 4 = 2 × 2 | con un producto en cada capa (si una capa solo tiene uno, ya sale elegido) |
+| 6 | Equipo | la pistola, la boquilla y la presión de partida | ya: la pistola de serie con su boquilla |
+| 7 | Resumen | una línea por paso (tocarla lleva a su pantalla y vuelve aquí) y **EMPEZAR** | cuando todo está elegido |
+
+```
+ [‹ MENÚ PRINCIPAL]  Elige la pintura y su color                         PASO 4 DE 7  ▬▬▬▬▬▬▬
+ [ Monocapa · 1 capa ] [ Bicapa · 2 capas ] [ Tricapa · 3 capas ] [ Sistema aeronáutico… · 4 capas ]
+ CAPA 1 · ANCLAJE    [Verde epoxi] [Gris imprimación] [Amarillo cromato]
+                      Sin contraste con la pieza: gris imprimación.
+ CAPA 2 · IMPRIMACIÓN …
+ ‹ ATRÁS                        (lo que falta, en ámbar)                              SIGUIENTE
+```
+
+**Navegación común** (`AsistentePasos`, `ui/asistente/`): Atrás abajo a la izquierda (no en el paso 1) vuelve sin perder
+nada; **Siguiente** amarillo abajo a la derecha (en el resumen, **Empezar**), apagado hasta que el paso está completo y
+con lo que falta escrito en el pie; arriba a la izquierda, **‹ Menú principal** con **doble confirmación**: el primer
+toque pregunta «¿Salir al menú principal?» y avisa de que se pierde lo elegido (nombre, dificultad, pieza, pintura,
+productos y equipo); **Sí, salir** sale (segundo paso) y **Seguir aquí** (o Atrás, B, Esc) vuelve al paso. Arriba a la
+derecha, «PASO 3 DE 7» y una fila de rayas (la del paso actual en amarillo). Desde el resumen, una línea lleva a su
+paso y allí Siguiente («Al resumen») y Atrás vuelven al resumen; si el cambio deja un paso sin completar (otra pieza que no
+admite la pintura elegida), Siguiente lleva a ese paso primero. Todo es un `MarcoMenu`: A/B, Intro/Esc y los joysticks
+funcionan como en los demás menús; va en el panel `menu` del registro de anclaje (acoplado a la pared, se suelta con el
+grip, etc.).
+
+**Lo elegido se recuerda por alumno.** Al pulsar Empezar se guarda lo elegido (dificultad, modo, pieza, pintura y colores,
+productos, pistola, boquilla y presión) con su nombre (`user://jugadores/jugadores.json`, `ConfiguracionSesion.ruta_jugadores`);
+la próxima vez, al elegir su nombre, cada pantalla sale con lo suyo ya marcado, pero el alumno pasa por todas y las
+confirma. Lo recordado que ya no vale (una pieza borrada, un color que ya no contrasta) se queda sin elegir.
+
+**Al empezar** (`MenuSesion.empezar_practica()`): lo elegido pasa a `GestorSesion` (nombre, dificultad, modo, pieza;
+con una sola capa, un **producto suelto** como antes, con su color; con varias, el sistema con el producto elegido para cada
+capa, `seleccionar_sistema(id, productos)`, y un color por capa, `establecer_colores_capas()`; la pistola,
+`seleccionar_pistola()`) y a la pistola de la escena (ficha, boquilla y presión). Después, el **flujo de juego de
+siempre**, sin cambios: «Antes de pintar» (la rutina con la mesa de preparación, el abanico, la mano…) y su Empezar
+(cuenta atrás, pintar, resultados). Atrás en «Antes de pintar» vuelve al resumen. La mezcla y la mesa no se han tocado:
+el flujo «primero mezcla y luego pintar» se rediseñará en otra tarea.
+
+### Paso 1: nombre y borrar un nombre
+
+- **Lista** de los nombres usados, en **orden alfabético** (sin distinguir mayúsculas ni tildes: «Álvaro» va con la A),
+  en tres columnas de botones grandes; caben 15 sin desplazar (con más, la lista se desplaza). **Nombre nuevo** abre el
+  teclado en pantalla (`TecladoVirtual`, el de siempre; en el PC, el físico) y **Volver a la lista**, al lado del campo.
+  La primera vez la lista empieza con los nombres del historial de intentos.
+- **Mantener pulsado** un nombre (gatillo o clic, `segundos_pulsacion_larga` de `data/asistente/practica.tres`: 1 s)
+  pregunta «¿Qué quieres borrar de «…»?» con tres botones:
+  - **Solo de la lista**: el nombre deja de salir; sus informes, repeticiones, historial y resultados se quedan.
+  - **Todos sus datos** (en rojo): además se borran sus intentos del historial (`user://historial/intentos.json`), su
+    carpeta de informes (`user://informes/<nombre>/`: los JSON, CSV y PNG de cada intento y de cada sistema, su
+    `historial.csv` y las repeticiones `.repeticion`, que se guardan junto a cada informe; también los informes que apunte
+    el historial en otra carpeta), su progreso del tutorial (`user://tutorial/progreso.json`) y su intento a medias si lo
+    hay. No se puede deshacer (`GestorSesion.borrar_jugador()`, `BorradoJugador`).
+  - **Cancelar**: no cambia nada.
+- **A futuro** (no está hecho): cargar una clase entera desde el PC o el APK. La lista es `ListaJugadores` (`core/jugadores/`),
+  con `anadir()`, `listar()`, `contiene()`, `borrar()`, `recordar()` y `recuerdo()`: una carga de clase solo tendría que
+  llamar a `anadir()` por cada nombre.
+- En el **modo feria** no se piden nombres (no ha cambiado) y la **entrada al tutorial** sigue con su pantalla de nombre
+  (`PantallaAlumno`, «Empezar tutorial»).
+
+### Paso 4: pintura y la regla de contraste (Fede)
+
+- **Sistemas** (`sistemas_pintura` de `data/asistente/practica.tres`, en ese orden): `capa_unica` («Monocapa», una sola
+  capa de anclaje, imprimación epoxi, aparejo o esmalte: lo mismo que los antiguos trabajos de una capa), `bicapa`,
+  `tricapa` y `aeronautico` (cuatricapa). Solo salen los que admite la pieza: cada capa tiene que tener algún producto que
+  esté en sus `productos_permitidos`. El asistente admite hasta 4 capas (también para colores y productos).
+- **Qué capas llevan color**: las de un producto que tapa (`opacidad_maxima` de su ficha ≥ `opacidad_minima_color`, 0,5):
+  el barniz (0,06) y la intermedia perlada (0,35) no; lo dice una línea («Capa 2: transparente, no lleva color»). Los
+  colores de cada capa son los de `data/colores/` que valen para sus productos (imprimación o acabado).
+- **De dónde sale el color de la pieza.** No es fijo ni al azar: es lo que habrá debajo de la primera capa en la sesión
+  (`AjustesPintura.fondo`): con **varias capas**, el aluminio desnudo (`color_metal` de `data/ajustes_pintura/`); con
+  **una sola capa**, lo que hay debajo de ese producto (`capa_anterior_id` de su ficha): la imprimación epoxi bajo el
+  esmalte o el aparejo, el aluminio bajo la imprimación o el anclaje. Para las demás capas, el color elegido para la de
+  debajo (si es transparente, lo que se ve a través de ella).
+- **Criterio**: hay contraste si la diferencia de color **ΔE (CIE76)** es de al menos **40** o la **relación de
+  luminancias** (la de WCAG) de al menos **3** (`data/contraste_colores/por_defecto.tres`, `PENDIENTE VALIDAR (Fede)`). Con
+  40: sobre la imprimación epoxi (verde amarillenta) no se pueden elegir el amarillo cromato (ΔE 13), el amarillo de
+  seguridad (36) ni el verde epoxi (35); sobre el aluminio, ni el blanco (3) ni los dos grises (26 y 32).
+- **Cómo se ve**: un color sin contraste sale **apagado (atenuado), nunca oculto**, y bajo la fila una nota corta dice por
+  qué y cuáles: «Sin contraste con la pieza: blanco, gris aeronáutico.» o «Sin contraste con la capa de debajo: …».
+- **Siempre queda al menos un color**: un color que dejaría sin ningún color con contraste a la capa de encima también sale
+  apagado («Dejaría sin color con contraste la capa de encima»). Los tests lo comprueban con todas las piezas, sistemas
+  y combinaciones de colores (`tests/eleccion/test_contraste_colores.gd`): con los datos de hoy, el verde epoxi en el
+  anclaje del sistema aeronáutico dejaba la imprimación de encima sin ningún color.
+- Al cambiar un color, los de las capas de encima que se quedan sin contraste se quitan, y en el paso 5 un producto que no
+  admite el color de su capa (o, en la primera capa, que deja la pieza sin contraste con él) sale apagado con el motivo.
+
+### Paso 5: productos por capas
+
+Cada zona es la lista de productos que valen para esa capa con la pieza (`CapaSistema.producto_id` y sus
+`productos_validos`, filtrados por los `productos_permitidos` de la pieza); el que pide la pieza dice «Lo pide la pieza».
+Con un producto distinto del de partida, la capa pide el espesor y las manos de la ficha de ese producto
+(`CapaSistema.con_producto`). Hoy solo la monocapa ofrece varios; los demás sistemas tienen uno por capa (sale elegido).
+
+### Cuánto sitio ocupa (`tools/comprobar_menus.sh`, maqueta de 1408 × 1011 px, letra en los mínimos de `data/legibilidad/`)
+
+La zona del contenido mide 626 px de alto (bajo el título con «Menú principal» y el progreso).
+
+| Pantalla | Contenido | Sobran |
+|---|---|---|
+| 1 Nombre: lista de una clase de 15 | 599 px | 27 px |
+| 1 Nombre nuevo (teclado) | 541 px | 85 px |
+| 1 ¿Borrar un nombre? | 286 px | 340 px |
+| 2 Dificultad (y modo) | 317 px | 309 px |
+| 3 Pieza (las 9) | 396 px | 230 px |
+| 4 Pintura, cuatricapa (4 capas con color y sus notas) | 619 px | **7 px** |
+| 4 Pintura, una capa (9 colores en dos filas) | 297 px | 329 px |
+| 5 Productos: 1 / 2 / 3 / 4 capas | 354 / 235 / 284 / 488 px | 272 / 391 / 342 / 138 px |
+| 6 Equipo | 485 px | 141 px |
+| 7 Resumen | 612 px | 14 px |
+| ¿Salir al menú principal? | 183 px | 443 px |
+
+**La cuatricapa va justa** (7 px): para que quepa, los botones de color miden 74 px de alto (caben dos líneas, «Amarillo /
+seguridad») y los de sistema 64 px (el mínimo para el rayo). Un sistema de 4 capas con más colores por capa (una fila de
+muestras más) ya no cabría: la salida sería partir el paso en dos subpantallas (sistema y colores), que contarían como un
+solo paso.
+
+Todas caben sin desplazar y se leen; `tools/comprobar_menus.sh` comprueba también los casos de 1, 2, 3 y 4 capas del paso 5,
+la lista de 15 nombres, el teclado, la pregunta de borrado y la confirmación de salida.
+
+### Qué se ha reaprovechado y qué se ha eliminado
+
+- **Reaprovechado**: el marco común (`MarcoMenu`, con `quitar_atras()` nuevo para el paso 1), el teclado en pantalla
+  (`TecladoVirtual`), la altura de la pieza con − / +, las fichas de `data/` (piezas, dificultad, sistemas, productos,
+  colores, pistolas), «Antes de pintar» (`PantallaEquipo`) como primera pantalla del juego, el panel `menu` del anclaje y
+  todo el flujo de juego de `GestorSesion`. La lista de nombres empieza con los del historial.
+- **Eliminado**: `PantallaPieza` (paso «Elige la pieza» con ficha y zonas críticas), `PantallaTrabajo` (paso «¿Qué
+  trabajo vas a hacer?» con fondos, acabados, modo y dificultad), `FichaTrabajo` y `data/trabajos/` (los 7 trabajos: ahora
+  son la capa única con sus 4 productos y los 3 sistemas), `Fichas.trabajo()`, `trabajos()` y `trabajos_de_pieza()`, los
+  pasos de la cabecera del menú («1 ALUMNO 2 PIEZA 3 TRABAJO 4 EQUIPO») y el botón **Tutorial** de la pantalla del nombre
+  (el tutorial se abre desde la portada y desde la práctica rápida, como antes). `PantallaAlumno` se queda solo para la
+  entrada al tutorial. Los tests de esas pantallas (`test_pantalla_trabajo.gd`) se han quitado y la tabla pieza → trabajos
+  es ahora pieza → pintura (`tests/piezas/test_piezas_sistemas.gd`).
+
+### Cómo se añade un paso o un modo (con `data/`)
+
+- **Cambiar el orden o quitar un paso**: la lista `pasos` de `data/asistente/practica.tres` (cada paso: `id`, `nombre` para
+  el resumen y `titulo`). Los textos de las pantallas están en `textos`, en el mismo fichero.
+- **Un paso nuevo**: una pantalla que herede de `PasoAsistente` (`ui/asistente/paso_asistente.gd`: `construir()`, `listo()`,
+  `pista()`, opcionalmente `controles_pie()` y `confirmar()`), su id en `RegistroPasosAsistente` y en la lista `pasos`, y, si
+  tiene que estar completo para empezar, su caso en `AsistentePasos.paso_completo()`.
+- **Otro modo** (práctica rápida, recuperar…): un `data/asistente/<modo>.tres` con sus pasos y un `AsistentePasos.new(ficha,
+  eleccion, contexto)` que escuche `terminado` y `salida_pedida`. Hoy solo lo usa la práctica.
+- **Otro sistema en el paso 4**: su id en `sistemas_pintura`; **otro producto para una capa**: en `productos_validos` de esa
+  capa en `data/sistemas/` (y en `productos_permitidos` de las piezas que lo admitan).
 
 ## Menús anclados a la pared (18 nov 2026)
 
@@ -75,7 +231,7 @@ por panel, con una pared por defecto común; cada panel puede llevar la suya). C
 | Panel | Pantallas | Ojos → panel | Tamaño en la pared | Texto / título / botón (°) | Se ve |
 |---|---|---|---|---|---|
 | `portada` | menú principal, ajustes, modo feria, salir | 2,09 m | 2,24 × 1,45 m | 1,04 / 2,00 / 2,96 | centro y 100 % |
-| `menu` | alumno, pieza, trabajo, equipo, práctica rápida, recuperar, repeticiones, resultados, tutorial, editor | 2,09 m | 2,03 × 1,46 m | 1,03 / 1,98 / 2,54 | centro y 100 % |
+| `menu` | asistente de la práctica (7 pasos), antes de pintar, práctica rápida, recuperar, repeticiones, resultados, tutorial, editor | 2,09 m | 2,03 × 1,46 m | 1,03 / 1,98 / 2,54 | centro y 100 % |
 | `practica` | pintando (reloj, ayudas, cobertura en directo) | 2,09 m | 2,01 × 1,44 m | 1,02 / 1,96 / 3,33 | centro y 100 % |
 | `feria` | espera, mano, tutorial, reto, evaluando, resultado | 2,09 m | 2,03 × 1,46 m | `tests/feria/test_legibilidad_feria.gd` | centro y 100 % |
 | `pausa` | inicio, ajustes, confirmar | 2,09 m | 1,63 × 1,25 m | 1,02 / 1,96 / 3,34 | centro y 100 % |
@@ -171,9 +327,8 @@ todos los paneles menos el menú de mano están anclados a la pared y se sueltan
 | Portada: ajustes | Atrás / — | Atrás / — (se guardan solos) | Sí, **pero daba un error de script al abrirse** → sí, sin error | No hace falta | Ninguno → los dos | Antes no → **sí** |
 | Portada: salir | Cancelar / Salir | Atrás (Cancelar) / Aceptar (Salir) | Sí → sí | No hace falta | — | Antes no → **sí** |
 | Portada: ¿activar el modo feria? (nuevo) | — / — | Atrás (No) / Aceptar (Sí) | Sí | No hace falta | — | Sí (como todos) |
-| Alumno (nombre y teclado) | **No** (solo «Menú» arriba) / Siguiente | Atrás (portada; avisa si hay nombre sin aceptar) / Siguiente | Sí → sí | Sí si hiciera falta | Libre con su rayo → los dos | Sí (grip libre) |
-| Selección de pieza | Atrás / Siguiente | Atrás / Siguiente | Sí → sí | Lista de piezas, ficha y pantalla | Libre con su rayo → los dos | Sí |
-| Trabajo (antes «Producto, modo, dificultad») | Atrás / Siguiente | Atrás / Siguiente: equipo | **No: Atrás y «Siguiente: equipo» quedaban fuera del panel, por abajo** → sí (y sigue sí tras el cambio del 16 nov: ver «El paso «¿Qué trabajo vas a hacer?»») | **Sí** (la columna de dificultad; aviso ▼) → no | Ninguno (no había lista) → los dos | Sí |
+| Alumno, pieza y trabajo (sustituidos el 22 nov 2026 por el **asistente de la práctica**, 7 pasos: ver arriba) | — | Paso 1 sin Atrás («Menú principal» arriba, con doble confirmación); pasos 2–7: Atrás / Siguiente (Empezar en el resumen) | Sí, los 7 pasos y sus variantes (`tools/comprobar_menus.sh`) | No hace falta (la lista de nombres, con más de 15) | Los dos | Sí |
+| Nombre para el tutorial (desde la portada) | — | Atrás (portada; avisa si hay nombre sin aceptar) / Empezar tutorial | Sí | Sí si hiciera falta | Los dos | Sí |
 | Antes de pintar (antes «Equipo»: la rutina en 7 pasos, con la mesa de preparación) | Atrás / Empezar | Atrás / Empezar (entre capas: Atrás / Listo) | Sí → sí, en cada uno de los 7 pasos | No hace falta | Libre con su rayo → los dos | Sí |
 | Práctica rápida | **No** / Empezar | Atrás (portada; avisa nombre sin aceptar) / Empezar | Sí → sí | Sí si hiciera falta | — → los dos | Sí |
 | Recuperar intento | **No** / Continuar pintando | Atrás (portada; el intento sigue guardado) / Continuar pintando | Sí → sí | Sí si hiciera falta | — → los dos | Sí |
@@ -208,7 +363,7 @@ pared se agranda para ocupar lo mismo en la vista desde allí (ver «Menús ancl
 
 | Panel | Antes | Ahora | Ojos → panel | Ocupa en la vista |
 |---|---|---|---|---|
-| Principal (alumno, pieza, trabajo, equipo, resultados, tutorial, editor…) | 1,0 × 0,625 m (1280 × 800 px) | **1,1 × 0,79 m** (1408 × 1011 px) | 0,96 m | 54,8° × 45,0° |
+| Principal (asistente de la práctica, antes de pintar, resultados, tutorial, editor…) | 1,0 × 0,625 m (1280 × 800 px) | **1,1 × 0,79 m** (1408 × 1011 px) | 0,96 m | 54,8° × 45,0° |
 | Portada | 1,0 × 0,625 m | **1,2 × 0,78 m** (1536 × 998 px) | 1,12 m | 56,6° × 38,2° |
 | Pausa | 0,72 × 0,54 m (1024 × 768 px) | **0,78 × 0,60 m** (1138 × 853 px) | 0,75 m | 54,5° × 43,6° |
 | Menú de mano | 0,34 × 0,204 m (1000 × 600 px) | **0,34 × 0,316 m** (1000 × 930 px) | 0,40 m | 46° × 43° |
@@ -221,43 +376,12 @@ mientras se pinta; los botones de opción son algo más bajos; la lista de **Rep
 hasta **4 defectos** como botón (el resto, con su causa, va en el informe); y en las boquillas el detalle
 dice «Del producto» o «Chorrea antes» (desde el 16 nov, «Es la de la ficha» o «Descuelga antes»: ver «Antes de pintar»).
 
-### El paso «¿Qué trabajo vas a hacer?» (16 nov 2026)
+### El paso «¿Qué trabajo vas a hacer?» (16 nov 2026 – 22 nov 2026)
 
-El paso 3 ya no junta producto, modo y dificultad en tres columnas: el alumno elige un **trabajo de taller**
-(`data/trabajos/`) y el modo y la dificultad van en una **franja pequeña abajo**.
-
-```
- ¿QUÉ TRABAJO VAS A HACER?
- FONDOS                                         ACABADOS
- [ Imprimación epoxi  (lo que pide la pieza) ]  [ Acabado monocapa (esmalte)          ]
- [ Anclaje                                   ]  [ Sistema aeronáutico completo        ]
- [ Aparejo                                   ]  [   4 capas · 145 µm: anclaje + …     ]
- ───────────────────────────────────────────────────────────────────────────────────
- MODO [Aprendizaje][Examen]                     DIFICULTAD [Fácil][Medio][Difícil]
- Aprendizaje: con ayudas, …                     Fácil: Tolerancias amplias para empezar…
- ‹ ATRÁS                  Alumno · Pieza                              SIGUIENTE: EQUIPO
-```
-
-- **Qué trabajos salen:** solo los que admite la pieza (un producto suelto, si está en sus
-  `productos_permitidos`; un sistema, si lo están todas sus capas). **El que pide la pieza va el primero** de
-  su columna y dice «Lo que pide la pieza». Sin cuatricapa y sin el sistema de 2 capas. Tabla pieza → trabajos:
-  `tests/piezas/test_piezas_trabajos.gd` y `docs/propuesta-menus.md`.
-- **Cuánto sitio ocupa** (maqueta de 1408 × 1011 px, letra en los mínimos de `data/legibilidad/`; no se ha
-  reducido nada): la zona del contenido mide 642 px de alto.
-
-  | Pieza (trabajos) | Contenido | Sobran |
-  |---|---|---|
-  | Panel plano / remachado (5: 3 fondos + 2 acabados) | 601 px | **41 px** |
-  | Alerón / panel curvo de carenado (4: 1 fondo + 3 acabados) | 601 px | **41 px** |
-  | Las demás piezas (2) | 355 px | 287 px |
-  | *Una pieza que admitiera los 7 trabajos (no existe: sería una con `productos_permitidos` vacío)* | *762 px* | ***−120 px** (se desplazaría)* |
-
-  Para que cupiera con 3 acabados, el detalle de **Tricapa** (la que más texto lleva) se ha acortado a una
-  línea («3 capas · 87,5 µm: base + intermedia + barniz»), y se ha quitado la línea «Pieza … pide …», que
-  repetía lo que ya dicen el botón marcado y el pie. Con 4 acabados en una pieza no cabe: la salida honesta
-  sería partir el paso en dos (alternativa B de `docs/propuesta-menus.md`); no se ha reducido la letra.
-- `tools/comprobar_menus.sh` comprueba el paso con la pieza que más fondos y con la que más acabados ofrece
-  (ids `trabajo_fondos` y `trabajo_acabados`), y `tests/ui/test_pantalla_trabajo.gd`, con **cada** pieza.
+Sustituido por los pasos «Pintura» y «Producto» del asistente de la práctica (ver «Asistente de la práctica», arriba): los
+7 trabajos de `data/trabajos/` (3 fondos y el esmalte de una capa, bicapa, tricapa y el sistema aeronáutico) se pueden
+seguir pintando todos (la capa única con sus 4 productos y los 3 sistemas). El modo y la dificultad, que iban en su franja
+de abajo, están ahora en el paso «Dificultad».
 
 ### «Antes de pintar» (16 nov 2026)
 
@@ -284,7 +408,7 @@ El paso 4 ya no es «Prepara el equipo» (tres columnas de ajustes sin orden): e
   producto sale con la viscosidad de su ficha y el paso está bien siempre que la ficha la dé.
 - **«Hecho»:** «Limpiar la pistola» (se vuelve a pedir con cada capa) y «Drenar el filtro de aire» (con cada sesión).
   No cuentan para la nota ni para nada más; Empezar nunca se bloquea.
-- **Quién la pide:** el paso 4 del menú. La **práctica rápida** no la pide (su botón **Equipo** la abre, sin insistir con
+- **Quién la pide:** «Empezar» del asistente de la práctica (desde el 22 nov 2026; antes, el paso 4 del menú). La **práctica rápida** no la pide (su botón **Equipo** la abre, sin insistir con
   «Falta marcar»); el **modo feria** y el **tutorial** no pasan por aquí. En **examen**, sin pistas: se ve la ficha, no las
   marcas ni los avisos (todos los pasos con «·»; las boquillas no dicen «Descuelga antes»).
 - **Entre capas:** el botón **Preparar el equipo** (bajo la lista de capas de `PantallaEntreCapas`) abre la misma pantalla con
@@ -382,7 +506,7 @@ Resultado del comprobador (el mínimo de cada columna entre todos los controles 
 | Menú | Ojos → panel | Texto (°) | Título (°) | Botón (°) |
 |---|---|---|---|---|
 | Portada (inicio, ajustes, salir) | 2,09 m | 1,04 | 2,00 | 2,96 |
-| Alumno, pieza, trabajo, equipo, práctica rápida, recuperar, repeticiones, tutorial, resultados | 2,09 m | 1,03 | 1,98 | 2,54 |
+| Asistente de la práctica, antes de pintar, práctica rápida, recuperar, repeticiones, tutorial, resultados | 2,09 m | 1,03 | 1,98 | 2,54 |
 | Panel de la práctica (pintando) | 2,09 m | 1,02 | 1,96 | 3,33 |
 | Pausa (inicio, ajustes, confirmar) | 2,09 m | 1,02 | 1,96 | 3,34 |
 | Menú de mano | 0,40 m | 1,27 | — | 2,73 |

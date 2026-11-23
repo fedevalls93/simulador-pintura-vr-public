@@ -11,6 +11,7 @@ extends Node
 ## El historial y los informes de esta práctica de ejemplo van a una carpeta
 ## temporal: no se mezclan con los de los alumnos.
 
+const Conductor := preload("res://tests/ui/conductor_asistente.gd")
 const ESCENA := "res://core/principal.tscn"
 const CARPETA := "res://docs/capturas"
 const RUTA_HISTORIAL := "user://capturas/historial.json"
@@ -55,21 +56,23 @@ func _hacer() -> void:
 	root.get_node("Calidad").call(&"mostrar_monitor", false)
 	await _esperar(30)
 
-	# 1. Menú: alumno, pieza, trabajo y modo aprendizaje; empezar. Con la pieza ya en
-	#    el caballete, la cabina vista desde la puerta.
+	# 1. Menú: el asistente de la práctica (nombre, pieza, pintura… lo que pide la pieza, en aprendizaje); empezar.
+	#    Con la pieza ya en el caballete, la cabina vista desde la puerta.
 	var interfaz := _principal.get("interfaz") as InterfazSesion
-	var alumno := interfaz.menu.pantalla_actual as PantallaAlumno
-	alumno.campo.text = ALUMNO
-	alumno.campo.text_changed.emit(ALUMNO)
+	var asistente := interfaz.menu.pantalla_actual as AsistentePasos
+	asistente.paso_actual.call(&"mostrar", &"teclado")
+	(asistente.paso_actual.get(&"campo") as LineEdit).text = ALUMNO
+	(asistente.paso_actual.get(&"campo") as LineEdit).text_changed.emit(ALUMNO)
 	await _capturar_menu(interfaz, "menu-1-alumno.png")
-	alumno.boton_siguiente.pressed.emit()
-	var pantalla_pieza := interfaz.menu.pantalla_actual as PantallaPieza
-	(pantalla_pieza.botones_pieza[PIEZA] as Button).pressed.emit()
+	asistente.boton_aceptar.pressed.emit()
+	asistente.boton_aceptar.pressed.emit()
+	(asistente.paso_actual.get(&"botones_pieza")[PIEZA] as Button).pressed.emit()
 	await _capturar_menu(interfaz, "menu-2-pieza.png")
 	await _capturar_desde(Vector3(-3.1, 2.15, 1.65), Vector3(0.9, 1.05, -0.1), "escena-cabina.png")
-	pantalla_pieza.boton_siguiente.pressed.emit()
-	await _capturar_menu(interfaz, "menu-3-trabajo.png")
-	(interfaz.menu.pantalla_actual as PantallaTrabajo).boton_siguiente.pressed.emit()
+	Conductor.elegir_todo(interfaz.menu, ALUMNO, PIEZA, "capa_unica", PackedStringArray([Fichas.pieza(PIEZA).producto_id]))
+	asistente.ir_a(interfaz.menu.ficha_asistente.indice(MenuSesion.PASO_PINTURA))
+	await _capturar_menu(interfaz, "menu-3-pintura.png")
+	Conductor.empezar(interfaz.menu)
 	(interfaz.menu.pantalla_actual as PantallaEquipo).boton_empezar.pressed.emit()
 	await _esperar(10)
 

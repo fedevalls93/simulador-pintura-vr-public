@@ -462,13 +462,13 @@ func _crear_pie() -> void:
 	boton_siguiente_alumno.custom_minimum_size.x = 280.0
 
 
-## Atrás: cierra la repetición o vuelve a la preparación (sin perder lo elegido).
+## Atrás: cierra la repetición o vuelve al resumen del asistente (sin perder lo elegido).
 func _atras() -> void:
 	if _repeticion != null and _repeticion.esta_abierta():
 		_repeticion.cerrar()
 		return
 	if _menu != null:
-		_menu.paso = MenuSesion.PASO_EQUIPO
+		_menu.paso = MenuSesion.PASO_RESUMEN
 	GestorSesion.volver_al_menu()
 
 

@@ -121,7 +121,7 @@ func test_si_el_modo_estaba_activo_arranca_directamente_en_feria() -> void:
 
 
 func test_la_feria_arranca_con_el_panel_plano_y_el_esmalte_a_60_um() -> void:
-	# Pase lo que pase con los menús de elegir trabajo (data/trabajos/) o con lo que admite cada pieza,
+	# Pase lo que pase con el asistente de la práctica (data/asistente/) o con lo que admite cada pieza,
 	# el reto de la feria es siempre el panel plano con el esmalte monocapa a 60 µm, sin sistema de capas.
 	var feria := await _montar(true)
 	assert_eq(GestorSesion.pieza.id, "panel_plano", "la pieza montada detrás de la espera")

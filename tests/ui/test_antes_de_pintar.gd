@@ -49,7 +49,7 @@ func _al_equipo(pieza_id: String = "panel_plano", producto_id: String = "imprima
 	assert_true(GestorSesion.establecer_alumno("Alumno Equipo"))
 	EventBus.pieza_seleccionada.emit(Fichas.pieza(pieza_id))
 	assert_true(GestorSesion.seleccionar_producto(producto_id))
-	_menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
+	_menu.mostrar_equipo()
 	return _menu.pantalla_actual as PantallaEquipo
 
 
@@ -298,11 +298,11 @@ func test_la_practica_rapida_no_pide_la_rutina_y_su_boton_equipo_la_abre() -> vo
 	assert_is(_menu.pantalla_actual, PantallaPracticaRapida, "Atrás vuelve al nombre")
 
 
-func test_atras_va_al_trabajo_y_lo_elegido_no_se_pierde() -> void:
+func test_atras_va_al_asistente_y_lo_elegido_no_se_pierde() -> void:
 	var pantalla := _al_equipo()
 	_pistola.establecer_boquilla(1.4)
 	pantalla.boton_atras.pressed.emit()
-	assert_is(_menu.pantalla_actual, PantallaTrabajo)
+	assert_is(_menu.pantalla_actual, AsistentePasos)
 	assert_almost_eq(_pistola.obtener_boquilla_mm(), 1.4, 0.001, "la boquilla se queda")
 
 

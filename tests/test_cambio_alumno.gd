@@ -82,7 +82,10 @@ func test_cambiar_pieza_desde_la_practica_rapida() -> void:
 		return
 	rapida.campo.text = "Tercer Alumno"
 	rapida.boton_cambiar.pressed.emit()
-	assert_not_null(_menu.pantalla_actual as PantallaPieza, "pasa a elegir pieza con el nombre puesto")
+	var asistente := _menu.pantalla_actual as AsistentePasos
+	assert_not_null(asistente)
+	assert_eq(asistente.id_actual(), MenuSesion.PASO_PIEZA, "pasa a elegir pieza con el nombre puesto")
+	assert_eq(_menu.eleccion.nombre, "Tercer Alumno")
 	assert_false(GestorSesion.practica_rapida_activa)
 
 
@@ -101,7 +104,8 @@ func test_sin_practica_rapida_vuelve_a_los_pasos() -> void:
 	_primera_practica()
 	GestorSesion.siguiente_alumno()
 	GestorSesion.configuracion.practica_rapida = true
-	assert_not_null(_menu.pantalla_actual as PantallaAlumno, "con práctica rápida apagada, el flujo completo")
+	assert_not_null(_menu.pantalla_actual as AsistentePasos, "con práctica rápida apagada, el flujo completo")
+	assert_eq((_menu.pantalla_actual as AsistentePasos).id_actual(), MenuSesion.PASO_ALUMNO, "desde el nombre")
 
 
 func test_ofrece_recuperar_un_intento_interrumpido() -> void:
@@ -112,4 +116,4 @@ func test_ofrece_recuperar_un_intento_interrumpido() -> void:
 	if pantalla != null:
 		pantalla.boton_descartar.pressed.emit()
 	assert_true(GestorSesion.intento_recuperable.is_empty())
-	assert_not_null(_menu.pantalla_actual as PantallaAlumno, "descartado, vuelve al menú normal")
+	assert_not_null(_menu.pantalla_actual as AsistentePasos, "descartado, vuelve al menú normal")

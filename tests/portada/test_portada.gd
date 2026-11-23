@@ -198,9 +198,9 @@ func test_practica_y_vuelta_a_la_portada() -> void:
 	assert_true(await arranque.ir_a(O.PRACTICA))
 	assert_eq(arranque.destino, O.PRACTICA)
 	var menu := _menu_practica(arranque)
-	assert_true(menu.pantalla_actual is PantallaAlumno)
+	assert_true(menu.pantalla_actual is AsistentePasos, "el asistente de la práctica")
 	assert_true(MenuSesion.hay_portada())
-	assert_true(menu.boton_menu_principal.visible, "botón para volver a la portada")
+	assert_true((menu.pantalla_actual as AsistentePasos).boton_salir.visible, "botón para volver a la portada (con confirmación)")
 	var interfaz := arranque.escena_actual.get("interfaz") as InterfazSesion
 	interfaz.abrir_pausa()
 	interfaz.menu_pausa.refrescar()
@@ -238,9 +238,9 @@ func test_repetir_sesiones_ensena_la_lista() -> void:
 	var menu := _menu_practica(arranque)
 	var pantalla := menu.pantalla_actual as PantallaRepeticiones
 	assert_not_null(pantalla, "lista de prácticas grabadas")
-	assert_false(menu.get("_pasos").visible, "sin los pasos de la práctica")
+	assert_false(menu.pantalla_actual is AsistentePasos, "sin los pasos de la práctica")
 	pantalla.boton_volver.pressed.emit()
-	assert_true(menu.pantalla_actual is PantallaAlumno, "Ir a la práctica")
+	assert_true(menu.pantalla_actual is AsistentePasos, "Ir a la práctica")
 
 
 func test_practica_rapida_empieza_sola() -> void:

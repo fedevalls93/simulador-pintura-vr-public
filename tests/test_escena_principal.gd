@@ -11,6 +11,7 @@ extends GutTest
 ## los eventos de ratón le llegan igual que en el programa, sin pasar por la
 ## interfaz de GUT.
 
+const Conductor := preload("res://tests/ui/conductor_asistente.gd")
 const ESCENA := preload("res://core/principal.tscn")
 const RUTA_HISTORIAL := "user://tests/historial_escena_principal.json"
 const CARPETA_INFORMES := "user://tests/informes_escena_principal"
@@ -223,18 +224,17 @@ func test_en_examen_no_se_puede_volver_a_encender_ninguna_ayuda() -> void:
 
 
 func test_flujo_completo_en_escritorio() -> void:
-	# 1. Menú: alumno, pieza, trabajo y modo (con los botones de verdad).
-	var alumno := _pantalla() as PantallaAlumno
-	assert_not_null(alumno, "empieza pidiendo el alumno")
-	alumno.campo.text = "Lucía Prueba"
-	alumno.campo.text_changed.emit(alumno.campo.text)
-	alumno.boton_siguiente.pressed.emit()
-	var pieza := _pantalla() as PantallaPieza
-	(pieza.botones_pieza["panel_plano"] as Button).pressed.emit()
-	pieza.boton_siguiente.pressed.emit()
-	var producto := _pantalla() as PantallaTrabajo
-	assert_not_null(producto)
-	producto.boton_siguiente.pressed.emit()
+	# 1. Menú: el asistente de la práctica (nombre con el teclado de verdad; lo demás, lo que pide la pieza).
+	var asistente := _pantalla() as AsistentePasos
+	assert_not_null(asistente, "empieza con el asistente, en el nombre")
+	var nombre := asistente.paso_actual
+	nombre.call(&"mostrar", &"teclado")
+	(nombre.get(&"campo") as LineEdit).text_changed.emit("Lucía Prueba")
+	asistente.boton_aceptar.pressed.emit()
+	assert_eq(asistente.id_actual(), MenuSesion.PASO_DIFICULTAD)
+	var menu := (_principal.get("interfaz") as InterfazSesion).menu
+	assert_true(Conductor.elegir_todo(menu, "Lucía Prueba", "panel_plano", "capa_unica", PackedStringArray(["imprimacion_epoxi"])))
+	Conductor.empezar(menu)
 	await wait_process_frames(1)
 	(_pantalla() as PantallaEquipo).boton_empezar.pressed.emit()
 	await wait_physics_frames(2)

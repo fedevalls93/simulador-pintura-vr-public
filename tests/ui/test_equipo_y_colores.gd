@@ -41,7 +41,7 @@ func _menu_en_equipo(pieza_id: String = "panel_plano") -> PantallaEquipo:
 	_menu.pistola = _pistola
 	_vista.add_child(_menu)
 	_menu.size = Vector2(1280, 800)
-	_menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
+	_menu.mostrar_equipo()
 	return _menu.pantalla_actual as PantallaEquipo
 
 
@@ -112,7 +112,6 @@ func test_una_boquilla_inadecuada_chorrea_antes() -> void:
 func test_el_paso_del_equipo_va_tras_el_producto() -> void:
 	var pantalla := _menu_en_equipo()
 	assert_not_null(pantalla, "cuarto paso: equipo")
-	assert_eq(MenuSesion.NOMBRES_PASOS[MenuSesion.PASO_EQUIPO], "Equipo")
 	assert_false(pantalla.boton_empezar.disabled)
 	assert_eq(pantalla.botones_boquilla.size(), _pistola.boquillas_disponibles().size())
 

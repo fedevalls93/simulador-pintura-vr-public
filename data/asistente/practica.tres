@@ -1,0 +1,114 @@
+[gd_resource type="Resource" script_class="FichaAsistente" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_asistente.gd" id="1_asistente"]
+[ext_resource type="Script" path="res://core/tipos/ficha_paso_asistente.gd" id="2_paso"]
+
+; Asistente de la PRÁCTICA (opción «Práctica» del menú principal): una decisión por pantalla, en este orden.
+; Lo dibuja ui/asistente/ (AsistentePasos). Para cambiar el orden, quitar o añadir un paso, se cambia la lista
+; «pasos» de abajo (los ids que sabe dibujar ui/ son: nombre, dificultad, pieza, pintura, producto, equipo y
+; resumen). Explicación para Fede: docs/menus.md («Asistente de la práctica»).
+; Se edita con un editor de texto (si se guarda desde Godot, se borran los comentarios).
+
+[sub_resource type="Resource" id="paso_nombre"]
+script = ExtResource("2_paso")
+id = "nombre"
+nombre = "Nombre"
+titulo = "¿Quién va a pintar?"
+
+[sub_resource type="Resource" id="paso_dificultad"]
+script = ExtResource("2_paso")
+id = "dificultad"
+nombre = "Dificultad"
+titulo = "Elige la dificultad"
+
+[sub_resource type="Resource" id="paso_pieza"]
+script = ExtResource("2_paso")
+id = "pieza"
+nombre = "Pieza"
+titulo = "Elige la pieza"
+
+[sub_resource type="Resource" id="paso_pintura"]
+script = ExtResource("2_paso")
+id = "pintura"
+nombre = "Pintura"
+titulo = "Elige la pintura y su color"
+
+[sub_resource type="Resource" id="paso_producto"]
+script = ExtResource("2_paso")
+id = "producto"
+nombre = "Productos"
+titulo = "Elige el producto de cada capa"
+
+[sub_resource type="Resource" id="paso_equipo"]
+script = ExtResource("2_paso")
+id = "equipo"
+nombre = "Equipo"
+titulo = "Elige el equipo"
+
+[sub_resource type="Resource" id="paso_resumen"]
+script = ExtResource("2_paso")
+id = "resumen"
+nombre = "Resumen"
+titulo = "Resumen: ¿empezamos?"
+
+[resource]
+script = ExtResource("1_asistente")
+id = "practica"
+pasos = Array[ExtResource("2_paso")]([SubResource("paso_nombre"), SubResource("paso_dificultad"), SubResource("paso_pieza"), SubResource("paso_pintura"), SubResource("paso_producto"), SubResource("paso_equipo"), SubResource("paso_resumen")])
+; Sistemas de pintura del paso «Pintura» (data/sistemas/), en este orden. Solo salen los que admite la pieza.
+; Hoy: una capa, bicapa, tricapa y cuatricapa (el sistema aeronáutico). El asistente admite hasta 4 capas.
+sistemas_pintura = PackedStringArray("capa_unica", "bicapa", "tricapa", "aeronautico")
+; PENDIENTE VALIDAR (Fede): segundos que hay que mantener pulsado un nombre para que salga «¿borrar?».
+segundos_pulsacion_larga = 1.0
+; Textos de las pantallas. Los que llevan %s o %d se rellenan solos (no quitarlos).
+textos = {
+"atras": "Atrás",
+"siguiente": "Siguiente",
+"empezar": "Empezar",
+"al_resumen": "Al resumen",
+"progreso": "PASO %d DE %d",
+"salir": "Menú principal",
+"salir_pregunta": "¿Salir al menú principal?",
+"salir_aviso": "Si sales, se pierde todo lo que has elegido hasta ahora: nombre, dificultad, pieza, pintura, productos y equipo.",
+"salir_si": "Sí, salir",
+"salir_no": "Seguir aquí",
+"nombres_usados": "ELIGE TU NOMBRE",
+"sin_nombres": "Todavía no hay nombres guardados. Pulsa «Nombre nuevo».",
+"pista_mantener": "Mantén pulsado un nombre para borrarlo.",
+"nombre_nuevo": "+  Nombre nuevo",
+"volver_a_la_lista": "Volver a la lista",
+"campo_nombre": "Nombre y apellidos",
+"falta_nombre": "Elige un nombre o escribe uno nuevo.",
+"borrar_pregunta": "¿Qué quieres borrar de «%s»?",
+"borrar_lista": "Solo de la lista",
+"borrar_lista_detalle": "El nombre deja de salir aquí. Sus informes, repeticiones, historial y resultados se quedan guardados.",
+"borrar_todo": "Todos sus datos",
+"borrar_todo_detalle": "Se borran también sus informes, repeticiones, historial de intentos y resultados del tutorial. No se puede deshacer.",
+"cancelar": "Cancelar",
+"modo": "MODO",
+"modo_aprendizaje": "Aprendizaje",
+"modo_examen": "Examen",
+"modo_aprendizaje_detalle": "Con ayudas y distancia, velocidad y ángulo en directo.",
+"modo_examen_detalle": "Sin ayudas. Queda en el historial del profesor.",
+"falta_pieza": "Elige una pieza.",
+"capas_1": "1 capa",
+"capas_n": "%d capas",
+"color_capa_unica": "COLOR",
+"color_capa": "CAPA %d · %s",
+"sin_color": "Capa %d: transparente, no lleva color.",
+"sin_contraste_pieza": "Sin contraste con la pieza",
+"sin_contraste_capa": "Sin contraste con la capa de debajo",
+"sin_salida": "Dejaría sin color con contraste la capa de encima",
+"no_admite_color": "No admite el color elegido",
+"falta_sistema": "Elige el sistema de pintura.",
+"falta_color": "Elige el color de cada capa.",
+"capa": "CAPA %d",
+"pide_la_pieza": "Lo pide la pieza",
+"falta_producto": "Elige un producto para cada capa.",
+"pistola": "PISTOLA",
+"boquilla": "BOQUILLA",
+"presion": "PRESIÓN DE AIRE",
+"de_serie": "De serie",
+"falta_equipo": "Elige la pistola y la boquilla.",
+"resumen_pista": "Toca una línea para cambiarla."
+}

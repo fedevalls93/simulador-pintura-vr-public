@@ -300,7 +300,8 @@ func _colocar_pieza() -> void:
 ## Dónde va la pieza: su anclaje a la altura de trabajo y, en el soporte giratorio,
 ## girada sobre el eje que pasa por los dos extremos de la sujeción.
 func _colocacion_pieza() -> Transform3D:
-	var colocacion := Transform3D(Basis.IDENTITY, Vector3(0.0, altura_m, 0.0) - _pieza.anclaje_m)
+	var lateral := _pieza.ficha.desplazamiento_lateral_m if _pieza.ficha != null else 0.0
+	var colocacion := Transform3D(Basis.IDENTITY, Vector3(lateral, altura_m, 0.0) - _pieza.anclaje_m)
 	if not is_zero_approx(_giro_grados) and _pieza.puntos_sujecion_m.size() >= 2:
 		var a := colocacion * _pieza.puntos_sujecion_m[0]
 		var b := colocacion * _pieza.puntos_sujecion_m[1]

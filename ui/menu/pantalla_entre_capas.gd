@@ -128,7 +128,7 @@ func _empezar() -> void:
 
 func _abandonar() -> void:
 	if _menu != null:
-		_menu.paso = MenuSesion.PASO_TRABAJO
+		_menu.paso = MenuSesion.PASO_PINTURA
 	GestorSesion.volver_al_menu()
 
 

@@ -48,6 +48,8 @@ extends Resource
 @export_group("Historial")
 ## Fichero JSON con el historial de intentos (user:// = carpeta de datos del usuario).
 @export var ruta_historial: String = ""
+## Fichero JSON con la lista de nombres del asistente de la práctica y lo último que eligió cada uno (ListaJugadores).
+@export var ruta_jugadores: String = "user://jugadores/jugadores.json"
 ## Intentos que se guardan como máximo (se borran los más antiguos).
 @export var max_intentos_historial: int = 0
 

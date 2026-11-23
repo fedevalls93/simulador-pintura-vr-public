@@ -159,8 +159,14 @@ var intento_recuperable: Dictionary = {}
 ## Colores que se pueden elegir (data/colores/) y el elegido (-1 = el del producto).
 var paleta: PaletaColores = null
 var color_indice: int = -1
-## Sistema de pintado elegido (null = un producto suelto). Se elige antes de pintar.
+## Sistema de pintado elegido (null = un producto suelto). Se elige antes de pintar. Con productos elegidos por
+## capa (asistente de la práctica), es una copia con ellos (SistemaPintado.con_productos).
 var sistema: SistemaPintado = null
+## Color de cada capa del sistema elegido en el asistente (índice de data/colores/; -1 = el de color_indice, como
+## antes). Ver establecer_colores_capas().
+var colores_capas: PackedInt32Array = PackedInt32Array()
+## Nombres del asistente de la práctica y lo último que eligió cada uno (ConfiguracionSesion.ruta_jugadores).
+var jugadores: ListaJugadores = null
 ## Práctica del sistema en marcha (null = no hay o es de un producto suelto).
 var practica_sistema: PracticaSistema = null
 ## Criterios de los sistemas (pesos de la nota, errores, velocidades del reloj).
@@ -238,6 +244,10 @@ var _aviso_purga_dado: bool = false
 var _aviso_purga_hasta_s: float = -1.0
 ## Azar de la temperatura del taller (los tests le ponen semilla).
 var azar_rutina := RandomNumberGenerator.new()
+## Productos elegidos por capa para el sistema (vacío = los de data/). Se vuelven a poner al recargar las fichas.
+var _productos_sistema: PackedStringArray = PackedStringArray()
+## Pistola elegida en el asistente (id de data/pistolas/; vacío = la de data/sesion/).
+var _pistola_id: String = ""
 
 
 func _ready() -> void:
@@ -276,6 +286,8 @@ func inicializar(config: ConfiguracionSesion) -> void:
 			push_error("GestorSesion: data/rutina incorrecto: %s" % error)
 	azar_rutina.randomize()
 	_cargar_historial()
+	_pistola_id = ""
+	jugadores = ListaJugadores.new(configuracion.ruta_jugadores, _nombres_del_historial())
 	_recordar_ultima_practica()
 	if not EventBus.pieza_seleccionada.is_connected(_al_seleccionar_pieza):
 		EventBus.pieza_seleccionada.connect(_al_seleccionar_pieza)
@@ -315,6 +327,9 @@ func establecer_alumno(nombre: String) -> bool:
 	if limpio.is_empty():
 		return false
 	alumno = limpio
+	# Los nombres usados salen en la lista del asistente (no en el modo feria: allí no se guarda nada).
+	if historial_activo and jugadores != null:
+		jugadores.anadir(limpio)
 	configuracion_cambiada.emit()
 	return true
 
@@ -329,6 +344,8 @@ func seleccionar_producto(producto_id: String) -> bool:
 	if practica_sistema != null:
 		return false
 	sistema = null
+	_productos_sistema = PackedStringArray()
+	colores_capas = PackedInt32Array()
 	producto = ficha
 	if not producto.admite_capa_fina():
 		tipo_mano = CriteriosEvaluacion.MANO_NORMAL
@@ -394,6 +411,41 @@ func nombre_color() -> String:
 	if color_indice >= 0 and paleta != null and color_indice < paleta.cantidad():
 		return paleta.nombres[color_indice]
 	return ""
+
+
+## El color de cada capa del sistema elegido (asistente de la práctica): índices de data/colores/, uno por capa
+## (-1 = la capa usa color_indice o el de su producto, como antes). Como el color: solo entre piezas. Devuelve false
+## si no hay sistema, si no cuadra el número de capas o si un color no vale para el producto de su capa.
+func establecer_colores_capas(indices: PackedInt32Array) -> bool:
+	if not puede_cambiar_color() or sistema == null or practica_sistema != null or indices.size() != sistema.numero_capas():
+		return false
+	for k in indices.size():
+		if indices[k] >= 0 and (paleta == null or not paleta.vale_para(indices[k], sistema.capa(k).producto_base())):
+			return false
+	colores_capas = indices.duplicate()
+	color_cambiado.emit(color_indice)
+	return true
+
+
+## Id de la pistola con la que se pinta (la elegida en el asistente o la de data/sesion/).
+func pistola_id() -> String:
+	return _pistola_id if not _pistola_id.is_empty() else configuracion.pistola_id
+
+
+## Elige la pistola (id de data/pistolas/). Como el modo: solo en el menú o en resultados.
+func seleccionar_pistola(id: String) -> bool:
+	if estado != ESTADO_MENU and estado != ESTADO_RESULTADOS:
+		return false
+	if id.is_empty() or not ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_PISTOLAS, id)):
+		return false
+	var ficha := Fichas.pistola(id)
+	if ficha == null:
+		return false
+	_pistola_id = id
+	pistola = ficha
+	_actualizar_velocidad_correcta()
+	configuracion_cambiada.emit()
+	return true
 
 
 ## Solo en el menú o en resultados: con la práctica en marcha el modo no cambia (si
@@ -589,12 +641,15 @@ func puede_editar_fichas(profesor: bool = false) -> bool:
 ## fichas, Sobrescrituras). Se hace al empezar cada práctica y al guardar en el editor.
 func recargar_fichas() -> void:
 	recargar_secado()
-	if not configuracion.pistola_id.is_empty():
-		pistola = Fichas.pistola(configuracion.pistola_id)
+	var id_pistola := pistola_id()
+	if not id_pistola.is_empty():
+		pistola = Fichas.pistola(id_pistola)
 	if practica_sistema != null:
 		return
 	if sistema != null and ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_SISTEMAS, sistema.id)):
-		sistema = Fichas.sistema(sistema.id)
+		var recargado := Fichas.sistema(sistema.id)
+		var con_productos := recargado.con_productos(_productos_sistema) if recargado != null else null
+		sistema = con_productos if con_productos != null else recargado
 		producto = sistema.capa(0).producto_efectivo()
 	elif producto != null and ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_PRODUCTOS, producto.id)):
 		producto = Fichas.producto(producto.id)
@@ -818,6 +873,9 @@ func restablecer() -> void:
 	intento_recuperable = {}
 	color_indice = -1
 	sistema = null
+	colores_capas = PackedInt32Array()
+	_productos_sistema = PackedStringArray()
+	_pistola_id = ""
 	practica_sistema = null
 	ultimo_resultado_sistema = null
 	_evaluando_sistema = false
@@ -1271,15 +1329,19 @@ func _limpiar_rutina() -> void:
 
 ## Elige un sistema de pintado (id de data/sistemas/) en lugar de un producto suelto. Como el
 ## modo: solo en el menú o en resultados. Devuelve false si no se puede o no existe.
-func seleccionar_sistema(id: String) -> bool:
+## productos: el producto elegido para cada capa (asistente de la práctica, paso «Producto»; vacío = los de data/).
+func seleccionar_sistema(id: String, productos: PackedStringArray = PackedStringArray()) -> bool:
 	if estado != ESTADO_MENU and estado != ESTADO_RESULTADOS:
 		return false
 	if not ResourceLoader.exists(Fichas.ruta(Fichas.CARPETA_SISTEMAS, id)):
 		return false
-	var ficha := Fichas.sistema(id)
+	var base := Fichas.sistema(id)
+	var ficha := base.con_productos(productos) if base != null else null
 	if ficha == null or not ficha.validar().is_empty():
 		return false
 	sistema = ficha
+	_productos_sistema = productos.duplicate()
+	colores_capas = PackedInt32Array()
 	# Mientras no se pinte, el producto es el de la primera capa (equipo y velocidad correcta).
 	producto = ficha.capa(0).producto_efectivo()
 	tipo_mano = CriteriosEvaluacion.MANO_NORMAL
@@ -1293,6 +1355,8 @@ func quitar_sistema() -> void:
 	if sistema == null or practica_sistema != null:
 		return
 	sistema = null
+	_productos_sistema = PackedStringArray()
+	colores_capas = PackedInt32Array()
 	if pieza != null:
 		producto = Fichas.producto(pieza.producto_id)
 	_comprobar_color()
@@ -1794,6 +1858,46 @@ func alumnos_recientes(maximo: int) -> PackedStringArray:
 	return nombres
 
 
+## Borra un nombre de la lista del asistente. todos_los_datos = false: solo de la lista (sus intentos, informes,
+## repeticiones y progreso del tutorial se quedan). true: además, todo lo que se ha guardado con ese nombre: sus
+## intentos del historial, sus informes y repeticiones, su progreso del tutorial (BorradoJugador) y su intento a
+## medias, si lo hay. Solo en el menú. Devuelve false si no se puede.
+func borrar_jugador(nombre: String, todos_los_datos: bool) -> bool:
+	if estado != ESTADO_MENU or nombre.strip_edges().is_empty():
+		return false
+	if jugadores != null:
+		jugadores.borrar(nombre)
+	if not todos_los_datos:
+		return true
+	var clave := ListaJugadores.clave(nombre)
+	var informes := PackedStringArray()
+	var quedan: Array[Dictionary] = []
+	for intento: Dictionary in historial:
+		if ListaJugadores.clave(str(intento.get("alumno", ""))) == clave:
+			informes.append(str(intento.get("informe", "")))
+		else:
+			quedan.append(intento)
+	esperar_guardados()
+	BorradoJugador.borrar_ficheros(nombre, BorradoJugador.carpetas_informes(), informes, BorradoJugador.ruta_progreso_tutorial())
+	if quedan.size() != historial.size():
+		historial = quedan
+		_guardar_historial()
+		historial_actualizado.emit()
+	if not intento_recuperable.is_empty() and ListaJugadores.clave(str(intento_recuperable.get("alumno", ""))) == clave:
+		intento_recuperable = {}
+		recuperacion_disponible_cambiada.emit(false)
+		recuperacion_descartada.emit()
+	if ListaJugadores.clave(alumno) == clave:
+		alumno = ""
+		configuracion_cambiada.emit()
+	return true
+
+
+## Nombres del historial (para la primera lista de nombres del asistente).
+func _nombres_del_historial() -> PackedStringArray:
+	return alumnos_recientes(maxi(historial.size(), 1))
+
+
 ## Espera (bloqueando) a que se terminen de escribir los guardados del historial.
 ## Para los tests y antes de leer el fichero desde fuera.
 func esperar_guardados() -> void:
@@ -1869,8 +1973,12 @@ func producto_de_sesion() -> FichaProducto:
 ## de fondo, la capa que queda debajo (la última aplicada, con su color) o el aluminio.
 func _producto_de_capa() -> FichaProducto:
 	var copia := producto.duplicate() as FichaProducto
-	if color_indice >= 0 and paleta != null and paleta.vale_para(color_indice, producto):
-		copia.color = color_pintura()
+	var indice := color_indice
+	var k := practica_sistema.indice_actual
+	if k >= 0 and k < colores_capas.size() and colores_capas[k] >= 0:
+		indice = colores_capas[k]
+	if indice >= 0 and paleta != null and indice < paleta.cantidad() and paleta.vale_para(indice, producto):
+		copia.color = paleta.colores[indice]
 	var debajo := practica_sistema.capa_debajo(practica_sistema.indice_actual)
 	var capa_debajo := sistema.capa(debajo) if sistema != null else null
 	if capa_debajo == null:

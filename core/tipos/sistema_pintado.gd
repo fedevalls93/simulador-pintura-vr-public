@@ -46,6 +46,29 @@ func espesor_total_max() -> float:
 	return espesor_total_max_um if espesor_total_max_um > 0.0 else _suma("espesor_seco_max_um")
 
 
+## Una copia del sistema con el producto que ha elegido el alumno para cada capa (asistente de la práctica, paso
+## «Producto»): productos[k] es el de la capa k (vacío = el de partida). Si alguna capa cambia de producto, el
+## espesor total pasa a ser la suma de las capas. Sin cambios, el propio sistema. null si un producto no vale.
+func con_productos(productos: PackedStringArray) -> SistemaPintado:
+	var cambia := false
+	var nuevas: Array[CapaSistema] = []
+	for k in capas.size():
+		var id := productos[k] if k < productos.size() else ""
+		var c := capas[k].con_producto(id) if capas[k] != null else null
+		if c == null:
+			return null
+		cambia = cambia or c != capas[k]
+		nuevas.append(c)
+	if not cambia:
+		return self
+	var copia := duplicate() as SistemaPintado
+	copia.capas = nuevas
+	copia.espesor_total_objetivo_um = 0.0
+	copia.espesor_total_min_um = 0.0
+	copia.espesor_total_max_um = 0.0
+	return copia
+
+
 ## "Imprimación epoxi 2K → Esmalte monocapa 2K".
 func texto_capas() -> String:
 	var nombres := PackedStringArray()

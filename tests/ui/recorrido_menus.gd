@@ -16,6 +16,11 @@ const PRESET_PICO := "res://data/calidad/pico_standalone.tres"
 const RUTA_HISTORIAL := "user://recorrido_menus/historial.json"
 const CARPETA_INFORMES := "user://recorrido_menus/informes"
 const CARPETA_RECUPERACION := "user://recorrido_menus/recuperacion"
+const RUTA_JUGADORES := "user://recorrido_menus/jugadores.json"
+## Nombres de ejemplo de la lista del asistente: una clase de 15 (las 5 filas de 3 que caben sin desplazar).
+const NOMBRES_EJEMPLO := ["Lucía Pérez", "Marc Soler", "Aitana Gil", "Joan Ribes", "Sara Monfort", "Pau Esteller",
+		"Álvaro Nebot", "Carla Vicent", "Iker Bou", "Noa Safont", "Rubén Tena", "Elena Porcar", "Hugo Bellés",
+		"Martina Ferrer", "Adrián Mas"]
 
 ## Todos los menús, en el orden en que los recorre un alumno (id -> nombre para Fede).
 const MENUS := {
@@ -23,10 +28,21 @@ const MENUS := {
 	&"portada_ajustes": "Portada: ajustes",
 	&"portada_salir": "Portada: salir",
 	&"portada_feria": "Portada: ¿activar el modo feria?",
-	&"alumno": "Alumno (nombre)",
-	&"pieza": "Selección de pieza",
-	&"trabajo_fondos": "¿Qué trabajo vas a hacer? (pieza con más fondos)",
-	&"trabajo_acabados": "¿Qué trabajo vas a hacer? (pieza con más acabados)",
+	&"asistente_nombre": "Práctica 1/7: nombre (lista de una clase de 15)",
+	&"asistente_nombre_teclado": "Práctica 1/7: nombre nuevo (teclado)",
+	&"asistente_borrar": "Práctica 1/7: ¿borrar un nombre? (pulsación larga)",
+	&"asistente_dificultad": "Práctica 2/7: dificultad (y modo)",
+	&"asistente_pieza": "Práctica 3/7: pieza",
+	&"asistente_pintura": "Práctica 4/7: pintura y color (cuatricapa: 4 capas con color)",
+	&"asistente_pintura_contraste": "Práctica 4/7: pintura y color (una capa; colores sin contraste apagados)",
+	&"asistente_producto_1": "Práctica 5/7: productos (1 capa)",
+	&"asistente_producto_2": "Práctica 5/7: productos (2 capas)",
+	&"asistente_producto_3": "Práctica 5/7: productos (3 capas)",
+	&"asistente_producto_4": "Práctica 5/7: productos (4 capas)",
+	&"asistente_equipo": "Práctica 6/7: equipo",
+	&"asistente_resumen": "Práctica 7/7: resumen",
+	&"asistente_salir": "Práctica: ¿salir al menú principal? (confirmación)",
+	&"tutorial_nombre": "Tutorial: nombre (desde la portada)",
 	&"equipo": "Antes de pintar: 1 lee la ficha",
 	&"equipo_boquilla": "Antes de pintar: 2 boquilla",
 	&"equipo_mezcla": "Antes de pintar: 3 mezcla (con la mesa)",
@@ -59,8 +75,19 @@ const MENUS := {
 	&"mano_aprendizaje": "Menú de mano (aprendizaje)",
 	&"mano_examen": "Menú de mano (examen)",
 }
-## La raíz: el único sin Atrás.
+## La raíz: sin Atrás.
 const RAIZ := &"portada_inicio"
+## El primer paso del asistente tampoco lleva Atrás (Fede): se sale con «Menú principal», arriba.
+const SIN_ATRAS: Array[StringName] = [&"asistente_nombre", &"asistente_nombre_teclado", &"asistente_borrar"]
+## Pantallas del asistente de la práctica y el sistema, la pieza y los productos de cada una (los peores casos).
+const CASOS_ASISTENTE := {
+	&"asistente_pintura": ["panel_plano", "aeronautico"],
+	&"asistente_pintura_contraste": ["panel_plano", "capa_unica"],
+	&"asistente_producto_1": ["panel_plano", "capa_unica"],
+	&"asistente_producto_2": ["aleron", "bicapa"],
+	&"asistente_producto_3": ["aleron", "tricapa"],
+	&"asistente_producto_4": ["panel_plano", "aeronautico"],
+}
 ## El panel de la práctica: acoplado a la pared en su sitio de la práctica (data/anclaje_paneles/, panel
 ## «practica»), no en el del menú: el componente de anclaje lo lleva solo al empezar a pintar.
 const PANTALLAS_PRACTICA: Array[StringName] = [&"pintando", &"pintando_examen", &"pintando_capas", &"tutorial_pintando",
@@ -92,7 +119,9 @@ func montar() -> void:
 	config.ruta_historial = RUTA_HISTORIAL
 	config.segundos_cuenta_atras = 0.0
 	config.carpeta_recuperacion = CARPETA_RECUPERACION
+	config.ruta_jugadores = RUTA_JUGADORES
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
+	DirAccess.remove_absolute(RUTA_JUGADORES)
 	GestorSesion.inicializar(config)
 	GestorSesion.restablecer()
 	AjustesJugador.establecer_compartidos(AjustesJugador.new(ConfiguracionJugador.por_defecto(), ""))
@@ -145,6 +174,7 @@ func desmontar() -> void:
 		vista = null
 	AjustesJugador.establecer_compartidos(null)
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
+	DirAccess.remove_absolute(RUTA_JUGADORES)
 	GestorSesion.inicializar(_config_original if _config_original != null else load(GestorSesion.RUTA_CONFIGURACION))
 	GestorSesion.restablecer()
 
@@ -165,26 +195,41 @@ func mostrar(id: StringName) -> Dictionary:
 					&"portada_feria": MenuPrincipal.PANTALLA_FERIA}[id], false, false)
 			await _frames(3)
 			return _en(panel_portada, menu_portada, menu_portada.marco_activo(), id)
-		&"alumno":
+		&"asistente_nombre", &"asistente_nombre_teclado", &"asistente_borrar":
+			await _al_asistente()
+			var nombre := interfaz.menu.asistente.paso_actual
+			if id == &"asistente_nombre_teclado":
+				nombre.call(&"mostrar", &"teclado")
+			elif id == &"asistente_borrar":
+				# El nombre más largo de la lista: el peor texto de la pregunta.
+				nombre.call(&"preguntar_borrar", "Martina Ferrer")
+		&"asistente_dificultad", &"asistente_pieza", &"asistente_equipo", &"asistente_resumen":
+			await _al_asistente()
+			_elegir_en_asistente("panel_plano", "aeronautico")
+			var paso := {&"asistente_dificultad": MenuSesion.PASO_DIFICULTAD, &"asistente_pieza": MenuSesion.PASO_PIEZA,
+					&"asistente_equipo": MenuSesion.PASO_EQUIPO, &"asistente_resumen": MenuSesion.PASO_RESUMEN}[id] as String
+			interfaz.menu.asistente.ir_a(interfaz.menu.ficha_asistente.indice(paso))
+		&"asistente_pintura", &"asistente_pintura_contraste", &"asistente_producto_1", &"asistente_producto_2", \
+				&"asistente_producto_3", &"asistente_producto_4":
+			await _al_asistente()
+			var caso: Array = CASOS_ASISTENTE[id]
+			_elegir_en_asistente(caso[0], caso[1])
+			var paso := MenuSesion.PASO_PINTURA if String(id).begins_with("asistente_pintura") else MenuSesion.PASO_PRODUCTO
+			if id == &"asistente_pintura_contraste":
+				# Sin color elegido: se ven apagados los que no contrastan con lo que hay debajo de algún producto.
+				interfaz.menu.eleccion.elegir_sistema("bicapa")
+				interfaz.menu.eleccion.elegir_sistema(caso[1])
+			interfaz.menu.asistente.ir_a(interfaz.menu.ficha_asistente.indice(paso))
+		&"asistente_salir":
+			await _al_asistente()
+			interfaz.menu.asistente.pedir_salida()
+		&"tutorial_nombre":
 			await _al_menu()
 			GestorSesion.alumno = ""
-			interfaz.menu.ir_a_paso(MenuSesion.PASO_ALUMNO)
-		&"pieza":
-			await _al_menu()
-			GestorSesion.establecer_alumno("Alumno de ejemplo")
-			EventBus.pieza_seleccionada.emit(Fichas.pieza("panel_plano"))
-			interfaz.menu.ir_a_paso(MenuSesion.PASO_PIEZA)
-		&"trabajo_fondos", &"trabajo_acabados":
-			await _con_pieza()
-			# Los peores casos de la práctica real: las piezas que más fondos y más acabados ofrecen
-			# (cada columna del paso crece con los suyos).
-			var grupo := FichaTrabajo.GRUPO_FONDO if id == &"trabajo_fondos" else FichaTrabajo.GRUPO_ACABADO
-			EventBus.pieza_seleccionada.emit(_pieza_con_mas_trabajos(grupo))
-			await _frames(1)
-			interfaz.menu.ir_a_paso(MenuSesion.PASO_TRABAJO)
+			interfaz.menu.preparar_tutorial()
 		&"equipo", &"equipo_boquilla", &"equipo_mezcla", &"equipo_viscosidad", &"equipo_presion", &"equipo_abanico", &"equipo_mano_color":
 			await _con_pieza()
-			interfaz.menu.ir_a_paso(MenuSesion.PASO_EQUIPO)
+			interfaz.menu.mostrar_equipo()
 			if id != &"equipo":
 				(interfaz.menu.pantalla_actual as PantallaEquipo).mostrar_paso(StringName(String(id).trim_prefix("equipo_")))
 			# Los peores textos: una boquilla y una presión que no son las de la ficha (avisos en la página y en el pie).
@@ -333,26 +378,38 @@ func _al_menu() -> void:
 	GestorSesion.intento_recuperable = {}
 	GestorSesion.practica_rapida_activa = false
 	interfaz.menu.en_repeticiones = false
-	interfaz.menu.en_equipo_rapido = false
+	interfaz.menu.en_antes_de_pintar = false
 	interfaz.menu.destino_tutorial = false
 	GestorSesion.forzar_menu()
 	await _frames(1)
 
 
-## La pieza de data/piezas/ que más trabajos de ese grupo (FichaTrabajo.GRUPO_*) ofrece; a igualdad,
-## la primera por nombre.
-static func _pieza_con_mas_trabajos(grupo: String) -> FichaPieza:
-	var mejor: FichaPieza = null
-	var mas := 0
-	for id in Fichas.listar(Fichas.CARPETA_PIEZAS):
-		var ficha := Fichas.pieza(id)
-		if ficha == null:
-			continue
-		var cuantos := Fichas.trabajos_de_pieza(ficha).filter(func(t: FichaTrabajo) -> bool: return t.grupo == grupo).size()
-		if cuantos > mas:
-			mejor = ficha
-			mas = cuantos
-	return mejor
+## El asistente de la práctica en su primer paso, con una elección nueva y la lista de nombres de ejemplo.
+func _al_asistente() -> void:
+	await _al_menu()
+	GestorSesion.alumno = ""
+	for nombre: String in NOMBRES_EJEMPLO:
+		GestorSesion.jugadores.anadir(nombre)
+	interfaz.menu.eleccion = null
+	interfaz.menu.ir_a_paso(MenuSesion.PASO_ALUMNO)
+	await _frames(1)
+
+
+## Rellena la elección del asistente (el nombre más largo, la pieza, el sistema y en cada capa el primer color y el
+## primer producto que valgan) sin moverse de paso.
+func _elegir_en_asistente(pieza_id: String, sistema_id: String) -> void:
+	var e := interfaz.menu.eleccion
+	e.preparar_para("Martina Ferrer", {})
+	e.elegir_pieza(pieza_id)
+	EventBus.pieza_seleccionada.emit(Fichas.pieza(pieza_id))
+	e.elegir_sistema(sistema_id)
+	for k in e.numero_capas():
+		for indice in e.colores_de_capa(k):
+			if e.elegir_color(k, indice):
+				break
+		for p in e.productos_de_capa(k):
+			if e.elegir_producto(k, p.id):
+				break
 
 
 func _con_pieza() -> void:

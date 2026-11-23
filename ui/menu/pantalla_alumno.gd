@@ -1,16 +1,13 @@
 class_name PantallaAlumno
 extends MarcoMenu
-## Paso 1: nombre del alumno (teclado en pantalla o teclado físico) o uno reciente.
-## Atrás: a la portada (si se ha entrado desde ella). Aceptar: Siguiente (o, desde la
-## opción Tutorial de la portada, Empezar tutorial). Si se ha escrito un nombre y no se
-## ha aceptado, Atrás lo avisa antes de salir.
+## Nombre para el TUTORIAL (opción Tutorial de la portada; MenuSesion.destino_tutorial): teclado en pantalla (o el
+## físico) o uno reciente, y «Empezar tutorial». La práctica pide el nombre en su asistente (ui/asistente/, paso
+## «Nombre»). Atrás: a la portada. Si se ha escrito un nombre y no se ha aceptado, Atrás lo avisa antes de salir.
 
 const MAX_RECIENTES := 6
 
 var campo: LineEdit = null
 var boton_siguiente: Button = null
-## Entra en el tutorial para principiantes (solo se ve si la escena lo tiene).
-var boton_tutorial: Button = null
 var _menu: MenuSesion = null
 
 
@@ -62,12 +59,8 @@ func _init(menu: MenuSesion) -> void:
 	derecha.add_child(tarjeta)
 	cuerpo.add_child(derecha)
 
-	boton_tutorial = ComponentesUI.boton("Tutorial", "", MarcoMenu.ALTO_PIE)
-	boton_tutorial.custom_minimum_size.x = 220.0
-	boton_tutorial.pressed.connect(func() -> void: _menu.abrir_tutorial(campo.text))
-	pie_centro.add_child(boton_tutorial)
 	poner_atras(_atras, "Portada", MenuSesion.hay_portada())
-	poner_aceptar(_siguiente, "Siguiente")
+	poner_aceptar(_siguiente, "Empezar tutorial")
 	boton_siguiente = boton_aceptar
 	vigilar_cambios(_nombre_sin_aceptar)
 	_al_cambiar_texto(campo.text)
@@ -75,16 +68,11 @@ func _init(menu: MenuSesion) -> void:
 
 func _ready() -> void:
 	super()
-	boton_tutorial.visible = _menu.tutorial_disponible() and not _menu.destino_tutorial
-	if _menu.destino_tutorial:
-		# Se ha venido desde la opción Tutorial de la portada: el botón principal entra en él.
-		boton_siguiente.text = "EMPEZAR TUTORIAL"
 	campo.grab_focus()
 
 
 func _al_cambiar_texto(texto: String) -> void:
 	boton_siguiente.disabled = texto.strip_edges().is_empty()
-	boton_tutorial.disabled = boton_siguiente.disabled
 
 
 func _elegir_reciente(nombre: String) -> void:
@@ -103,8 +91,4 @@ func _atras() -> void:
 
 
 func _siguiente() -> void:
-	if _menu.destino_tutorial:
-		_menu.abrir_tutorial(campo.text)
-		return
-	if GestorSesion.establecer_alumno(campo.text):
-		_menu.ir_a_paso(MenuSesion.PASO_PIEZA)
+	_menu.abrir_tutorial(campo.text)

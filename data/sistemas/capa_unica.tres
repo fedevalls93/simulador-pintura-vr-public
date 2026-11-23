@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="SistemaPintado" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/sistema_pintado.gd" id="1_sistema"]
+[ext_resource type="Script" path="res://core/tipos/capa_sistema.gd" id="2_capa"]
+
+; Monocapa: UNA sola capa de un producto (un fondo o el esmalte). Lo ofrece el asistente de la práctica (paso
+; «Pintura», data/asistente/practica.tres) y el alumno elige el producto en el paso «Producto». Con una sola capa
+; se pinta como un producto suelto (igual que los trabajos «Anclaje», «Imprimación epoxi», «Aparejo» y «Acabado
+; monocapa (esmalte)» del menú anterior): el espesor que se pide es el de la ficha del producto (o el de la pieza, si
+; fija uno) y se puede elegir capa fina en «Antes de pintar». Los espesores y las manos de esta capa son los del
+; esmalte, el producto de partida, y solo sirven para que la ficha sea coherente.
+; No confundir con data/sistemas/monocapa.tres, que son DOS capas (imprimación + esmalte) y no se ofrece.
+
+[sub_resource type="Resource" id="capa_1"]
+script = ExtResource("2_capa")
+nombre = ""
+producto_id = "acabado_poliuretano"
+; PENDIENTE VALIDAR (Fede): productos que se pueden dar como capa única (además del esmalte). Solo salen los que
+; admita la pieza (productos_permitidos de data/piezas/).
+productos_validos = PackedStringArray("anclaje_wash_primer", "imprimacion_epoxi", "aparejo_2k")
+manos = 2
+espesor_seco_objetivo_um = 60.0
+espesor_seco_min_um = 51.0
+espesor_seco_max_um = 76.0
+peso = 1.0
+motivo_orden = ""
+
+[resource]
+script = ExtResource("1_sistema")
+id = "capa_unica"
+nombre = "Monocapa"
+descripcion = "Una sola capa de un producto: un fondo (anclaje, imprimación o aparejo) o el esmalte de acabado."
+orden = 0
+capas = Array[ExtResource("2_capa")]([SubResource("capa_1")])
+espesor_total_objetivo_um = 0.0
+espesor_total_min_um = 0.0
+espesor_total_max_um = 0.0

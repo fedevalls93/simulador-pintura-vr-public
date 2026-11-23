@@ -6,24 +6,23 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
 
 ## Flujo (lo dirige `GestorSesion`, de core/)
 
-1. **Alumno**: nombre con el teclado en pantalla (o el físico en escritorio) o uno reciente.
-   Desde aquí, el botón **Tutorial** (junto a Siguiente) abre el tutorial para principiantes
-   (tutorial/): mientras se está en él, `MenuSesion` enseña sus pantallas
+1. **Asistente de la práctica** (`asistente/`, `AsistentePasos`; pasos, títulos y textos en
+   `data/asistente/practica.tres`): una decisión por pantalla, **Nombre → Dificultad → Pieza → Pintura → Producto →
+   Equipo → Resumen**, con Atrás (no en el primero), Siguiente amarillo (apagado hasta que el paso está completo; en el
+   resumen, **Empezar**), «Menú principal» arriba a la izquierda con doble confirmación y «PASO 3 DE 7» arriba a la
+   derecha. Lo elegido vive en `EleccionPractica` (core/eleccion/) y se recuerda por alumno (`ListaJugadores`,
+   core/jugadores/). Cada paso es un `PasoAsistente` (`asistente/pasos/`): **Nombre** (lista alfabética, nombre nuevo
+   con `TecladoVirtual`, pulsación larga para borrar «solo de la lista» o «todos sus datos»), **Dificultad** (y el modo),
+   **Pieza** (nombre e icono; se monta en el caballete; altura con − / +), **Pintura** (sistema y color de cada capa con
+   la regla de contraste de `OpcionesPintura`), **Producto** (una zona por capa), **Equipo** (pistola, boquilla, presión)
+   y **Resumen**. Detalle, regla de contraste, cómo añadir un paso o un modo: `docs/menus.md` («Asistente de la
+   práctica»). La entrada al **tutorial** desde la portada sigue pidiendo el nombre en `menu/pantalla_alumno.gd`
+   (`PantallaAlumno`, «Empezar tutorial»): mientras se está en él, `MenuSesion` enseña sus pantallas
    (`PantallasTutorial.para_estado()`) en lugar de las del menú, pintando y resultados.
-2. **Pieza**: lista de `data/piezas/`; al elegir, se monta en el caballete. Altura con − / +.
-3. **¿Qué trabajo vas a hacer?** (`menu/pantalla_trabajo.gd`, `PantallaTrabajo`): el alumno elige un **trabajo
-   de taller** de `data/trabajos/` (`FichaTrabajo`): **Fondos** (Anclaje, Imprimación epoxi, Aparejo) a la
-   izquierda y **Acabados** (Acabado monocapa (esmalte), Bicapa, Tricapa, Sistema aeronáutico completo) a la
-   derecha. Cada trabajo es un producto suelto o un sistema de `data/sistemas/` (se le dice a `GestorSesion`
-   con `seleccionar_producto` o `seleccionar_sistema`). Solo salen los que **admite la pieza**
-   (`Fichas.trabajos_de_pieza()`: el producto está en sus `productos_permitidos`, o lo están todas las capas
-   del sistema) y el que **pide la pieza** (su `producto_id`) va el primero y sale marcado. Si lo que había
-   elegido el alumno no lo admite la pieza nueva, se elige el que pide la pieza. Abajo, en una **franja**, el
-   *modo* (aprendizaje con ayudas / examen) y la **dificultad** (`data/dificultad/`,
-   `GestorSesion.establecer_dificultad`), con la descripción de lo elegido. Ningún valor técnico va en el
-   código: los espesores salen del producto, de la pieza o del sistema. Con los datos de hoy cabe sin desplazar
-   (la pieza que más ofrece deja 41 px de sobra; ver `docs/menus.md`).
-4. **Antes de pintar** (`menu/pantalla_equipo.gd`, `PantallaEquipo`): el equipo como **rutina guiada** (apartado 6.2 de
+2. **Empezar** del resumen pasa lo elegido a `GestorSesion` (`EleccionPractica.aplicar`: nombre, dificultad, modo, pieza,
+   un producto suelto o un sistema con el producto de cada capa, el color de cada capa y la pistola) y a la pistola
+   (ficha, boquilla y presión), y abre **Antes de pintar** (abajo): el flujo de juego de siempre.
+3. **Antes de pintar** (`menu/pantalla_equipo.gd`, `PantallaEquipo`): el equipo como **rutina guiada** (apartado 6.2 de
    `docs/docente/base-libro.md`). A la izquierda, **7 pasos numerados**: 1 Lee la ficha → 2 Boquilla → 3 Mezcla → 4 Viscosidad
    → 5 Presión de aire → 6 Abanico → 7 Mano y color (fase 3d: **Mezcla** y **Viscosidad** se hacen con las manos en la **mesa de
    preparación** de `rutina/`, que se ve mientras esta pantalla está abierta; la marca ✓ sale cuando el simulador ve el paso hecho, en
@@ -42,7 +41,7 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
    equipo»** (`PantallaEntreCapas`) la abre para el producto de la capa elegida (`PantallaEquipo.new(menu, capa)`;
    `MenuSesion.mostrar_equipo_entre_capas()`): se puede cambiar de boquilla, presión, abanico y color antes de la capa
    siguiente; **Atrás** y **Listo** vuelven a las capas con la misma capa elegida.
-5. **Cuenta atrás** → **Pintando** (el panel pasa a su sitio de la práctica **en la misma pared de la cabina**:
+4. **Cuenta atrás** → **Pintando** (el panel pasa a su sitio de la práctica **en la misma pared de la cabina**:
    panel `practica` de `data/anclaje_paneles/`; en aprendizaje muestra distancia, velocidad y ángulo con semáforo y el
    **panel de cobertura**, `comun/panel_cobertura.gd`: mapa de calor grande con leyenda, leído cada 1,5 s
    y calculado en otro hilo; su lado en texels sale del preset de calidad) → **Terminar**. **Ayuda de oreo**
@@ -50,7 +49,7 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
    la mano anterior siga húmeda (`GestorSesion.aviso_oreo()`, `AyudaOreo`; el tiempo es el `tiempo_oreo_s` del producto).
    Con la rutina pedida, el pie lleva también **«Rellenar»** (`PantallaPintando.boton_rellenar`): abre la mesa con el reloj en marcha para
    mezclar más pintura y verterla a mano en el depósito de la pistola; pulsado otra vez («Listo»), lo que se haya vertido pasa a la pistola.
-6. **Resultados**: nota (con el motivo si se ha limitado por una zona crítica sin cubrir),
+5. **Resultados**: nota (con el motivo si se ha limitado por una zona crítica sin cubrir),
    apartados, 8 métricas con semáforo, los 3 consejos de evaluation/ y el mapa de espesor
    sobre la propia pieza (alterna solo con el acabado; los botones lo fijan). La leyenda usa
    los colores del mapa de calor de evaluation/ (azul = falta, gris claro = bien, rojo = sobra).
@@ -60,7 +59,8 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
    Botones: Repetir, Cambiar pieza, Otro alumno.
 
 Capturas de cada pantalla (renderizadas con la escena principal y una práctica pintada con el
-ratón, `tools/capturas.sh`): `docs/capturas/menu-1-alumno.png` … `menu-5-resultados.png`.
+ratón, `tools/capturas.sh`): `docs/capturas/menu-1-alumno.png` (el nombre), `menu-2-pieza.png`, `menu-3-pintura.png`,
+`menu-4-pintando.png` y `menu-5-resultados.png`.
 
 ## Navegación común (`comun/marco_menu.gd`, `MarcoMenu`)
 
@@ -247,6 +247,7 @@ principal con gun/, paint/ y evaluation/ de verdad.
 | `anclaje/` | Anclaje de los paneles a la pared de la cabina (`AnclajePanel`, `RegistroPaneles`…). |
 | `puntero/` | `PunteroMenu`, `PunteroMando` (VR), `PunteroRaton` (escritorio). |
 | `menu/` | `MenuSesion` y las pantallas del flujo, teclado en pantalla. |
+| `asistente/` | `AsistentePasos` (asistente por pasos genérico), `PasoAsistente`, `RegistroPasosAsistente` y los pasos de la práctica (`pasos/`). |
 | `resultados/` | `PantallaResultados`. |
 | `profesor/` | `PanelProfesor` y la gráfica de distancia. El detalle de cada intento dice dónde está su informe. |
 
@@ -254,7 +255,7 @@ principal con gun/, paint/ y evaluation/ de verdad.
 
 | Pantalla | Qué es |
 |---|---|
-| `menu/pantalla_trabajo.gd` | `PantallaTrabajo`: los trabajos de la pieza en «Fondos» y «Acabados» (los sistemas de capas ya no van tras un conmutador) y, abajo, modo y dificultad. |
+| `asistente/pasos/paso_pintura.gd`, `paso_producto.gd` | Pasos «Pintura» (sistema y color de cada capa) y «Producto» (una zona por capa) del asistente de la práctica: sustituyen a `PantallaTrabajo` (22 nov 2026). |
 | `comun/panel_dejar_secar.gd` | `PanelDejarSecar`: «Dejar secar» con la lista de tiempos (sin teclear), la ayuda del nivel (ventana recomendada u hoja técnica) y confirmar. |
 | `menu/pantalla_entre_capas.gd` | `PantallaEntreCapas`: entre capa y capa, las capas del sistema, «Preparar el equipo» (abre «Antes de pintar» para esa capa), «Dejar secar» y elegir la capa. |
 | `menu/pantalla_pintando.gd` | «Dejar secar» (abre `PanelDejarSecar` en lugar de las ayudas) y, con un sistema, capa, mano y «Terminar capa». |

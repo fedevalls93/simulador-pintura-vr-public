@@ -1,12 +1,14 @@
 extends GutTest
 ## Menús de los sistemas de pintado con los menús reales (MenuSesion + GestorSesion): elegir
-## un sistema en «¿Qué trabajo vas a hacer?», la pantalla entre capas (capa elegida y «Dejar secar»),
+## un sistema en el paso «Pintura» del asistente, la pantalla entre capas (capa elegida y «Dejar secar»),
 ## pintando (capa, mano y «Dejar secar»), el menú de mano con la capa, la mano y «Dejar secar»
 ## (con el joystick), la ayuda de cada nivel (Fácil: ventana; Medio: hoja técnica; Difícil y
 ## examen: nada) y los resultados del sistema (capas, conjunto, errores con su causa y el mapa de
 ## calor de cada capa). Y el botón «Fichas» (editor), que no sale en examen.
 
+const Conductor := preload("res://tests/ui/conductor_asistente.gd")
 const RUTA_HISTORIAL := "user://tests/historial_menus_sistemas.json"
+const RUTA_JUGADORES := "user://tests/jugadores_menus_sistemas.json"
 
 var _menu: MenuSesion
 var _mapas: Array = []
@@ -15,6 +17,7 @@ var _mapas: Array = []
 func before_all() -> void:
 	var config := (load(GestorSesion.RUTA_CONFIGURACION) as ConfiguracionSesion).duplicate() as ConfiguracionSesion
 	config.ruta_historial = RUTA_HISTORIAL
+	config.ruta_jugadores = RUTA_JUGADORES
 	config.segundos_max_espera_evaluacion = 1000.0
 	config.segundos_cuenta_atras = 0.0
 	DirAccess.remove_absolute(RUTA_HISTORIAL)
@@ -49,16 +52,10 @@ func _pantalla() -> Control:
 	return _menu.pantalla_actual
 
 
-## Llega al paso del trabajo con una pieza que admite Bicapa y Tricapa (por defecto, el alerón).
-func _llegar_a_trabajo(nombre: String, pieza_id: String = "aleron") -> PantallaTrabajo:
-	var alumno := _pantalla() as PantallaAlumno
-	alumno.campo.text = nombre
-	alumno.campo.text_changed.emit(nombre)
-	alumno.boton_siguiente.pressed.emit()
-	var pieza := _pantalla() as PantallaPieza
-	(pieza.botones_pieza[pieza_id] as Button).pressed.emit()
-	pieza.boton_siguiente.pressed.emit()
-	return _pantalla() as PantallaTrabajo
+## Elige en el asistente (con el alerón, que admite Bicapa y Tricapa) y lo pasa a GestorSesion, sin empezar.
+func _elegir(nombre: String, sistema_id: String, modo: StringName = GestorSesion.MODO_APRENDIZAJE, dificultad: String = "") -> void:
+	assert_true(Conductor.elegir_todo(_menu, nombre, "aleron", sistema_id, PackedStringArray(), modo, dificultad))
+	assert_true(_menu.eleccion.aplicar(GestorSesion))
 
 
 static func _muestra_pintando() -> TelemetriaPistola:
@@ -84,26 +81,32 @@ func _terminar_capa_con_nota(nota: float) -> void:
 	EventBus.evaluacion_lista.emit(r)
 
 
-func test_elegir_un_sistema_en_el_paso_del_trabajo() -> void:
-	var paso := _llegar_a_trabajo("Eva Ruiz")
-	assert_true(paso.botones_trabajo.has("bicapa"), "el alerón admite Bicapa")
-	assert_true(paso.botones_trabajo.has("tricapa"), "y Tricapa")
-	assert_false(paso.botones_trabajo.has("aeronautico"), "pero no el sistema completo (le faltan el anclaje y el aparejo)")
-	assert_null(GestorSesion.sistema, "al llegar, el trabajo que pide la pieza: un producto suelto")
-	(paso.botones_trabajo["bicapa"] as Button).pressed.emit()
-	assert_eq(GestorSesion.sistema.id, "bicapa")
-	assert_eq(paso.trabajo_elegido().id, "bicapa")
-	assert_false(paso.boton_siguiente.disabled)
-	# Volver a un trabajo de una capa quita el sistema.
-	(paso.botones_trabajo["acabado_monocapa"] as Button).pressed.emit()
+func test_elegir_un_sistema_en_el_paso_pintura() -> void:
+	_menu.eleccion.preparar_para("Eva Ruiz", {})
+	_menu.eleccion.elegir_pieza("aleron")
+	Conductor.asistente(_menu).ir_a(_menu.ficha_asistente.indice(MenuSesion.PASO_PINTURA))
+	var paso := Conductor.paso(_menu)
+	assert_true(paso.botones_sistema.has("bicapa"), "el alerón admite Bicapa")
+	assert_true(paso.botones_sistema.has("tricapa"), "y Tricapa")
+	assert_true(paso.botones_sistema.has("capa_unica"), "y una sola capa")
+	assert_false(paso.botones_sistema.has("aeronautico"), "pero no el sistema completo (le faltan el anclaje y el aparejo)")
+	(paso.botones_sistema["bicapa"] as Button).pressed.emit()
+	assert_eq(_menu.eleccion.sistema_id, "bicapa")
+	assert_true(Conductor.asistente(_menu).boton_aceptar.disabled, "falta el color de la base")
+	assert_true(Conductor.elegir_capa(_menu.eleccion, 0))
+	assert_true(Conductor.elegir_capa(_menu.eleccion, 1))
+	Conductor.empezar(_menu)
+	assert_eq(GestorSesion.sistema.id, "bicapa", "al empezar, el sistema elegido")
+	# Volver a una sola capa quita el sistema.
+	_menu.salir_de_equipo()
+	assert_true(Conductor.elegir_todo(_menu, "Eva Ruiz", "aleron", "capa_unica", PackedStringArray(["acabado_poliuretano"])))
+	Conductor.empezar(_menu)
 	assert_null(GestorSesion.sistema)
 	assert_eq(GestorSesion.producto.id, "acabado_poliuretano")
 
 
 func test_sistema_en_aprendizaje_de_principio_a_fin() -> void:
-	var paso := _llegar_a_trabajo("Eva Ruiz")
-	(paso.botones_trabajo["bicapa"] as Button).pressed.emit()
-	(paso.botones_modo[GestorSesion.MODO_APRENDIZAJE] as Button).pressed.emit()
+	_elegir("Eva Ruiz", "bicapa")
 	assert_true(GestorSesion.iniciar_sesion())
 	var entre := _pantalla() as PantallaEntreCapas
 	assert_not_null(entre, "entre capas: elegir la primera")
@@ -191,10 +194,8 @@ func test_sistema_en_aprendizaje_de_principio_a_fin() -> void:
 
 
 func test_en_examen_no_hay_pistas_ni_ayuda_al_dejar_secar() -> void:
-	var paso := _llegar_a_trabajo("Eva Ruiz")
-	(paso.botones_modo[GestorSesion.MODO_EXAMEN] as Button).pressed.emit()
-	(paso.botones_dificultad["facil"] as Button).pressed.emit()
-	# El sistema de 2 capas (imprimación + esmalte) ya no sale como trabajo, pero el motor lo sigue admitiendo.
+	_elegir("Eva Ruiz", "capa_unica", GestorSesion.MODO_EXAMEN, "facil")
+	# El sistema de 2 capas (imprimación + esmalte) no sale en el asistente, pero el motor lo sigue admitiendo.
 	assert_true(GestorSesion.seleccionar_sistema("monocapa"))
 	assert_false(_menu.boton_editor.visible, "en examen no se ve el botón «Fichas»")
 	assert_true(GestorSesion.iniciar_sesion())
@@ -219,10 +220,8 @@ func test_en_examen_no_hay_pistas_ni_ayuda_al_dejar_secar() -> void:
 
 
 func test_en_medio_la_hoja_tecnica_sin_la_respuesta() -> void:
-	var paso := _llegar_a_trabajo("Eva Ruiz")
-	(paso.botones_modo[GestorSesion.MODO_APRENDIZAJE] as Button).pressed.emit()
-	(paso.botones_dificultad["medio"] as Button).pressed.emit()
-	# El sistema de 2 capas (imprimación + esmalte) ya no sale como trabajo, pero el motor lo sigue admitiendo.
+	_elegir("Eva Ruiz", "capa_unica", GestorSesion.MODO_APRENDIZAJE, "medio")
+	# El sistema de 2 capas (imprimación + esmalte) no sale en el asistente, pero el motor lo sigue admitiendo.
 	assert_true(GestorSesion.seleccionar_sistema("monocapa"))
 	assert_true(GestorSesion.iniciar_sesion())
 	var entre := _pantalla() as PantallaEntreCapas
@@ -240,7 +239,6 @@ func test_en_medio_la_hoja_tecnica_sin_la_respuesta() -> void:
 	assert_string_contains(panel.etiqueta_hoja.text, "Espesor seco: 15–23 µm")
 	# En Difícil, nada.
 	GestorSesion.volver_al_menu()
-	# El paso del trabajo (que ya está en pantalla) no ofrece el sistema de 2 capas y lo cambia por el de la pieza.
 	assert_true(GestorSesion.seleccionar_sistema("monocapa"))
 	GestorSesion.establecer_dificultad("dificil")
 	assert_true(GestorSesion.iniciar_sesion())
@@ -254,10 +252,11 @@ func test_en_medio_la_hoja_tecnica_sin_la_respuesta() -> void:
 
 
 func test_boton_fichas_abre_el_editor_fuera_de_examen() -> void:
-	_llegar_a_trabajo("Eva Ruiz")
+	assert_true(Conductor.elegir_todo(_menu, "Eva Ruiz", "aleron"))
 	assert_true(_menu.boton_editor.visible)
 	_menu.boton_editor.pressed.emit()
 	assert_is(_pantalla(), PantallaEditorFichas)
 	assert_false((_pantalla() as PantallaEditorFichas).escritura_libre, "en las gafas, con − / +")
 	(_pantalla() as PantallaEditorFichas).boton_atras.pressed.emit()
-	assert_is(_pantalla(), PantallaTrabajo, "Atrás vuelve donde estaba")
+	assert_is(_pantalla(), AsistentePasos, "Atrás vuelve donde estaba")
+	assert_eq(Conductor.asistente(_menu).id_actual(), MenuSesion.PASO_RESUMEN)
