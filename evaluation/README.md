@@ -19,7 +19,7 @@ Explicación para Fede (qué mide, cómo se calcula la nota, dónde están los i
 |---|---|
 | `evaluador.gd` | `Evaluador.evaluar(sesion, mapa)`: función pura que lo calcula todo. Antes pone en los criterios la **velocidad correcta** con el equipo con que se pintó (`con_velocidad_correcta`, de `core/velocidad_correcta.gd`): la ventana de velocidad de la nota es esa velocidad ± el % del nivel. |
 | `zonas_mapa.gd` | `ZonasMapa`: la zona de cada texel, sacada de las zonas de la ficha de la pieza (`ZonaEvaluacion.rasterizar`); la franja de los cantos toma la zona de al lado. |
-| `cantos_mapa.gd` | `CantosMapa`: distancia de cada texel al borde de la pieza y qué muestras apuntaban a un canto (para juzgar el ángulo de 45° del canto). |
+| `cantos_mapa.gd` | `CantosMapa`: distancia de cada texel al borde de la pieza, si una muestra apunta a un canto y el ángulo que se juzga en cantos (regla única de la evaluación y del indicador en directo). |
 | `datos_sesion_evaluacion.gd` | `DatosSesionEvaluacion`: fichas (con los criterios), alumno, intento, telemetría y pintura emitida. |
 | `resultado_evaluacion_completo.gd` | `ResultadoEvaluacionCompleto extends ResultadoEvaluacion`: añade alumno, nivel, zonas, pasadas e imagen del informe. |
 | `metricas_espesor.gd` | Espesor medio/mín/máx/desviación y % en tolerancia, sin cubrir, bajo, sobrecargado, por zona (ponderado por área). |
@@ -171,6 +171,12 @@ contorno de la cara.
   del mapa), el ángulo que se juzga es lo que pasa de `angulo_extra_canto_grados` (45°):
   `MetricasTecnica.angulo_evaluado`. Así 45° en el canto cuenta como 0° y 60° como 15° (inclinada). El mismo ángulo
   se usa para la media, el % correcto, cada pasada y la causa de los defectos («pistola inclinada»).
+- **Una sola regla, evaluación e indicador en directo.** `CantosMapa` tiene las tres piezas: `apunta_a_canto` (¿está
+  el punto de impacto a menos de `distancia_canto_m` del borde?), `angulo_juzgado` (el ángulo con la normal, o lo que
+  pasa de `angulo_extra_canto_grados` en un canto) y `angulo_en_tolerancia` (¿dentro de `angulo_maximo_grados`?).
+  `MetricasTecnica`, `DetectorDefectos` y el `MonitorEnVivo` de `ui/` las usan; no hay valores ni constantes
+  duplicados. Si cambia la regla, se cambia ahí (`tests/evaluacion/test_indicador_angulo_cantos.gd` comprueba que
+  indicador y evaluación dan el mismo veredicto).
 - Valores en `data/evaluacion/por_defecto.tres` (PENDIENTE VALIDAR). Tests: `tests/evaluacion/test_cantos_evaluacion.gd`
   (una pieza pintada bien con una pasada a 45° en cada canto no tiene zonas sin cubrir ni ángulo incorrecto; pintada
   solo de frente, el canto queda sin cubrir).

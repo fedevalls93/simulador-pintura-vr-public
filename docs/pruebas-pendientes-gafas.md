@@ -37,6 +37,12 @@ inspección*, por sus esquinas redondeadas), imprimación epoxi, nivel Medio.
 7. [ ] **PC y Pico**: el mismo canto pintado en el PC (mapa 1024–2048) y en el APK (512) debe quedar parecido.
    Repetir también `tests/paint/test_motor_gpu.gd` con GPU (aquí no hay): el shader de bordes ha cambiado.
 
+8. [ ] **Indicador de ángulo en directo en los cantos** (practica en aprendizaje, con las ayudas visuales): apunta al
+   canto a unos 45° (menos de 1 cm del borde) y el indicador de **Ángulo** debe salir en verde con «máximo» ampliado
+   (por defecto 10° + 45°); a 60° debe salir en rojo. En una cara plana, a 45° debe seguir en rojo (que no quede verde
+   de más). Al terminar, el informe debe dar lo mismo que viste en el indicador. El primer segundo de la práctica el
+   indicador usa todavía la tolerancia normal mientras llega el mapa de la pieza: comprobar que no se nota.
+
 Valores que decidir (`docs/docente/valores-pendientes-validar.md`, CA-01 a CA-05): radio del canto (0,5 mm), radio
 mínimo de arista (1 mm), lo que se exige a 45° (50 %), y la tolerancia de ángulo en cantos (45° más, a menos de 1 cm
 del borde).

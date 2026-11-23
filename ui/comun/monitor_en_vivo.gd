@@ -6,6 +6,13 @@ extends RefCounted
 ## Solo sirve para mostrar: la evaluación oficial la hace evaluation/. Se alimenta
 ## con las señales del EventBus (telemetría, gatillo, pintura aplicada) y compara
 ## con los rangos de CriteriosEvaluacion (data/evaluacion/).
+##
+## El ángulo se juzga igual que la evaluación, también en los cantos: si el punto de
+## impacto está a menos de criterios.distancia_canto_m del borde de la pieza, se admiten
+## criterios.angulo_extra_canto_grados más (CantosMapa, la única fuente de esa regla).
+## Para saber dónde está el borde necesita el mapa de espesor de la pieza (solo sus
+## medidas, no la pintura): lo pide una vez a paint/ con la primera muestra sobre la
+## pieza, a la misma resolución que la evaluación (fijar_mapa_cantos para darlo a mano).
 
 const OPTIMO := &"optimo"
 const ACEPTABLE := &"aceptable"
@@ -25,6 +32,8 @@ var distancia_m: float = 0.0
 var velocidad_m_s: float = 0.0
 var angulo_grados: float = 0.0
 var apunta_a_pieza: bool = false
+## El punto de impacto está a menos de criterios.distancia_canto_m de un canto.
+var en_canto: bool = false
 var gatillo_pulsado: bool = false
 var tiempo_gatillo_s: float = 0.0
 var pintura_emitida_ml: float = 0.0
@@ -35,6 +44,9 @@ var paradas_sobre_pieza: int = 0
 var historia_distancia: Array[Vector2] = []
 
 var _hay_lectura: bool = false
+var _mapa_cantos: MapaEspesor = null
+var _distancia_borde := PackedFloat32Array()
+var _mapa_cantos_pedido: bool = false
 
 
 func _init(criterios_evaluacion: CriteriosEvaluacion = null) -> void:
@@ -47,6 +59,7 @@ func reiniciar() -> void:
 	velocidad_m_s = 0.0
 	angulo_grados = 0.0
 	apunta_a_pieza = false
+	en_canto = false
 	gatillo_pulsado = false
 	tiempo_gatillo_s = 0.0
 	pintura_emitida_ml = 0.0
@@ -55,6 +68,9 @@ func reiniciar() -> void:
 	paradas_sobre_pieza = 0
 	historia_distancia.clear()
 	_hay_lectura = false
+	_mapa_cantos = null
+	_distancia_borde = PackedFloat32Array()
+	_mapa_cantos_pedido = false
 
 
 func registrar_telemetria(muestra: TelemetriaPistola) -> void:
@@ -66,7 +82,9 @@ func registrar_telemetria(muestra: TelemetriaPistola) -> void:
 	var alfa := 1.0 if not _hay_lectura else 1.0 - exp(-dt / SUAVIZADO_S)
 	velocidad_m_s = lerpf(velocidad_m_s, muestra.rapidez_m_s(), alfa)
 	apunta_a_pieza = muestra.apunta_a_pieza
+	en_canto = _apunta_a_canto(muestra)
 	if apunta_a_pieza:
+		_pedir_mapa_cantos()
 		var alfa_pieza := 1.0 if not _hay_lectura or ultima == null or not ultima.apunta_a_pieza else alfa
 		distancia_m = lerpf(distancia_m, muestra.distancia_superficie_m, alfa_pieza)
 		angulo_grados = lerpf(angulo_grados, muestra.angulo_normal_grados, alfa_pieza)
@@ -119,10 +137,73 @@ func estado_velocidad() -> StringName:
 		criterios.velocidad_optima_min_m_s, criterios.velocidad_optima_max_m_s)
 
 
+## El ángulo se juzga como en la evaluación (CantosMapa.angulo_juzgado): en un canto, lo que
+## pasa de angulo_extra_canto_grados.
 func estado_angulo() -> StringName:
 	if not _hay_lectura or not apunta_a_pieza or criterios == null:
 		return SIN_DATO
-	return clasificar(angulo_grados, 0.0, criterios.angulo_maximo_grados, 0.0, criterios.angulo_maximo_grados)
+	var juzgado := CantosMapa.angulo_juzgado(angulo_grados, en_canto, criterios)
+	return clasificar(juzgado, 0.0, criterios.angulo_maximo_grados, 0.0, criterios.angulo_maximo_grados)
+
+
+## Ángulo máximo (grados) con la inclinación que se está leyendo: el normal, o más en un canto.
+## Para rotular «máximo X» junto al ángulo. 0 sin criterios.
+func angulo_maximo_vigente_grados() -> float:
+	if criterios == null:
+		return 0.0
+	return criterios.angulo_maximo_grados + (criterios.angulo_extra_canto_grados if en_canto else 0.0)
+
+
+## Da al monitor el mapa de espesor de la pieza para saber dónde están los cantos (solo
+## cuentan sus medidas y su proyección). Lo calcula aquí mismo: para el uso normal (lo pide
+## el propio monitor) se calcula en otro hilo.
+func fijar_mapa_cantos(mapa: MapaEspesor) -> void:
+	if mapa == null:
+		return
+	_fijar_distancias(mapa, CantosMapa.distancia_al_borde_m(mapa))
+
+
+func _fijar_distancias(mapa: MapaEspesor, distancias: PackedFloat32Array) -> void:
+	_mapa_cantos = mapa
+	_distancia_borde = distancias
+	_mapa_cantos_pedido = true
+	if ultima != null:
+		en_canto = _apunta_a_canto(ultima)
+
+
+func _apunta_a_canto(muestra: TelemetriaPistola) -> bool:
+	if criterios == null or _mapa_cantos == null:
+		return false
+	return CantosMapa.apunta_a_canto(_mapa_cantos, _distancia_borde, muestra.punto_impacto_m,
+		muestra.apunta_a_pieza, criterios.distancia_canto_m)
+
+
+## Pide a paint/ el mapa de la pieza (una vez; la práctica ya está en marcha porque hay
+## muestras sobre la pieza). Sin distancia de canto en los criterios no hace falta.
+func _pedir_mapa_cantos() -> void:
+	if _mapa_cantos_pedido or criterios == null or criterios.distancia_canto_m <= 0.0 \
+			or criterios.resolucion_mapa_evaluacion <= 0:
+		return
+	_mapa_cantos_pedido = true
+	EventBus.lectura_mapa_lista.connect(_al_recibir_mapa_cantos, CONNECT_ONE_SHOT)
+	EventBus.lectura_mapa_pedida.emit(criterios.resolucion_mapa_evaluacion)
+
+
+func _al_recibir_mapa_cantos(mapa: MapaEspesor) -> void:
+	if mapa == null or not mapa.tiene_proyeccion():
+		_mapa_cantos_pedido = false
+		return
+	var tarea := TareaSegundoPlano.lanzar(_trabajo_distancias(mapa), "cantos en directo")
+	tarea.terminada.connect(func(resultado: Variant) -> void:
+		if resultado is PackedFloat32Array:
+			_fijar_distancias(mapa, resultado)
+		else:
+			_mapa_cantos_pedido = false)
+
+
+static func _trabajo_distancias(mapa: MapaEspesor) -> Callable:
+	return func() -> PackedFloat32Array:
+		return CantosMapa.distancia_al_borde_m(mapa)
 
 
 ## OPTIMO dentro del rango óptimo, ACEPTABLE dentro del aceptable, FUERA si no.

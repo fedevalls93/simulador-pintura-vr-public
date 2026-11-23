@@ -458,7 +458,7 @@ func _actualizar_indicadores() -> void:
 			_distancia.mostrar("—", MonitorEnVivo.SIN_DATO, "apunta a la pieza")
 	if _angulo != null:
 		_angulo.mostrar(FormatoUI.grados(monitor.angulo_grados) if monitor.apunta_a_pieza else "—",
-				monitor.estado_angulo(), "máximo %s" % FormatoUI.grados(c.angulo_maximo_grados) if c != null else "")
+				monitor.estado_angulo(), "máximo %s" % FormatoUI.grados(monitor.angulo_maximo_vigente_grados()) if c != null else "")
 	if _velocidad != null:
 		_velocidad.mostrar(FormatoUI.velocidad(monitor.velocidad_m_s), monitor.estado_velocidad(),
 				"buena %s" % FormatoUI.velocidad(c.velocidad_correcta_m_s) if c != null and c.velocidad_correcta_m_s > 0.0 else "")

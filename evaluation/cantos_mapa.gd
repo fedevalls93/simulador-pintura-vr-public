@@ -64,16 +64,42 @@ static func muestras_en_canto(mapa: MapaEspesor, muestras: Array[TelemetriaPisto
 	var distancia := distancia_al_borde_m(mapa)
 	for k in muestras.size():
 		var m := muestras[k]
-		if not m.gatillo_pulsado or not m.apunta_a_pieza:
-			continue
-		var uv := mapa.proyectar(m.punto_impacto_m)
-		if uv == MapaEspesor.UV_INVALIDA:
-			continue
-		var x := clampi(floori(uv.x * mapa.ancho), 0, mapa.ancho - 1)
-		var y := clampi(floori(uv.y * mapa.alto), 0, mapa.alto - 1)
-		if distancia[mapa.indice(x, y)] <= distancia_m:
+		if m.gatillo_pulsado and apunta_a_canto(mapa, distancia, m.punto_impacto_m, m.apunta_a_pieza, distancia_m):
 			resultado[k] = 1
 	return resultado
+
+
+## true si el punto de impacto (apuntando a la pieza) cae a `distancia_m` o menos de un
+## canto. `distancia_borde` es lo que devuelve distancia_al_borde_m(mapa). Es la única
+## definición de "apunta a un canto": la usan la evaluación (muestras_en_canto) y el
+## indicador de ángulo en directo (ui/MonitorEnVivo).
+static func apunta_a_canto(mapa: MapaEspesor, distancia_borde: PackedFloat32Array, punto_impacto_m: Vector3,
+		apunta_a_pieza: bool, distancia_m: float) -> bool:
+	if mapa == null or not apunta_a_pieza or distancia_m <= 0.0 or not mapa.tiene_proyeccion() \
+			or distancia_borde.size() != mapa.num_texels():
+		return false
+	var uv := mapa.proyectar(punto_impacto_m)
+	if uv == MapaEspesor.UV_INVALIDA:
+		return false
+	var x := clampi(floori(uv.x * mapa.ancho), 0, mapa.ancho - 1)
+	var y := clampi(floori(uv.y * mapa.alto), 0, mapa.alto - 1)
+	return distancia_borde[mapa.indice(x, y)] <= distancia_m
+
+
+## Ángulo (grados) con el que se juzga una muestra: el ángulo con la normal en una cara;
+## en un canto, lo que pasa de angulo_extra_canto_grados (pintar el canto en la
+## bisectriz, a ~45°, cuenta como perpendicular). Única fuente de esta regla: la usan
+## MetricasTecnica (evaluación) y MonitorEnVivo (indicador en directo).
+static func angulo_juzgado(angulo_grados: float, en_canto: bool, criterios: CriteriosEvaluacion) -> float:
+	var a := absf(angulo_grados)
+	if en_canto:
+		return maxf(a - criterios.angulo_extra_canto_grados, 0.0)
+	return a
+
+
+## true si un ángulo ya juzgado (angulo_juzgado) está dentro de la tolerancia de la práctica.
+static func angulo_en_tolerancia(angulo_juzgado_grados: float, criterios: CriteriosEvaluacion) -> bool:
+	return angulo_juzgado_grados <= criterios.angulo_maximo_grados
 
 
 static func _es_borde(mapa: MapaEspesor, x: int, y: int) -> bool:
