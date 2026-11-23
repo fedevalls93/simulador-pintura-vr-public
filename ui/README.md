@@ -242,7 +242,7 @@ principal con gun/, paint/ y evaluation/ de verdad.
 | Carpeta | Qué hay |
 |---|---|
 | `estilo/` | Tema (colores, letras, botones), mínimos de legibilidad (`ConfiguracionLegibilidad`) y fuentes Barlow. |
-| `comun/` | Componentes reutilizables, formato de números en español, `MonitorEnVivo`, `Recomendaciones`. |
+| `comun/` | Componentes reutilizables, formato de números en español, `MonitorEnVivo`, `Recomendaciones`. El indicador de ángulo de `MonitorEnVivo` juzga igual que la evaluación, también en los cantos (ver abajo). |
 | `panel_3d/` | `PanelMenu3D`. |
 | `anclaje/` | Anclaje de los paneles a la pared de la cabina (`AnclajePanel`, `RegistroPaneles`…). |
 | `puntero/` | `PunteroMenu`, `PunteroMando` (VR), `PunteroRaton` (escritorio). |
@@ -262,3 +262,17 @@ principal con gun/, paint/ y evaluation/ de verdad.
 | `mano/menu_mano.gd` | Filas `FILA_SECADO` (elegir el tiempo con izquierda/derecha) y `FILA_SECAR` (confirmar), también en examen; capa y mano, y la ayuda del nivel. |
 | `resultados/pantalla_resultados_sistema.gd` | `PantallaResultadosSistema`: nota, capas, conjunto, errores con su causa y el mapa de calor de cada capa. |
 | `editor/pantalla_editor_fichas.gd` | `PantallaEditorFichas` (MarcoMenu): ver y cambiar productos (con su ventana de repintado), pistolas, sistemas y «Dejar secar» (lista de tiempos y ayuda de cada nivel) sin tocar data/. Se abre con «Fichas» (cabecera del menú, nunca en examen) o «Editor de fichas» (ventana del profesor). |
+
+## Indicador de ángulo en directo y cantos
+
+`MonitorEnVivo.estado_angulo()` usa la misma regla que la evaluación (`evaluation/CantosMapa`, sin valores propios):
+si el punto de impacto está a menos de `distancia_canto_m` (CA-05) del borde de la pieza, se admiten
+`angulo_extra_canto_grados` (CA-04) más; fuera del borde, la tolerancia normal. En el canto el número que se ve es
+el ángulo real (45°) y el «máximo» rotulado es el ampliado (`angulo_maximo_vigente_grados()`).
+
+Para saber dónde está el borde, el monitor pide una vez a `paint/` el mapa de la pieza (`EventBus.lectura_mapa_pedida`
+a la resolución de la evaluación, `resolucion_mapa_evaluacion`) con la primera muestra sobre la pieza y calcula la
+distancia al borde en otro hilo; hasta que llega usa la tolerancia normal. No necesita pintura, solo las medidas del
+mapa. El indicador marca el canto aunque el gatillo esté suelto (para apuntar antes de pintar); la evaluación solo
+juzga las muestras con gatillo, así que el veredicto es el mismo cuando cuenta. Test:
+`tests/evaluacion/test_indicador_angulo_cantos.gd`.

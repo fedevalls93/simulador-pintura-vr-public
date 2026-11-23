@@ -84,7 +84,7 @@ static func calcular(muestras: Array[TelemetriaPistola], dts: PackedFloat32Array
 			t_dist_aceptable += dt
 		if v >= criterios.velocidad_optima_min_m_s and v <= criterios.velocidad_optima_max_m_s:
 			t_vel_optimo += dt
-		if a <= criterios.angulo_maximo_grados:
+		if CantosMapa.angulo_en_tolerancia(a, criterios):
 			t_ang_correcto += dt
 	var t_sobre_pieza := dist.peso
 	var pct := func(t: float) -> float: return 100.0 * t / t_sobre_pieza if t_sobre_pieza > 0.0 else 0.0
@@ -153,10 +153,7 @@ static func calcular(muestras: Array[TelemetriaPistola], dts: PackedFloat32Array
 ## cara; en un canto (en_canto[i] = 1), lo que pasa de angulo_extra_canto_grados
 ## (pintar el canto en la bisectriz, a ~45°, cuenta como perpendicular).
 static func angulo_evaluado(m: TelemetriaPistola, i: int, en_canto: PackedByteArray, criterios: CriteriosEvaluacion) -> float:
-	var a := absf(m.angulo_normal_grados)
-	if i < en_canto.size() and en_canto[i] == 1:
-		return maxf(a - criterios.angulo_extra_canto_grados, 0.0)
-	return a
+	return CantosMapa.angulo_juzgado(m.angulo_normal_grados, i < en_canto.size() and en_canto[i] == 1, criterios)
 
 
 ## Arranques (suelto → pulsado) y paradas (pulsado → suelto) del gatillo.

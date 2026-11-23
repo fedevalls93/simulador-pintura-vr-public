@@ -236,7 +236,7 @@ func _refrescar_indicadores() -> void:
 		_distancia.mostrar(FormatoUI.centimetros(monitor.distancia_m, 0), monitor.estado_distancia(),
 			"óptimo %s" % FormatoUI.rango(c.distancia_optima_min_m * 100.0, c.distancia_optima_max_m * 100.0, 0, "cm") if c != null else "")
 		_angulo.mostrar(FormatoUI.grados(monitor.angulo_grados), monitor.estado_angulo(),
-			"máximo %s" % FormatoUI.grados(c.angulo_maximo_grados) if c != null else "")
+			"máximo %s" % FormatoUI.grados(monitor.angulo_maximo_vigente_grados()) if c != null else "")
 	else:
 		_distancia.mostrar("—", MonitorEnVivo.SIN_DATO, "no apuntas a la pieza")
 		_angulo.mostrar("—", MonitorEnVivo.SIN_DATO)

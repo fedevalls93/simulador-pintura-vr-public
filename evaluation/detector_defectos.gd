@@ -724,7 +724,7 @@ static func _causa(tipo: String, inf: Dictionary, criterios: CriteriosEvaluacion
 		if solape_bajo:
 			return "hueco entre pasadas (solape medio %s)" % FormatoEs.pct(solape_medio)
 		return "ninguna pasada llegó a esta zona"
-	if a > criterios.angulo_maximo_grados:
+	if not CantosMapa.angulo_en_tolerancia(a, criterios):
 		causas.append("pistola inclinada %s" % FormatoEs.grados(a))
 	if d > criterios.distancia_optima_max_m:
 		causas.append("demasiado lejos (%s)" % FormatoEs.cm(d))
