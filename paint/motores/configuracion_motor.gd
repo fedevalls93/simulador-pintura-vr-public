@@ -42,6 +42,8 @@ var margen_oclusion: float = 0.0
 var efectos_bordes: bool = false
 var espesor_arista_viva: float = 1.0
 var radio_referencia_arista_m: float = 0.001
+## La curvatura medida no pasa de 1 / radio_minimo_arista_m (ver AjustesPintura).
+var radio_minimo_arista_m: float = 0.001
 var acumulacion_rincon_maxima: float = 1.0
 var acumulacion_borde_libre: float = 0.0
 var anchura_labio_borde_m: float = 0.001
@@ -73,6 +75,7 @@ static func crear(ajustes: AjustesPintura, calidad: CalidadPintura, producto: Fi
 	c.efectos_bordes = calidad.efectos_bordes_activados
 	c.espesor_arista_viva = ajustes.espesor_arista_viva
 	c.radio_referencia_arista_m = ajustes.radio_referencia_arista_m
+	c.radio_minimo_arista_m = ajustes.radio_minimo_arista_m
 	c.acumulacion_rincon_maxima = ajustes.acumulacion_rincon_maxima
 	c.acumulacion_borde_libre = ajustes.acumulacion_borde_libre
 	c.anchura_labio_borde_m = ajustes.anchura_labio_borde_m

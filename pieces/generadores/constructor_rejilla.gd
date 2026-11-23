@@ -63,11 +63,11 @@ static func repartir(desde: float, hasta: float, paso_maximo: float) -> PackedFl
 ## Prepara la rejilla. Las tres listas tienen columnas × filas elementos,
 ## en orden índice = fila * columnas + columna.
 func _init(posiciones: PackedVector3Array, normales: PackedVector3Array, uvs: PackedVector2Array,
-		columnas: int, filas: int, espesor_m: float) -> void:
+		columnas: int, filas: int, espesor_m: float, radio_canto_m: float) -> void:
 	assert(posiciones.size() == columnas * filas and normales.size() == posiciones.size() and uvs.size() == posiciones.size())
 	_columnas = columnas
 	_filas = filas
-	_lamina = ConstructorLamina.new(espesor_m)
+	_lamina = ConstructorLamina.new(espesor_m, radio_canto_m)
 	for k in posiciones.size():
 		_lamina.anadir_vertice(posiciones[k], normales[k], uvs[k])
 

@@ -78,11 +78,14 @@ espesor_seco_min_um = 0.0
 espesor_seco_max_um = 0.0
 ; Medidas en metros. Ver pieces/README.md (generador seccion_fuselaje).
 ; PENDIENTE VALIDAR (Fede): medidas de una pieza típica de avioneta o regional.
+; PENDIENTE VALIDAR (Fede): radio_canto_m: cantos de la chapa desbarbados con un redondeo de 0,5 mm
+; (la pintura que llega a 45° le cae de frente; pintando solo de frente, el canto plano queda sin pintar).
 parametros_generador = {
 "arco_pintable_grados": 180.0,
 "cuadernas_x_m": [-0.25, 0.25],
 "diametro_m": 1.5,
 "espesor_chapa_m": 0.0016,
+"radio_canto_m": 0.0005,
 "lado_uv_m": 2.4,
 "largo_m": 1.0,
 "paso_fino_m": 0.01,

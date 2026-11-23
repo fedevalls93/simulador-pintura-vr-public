@@ -105,6 +105,46 @@ func test_densidad_de_texel_uniforme_y_uv_sin_solapes() -> void:
 		assert_almost_eq(area_uv, area_3d, area_3d * 0.01, "%s: área UV = área real" % id)
 
 
+## Los cantos de la chapa pintable están en la superficie 0 (se pintan y se evalúan): una
+## franja en UV pegada al contorno de la cara, por fuera, que mide lo mismo que el canto
+## (densidad de texel uniforme) y sigue a la cara sin darse la vuelta (misma orientación en
+## UV que la chapa: si pisara la cara, saldría al revés). Su normal empieza en la bisectriz
+## (redondeo del canto) y acaba en la del canto.
+func test_cantos_pintables_en_la_superficie_0() -> void:
+	for id in _generadas:
+		var generada: PiezaGenerada = _generadas[id]
+		var arrays := generada.malla.surface_get_arrays(0)
+		var posiciones: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normales: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var lado := generada.metros_por_unidad_uv
+		assert_lt(generada.vertices_sin_cantos, posiciones.size(), "%s: tiene cantos pintables" % id)
+		var signo_chapa := signf((uvs[indices[1]] - uvs[indices[0]]).cross(uvs[indices[2]] - uvs[indices[0]]))
+		var area_uv := 0.0
+		var area_3d := 0.0
+		var al_reves := 0
+		for k in range(0, indices.size(), 3):
+			if indices[k] < generada.vertices_sin_cantos:
+				continue
+			var a := indices[k]
+			var b := indices[k + 1]
+			var c := indices[k + 2]
+			var cruz_uv := (uvs[b] - uvs[a]).cross(uvs[c] - uvs[a])
+			if cruz_uv != 0.0 and signf(cruz_uv) != signo_chapa:
+				al_reves += 1
+			area_3d += (posiciones[b] - posiciones[a]).cross(posiciones[c] - posiciones[a]).length() * 0.5
+			area_uv += absf(cruz_uv) * 0.5 * lado * lado
+		assert_eq(al_reves, 0, "%s: la franja del canto no se da la vuelta en UV" % id)
+		# Los ingletes de las esquinas estiran un poco la franja: 10 % de margen.
+		assert_almost_eq(area_uv, area_3d, area_3d * 0.1, "%s: área UV de los cantos = área real" % id)
+		var bisectrices := 0
+		for k in range(generada.vertices_sin_cantos, posiciones.size()):
+			if normales[k].z > 0.5 and normales[k].z < 0.9:
+				bisectrices += 1
+		assert_gt(bisectrices, 0, "%s: el canto empieza con la normal del redondeo" % id)
+
+
 ## Godot dibuja la cara delantera con los vértices en sentido horario vistos desde fuera.
 func test_triangulos_orientados_hacia_fuera() -> void:
 	for id in _generadas:
@@ -162,9 +202,10 @@ func test_zona_bordes_cubre_el_contorno() -> void:
 		var uvs: PackedVector2Array = generada.malla.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
 		var minimo := Vector2.ONE
 		var maximo := Vector2.ZERO
-		for uv in uvs:
-			minimo = minimo.min(uv)
-			maximo = maximo.max(uv)
+		# La chapa sin la franja de los cantos (que va por fuera del contorno, ver ConstructorLamina).
+		for k in generada.vertices_sin_cantos:
+			minimo = minimo.min(uvs[k])
+			maximo = maximo.max(uvs[k])
 		var general := _zona(ficha, "general")
 		var bordes := _zona(ficha, "bordes")
 		var margen := 0.002 / generada.metros_por_unidad_uv

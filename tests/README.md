@@ -19,7 +19,7 @@ Tests actuales:
 | `test_fichas_por_defecto.gd` | Que todas las fichas de `data/` cargan y son coherentes. |
 | `test_tipos.gd` | Cálculos y serialización a JSON de los tipos de `core/tipos/`. |
 | `test_zonas_evaluacion.gd` | Zonas de evaluación: puntos UV, máscaras, validación y uso desde la ficha. |
-| `test_generadores_piezas.gd` | Piezas generadas: medidas, UV sin solapes y con densidad de texel uniforme, triángulos bien orientados, remaches y bordes dentro de sus zonas. |
+| `test_generadores_piezas.gd` | Piezas generadas: medidas, UV sin solapes y con densidad de texel uniforme, triángulos bien orientados, remaches y bordes dentro de sus zonas, y cantos pintables en la superficie 0 (franja en UV con su área real y su redondeo). |
 | `test_puesto_pieza.gd` | Caballete: altura, cambio de pieza, mapa de calor y zonas críticas como ayuda. |
 | `test_gestor_sesion.gd` | Flujo de la práctica (cuenta atrás, pintar, evaluar, repetir, cancelar) e historial. |
 | `test_panel_menu_3d.gd` | Paneles 3D: cálculo del rayo y clic simulado que llega a los botones. |
@@ -66,10 +66,12 @@ Tests actuales:
 | `paint/test_mapa_geometria.gd` | Horneado de la malla en espacio UV: posiciones, normales, áreas, relleno. |
 | `paint/test_horneado_pieza.gd` | Horneado en otro hilo igual que el normal, caché (misma pieza = no se repite), horneado al montar la pieza y al moverla, aviso a la cuenta atrás, y mapa asíncrono igual que el síncrono. |
 | `paint/test_superficie_pintable.gd` | Pieza completa (motor de CPU): 1 s parado a 15 cm, pasada a 0,45 m/s, overspray, reinicio, guardar/cargar, datos para evaluation/, descuelgues, bus de eventos. |
+| `paint/test_cantos.gd` | **Cantos**: una pasada a 45° del canto (pistola en la bisectriz) deja en el canto, su arista y la cara de al lado al menos `fraccion_minima_canto_45` (data/) de la misma pasada de frente, en una chapa de 1,6 mm y en una caja; sin cargar de más; la pasada de frente da lo de siempre; y el factor de arista no depende de la resolución del mapa. |
 | `paint/test_motor_gpu.gd` | El motor de GPU da lo mismo que el de CPU. Necesita GPU: en headless queda pendiente (ver `paint/README.md`). |
 | `evaluacion/test_evaluacion_espesor.gd` | Métricas de espesor por zona con un mapa de manchas conocidas. |
 | `evaluacion/test_evaluacion_tecnica.gd` | Distancia, velocidad, ángulo, pasadas, solape y gatillo con telemetría fabricada. |
 | `evaluacion/test_evaluacion_defectos.gd` | Que cada defecto fabricado se detecta, en su zona y con la causa correcta. |
+| `evaluacion/test_cantos_evaluacion.gd` | **Cantos en la evaluación**: distancia al borde, muestras que apuntan a un canto, la franja del canto cuenta en la zona de al lado (no en «resto»), 45° en un canto es ángulo correcto, y una pieza pintada de verdad (motor de CPU) con una pasada a 45° por canto no tiene nada sin cubrir en las aristas (solo de frente, sí). |
 | `evaluacion/test_evaluacion_nota.gd` | Nota ponderada, niveles, tope por borde sin cubrir y recomendaciones. |
 | `evaluacion/test_evaluacion_informe.gd` | Informe JSON + CSV + PNG, histórico de intentos y colores del mapa de calor. |
 | `tutorial/test_tutorial_comprobadores.gd` | Tutorial con telemetría fabricada: detección de pasadas en directo (igual que la evaluación, con ventana acotada) y cuándo se supera cada paso y qué se le dice al alumno. |

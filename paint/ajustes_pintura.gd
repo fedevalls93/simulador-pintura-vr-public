@@ -133,6 +133,17 @@ extends Resource
 ## Radio de curvatura (m) que marca la escala del efecto: con este radio, la mitad
 ## aproximada del efecto máximo.
 @export var radio_referencia_arista_m: float = 0.0
+## Radio (m) del canto o arista más viva que puede tener una pieza real (cantos
+## desbarbados, pliegues): la curvatura que se mide en el mapa no pasa de 1 / este
+## radio. Sin él, una arista dibujada sin radio daría una curvatura que crece con la
+## resolución del mapa (se mide sobre un texel) y el canto recibiría menos pintura
+## cuanto más fino fuese el mapa (PC frente a Pico).
+@export var radio_minimo_arista_m: float = 0.0
+## Comprobación (tests/paint/test_cantos.gd): una pasada con la pistola a 45° de un
+## canto (en la bisectriz) debe dejar en el canto, en su arista y en la cara de al lado
+## al menos esta fracción del espesor que deja la misma pasada de frente sobre una cara
+## plana. No cambia el depósito: es lo que Fede espera ver al pintar un canto.
+@export var fraccion_minima_canto_45: float = 0.0
 ## Factor de espesor máximo en un rincón cóncavo cerrado (1 = sin acumulación).
 @export var acumulacion_rincon_maxima: float = 1.0
 ## Acumulación junto al borde libre: +fracción en el máximo del "labio".
@@ -390,6 +401,10 @@ func validar() -> PackedStringArray:
 		errores.append("El espesor en arista viva debe estar en (0, 1].")
 	if radio_referencia_arista_m <= 0.0:
 		errores.append("El radio de referencia de arista debe ser mayor que 0.")
+	if radio_minimo_arista_m <= 0.0:
+		errores.append("El radio mínimo de arista debe ser mayor que 0.")
+	if fraccion_minima_canto_45 < 0.0 or fraccion_minima_canto_45 > 1.0:
+		errores.append("La fracción mínima en un canto pintado a 45° debe estar entre 0 y 1.")
 	if acumulacion_rincon_maxima < 1.0:
 		errores.append("La acumulación en rincones debe ser 1 o más.")
 	if acumulacion_borde_libre < 0.0 or anchura_labio_borde_m <= 0.0:

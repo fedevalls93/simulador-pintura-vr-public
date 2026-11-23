@@ -24,6 +24,7 @@ extends RefCounted
 ##   extrados_hasta             hasta dónde llega la chapa por arriba (fracción de cuerda)
 ##   intrados_hasta             hasta dónde llega por abajo (fracción de cuerda)
 ##   espesor_chapa_m            grosor de la chapa
+##   radio_canto_m              radio del redondeo del canto de la chapa (ver ConstructorLamina)
 ##   larguero_distancia_m       distancia (sobre la chapa) de los bordes traseros a la
 ##                              fila de remaches del larguero
 ##   costillas_x_m              posiciones de las costillas de morro (0 = centro), lista
@@ -56,6 +57,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 	var extrados_hasta: float = p.call("extrados_hasta")
 	var intrados_hasta: float = p.call("intrados_hasta")
 	var espesor: float = p.call("espesor_chapa_m")
+	var radio_canto: float = p.call("radio_canto_m")
 	var distancia_larguero: float = p.call("larguero_distancia_m")
 	var paso_remache: float = p.call("remache_paso_m")
 	var diametro: float = p.call("remache_diametro_m")
@@ -69,7 +71,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 	var uv_de := func(s: float, t: float) -> Vector2:
 		return ConstructorRejilla.uv_desarrollo(s, t, desarrollo, lado)
 
-	var lamina := ConstructorLamina.new(espesor)
+	var lamina := ConstructorLamina.new(espesor, radio_canto)
 	var xs := ConstructorRejilla.repartir(-envergadura * 0.5, envergadura * 0.5, paso)
 	var primero := seccion.extruir(lamina, xs, uv_de)
 	lamina.anadir_rejilla(primero, xs.size(), seccion.numero())

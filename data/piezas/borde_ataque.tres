@@ -78,11 +78,14 @@ espesor_seco_min_um = 0.0
 espesor_seco_max_um = 0.0
 ; Medidas en metros. Ver pieces/README.md (generador borde_ataque).
 ; PENDIENTE VALIDAR (Fede): medidas de una pieza típica de avioneta o regional.
+; PENDIENTE VALIDAR (Fede): radio_canto_m: cantos de la chapa desbarbados con un redondeo de 0,5 mm
+; (la pintura que llega a 45° le cae de frente; pintando solo de frente, el canto plano queda sin pintar).
 parametros_generador = {
 "costillas_x_m": [-0.3, 0.3],
 "cuerda_m": 1.5,
 "envergadura_m": 1.0,
 "espesor_chapa_m": 0.001,
+"radio_canto_m": 0.0005,
 "extrados_hasta": 0.2,
 "intrados_hasta": 0.15,
 "lado_uv_m": 1.05,

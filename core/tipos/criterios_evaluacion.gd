@@ -67,6 +67,14 @@ var velocidad_optima_max_m_s: float:
 @export_group("Ángulo respecto a la normal (grados)")
 ## Desviación máxima respecto a la perpendicular.
 @export var angulo_maximo_grados: float = 0.0
+## En un canto la técnica buena es apuntar a la bisectriz, a unos 45° de la cara y del
+## canto: ahí se permiten estos grados más (evaluation/CantosMapa). Se juzga el ángulo
+## que pasa de angulo_extra_canto_grados con el mismo angulo_maximo_grados que una cara.
+@export var angulo_extra_canto_grados: float = 0.0
+## Una muestra apunta a un canto si su punto de impacto está a menos de esta distancia
+## (m) del borde de la pieza en el mapa. También es hasta dónde la franja del canto
+## del mapa se une a la zona de la ficha que tiene al lado (ZonasMapa).
+@export var distancia_canto_m: float = 0.0
 
 @export_group("Defectos")
 ## Hay descuelgue si el espesor húmedo supera este factor × el húmedo objetivo.
@@ -283,6 +291,10 @@ func validar() -> PackedStringArray:
 		errores.append("Factores de dificultad incorrectos (tolerancia de espesor > 0, penalizaciones ≥ 0).")
 	if angulo_maximo_grados <= 0.0 or angulo_maximo_grados >= 90.0:
 		errores.append("El ángulo máximo debe estar entre 0 y 90 grados.")
+	if angulo_extra_canto_grados < 0.0 or angulo_maximo_grados + angulo_extra_canto_grados >= 90.0:
+		errores.append("El ángulo extra en cantos no puede ser negativo y, con el máximo, debe quedar por debajo de 90 grados.")
+	if distancia_canto_m < 0.0:
+		errores.append("La distancia de canto no puede ser negativa.")
 	if factor_descuelgue <= 1.0:
 		errores.append("El factor de descuelgue debe ser mayor que 1.")
 	if fraccion_sin_cubrir <= 0.0 or fraccion_sin_cubrir >= 1.0:

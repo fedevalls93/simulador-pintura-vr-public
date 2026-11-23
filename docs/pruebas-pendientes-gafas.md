@@ -9,6 +9,38 @@ recorrido una práctica completa (ver `docs/como-ejecutar.md`). Con gafas, de mo
 el APK en una Pico 4 Enterprise (5 nov 2026: arranca, 72 FPS en el menú; ver *Cabina,
 calidad y exportación*).
 
+## Pintar cantos a 45° (23 nov 2026) — 15 minutos
+
+Lo nuevo (`paint/README.md`, *Cantos*): el canto de la chapa (su grosor) ahora está en el mapa de espesor, se pinta y
+se evalúa; tiene un redondeo de 0,5 mm; y la arista no se vacía según la resolución del mapa. En headless, una pasada
+a 45° del canto deja en el canto y en la cara de al lado un 54–71 % de lo que deja la misma pasada de frente (la física
+da ~70 %, cos 45°). **Nada se ha visto con las gafas.** Pieza recomendada: *Panel plano* (y después *Puerta de
+inspección*, por sus esquinas redondeadas), imprimación epoxi, nivel Medio.
+
+1. [ ] **Canto a 45°**: pasada a lo largo de un canto lateral con la pistola en la bisectriz (a ~45° de la cara y del
+   canto), a 10–15 cm. ¿Se ve pintura en el canto (el grosor de la chapa) y en la cara junto a él, sin el aluminio
+   asomando? Mirar el canto de cerca y de lado.
+2. [ ] **Canto de frente**: otra pieza, pintada solo con pasadas perpendiculares a la cara. ¿El canto se queda casi
+   sin pintar (solo el redondeo)? Es lo esperado: en la realidad también. En los resultados debe salir «falta de
+   cubrición» en los bordes.
+3. [ ] **Que el canto no se cargue de más**: una pasada a 45° y otra de frente que pase por el mismo borde. ¿Hay
+   descuelgue o brillo de sobrecarga en el canto o en la arista? (En headless nada pasa de lo que deja una pasada de
+   frente.) Probar también con el acabado poliuretano, que descuelga antes.
+4. [ ] **Esquinas**: el canto en las esquinas del panel plano (en ángulo recto) y en las redondeadas de la puerta de
+   inspección. ¿Se ve una costura o un escalón de color en la esquina o entre la cara y el canto?
+5. [ ] **Nota y ángulo**: en la pantalla de resultados, tras pintar los cuatro cantos a 45°, el «ángulo» no debe
+   bajar (apuntando a menos de 1 cm del borde se permiten 45° más). Si se pinta el canto a más de ~60°, sí debe salir
+   inclinada. El indicador de ángulo **en directo** (mientras se pinta) sigue marcando en rojo los 45° del canto: no
+   se ha tocado; decir si molesta.
+6. [ ] **Mapa de calor** al terminar: ¿se ve la franja del canto alrededor de la pieza, y no se confunde con un
+   borde sin pintar de la cara?
+7. [ ] **PC y Pico**: el mismo canto pintado en el PC (mapa 1024–2048) y en el APK (512) debe quedar parecido.
+   Repetir también `tests/paint/test_motor_gpu.gd` con GPU (aquí no hay): el shader de bordes ha cambiado.
+
+Valores que decidir (`docs/docente/valores-pendientes-validar.md`, CA-01 a CA-05): radio del canto (0,5 mm), radio
+mínimo de arista (1 mm), lo que se exige a 45° (50 %), y la tolerancia de ángulo en cantos (45° más, a menos de 1 cm
+del borde).
+
 ## Asistente de la práctica: una decisión por pantalla (22 nov 2026) — probar primero, 20 minutos
 
 Lo nuevo (`docs/menus.md`, «Asistente de la práctica»): al elegir **Práctica** en la portada, siete pantallas en orden

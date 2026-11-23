@@ -19,7 +19,7 @@ layout(r32f, set = 0, binding = 3) uniform restrict writeonly image2D factor;
 layout(push_constant, std430) uniform Parametros {
 	vec4 b0; // fase, radio_texels, lado_medio_m, espesor_arista_viva
 	vec4 b1; // radio_referencia_arista_m, acumulacion_rincon_maxima, acumulacion_borde_libre, anchura_labio_borde_m
-	vec4 b2; // adelgazamiento_canto, anchura_adelgazamiento_canto_m, —, —
+	vec4 b2; // adelgazamiento_canto, anchura_adelgazamiento_canto_m, 1 / radio_minimo_arista_m, —
 } pc;
 
 const float FACTOR_MINIMO = 0.05;  // FactorGeometria.FACTOR_MINIMO
@@ -61,7 +61,9 @@ float curvatura_en(ivec2 t, ivec2 d, ivec2 tam) {
 	return dd > 1e-20 ? dot(dn, dp) / dd : 0.0;
 }
 
-float factor_curvatura(float kappa) {
+// La curvatura medida se limita a ±1 / radio_minimo_arista_m (FactorGeometria.factor_curvatura).
+float factor_curvatura(float kappa_medida) {
+	float kappa = clamp(kappa_medida, -pc.b2.z, pc.b2.z);
 	if (kappa >= 0.0) {
 		return 1.0 - (1.0 - pc.b0.w) * uno_menos_exp(kappa * pc.b1.x);
 	}

@@ -191,7 +191,8 @@ Emite en `EventBus`:
 
 pieces/ añade el componente solo a cada pieza (hijo de su malla). El material de acabado se
 pone solo en las superficies con UV pintables (`MapaGeometria.superficies_pintables`): la
-trasera y los cantos de las piezas conservan su material.
+trasera de las piezas conserva su material. Los cantos de la chapa pintable sí se pintan (ver
+*Cantos* al final).
 
 | Método | Qué hace |
 |---|---|
@@ -336,3 +337,41 @@ Dos cosas nuevas que salen de `EstadoRutina` (`EventBus.rutina_aplicada`, antes 
   rutina bien hecha) el shader **se salta todo con una condición uniforme** (no lee los sitios). La textura de sitios (R32F, una por pieza) es la
   única textura nueva; la cuenta de motas va en el canal libre de `aplicacion` (A). `tests/paint/test_motor_gpu.gd` (CPU = GPU) hay que repetirlo
   con GPU (aquí no hay): `docs/pruebas-pendientes-gafas.md`.
+
+## Cantos: pintar a 45° (23 nov 2026)
+
+**Problema (Fede, con gafas):** al pintar un canto casi no quedaba pintura salvo con la pistola muy
+perpendicular. Lo correcto es apuntar a la arista con la pistola en la bisectriz (a ~45° de la cara y del canto)
+para que el abanico reparta pintura en los dos.
+
+**Causas medidas** (tests headless con el motor de CPU; referencia = la misma pasada de frente sobre la cara,
+47,2 µm húmedas):
+
+1. **El canto de la chapa no estaba en el mapa de espesor.** pieces/ lo ponía en la superficie 1 (UV −1, como la
+   trasera): 0 µm siempre, se veía el aluminio y la evaluación no lo veía. En el panel plano son 40 cm² (todo su
+   perímetro × 2 mm). Con la pasada a 45° la cara de al lado recibía lo que debe (30–33 µm, un 70 % = cos 45°) pero
+   el canto nada. La física del depósito (coseno con la normal, abanico) **no** era el problema: en una caja de prueba
+   con las dos caras en el mapa, la arista y las dos caras reciben un 70 %.
+2. **La arista se vaciaba más cuanto más fino el mapa.** Al meter el canto en el mapa sin radio, `FactorGeometria`
+   medía la curvatura de la arista sobre un texel: con un mapa de 256 la arista se quedaba con 23,4 µm (50 %) y con
+   512 con 17,0 µm (36 %), camino del 21 % (0,3 de «arista viva» × cos 45°). El PC (2048) habría pintado peor los
+   cantos que las Pico (512).
+3. Las costuras y el relleno de las islas UV **no** dejaban texels sin pintar (los del borde reciben lo mismo que
+   sus vecinos), y las normales de los pliegues con radio (pestañas del panel remachado) ya daban un 93–104 % a 45°.
+
+**Arreglo:**
+
+- **pieces/ (`ConstructorLamina`)**: el canto de la chapa pintable va en la **superficie 0**, con sus UV en una
+  franja pegada al contorno de la isla UV (por fuera, con el ancho del grosor de la chapa: misma densidad de texel,
+  sin costura con la cara) y con un **redondeo** de `radio_canto_m` (ficha de cada pieza, 0,5 mm): la normal empieza
+  en la bisectriz y pasa a la del canto a 0,5 mm de profundidad. La geometría y la colisión no cambian. Pintando
+  solo de frente (coseno 0 en el canto) el canto plano queda sin pintar, como en la realidad.
+- **paint/ (`FactorGeometria`, igual en `shaders/bordes.glsl`)**: la curvatura medida no pasa de
+  1 / `radio_minimo_arista_m` (1 mm, `data/ajustes_pintura/`): ningún canto real es más vivo, y la arista recibe lo
+  mismo con cualquier resolución (como mínimo el 56 % por la tensión superficial).
+- El coseno del ángulo y el resto del modelo **no cambian**: una cara pintada de frente da lo mismo que antes.
+
+**Resultado** (`tests/paint/test_cantos.gd`): pasada a 45° del canto frente a la misma pasada de frente — chapa de
+1,6 mm: cara 66 %, arista 71 %, canto 62 %; caja (taco de 3 cm): cara 66 %, arista 54 %, canto 54 %. El mínimo que se
+exige es `fraccion_minima_canto_45` (50 %, `data/ajustes_pintura/`), y nada pasa de la pasada de frente (el canto no
+se carga de más).

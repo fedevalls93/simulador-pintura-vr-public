@@ -1,7 +1,7 @@
 # Valores pendientes de validar (Fede)
 
 Todos los valores de `data/` marcados `PENDIENTE VALIDAR (Fede)`, en una sola lista, para
-revisarlos de una vez. Son **109 filas** (algunas filas agrupan campos que van juntos, como un mínimo y un
+revisarlos de una vez. Son **114 filas** (algunas filas agrupan campos que van juntos, como un mínimo y un
 máximo; las de producto agrupan todos los valores de una ficha).
 
 ## Cómo usar esta tabla
@@ -477,6 +477,18 @@ Todos `PENDIENTE VALIDAR (Fede)`; ajustar con las gafas puestas.
 | Guía del cuadro | Fácil: título y qué hacer · Medio: solo el título · Difícil y examen: nada · «casi vacío» = menos del 30 % de la capacidad | Orientar sin obligar a un orden |
 | Mesa del puesto | **55 cm de la pared** (antes 5): el puesto se acerca al centro de la cabina para no salirse del área de las gafas (de pie a 0,7 m de donde empieza el alumno; gancho a 1,2 m) | Que quepa en el área de juego |
 | Escritorio | **Ctrl + rueda** gira lo que se lleva 15° por muesca · la mano llega hasta 55 cm sobre la mesa (antes 45) | Leer las columnas del vaso y llegar a la boca del depósito sin gafas |
+
+## 15. Valores nuevos: pintar los cantos (23 nov 2026)
+
+Los cantos de las piezas (el grosor de la chapa) ahora se pintan y se evalúan (ver `paint/README.md`, *Cantos*).
+
+| ID | Fichero · campo | Valor actual | Qué significa | Origen | P | Tu valor |
+|---|---|---|---|---|---|---|
+| CA-01 | `data/piezas/*.tres` · `radio_canto_m` | `0.0005` (0,5 mm) | Redondeo del canto de la chapa (desbarbado). Con la pistola a 45° la pintura le cae de frente; pintando solo de frente, el canto plano (el resto del grosor) se queda sin pintar. | Provisional | B | |
+| CA-02 | `data/ajustes_pintura/por_defecto.tres` · `radio_minimo_arista_m` | `0.001` (1 mm) | Ninguna arista se trata como más viva que 1 mm de radio: en el canto queda como mínimo el ~56 % del espesor por la tensión superficial (el 30 % de «arista viva», `espesor_arista_viva`, solo con radio 0). | Provisional | A | |
+| CA-03 | `data/ajustes_pintura/por_defecto.tres` · `fraccion_minima_canto_45` | `0.5` (50 %) | Lo que se exige (en los tests) a una pasada a 45° del canto: en el canto, su arista y la cara de al lado, al menos el 50 % de lo que deja la misma pasada de frente (hoy sale 54–71 %). | Provisional | A | |
+| CA-04 | `data/evaluacion/por_defecto.tres` · `angulo_extra_canto_grados` | `45.0` (45°) | Apuntando a un canto se permiten 45° más de inclinación (la bisectriz): con el nivel Medio, hasta 59,5°. | Provisional | A | |
+| CA-05 | `data/evaluacion/por_defecto.tres` · `distancia_canto_m` | `0.01` (1 cm) | Una muestra «apunta a un canto» si su punto de impacto está a menos de 1 cm del borde de la pieza. También une la franja del canto a la zona de al lado. | Provisional | A | |
 
 ## Apéndice A. Otros valores provisionales (sin la marca exacta)
 

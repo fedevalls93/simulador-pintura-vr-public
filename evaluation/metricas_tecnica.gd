@@ -6,6 +6,10 @@ extends RefCounted
 ## Las medias son ponderadas por tiempo (cada muestra pesa lo que dura) y solo
 ## cuentan los instantes en que sale pintura y la pistola apunta a la pieza.
 ##
+## Ángulo en los cantos: un canto se pinta en la bisectriz, a ~45° de la cara y del
+## canto. En las muestras que apuntan a un canto (en_canto, de CantosMapa) el ángulo que
+## cuenta es lo que pasa de criterios.angulo_extra_canto_grados (ver angulo_evaluado).
+##
 ## Solape entre dos pasadas paralelas consecutivas:
 ##   solape = 1 − separación / anchura de la franja
 ## (50 % = cada pasada cubre la mitad de la anterior). Solo entre pasadas de la
@@ -44,8 +48,11 @@ static func duraciones(muestras: Array[TelemetriaPistola], criterios: CriteriosE
 ##              "indices": PackedInt32Array de sus muestras)
 ##   "pasada_de_muestra": PackedInt32Array (índice de pasada de cada muestra o −1)
 ##   "eventos_gatillo": Array[Dictionary] {tipo: "arranque"/"parada", indice, tiempo_s, sobre_pieza}
+##   "en_canto": el en_canto recibido (para juzgar el ángulo igual en los defectos)
+## en_canto: 1 en las muestras que apuntan a un canto (CantosMapa.muestras_en_canto);
+## vacío = ninguna.
 static func calcular(muestras: Array[TelemetriaPistola], dts: PackedFloat32Array,
-		criterios: CriteriosEvaluacion, pistola: FichaPistola) -> Dictionary:
+		criterios: CriteriosEvaluacion, pistola: FichaPistola, en_canto: PackedByteArray = PackedByteArray()) -> Dictionary:
 	var resumen := {}
 	var dist := _Estadistica.new()
 	var vel := _Estadistica.new()
@@ -67,7 +74,7 @@ static func calcular(muestras: Array[TelemetriaPistola], dts: PackedFloat32Array
 			continue
 		var d := m.distancia_superficie_m
 		var v := m.rapidez_m_s()
-		var a := absf(m.angulo_normal_grados)
+		var a := angulo_evaluado(m, i, en_canto, criterios)
 		dist.anadir(d, dt)
 		vel.anadir(v, dt)
 		ang.anadir(a, dt)
@@ -116,7 +123,7 @@ static func calcular(muestras: Array[TelemetriaPistola], dts: PackedFloat32Array
 	var pasada_de_muestra := PackedInt32Array()
 	pasada_de_muestra.resize(muestras.size())
 	pasada_de_muestra.fill(-1)
-	var pasadas := _detectar_pasadas(muestras, dts, criterios, pistola)
+	var pasadas := _detectar_pasadas(muestras, dts, criterios, pistola, en_canto)
 	for k in pasadas.size():
 		for i: int in pasadas[k]["indices"]:
 			pasada_de_muestra[i] = k
@@ -138,7 +145,18 @@ static func calcular(muestras: Array[TelemetriaPistola], dts: PackedFloat32Array
 		"pasadas": pasadas,
 		"pasada_de_muestra": pasada_de_muestra,
 		"eventos_gatillo": eventos,
+		"en_canto": en_canto,
 	}
+
+
+## Ángulo (grados) con el que se juzga la muestra i: el ángulo con la normal en una
+## cara; en un canto (en_canto[i] = 1), lo que pasa de angulo_extra_canto_grados
+## (pintar el canto en la bisectriz, a ~45°, cuenta como perpendicular).
+static func angulo_evaluado(m: TelemetriaPistola, i: int, en_canto: PackedByteArray, criterios: CriteriosEvaluacion) -> float:
+	var a := absf(m.angulo_normal_grados)
+	if i < en_canto.size() and en_canto[i] == 1:
+		return maxf(a - criterios.angulo_extra_canto_grados, 0.0)
+	return a
 
 
 ## Arranques (suelto → pulsado) y paradas (pulsado → suelto) del gatillo.
@@ -163,7 +181,7 @@ static func _eventos_gatillo(muestras: Array[TelemetriaPistola]) -> Array[Dictio
 ## pistola se mueve en una dirección. Un giro mayor que angulo_cambio_pasada_grados
 ## (p. ej. el zigzag sin soltar el gatillo) o soltar el gatillo empieza otra pasada.
 static func _detectar_pasadas(muestras: Array[TelemetriaPistola], dts: PackedFloat32Array,
-		criterios: CriteriosEvaluacion, pistola: FichaPistola) -> Array[Dictionary]:
+		criterios: CriteriosEvaluacion, pistola: FichaPistola, en_canto: PackedByteArray) -> Array[Dictionary]:
 	var pasadas: Array[Dictionary] = []
 	var actual := PackedInt32Array()
 	var desplazamiento := Vector3.ZERO
@@ -172,7 +190,7 @@ static func _detectar_pasadas(muestras: Array[TelemetriaPistola], dts: PackedFlo
 		var m := muestras[i]
 		var hueco := i > 0 and m.tiempo_s - muestras[i - 1].tiempo_s > criterios.intervalo_maximo_muestra_s
 		if not m.gatillo_pulsado or hueco:
-			_cerrar_pasada(actual, muestras, dts, criterios, pistola, pasadas)
+			_cerrar_pasada(actual, muestras, dts, criterios, pistola, pasadas, en_canto)
 			actual = PackedInt32Array()
 			desplazamiento = Vector3.ZERO
 			if not m.gatillo_pulsado:
@@ -180,17 +198,17 @@ static func _detectar_pasadas(muestras: Array[TelemetriaPistola], dts: PackedFlo
 		var v := m.velocidad_m_s
 		if v.length() >= criterios.velocidad_minima_direccion_m_s:
 			if desplazamiento != Vector3.ZERO and v.normalized().dot(desplazamiento.normalized()) < coseno_cambio:
-				_cerrar_pasada(actual, muestras, dts, criterios, pistola, pasadas)
+				_cerrar_pasada(actual, muestras, dts, criterios, pistola, pasadas, en_canto)
 				actual = PackedInt32Array()
 				desplazamiento = Vector3.ZERO
 			desplazamiento += v * maxf(dts[i], 0.001)
 		actual.append(i)
-	_cerrar_pasada(actual, muestras, dts, criterios, pistola, pasadas)
+	_cerrar_pasada(actual, muestras, dts, criterios, pistola, pasadas, en_canto)
 	return pasadas
 
 
 static func _cerrar_pasada(indices: PackedInt32Array, muestras: Array[TelemetriaPistola], dts: PackedFloat32Array,
-		criterios: CriteriosEvaluacion, pistola: FichaPistola, pasadas: Array[Dictionary]) -> void:
+		criterios: CriteriosEvaluacion, pistola: FichaPistola, pasadas: Array[Dictionary], en_canto: PackedByteArray) -> void:
 	var sobre_pieza := PackedInt32Array()
 	for i: int in indices:
 		if muestras[i].apunta_a_pieza:
@@ -214,7 +232,7 @@ static func _cerrar_pasada(indices: PackedInt32Array, muestras: Array[Telemetria
 		var peso := maxf(dts[i], 0.0)
 		dist.anadir(m.distancia_superficie_m, peso)
 		vel.anadir(m.rapidez_m_s(), peso)
-		ang.anadir(absf(m.angulo_normal_grados), peso)
+		ang.anadir(angulo_evaluado(m, i, en_canto, criterios), peso)
 		franja.anadir(anchura_franja_m(m, direccion, pistola), peso)
 		centro += m.punto_impacto_m
 		normal += m.normal_superficie if m.normal_superficie != Vector3.ZERO else -m.direccion

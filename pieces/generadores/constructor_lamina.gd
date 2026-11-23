@@ -9,7 +9,10 @@ extends RefCounted
 ##     (superficie 1, con la trasera de la chapa),
 ##   - añade el grosor de la chapa: cara trasera y cantos en todos los bordes libres
 ##     (el contorno y los huecos, como una ventanilla). Una lámina cerrada (un
-##     cilindro) no tiene cantos en la costura,
+##     cilindro) no tiene cantos en la costura. El canto de la cara pintable también
+##     se pinta (en la realidad se pinta, y la pintura del abanico le llega): va en la
+##     superficie 0, con sus UV en una franja pegada al contorno de la isla UV de la
+##     cara (ver _uv_cantos) y con la normal de su redondeo (ver _anadir_cantos_pintables),
 ##   - añade cabezas de remache y piezas pequeñas (hojas y nudillos de bisagra,
 ##     cierres) con las UV proyectadas sobre la chapa que tapan,
 ##   - prepara la forma de colisión (chapa lisa, sin cabezas) y las mallas
@@ -58,6 +61,8 @@ var puntos_sujecion := PackedVector3Array()
 var radio_sujecion_m: float = 0.0
 
 var _espesor_m: float = 0.0
+## Radio del redondeo del canto (m): ver _anadir_cantos_pintables.
+var _radio_canto_m: float = 0.0
 # Cara exterior de la chapa.
 var _posiciones := PackedVector3Array()
 var _normales := PackedVector3Array()
@@ -80,8 +85,12 @@ var _remaches_m := PackedVector3Array()
 var _auxiliares: Array[Dictionary] = []
 
 
-func _init(espesor_m: float) -> void:
+## radio_canto_m: radio del redondeo de la arista exterior de los cantos (los cantos
+## de las piezas reales están desbarbados; FichaPieza.parametros_generador
+## "radio_canto_m"). 0 = arista viva.
+func _init(espesor_m: float, radio_canto_m: float) -> void:
 	_espesor_m = espesor_m
+	_radio_canto_m = clampf(radio_canto_m, 0.0, espesor_m)
 
 
 ## Añade un vértice de la cara exterior. Devuelve su índice.
@@ -347,6 +356,9 @@ func construir(metros_por_uv: float, centrar: bool = false) -> PiezaGenerada:
 		indices_chapa += 3
 	for indice in _cabeza_indices:
 		st.add_index(usados + indice)
+	var aristas := _aristas_libres()
+	resultado.vertices_sin_cantos = usados + _cabeza_posiciones.size()
+	_anadir_cantos_pintables(st, caras, aristas, usados + _cabeza_posiciones.size(), metros_por_uv)
 	if usados == 0:
 		push_error("ConstructorLamina: la pieza no tiene ninguna cara pintable.")
 	st.generate_tangents()
@@ -355,7 +367,7 @@ func construir(metros_por_uv: float, centrar: bool = false) -> PiezaGenerada:
 	resultado.indices_rejilla = indices_chapa
 	resultado.area_pintable_m2 = area + _area_extra_cabezas
 
-	# Superficie 1: lo que no se pinta, trasera y cantos.
+	# Superficie 1: lo que no se pinta: trasera y cantos de las partes no pintables.
 	var st_resto := SurfaceTool.new()
 	st_resto.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for t in _pintables.size():
@@ -371,7 +383,7 @@ func construir(metros_por_uv: float, centrar: bool = false) -> PiezaGenerada:
 		_triangulo_suave(st_resto, caras,
 			[_cabeza_resto_posiciones[k], _cabeza_resto_posiciones[k + 1], _cabeza_resto_posiciones[k + 2]],
 			[_cabeza_resto_normales[k], _cabeza_resto_normales[k + 1], _cabeza_resto_normales[k + 2]], false)
-	_anadir_cantos(st_resto, caras)
+	_anadir_cantos(st_resto, caras, aristas)
 	st_resto.commit(malla)
 	malla.surface_set_name(1, "trasera_y_resto")
 
@@ -470,35 +482,132 @@ func _indice_mas_centrado() -> int:
 	return mejor
 
 
-## Cantos de la chapa: una tira entre la cara exterior y la trasera en cada arista
-## que solo usa un triángulo (contorno de la pieza y bordes de los huecos).
-func _anadir_cantos(st: SurfaceTool, caras: PackedVector3Array) -> void:
+## Aristas libres de la cara exterior (las que solo usa un triángulo: contorno de la
+## pieza y bordes de los huecos). Cada una: {"desde", "hasta", "opuesto" (vértice del
+## triángulo que no está en la arista), "pintable" (si su triángulo se pinta),
+## "fuera" (dirección 3D del canto, hacia fuera de la chapa)}.
+func _aristas_libres() -> Array[Dictionary]:
 	var n := _posiciones.size()
-	# clave de arista -> [veces usada, desde, hasta, vértice opuesto]
-	var aristas := {}
+	# clave de arista -> [veces usada, desde, hasta, vértice opuesto, triángulo]
+	var usos := {}
 	for t in _pintables.size():
 		for v in 3:
 			var desde := _triangulos[t * 3 + v]
 			var hasta := _triangulos[t * 3 + (v + 1) % 3]
-			var opuesto := _triangulos[t * 3 + (v + 2) % 3]
 			var clave := mini(desde, hasta) * n + maxi(desde, hasta)
-			if aristas.has(clave):
-				aristas[clave][0] += 1
+			if usos.has(clave):
+				usos[clave][0] += 1
 			else:
-				aristas[clave] = [1, desde, hasta, opuesto]
-	for clave: int in aristas:
-		var arista: Array = aristas[clave]
-		if arista[0] != 1:
+				usos[clave] = [1, desde, hasta, _triangulos[t * 3 + (v + 2) % 3], t]
+	var resultado: Array[Dictionary] = []
+	for clave: int in usos:
+		var uso: Array = usos[clave]
+		if uso[0] != 1:
 			continue
-		var k0: int = arista[1]
-		var k1: int = arista[2]
+		var k0: int = uso[1]
+		var k1: int = uso[2]
 		var medio := (_posiciones[k0] + _posiciones[k1]) * 0.5
 		var fuera := (_posiciones[k1] - _posiciones[k0]).cross(_normales[k0] + _normales[k1]).normalized()
-		if fuera.dot(medio - _posiciones[arista[3]]) < 0.0:
+		if fuera.dot(medio - _posiciones[uso[3]]) < 0.0:
 			fuera = -fuera
-		var quad := [_posiciones[k0], _posiciones[k1], _trasera(k1), _trasera(k0)]
-		_triangulo_plano(st, caras, quad[0], quad[1], quad[2], fuera)
-		_triangulo_plano(st, caras, quad[0], quad[2], quad[3], fuera)
+		resultado.append({"desde": k0, "hasta": k1, "opuesto": uso[3], "pintable": _pintables[uso[4]] == 1,
+				"fuera": fuera})
+	return resultado
+
+
+## Cantos que no se pintan (los de las partes no pintables): una tira de sombreado
+## plano entre la cara exterior y la trasera, en la superficie 1.
+func _anadir_cantos(st: SurfaceTool, caras: PackedVector3Array, aristas: Array[Dictionary]) -> void:
+	for arista in aristas:
+		if arista["pintable"]:
+			continue
+		var k0: int = arista["desde"]
+		var k1: int = arista["hasta"]
+		var fuera: Vector3 = arista["fuera"]
+		_triangulo_plano(st, caras, _posiciones[k0], _posiciones[k1], _trasera(k1), fuera)
+		_triangulo_plano(st, caras, _posiciones[k0], _trasera(k1), _trasera(k0), fuera)
+
+
+## Cantos de la cara pintable, en la superficie 0 (índices desde `primero`).
+## Cada canto va de la arista exterior (k0, k1) a la trasera, con:
+##   - UV: la arista exterior tiene las UV de la cara; la trasera, esas UV desplazadas
+##     hacia fuera de la isla el grosor de la chapa (ver _uv_cantos). Así el canto
+##     sigue a la cara en el mapa de espesor, sin costura, con la misma densidad.
+##   - Normales del redondeo: un canto real está desbarbado (un radio pequeño, no una
+##     arista viva). En la arista exterior la normal es la bisectriz entre la de la
+##     cara y la del canto (45°), y pasa a ser la del canto a `_radio_canto_m` de
+##     profundidad (una fila de vértices más); de ahí a la trasera, la del canto. Así
+##     la pintura que llega en la bisectriz (pistola a 45°) le cae de frente al
+##     redondeo, y una pasada de frente a la cara (coseno 0 en el canto) solo alcanza
+##     el redondeo, no el canto plano. Con radio 0, arista viva: todo con la del canto.
+##     La geometría (posiciones y colisión) no cambia.
+func _anadir_cantos_pintables(st: SurfaceTool, caras: PackedVector3Array, aristas: Array[Dictionary],
+		primero: int, metros_por_uv: float) -> void:
+	var anchura_uv := _espesor_m / metros_por_uv if metros_por_uv > 0.0 else 0.0
+	var desplazamiento_uv := _uv_cantos(aristas)
+	# Filas del canto: fracción del grosor (0 = arista exterior, 1 = trasera) y si su normal es la bisectriz.
+	var filas := [[0.0, _radio_canto_m > 0.0]]
+	if _radio_canto_m > 0.0 and _radio_canto_m < _espesor_m:
+		filas.append([_radio_canto_m / _espesor_m, false])
+	filas.append([1.0, false])
+	var siguiente := primero
+	for arista in aristas:
+		if not arista["pintable"]:
+			continue
+		var fuera: Vector3 = arista["fuera"]
+		var vertices := []  # [posición, normal, uv]: dos por fila (k0 y k1)
+		for fila: Array in filas:
+			var f: float = fila[0]
+			for k: int in [arista["desde"], arista["hasta"]]:
+				var normal: Vector3 = (_normales[k] + fuera).normalized() if fila[1] else fuera
+				vertices.append([_posiciones[k] - _normales[k] * _espesor_m * f, normal,
+						_uvs[k] + (desplazamiento_uv[k] as Vector2) * anchura_uv * f])
+		for vertice: Array in vertices:
+			st.set_normal(vertice[1])
+			st.set_uv(vertice[2])
+			st.add_vertex(vertice[0])
+		for fila in filas.size() - 1:
+			var a := fila * 2
+			for tri: Array in [[a, a + 1, a + 3], [a, a + 3, a + 2]]:
+				var p: Array = [vertices[tri[0]][0], vertices[tri[1]][0], vertices[tri[2]][0]]
+				# Horario visto desde fuera (como _triangulo_suave).
+				var orden: Array = tri if (p[1] - p[0]).cross(p[2] - p[0]).dot(fuera) <= 0.0 else [tri[0], tri[2], tri[1]]
+				for v: int in orden:
+					st.add_index(siguiente + v)
+					caras.append(vertices[v][0])
+		siguiente += vertices.size()
+
+
+## Hacia dónde va en UV el canto de cada vértice del contorno (por unidad de anchura de
+## la franja): hacia fuera de la isla UV, perpendicular a cada arista. En un vértice donde
+## se juntan dos aristas va por la bisectriz y se alarga (inglete, como mucho ×2) para que
+## la franja tenga la misma anchura en las dos y no queden huecos ni solapes entre cantos.
+func _uv_cantos(aristas: Array[Dictionary]) -> Dictionary:
+	var direcciones := {}  # vértice -> Array de direcciones UV hacia fuera de sus aristas
+	for arista in aristas:
+		if not arista["pintable"]:
+			continue
+		var k0: int = arista["desde"]
+		var k1: int = arista["hasta"]
+		var tramo := _uvs[k1] - _uvs[k0]
+		var fuera_uv := Vector2(-tramo.y, tramo.x).normalized()
+		if fuera_uv.dot((_uvs[k0] + _uvs[k1]) * 0.5 - _uvs[arista["opuesto"]]) < 0.0:
+			fuera_uv = -fuera_uv
+		for k: int in [k0, k1]:
+			if not direcciones.has(k):
+				direcciones[k] = []
+			direcciones[k].append(fuera_uv)
+	var resultado := {}
+	for k: int in direcciones:
+		var suma := Vector2.ZERO
+		for d: Vector2 in direcciones[k]:
+			suma += d
+		var bisectriz := suma.normalized() if suma.length_squared() > 1e-12 else (direcciones[k][0] as Vector2)
+		var coseno := 1.0
+		for d: Vector2 in direcciones[k]:
+			coseno = minf(coseno, bisectriz.dot(d))
+		resultado[k] = bisectriz / maxf(coseno, 0.5)
+	return resultado
 
 
 ## Triángulo sin índices con una normal por vértice, orientado según las normales.

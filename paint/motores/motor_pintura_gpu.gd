@@ -597,7 +597,7 @@ func _calcular_factor_geometria() -> void:
 	var base := PackedFloat32Array([
 		0.0, float(FactorGeometria.radio_busqueda_texels(c, _lado_medio_m)), _lado_medio_m, c.espesor_arista_viva,
 		c.radio_referencia_arista_m, c.acumulacion_rincon_maxima, c.acumulacion_borde_libre, c.anchura_labio_borde_m,
-		c.adelgazamiento_canto, c.anchura_adelgazamiento_canto_m, 0.0, 0.0,
+		c.adelgazamiento_canto, c.anchura_adelgazamiento_canto_m, 1.0 / c.radio_minimo_arista_m, 0.0,
 	])
 	for fase in 2:
 		base[0] = float(fase)

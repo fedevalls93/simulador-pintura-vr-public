@@ -12,6 +12,7 @@ extends RefCounted
 ##   radio_horizontal_m       radio de curvatura en horizontal (m)
 ##   radio_vertical_m         radio de curvatura en vertical (m)
 ##   espesor_chapa_m          grosor de la chapa (m)
+##   radio_canto_m            radio del redondeo del canto de la chapa (ver ConstructorLamina)
 ##   lado_uv_m      (opcional) metros que ocupa el cuadrado UV completo
 ##   paso_malla_m   (opcional) separación máxima entre vértices (m), 0,01 por defecto
 
@@ -22,6 +23,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 	var radio_h := float(ConstructorRejilla.parametro(ficha, "radio_horizontal_m"))
 	var radio_v := float(ConstructorRejilla.parametro(ficha, "radio_vertical_m"))
 	var espesor := float(ConstructorRejilla.parametro(ficha, "espesor_chapa_m"))
+	var radio_canto := float(ConstructorRejilla.parametro(ficha, "radio_canto_m"))
 	var paso := float(ConstructorRejilla.parametro(ficha, "paso_malla_m", 0.01))
 	var desarrollo := Vector2(ancho, alto)
 	var lado := ConstructorRejilla.lado_uv(ficha, desarrollo)
@@ -51,5 +53,5 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 	var desplazamiento := Vector3(0.0, 0.0, -(caja.position.z + caja.end.z) * 0.5)
 	for k in posiciones.size():
 		posiciones[k] += desplazamiento
-	var constructor := ConstructorRejilla.new(posiciones, normales, uvs, valores_s.size(), valores_t.size(), espesor)
+	var constructor := ConstructorRejilla.new(posiciones, normales, uvs, valores_s.size(), valores_t.size(), espesor, radio_canto)
 	return constructor.construir(lado)

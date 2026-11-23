@@ -30,6 +30,10 @@ solape_tolerancia_pct = 15.0
 solape_tolerancia_superior_pct = 20.0
 ; PENDIENTE VALIDAR (Fede): perpendicular ±10°.
 angulo_maximo_grados = 10.0
+; PENDIENTE VALIDAR (Fede): un canto se pinta con la pistola en la bisectriz, a ~45° de la cara y del canto.
+; Apuntando a menos de 1 cm del borde de la pieza se permiten 45° más (Medio: hasta 59,5°; Fácil: 60°).
+angulo_extra_canto_grados = 45.0
+distancia_canto_m = 0.01
 ; PENDIENTE VALIDAR (Fede): descuelgue si la película HÚMEDA de una mano supera ~2× la húmeda objetivo de
 ; esa mano (CLAUDE.md). Es el umbral de una superficie vertical con la viscosidad de referencia: paint/ lo
 ; sube en superficies inclinadas y lo baja con productos poco viscosos (data/ajustes_pintura/). Es física:

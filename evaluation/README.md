@@ -18,7 +18,8 @@ Explicación para Fede (qué mide, cómo se calcula la nota, dónde están los i
 | Fichero | Qué es |
 |---|---|
 | `evaluador.gd` | `Evaluador.evaluar(sesion, mapa)`: función pura que lo calcula todo. Antes pone en los criterios la **velocidad correcta** con el equipo con que se pintó (`con_velocidad_correcta`, de `core/velocidad_correcta.gd`): la ventana de velocidad de la nota es esa velocidad ± el % del nivel. |
-| `zonas_mapa.gd` | `ZonasMapa`: la zona de cada texel, sacada de las zonas de la ficha de la pieza (`ZonaEvaluacion.rasterizar`). |
+| `zonas_mapa.gd` | `ZonasMapa`: la zona de cada texel, sacada de las zonas de la ficha de la pieza (`ZonaEvaluacion.rasterizar`); la franja de los cantos toma la zona de al lado. |
+| `cantos_mapa.gd` | `CantosMapa`: distancia de cada texel al borde de la pieza y qué muestras apuntaban a un canto (para juzgar el ángulo de 45° del canto). |
 | `datos_sesion_evaluacion.gd` | `DatosSesionEvaluacion`: fichas (con los criterios), alumno, intento, telemetría y pintura emitida. |
 | `resultado_evaluacion_completo.gd` | `ResultadoEvaluacionCompleto extends ResultadoEvaluacion`: añade alumno, nivel, zonas, pasadas e imagen del informe. |
 | `metricas_espesor.gd` | Espesor medio/mín/máx/desviación y % en tolerancia, sin cubrir, bajo, sobrecargado, por zona (ponderado por área). |
@@ -93,7 +94,8 @@ Es el `MapaEspesor` de core/ (`core/tipos/mapa_espesor.gd`), el mismo que produc
 
 Las de la ficha de la pieza (`FichaPieza.zonas`): cada una con su `peso` en la nota y si es
 `critica`. Donde se solapan cuenta la última de la lista (la ficha pone primero la general y
-después bordes, nervio, remaches…). Los texels de la pieza fuera de toda zona van a "resto".
+después bordes, nervio, remaches…). Los texels de la pieza fuera de toda zona van a "resto", salvo la franja de los
+cantos (ver *Cantos*).
 
 ### Criterios
 
@@ -153,3 +155,22 @@ gravedad (área y densidad) × peso de la zona. Los tres valores de agrupación 
 La **boquilla sucia** (abanico torcido) no es un defecto nuevo: la carga irregular sale por las métricas de siempre y a la causa de la falta o el exceso
 de espesor se le añade *«abanico torcido (boquilla sucia); no hiciste la prueba de abanico»* (`paso = "probeta"`). El informe (JSON y CSV) lleva los pasos
 `purga`, `limpieza` y `probeta` (`EstadoRutina.a_diccionario()`), y la pantalla de resultados sus líneas (`lineas_pistola()`).
+
+## Cantos (23 nov 2026)
+
+El canto de la chapa está en el mapa de espesor (pieces/ y paint/README.md, *Cantos*): una franja estrecha pegada al
+contorno de la cara.
+
+- **Cuenta como una zona normal** para cobertura, sin cubrir, espesor y defectos: `ZonasMapa.desde_pieza(…,
+  distancia_cantos_m)` une cada texel del canto (que cae justo fuera de los rectángulos de la ficha) a la zona del
+  texel de la cara más cercano, normalmente «bordes». No aparece una zona «resto». Un canto sin pintar sale como
+  «falta de cubrición» en los bordes.
+- **Ángulo:** un canto se pinta con la pistola en la bisectriz, a ~45° de la cara y del canto. Antes contaba como
+  pistola inclinada (máximo 10°), igual que en una cara. Ahora, en las muestras que apuntan a menos de
+  `distancia_canto_m` (1 cm) del borde de la pieza (`CantosMapa.muestras_en_canto`, con la distancia al borde libre
+  del mapa), el ángulo que se juzga es lo que pasa de `angulo_extra_canto_grados` (45°):
+  `MetricasTecnica.angulo_evaluado`. Así 45° en el canto cuenta como 0° y 60° como 15° (inclinada). El mismo ángulo
+  se usa para la media, el % correcto, cada pasada y la causa de los defectos («pistola inclinada»).
+- Valores en `data/evaluacion/por_defecto.tres` (PENDIENTE VALIDAR). Tests: `tests/evaluacion/test_cantos_evaluacion.gd`
+  (una pieza pintada bien con una pasada a 45° en cada canto no tiene zonas sin cubrir ni ángulo incorrecto; pintada
+  solo de frente, el canto queda sin cubrir).

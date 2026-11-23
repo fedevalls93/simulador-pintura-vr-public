@@ -22,6 +22,7 @@ extends RefCounted
 ##   pestana_m                  largo del tramo recto de cada pestaña
 ##   radio_plegado_m            radio interior aproximado de los plegados
 ##   espesor_chapa_m            grosor de la chapa
+##   radio_canto_m              radio del redondeo del canto de la chapa (ver ConstructorLamina)
 ##   filas_remaches_m           posiciones de las filas horizontales de remaches, medidas
 ##                              sobre la chapa desde el borde superior de la parte curva, lista
 ##   columnas_remaches_x_m      posiciones de las filas verticales (0 = centro), lista
@@ -51,6 +52,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 	var pestana: float = p.call("pestana_m")
 	var radio_plegado: float = p.call("radio_plegado_m")
 	var espesor: float = p.call("espesor_chapa_m")
+	var radio_canto: float = p.call("radio_canto_m")
 	var paso_remache: float = p.call("remache_paso_m")
 	var diametro: float = p.call("remache_diametro_m")
 	var altura: float = p.call("remache_altura_m")
@@ -70,7 +72,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 	var uv_de := func(s: float, t: float) -> Vector2:
 		return ConstructorRejilla.uv_desarrollo(s, t, desarrollo, lado)
 
-	var lamina := ConstructorLamina.new(espesor)
+	var lamina := ConstructorLamina.new(espesor, radio_canto)
 	var xs := ConstructorRejilla.repartir(-ancho * 0.5, ancho * 0.5, paso)
 	var primero := seccion.extruir(lamina, xs, uv_de)
 	lamina.anadir_rejilla(primero, xs.size(), seccion.numero())

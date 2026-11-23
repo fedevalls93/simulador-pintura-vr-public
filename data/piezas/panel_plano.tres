@@ -45,10 +45,13 @@ espesor_seco_objetivo_um = 0.0
 espesor_seco_min_um = 0.0
 espesor_seco_max_um = 0.0
 ; Medidas en metros. Ver pieces/README.md (generador panel_plano).
+; PENDIENTE VALIDAR (Fede): radio_canto_m: cantos de la chapa desbarbados con un redondeo de 0,5 mm
+; (la pintura que llega a 45° le cae de frente; pintando solo de frente, el canto plano queda sin pintar).
 parametros_generador = {
 "alto_m": 0.4,
 "ancho_m": 0.6,
 "espesor_chapa_m": 0.002,
+"radio_canto_m": 0.0005,
 "lado_uv_m": 0.64
 }
 ; Provisional: altura cómoda del centro de la pieza (m); el alumno la ajusta en el menú.
