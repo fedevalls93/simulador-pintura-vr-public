@@ -31,6 +31,7 @@ extends RefCounted
 ##   labio_interior_m           lo que entra el labio por dentro (tramo recto)
 ##   alto_m                     anchura del capó medida sobre la chapa, de la bisagra a los cierres
 ##   espesor_chapa_m            grosor de la chapa
+##   radio_canto_m              radio del redondeo del canto de la chapa (ver ConstructorLamina)
 ##   bisagra_margen_m           del borde superior al eje de los nudillos
 ##   bisagra_nudillo_largo_m, bisagra_hueco_m, bisagra_nudillo_diametro_m
 ##   cierres_numero             número de cierres en el borde inferior
@@ -53,6 +54,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 		return float(ConstructorRejilla.parametro(ficha, clave, defecto))
 	var alto: float = p.call("alto_m")
 	var espesor: float = p.call("espesor_chapa_m")
+	var radio_canto: float = p.call("radio_canto_m")
 	var paso: float = p.call("paso_malla_m", 0.01)
 	var datos_meridiano := meridiano(p.call("longitud_m"), p.call("radio_delantero_m"),
 		p.call("radio_maximo_m"), p.call("posicion_radio_maximo"), p.call("radio_trasero_m"),
@@ -69,7 +71,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 	var uv_de := func(s: float, t: float) -> Vector2:
 		return ConstructorRejilla.uv_desarrollo(s, t, desarrollo, lado)
 
-	var lamina := ConstructorLamina.new(espesor)
+	var lamina := ConstructorLamina.new(espesor, radio_canto)
 	var valores_t := ConstructorRejilla.repartir(0.0, alto, paso)
 	for t in valores_t:
 		for k in perfil.numero():

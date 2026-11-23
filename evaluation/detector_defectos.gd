@@ -573,6 +573,7 @@ static func _influencia(comp: Dictionary, mapa: MapaEspesor, sesion: DatosSesion
 	var pistola := sesion.pistola
 	var muestras := sesion.muestras
 	var pasada_de_muestra: PackedInt32Array = tecnica["pasada_de_muestra"]
+	var en_canto: PackedByteArray = tecnica.get("en_canto", PackedByteArray())
 	var r := {
 		"tiempo_s": 0.0, "peso": 0.0, "distancia_m": 0.0, "velocidad_m_s": 0.0, "angulo_grados": 0.0,
 		"momento_s": -1.0, "sin_gatillo_s": 0.0, "parada_s": 0.0, "parada_distancia_m": 0.0,
@@ -613,7 +614,9 @@ static func _influencia(comp: Dictionary, mapa: MapaEspesor, sesion: DatosSesion
 		r["peso"] = float(r["peso"]) + peso
 		r["distancia_m"] = float(r["distancia_m"]) + peso * m.distancia_superficie_m
 		r["velocidad_m_s"] = float(r["velocidad_m_s"]) + peso * m.rapidez_m_s()
-		r["angulo_grados"] = float(r["angulo_grados"]) + peso * absf(m.angulo_normal_grados)
+		# El ángulo como lo juzga la técnica (en un canto, lo que pasa de los ~45° de la bisectriz).
+		var angulo := MetricasTecnica.angulo_evaluado(m, i, en_canto, criterios)
+		r["angulo_grados"] = float(r["angulo_grados"]) + peso * angulo
 		if peso > peso_maximo:
 			peso_maximo = peso
 			r["momento_s"] = m.tiempo_s
@@ -625,7 +628,7 @@ static func _influencia(comp: Dictionary, mapa: MapaEspesor, sesion: DatosSesion
 			acum[0] += peso
 			acum[1] += peso * m.distancia_superficie_m
 			acum[2] += peso * m.rapidez_m_s()
-			acum[3] += peso * absf(m.angulo_normal_grados)
+			acum[3] += peso * angulo
 		# Parada: muestras seguidas casi quietas encima de la mancha.
 		if m.rapidez_m_s() < criterios.velocidad_parada_m_s:
 			if anterior_parado != i - 1:

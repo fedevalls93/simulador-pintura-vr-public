@@ -26,6 +26,7 @@ extends RefCounted
 ##   largo_m                    largo del tramo
 ##   arco_pintable_grados       arco que se pinta, centrado en el alumno (180 = media sección)
 ##   espesor_chapa_m            grosor del revestimiento
+##   radio_canto_m              radio del redondeo del canto de la chapa (ver ConstructorLamina)
 ##   cuadernas_x_m              posición de cada cuaderna a lo largo del eje (0 = centro), lista
 ##   remache_paso_m, remache_diametro_m, remache_altura_m   remaches de las cuadernas
 ##   ventanilla_x_m             centro de la ventanilla a lo largo del eje (0 = centro)
@@ -54,6 +55,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 	var radio: float = p.call("diametro_m") * 0.5
 	var largo: float = p.call("largo_m")
 	var espesor: float = p.call("espesor_chapa_m")
+	var radio_canto: float = p.call("radio_canto_m")
 	var paso: float = p.call("paso_malla_m", 0.025)
 	var paso_fino: float = p.call("paso_fino_m", 0.01)
 	var paso_remache: float = p.call("remache_paso_m")
@@ -95,7 +97,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 	var j1 := valores_t.find(hueco.end.y)
 	var j_pintable := valores_t.find(t_pintable)
 
-	var lamina := ConstructorLamina.new(espesor)
+	var lamina := ConstructorLamina.new(espesor, radio_canto)
 	for t in valores_t:
 		for s in valores_s:
 			var datos: Array = punto_de.call(s, t)

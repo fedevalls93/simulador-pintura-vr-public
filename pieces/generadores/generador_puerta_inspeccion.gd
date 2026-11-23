@@ -20,6 +20,7 @@ extends RefCounted
 ##   ancho_m, alto_m            medidas de la puerta
 ##   radio_esquina_m            radio de las esquinas
 ##   espesor_chapa_m            grosor de la chapa
+##   radio_canto_m              radio del redondeo del canto de la chapa (ver ConstructorLamina)
 ##   remaches_margen_m          distancia de la fila de remaches al borde
 ##   remache_paso_m, remache_diametro_m, remache_altura_m
 ##   bisagras_t_m               centro de cada bisagra medido desde el borde superior, lista
@@ -48,6 +49,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 	var alto: float = p.call("alto_m")
 	var radio_esquina: float = p.call("radio_esquina_m")
 	var espesor: float = p.call("espesor_chapa_m")
+	var radio_canto: float = p.call("radio_canto_m")
 	var margen_remaches: float = p.call("remaches_margen_m")
 	var paso_remache: float = p.call("remache_paso_m")
 	var diametro: float = p.call("remache_diametro_m")
@@ -72,7 +74,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 
 	# Rejilla central (a radio_esquina + un poco del borde) y anillos hasta el contorno.
 	var margen := radio_esquina + paso
-	var lamina := ConstructorLamina.new(espesor)
+	var lamina := ConstructorLamina.new(espesor, radio_canto)
 	var valores_s := ConstructorRejilla.repartir(margen, ancho - margen, paso)
 	var valores_t := ConstructorRejilla.repartir(margen, alto - margen, paso)
 	for t in valores_t:

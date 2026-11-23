@@ -23,6 +23,7 @@ extends RefCounted
 ##   espesor_morro_m            diámetro del morro
 ##   espesor_borde_salida_m     espesor del borde de salida
 ##   espesor_chapa_m            grosor de la chapa
+##   radio_canto_m              radio del redondeo del canto de la chapa (ver ConstructorLamina)
 ##   herrajes_x_m               posiciones de los herrajes de bisagra (0 = centro), lista
 ##   larguero_distancia_m       de la cresta (sobre la chapa) a la fila de remaches del larguero
 ##   costillas_x_m              posiciones de las costillas (filas de remaches de cuerda), lista
@@ -49,6 +50,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 	var espesor_morro: float = p.call("espesor_morro_m")
 	var espesor_salida: float = p.call("espesor_borde_salida_m")
 	var espesor: float = p.call("espesor_chapa_m")
+	var radio_canto: float = p.call("radio_canto_m")
 	var distancia_larguero: float = p.call("larguero_distancia_m")
 	var paso_remache: float = p.call("remache_paso_m")
 	var diametro: float = p.call("remache_diametro_m")
@@ -69,7 +71,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 	var uv_de := func(s: float, t: float) -> Vector2:
 		return ConstructorRejilla.uv_desarrollo(s, minf(t, t_pintable), desarrollo, lado)
 
-	var lamina := ConstructorLamina.new(espesor)
+	var lamina := ConstructorLamina.new(espesor, radio_canto)
 	var xs := ConstructorRejilla.repartir(-envergadura * 0.5, envergadura * 0.5, paso)
 	var primero := seccion.extruir(lamina, xs, uv_de)
 	var tipo := func(_i: int, j: int) -> int:

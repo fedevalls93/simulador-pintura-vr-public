@@ -106,6 +106,15 @@ exponente_pendiente_descuelgue = 0.5
 ; radio, ~56 %; en el plegado de 6 mm de las pestañas, ~89 %.
 espesor_arista_viva = 0.3
 radio_referencia_arista_m = 0.001
+; PENDIENTE VALIDAR (Fede): ningún canto ni pliegue de una pieza real es más vivo que 1 mm de radio
+; (cantos desbarbados). En el canto de la chapa queda así como mínimo el ~56 % del espesor (el «arista viva»
+; del 30 % solo se alcanzaría con radio 0). Sin este tope, el texel de la arista recibía menos pintura cuanto
+; más fino era el mapa (36 % de una pasada de frente con mapa de 512 frente a 50 % con 256).
+radio_minimo_arista_m = 0.001
+; PENDIENTE VALIDAR (Fede): una pasada a 45° del canto (pistola en la bisectriz, 15 cm) debe dejar en el canto,
+; en su arista y en la cara de al lado al menos el 50 % de lo que deja la misma pasada de frente en una cara plana
+; (lo comprueban los tests; la física da ~70 % en las caras, cos 45°, y algo menos en la arista).
+fraccion_minima_canto_45 = 0.5
 ; PENDIENTE VALIDAR (Fede): en un rincón cerrado se acumula hasta un 50 % más.
 acumulacion_rincon_maxima = 1.5
 ; PENDIENTE VALIDAR (Fede): junto al borde libre de la chapa, labio de +30 % en los 4 mm del borde.

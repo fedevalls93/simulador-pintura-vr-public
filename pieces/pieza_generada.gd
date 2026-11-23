@@ -8,8 +8,10 @@ extends RefCounted
 ##   - Superficie 0 de la malla = cara pintable, con UV únicas (sin solapes) en
 ##     [0, 1] y densidad de texel uniforme: 1 unidad UV = `metros_por_unidad_uv` m
 ##     en las dos direcciones. El mapa de espesor de paint/ vive en esas UV.
-##   - Superficie 1 = trasera, cantos y lo que no se pinta en esta práctica
-##     (UV = (-1, -1)).
+##     Los cantos de la chapa pintable también están en la superficie 0: sus UV
+##     son una franja estrecha pegada al contorno de la cara (ver ConstructorLamina).
+##   - Superficie 1 = trasera, cantos de las partes no pintables y lo que no se
+##     pinta en esta práctica (UV = (-1, -1)).
 
 ## Cómo se sujeta la pieza en el puesto (ver pieces/README.md, "Soportes").
 ## Caballete: brazo que la sujeta por detrás, en `anclaje_m` (cara trasera).
@@ -50,6 +52,10 @@ var remaches_m: PackedVector3Array = PackedVector3Array()
 ## remaches y otras piezas pequeñas con UV proyectadas). Sirve a los tests de
 ## densidad de texel.
 var indices_rejilla: int = 0
+## Número de vértices de la superficie 0 que no son de los cantos: los cantos de la
+## chapa (ver ConstructorLamina) van al final, después de la chapa y las cabezas.
+## Sirve a los tests de UV de la chapa y de las cabezas.
+var vertices_sin_cantos: int = 0
 ## Triángulos para la forma de colisión (3 vértices por triángulo, mismo sentido
 ## que la malla). Vacío = usar la malla entera. Sin cabezas de remache: el rayo
 ## de medida de gun/ ve la chapa lisa.

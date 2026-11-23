@@ -141,7 +141,8 @@ static func _evaluar_conjunto(r: ResultadoSistema, sistema: SistemaPintado, piez
 	var total := mapa.humedo_um
 	r.mapa = mapa
 	r.espesor_total_um = total
-	var zonas := ZonasMapa.desde_pieza(pieza, mapa) if pieza != null else ZonasMapa.desde_pieza(FichaPieza.new(), mapa)
+	var distancia_cantos := criterios.distancia_canto_m if criterios != null else 0.0
+	var zonas := ZonasMapa.desde_pieza(pieza if pieza != null else FichaPieza.new(), mapa, distancia_cantos)
 	var categorias := MetricasEspesor.clasificar(mapa, total, u)
 	var metricas := MetricasEspesor.calcular(mapa, total, categorias, zonas)
 	var t: Dictionary = metricas["total"]

@@ -24,7 +24,7 @@ var posicion_area := PackedFloat32Array()
 ## 4 floats por texel: normal global (x, y, z) y 1 si el texel tiene geometría, 0 si está vacío.
 var normal_valido := PackedFloat32Array()
 ## Superficies de la malla con UV pintables (las que tienen triángulos con área en UV).
-## Las de UV negativas o degeneradas (trasera y cantos de pieces/) no están.
+## Las de UV negativas o degeneradas (la trasera de pieces/) no están.
 var superficies_pintables := PackedInt32Array()
 
 ## Resúmenes ya calculados (lado medio, centro, normal media, caja): cada uno

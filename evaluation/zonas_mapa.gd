@@ -7,6 +7,11 @@ extends RefCounted
 ## pueden solaparse ("general" cubre toda la chapa y "bordes" solo una franja):
 ## cada texel se queda con la ÚLTIMA zona de la lista que lo contiene, por eso las
 ## fichas ponen primero la zona general y después las particulares.
+## Los cantos de la chapa (pieces/ConstructorLamina) están en el mapa como una franja
+## pegada al contorno de la cara, justo fuera de los rectángulos de las zonas: cada
+## texel de canto se queda con la zona del texel de la cara más cercano (a menos de
+## `distancia_cantos_m`), así el canto del borde cuenta en la zona "bordes" como el
+## borde mismo (cobertura, sin cubrir…).
 ## Los texels de la pieza que no caen en ninguna zona van a una zona "resto"
 ## (peso 1, no crítica) que solo existe si hace falta.
 
@@ -22,8 +27,10 @@ var indices := PackedByteArray()
 var zonas: Array[ZonaEvaluacion] = []
 
 
-## Zonas de la pieza sobre un mapa de espesor.
-static func desde_pieza(pieza: FichaPieza, mapa: MapaEspesor) -> ZonasMapa:
+## Zonas de la pieza sobre un mapa de espesor. distancia_cantos_m: hasta qué distancia
+## (m) un texel fuera de las zonas de la ficha se une a la zona más cercana (los cantos;
+## CriteriosEvaluacion.distancia_canto_m). 0 = no se une ninguno.
+static func desde_pieza(pieza: FichaPieza, mapa: MapaEspesor, distancia_cantos_m: float = 0.0) -> ZonasMapa:
 	var resultado := ZonasMapa.new()
 	var n := mapa.num_texels()
 	resultado.indices.resize(n)
@@ -42,6 +49,7 @@ static func desde_pieza(pieza: FichaPieza, mapa: MapaEspesor) -> ZonasMapa:
 		for i in n:
 			if mascara[i] >= 128 and mapa.area_m2[i] > 0.0:
 				resultado.indices[i] = z
+	resultado._unir_cantos(mapa, distancia_cantos_m)
 	var resto := -1
 	for i in n:
 		if mapa.area_m2[i] > 0.0 and resultado.indices[i] == SIN_PIEZA:
@@ -50,6 +58,40 @@ static func desde_pieza(pieza: FichaPieza, mapa: MapaEspesor) -> ZonasMapa:
 				resto = resultado.zonas.size() - 1
 			resultado.indices[i] = resto
 	return resultado
+
+
+## Texels con área sin zona a menos de distancia_m (en pasos de texel) de uno con zona:
+## toman la zona de ese (crecimiento por capas desde las zonas, con los 8 vecinos para
+## que las esquinas del canto lleguen igual que los lados).
+func _unir_cantos(mapa: MapaEspesor, distancia_m: float) -> void:
+	if distancia_m <= 0.0 or mapa.ancho <= 0 or mapa.alto <= 0 or mapa.tamano_m.x <= 0.0 or mapa.tamano_m.y <= 0.0:
+		return
+	var lado_m := 0.5 * (mapa.tamano_m.x / mapa.ancho + mapa.tamano_m.y / mapa.alto)
+	var pasos := floori(distancia_m / lado_m)
+	var frente := PackedInt32Array()
+	for i in indices.size():
+		if indices[i] != SIN_PIEZA:
+			frente.append(i)
+	for paso in pasos:
+		var siguiente := PackedInt32Array()
+		var nuevos := {}
+		for i in frente:
+			var x := i % mapa.ancho
+			@warning_ignore("integer_division")
+			var y := i / mapa.ancho
+			for vecino: Vector2i in [Vector2i(x + 1, y), Vector2i(x - 1, y), Vector2i(x, y + 1), Vector2i(x, y - 1),
+					Vector2i(x + 1, y + 1), Vector2i(x - 1, y + 1), Vector2i(x + 1, y - 1), Vector2i(x - 1, y - 1)]:
+				if vecino.x < 0 or vecino.y < 0 or vecino.x >= mapa.ancho or vecino.y >= mapa.alto:
+					continue
+				var j := mapa.indice(vecino.x, vecino.y)
+				if indices[j] == SIN_PIEZA and mapa.area_m2[j] > 0.0 and not nuevos.has(j):
+					nuevos[j] = indices[i]
+					siguiente.append(j)
+		if siguiente.is_empty():
+			return
+		for j: int in nuevos:
+			indices[j] = nuevos[j]
+		frente = siguiente
 
 
 ## Zona para los texels de la pieza que no están en ninguna zona de la ficha.

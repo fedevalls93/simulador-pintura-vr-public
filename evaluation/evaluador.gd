@@ -40,7 +40,7 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 	_identificacion(r, sesion)
 
 	# 1. Resultado: mapa de espesor, por zonas de la ficha de la pieza.
-	var zonas := ZonasMapa.desde_pieza(sesion.pieza, mapa)
+	var zonas := ZonasMapa.desde_pieza(sesion.pieza, mapa, criterios.distancia_canto_m)
 	var umbrales := MetricasEspesor.umbrales(sesion.pieza, sesion.producto, criterios)
 	var seco := MetricasEspesor.espesor_seco(mapa, sesion.producto)
 	var categorias := MetricasEspesor.clasificar(mapa, seco, umbrales)
@@ -51,7 +51,8 @@ static func evaluar(sesion: DatosSesionEvaluacion, mapa: MapaEspesor) -> Resulta
 
 	# 2. Técnica: telemetría.
 	var dts := MetricasTecnica.duraciones(sesion.muestras, criterios)
-	var tecnica := MetricasTecnica.calcular(sesion.muestras, dts, criterios, sesion.pistola)
+	var en_canto := CantosMapa.muestras_en_canto(mapa, sesion.muestras, criterios.distancia_canto_m)
+	var tecnica := MetricasTecnica.calcular(sesion.muestras, dts, criterios, sesion.pistola, en_canto)
 	_volcar_tecnica(r, tecnica)
 	_humedo_y_seco(r, sesion, mapa, seco, umbrales)
 

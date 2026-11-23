@@ -27,6 +27,7 @@ extends RefCounted
 ##   remache_diametro_m       diámetro de la cabeza del remache
 ##   remache_altura_m         altura de la cabeza del remache
 ##   espesor_chapa_m          grosor de la chapa
+##   radio_canto_m            radio del redondeo del canto de la chapa (ver ConstructorLamina)
 ##   lado_uv_m      (opcional) metros que ocupa el cuadrado UV completo
 ##   paso_malla_m   (opcional) separación máxima entre vértices en tramos rectos, 0,01 por defecto
 
@@ -52,6 +53,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 	var remache_diametro: float = p.call("remache_diametro_m")
 	var remache_altura: float = p.call("remache_altura_m")
 	var espesor: float = p.call("espesor_chapa_m")
+	var radio_canto: float = p.call("radio_canto_m")
 	var paso: float = p.call("paso_malla_m", 0.01)
 
 	if espesor >= radio:
@@ -110,7 +112,7 @@ func generar(ficha: FichaPieza) -> PiezaGenerada:
 			posiciones.append(Vector3(seccion[k].x, alto * 0.5 - t, seccion[k].y - centro_z))
 			normales.append(Vector3(normales_seccion[k].x, 0.0, normales_seccion[k].y))
 			uvs.append(ConstructorRejilla.uv_desarrollo(arcos[k], t, desarrollo, lado))
-	var constructor := ConstructorRejilla.new(posiciones, normales, uvs, seccion.size(), valores_t.size(), espesor)
+	var constructor := ConstructorRejilla.new(posiciones, normales, uvs, seccion.size(), valores_t.size(), espesor, radio_canto)
 
 	# 4. Remaches sobre el alma plana.
 	var s_remaches := _arco_en_x(seccion, arcos, remaches_x)

@@ -78,11 +78,14 @@ espesor_seco_min_um = 0.0
 espesor_seco_max_um = 0.0
 ; Medidas en metros. Ver pieces/README.md (generador compuerta_tren).
 ; PENDIENTE VALIDAR (Fede): medidas de una pieza típica de avioneta o regional.
+; PENDIENTE VALIDAR (Fede): radio_canto_m: cantos de la chapa desbarbados con un redondeo de 0,5 mm
+; (la pintura que llega a 45° le cae de frente; pintando solo de frente, el canto plano queda sin pintar).
 parametros_generador = {
 "alto_m": 0.42,
 "ancho_m": 0.7,
 "columnas_remaches_x_m": [-0.32, 0.32],
 "espesor_chapa_m": 0.0012,
+"radio_canto_m": 0.0005,
 "filas_remaches_m": [0.14, 0.28],
 "herrajes_x_m": [-0.22, 0.22],
 "lado_uv_m": 0.735,

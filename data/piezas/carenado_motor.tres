@@ -90,6 +90,8 @@ espesor_seco_min_um = 0.0
 espesor_seco_max_um = 0.0
 ; Medidas en metros. Ver pieces/README.md (generador carenado_motor).
 ; PENDIENTE VALIDAR (Fede): medidas de una pieza típica de avioneta o regional.
+; PENDIENTE VALIDAR (Fede): radio_canto_m: cantos de la chapa desbarbados con un redondeo de 0,5 mm
+; (la pintura que llega a 45° le cae de frente; pintando solo de frente, el canto plano queda sin pintar).
 parametros_generador = {
 "alto_m": 0.8,
 "bisagra_hueco_m": 0.004,
@@ -102,6 +104,7 @@ parametros_generador = {
 "cierres_margen_m": 0.02,
 "cierres_numero": 5,
 "espesor_chapa_m": 0.0012,
+"radio_canto_m": 0.0005,
 "labio_interior_m": 0.04,
 "lado_uv_m": 0.91,
 "longitud_m": 0.75,

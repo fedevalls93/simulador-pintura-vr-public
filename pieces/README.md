@@ -24,7 +24,10 @@ Solo una **forma** nueva de pieza necesita un generador nuevo (un script).
 - Origen en el centro; la cara que se pinta mira a **+Z** (hacia el alumno); X derecha, Y arriba. Metros.
 - **Superficie 0** de la malla = cara pintable, con UV únicas en [0, 1] y **densidad de texel
   uniforme**: 1 unidad UV = `lado_uv_m` metros en U y en V. La pieza queda centrada en el cuadrado UV.
-- **Superficie 1** = trasera, cantos y lo que no se pinta en esa práctica (UV = (-1, -1)).
+- Los **cantos** de la chapa pintable (el grosor) también están en la superficie 0: sus UV son una franja del ancho
+  del grosor pegada al contorno de la cara, por fuera, y tienen un redondeo de `radio_canto_m` en la arista exterior
+  (normales de la bisectriz a la del canto). Se pintan y se evalúan (ver paint/README.md, *Cantos*).
+- **Superficie 1** = trasera, cantos de las partes no pintables y lo que no se pinta en esa práctica (UV = (-1, -1)).
 - UV (0, 0) es la esquina superior izquierda vista de frente (convención de Godot).
 - Colisión: `StaticBody3D` con la forma exacta de la malla en la **capa de física 2, "piezas"**
   (`PiezaMontada.CAPA_FISICA_PIEZAS`), que es la única con la que choca el rayo de medida de gun/.
@@ -32,7 +35,8 @@ Solo una **forma** nueva de pieza necesita un generador nuevo (un script).
 ## Generadores (`generadores/generador_<nombre>.gd`)
 
 Cada uno tiene `generar(ficha) -> PiezaGenerada`. Parámetros en `parametros_generador` (metros).
-Todos aceptan `espesor_chapa_m`, `lado_uv_m` (opcional) y `paso_malla_m` (opcional, 0,01).
+Todos aceptan `espesor_chapa_m`, `radio_canto_m` (redondeo del canto, 0,5 mm en todas las fichas, PENDIENTE VALIDAR),
+`lado_uv_m` (opcional) y `paso_malla_m` (opcional, 0,01).
 
 | Generador | Pieza | Parámetros propios |
 |---|---|---|

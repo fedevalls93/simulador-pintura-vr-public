@@ -15,6 +15,9 @@ extends RefCounted
 ##     convexa:  1 − (1 − espesor_arista_viva) · (1 − e^(−κ·R))
 ##     cóncava:  1 + (acumulacion_rincon − 1) · (1 − e^(−|κ|·R))
 ##   con R = radio_referencia_arista_m. Plano: exactamente 1.
+##   κ se limita a ±1 / radio_minimo_arista_m: en el mapa se mide sobre un texel, así
+##   que una arista dibujada sin radio (el canto de la chapa) daría una κ que crece con
+##   la resolución y un canto cada vez más vacío. Ninguna arista real es más viva.
 ## - Borde libre (donde se acaba la chapa: texels con un vecino fuera de la pieza),
 ##   según la distancia s al canto:
 ##     perfil(s) = 1 − adelgazamiento · (1 − smoothstep(0, anchura_adelgazamiento, s))
@@ -129,7 +132,9 @@ static func _valido(geometria: MapaGeometria, x: int, y: int) -> bool:
 			and geometria.tiene_geometria(geometria.indice(x, y))
 
 
-static func factor_curvatura(kappa: float, c: ConfiguracionMotor) -> float:
+static func factor_curvatura(kappa_medida: float, c: ConfiguracionMotor) -> float:
+	var kappa_maxima := 1.0 / c.radio_minimo_arista_m
+	var kappa := clampf(kappa_medida, -kappa_maxima, kappa_maxima)
 	if kappa >= 0.0:
 		return 1.0 - (1.0 - c.espesor_arista_viva) * PeliculaHumeda.uno_menos_exp(kappa * c.radio_referencia_arista_m)
 	return 1.0 + (c.acumulacion_rincon_maxima - 1.0) * PeliculaHumeda.uno_menos_exp(-kappa * c.radio_referencia_arista_m)

@@ -66,8 +66,8 @@ func _vertices_cabezas(id: String) -> PackedInt32Array:
 	var maximo := -1
 	for k in chapa:
 		maximo = maxi(maximo, k)
-	var posiciones: PackedVector3Array = _arrays(id)[Mesh.ARRAY_VERTEX]
-	return PackedInt32Array(range(maximo + 1, posiciones.size()))
+	# Después de las cabezas van los cantos de la chapa (PiezaGenerada.vertices_sin_cantos).
+	return PackedInt32Array(range(maximo + 1, (_generadas[id] as PiezaGenerada).vertices_sin_cantos))
 
 
 ## Área de los triángulos de la chapa pintable (m²).
