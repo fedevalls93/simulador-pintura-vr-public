@@ -185,7 +185,8 @@ func _pedir_mapa_cantos() -> void:
 			or criterios.resolucion_mapa_evaluacion <= 0:
 		return
 	_mapa_cantos_pedido = true
-	EventBus.lectura_mapa_lista.connect(_al_recibir_mapa_cantos, CONNECT_ONE_SHOT)
+	if not EventBus.lectura_mapa_lista.is_connected(_al_recibir_mapa_cantos):
+		EventBus.lectura_mapa_lista.connect(_al_recibir_mapa_cantos, CONNECT_ONE_SHOT)
 	EventBus.lectura_mapa_pedida.emit(criterios.resolucion_mapa_evaluacion)
 
 
