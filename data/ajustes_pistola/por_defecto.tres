@@ -34,3 +34,17 @@ paso_presion_bar = 0.1
 amplitud_vibracion_maxima = 0.3
 ; Alcance del rayo de medida (no es un valor de pintura).
 alcance_rayo_m = 1.5
+; --- Barra de nivel del depósito (pegada a la taza, paralela a su eje; solo con la preparación: el depósito tiene límite) ---
+; PENDIENTE VALIDAR (Fede, con gafas): barra de 11 cm × 1,4 cm detrás de la taza (del lado de quien sujeta la pistola), a lo largo de su eje.
+; La taza de data/rutina/ tiene su boca a 16,8 cm por encima y 12 cm por detrás de la punta de la boquilla, 12,6 cm de alto y 3,9 cm de radio:
+; la barra va de 5 a 16 cm de alto, 4,6 cm por detrás del eje de la taza. Si se cambia la taza, hay que mover la barra.
+barra_nivel_centro_m = Vector3(0, 0.105, 0.166)
+barra_nivel_largo_m = 0.11
+barra_nivel_ancho_m = 0.014
+; PENDIENTE VALIDAR (Fede): verde con más de la mitad del depósito, amarilla entre el 50 % y el 20 %, roja por debajo del 20 %.
+barra_nivel_umbral_amarillo = 0.5
+barra_nivel_umbral_rojo = 0.2
+barra_nivel_color_verde = Color(0.25, 0.9, 0.35, 1)
+barra_nivel_color_amarillo = Color(1, 0.82, 0.1, 1)
+barra_nivel_color_rojo = Color(1, 0.22, 0.15, 1)
+barra_nivel_color_fondo = Color(0.08, 0.08, 0.1, 1)

@@ -180,15 +180,16 @@ func _vaso_sobre_la_copa(grados: float) -> Transform3D:
 	return _mano_para(id, mano0, Transform3D(base, mesa.boca_copa() + Vector3(0.0, 0.04, 0.0) - pico))
 
 
-## La izquierda bajo el orificio (lo tapa) o lejos, y su gatillo.
+## La izquierda bajo el orificio (lo tapa) o lejos, y su gatillo (que la copa no usa: el cronómetro va solo).
 func _izquierda(tapando: bool, gatillo := 0.0) -> EntradaMano:
 	var pose := Transform3D(Basis.IDENTITY, mesa.orificio_copa() + Vector3(0.0, -0.01, 0.0) if tapando else Vector3(5.0, 5.0, 5.0))
 	return EntradaMano.crear(&"izquierda", pose, 0.0, gatillo)
 
 
 ## Mide con la copa como en el taller: tapa el orificio con la izquierda, vierte el vaso en la copa hasta que rebosa, deja el vaso, espera
-## tapado `tapado_s`, suelta, arranca el cronómetro con el gatillo de la izquierda y lo para tras `parar_tras_s`.
-func _medir(previa: Dictionary, parar_tras_s: float, tapado_s := 1.2, temperatura := 20.0) -> Dictionary:
+## tapado `tapado_s` y suelta (el cronómetro arranca solo); espera `parar_tras_s` (se para solo al vaciarse). `gatillo`: aprieta además el
+## gatillo de la izquierda al soltar y al final (como el cronómetro manual de antes): no debe cambiar nada.
+func _medir(previa: Dictionary, parar_tras_s: float, tapado_s := 1.2, temperatura := 20.0, gatillo := 0.0) -> Dictionary:
 	mesa.abrir(epoxi, temperatura, false, previa)
 	var medidas: Array = []
 	mesa.medida_hecha.connect(func(medido: float, real: float, valida: bool, motivo: String) -> void:
@@ -202,11 +203,11 @@ func _medir(previa: Dictionary, parar_tras_s: float, tapado_s := 1.2, temperatur
 	# Deja el vaso (vuelve a su sitio) y espera con el orificio tapado.
 	for n in roundi(tapado_s / DT):
 		mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(true)])
-	# Suelta (destapa) y arranca el cronómetro con el gatillo de la izquierda.
-	mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(false, 1.0)])
+	# Suelta (destapa): el cronómetro arranca solo.
+	mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(false, gatillo)])
 	for n in roundi(parar_tras_s / DT):
 		mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(false)])
-	mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(false, 1.0)])
+	mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(false, gatillo)])
 	assert_eq(medidas.size(), 1, "una medida")
 	return medidas[0] if not medidas.is_empty() else {}
 
@@ -230,32 +231,39 @@ func test_con_el_taller_frio_el_hilo_dura_mas() -> void:
 	assert_almost_eq(mesa.viscosidad_actual_s(), 16.3, 0.1, "la propuesta: a 14 °C, 16,3 s")
 
 
-func test_tapado_menos_de_un_segundo_la_medida_no_vale() -> void:
-	# Se espera poco tapado tras dejar de verter; como al llenarse ya estaba tapado, cuenta todo el tiempo tapado: hay que destapar antes.
+## Copa automática: el gatillo no interviene en nada. Apretarlo al soltar, durante la medida o al final no arranca, no para ni anula: la medida
+## es la misma que sin tocarlo. Y en la mesa, soltar la copa sin llenarla avisa en el cuadro.
+func test_el_gatillo_no_interviene_en_la_medida_de_la_copa() -> void:
+	var sin := await _medir({"base": 300.0, "endurecedor": 100.0}, 14.05)
+	mesa.cerrar()
+	var con := await _medir({"base": 300.0, "endurecedor": 100.0}, 14.05, 1.2, 20.0, 1.0)
+	assert_true(con["valida"], str(con))
+	assert_almost_eq(float(con["medido"]), float(sin["medido"]), 0.0001, "con o sin gatillo, la misma medida")
+	# Gatillo apretado a mitad de la medida: tampoco cambia nada.
+	mesa.cerrar()
 	mesa.abrir(epoxi, 20.0, false, {"base": 300.0, "endurecedor": 100.0})
-	var medidas: Array = []
-	mesa.medida_hecha.connect(func(medido: float, real: float, valida: bool, motivo: String) -> void:
-			medidas.append({"valida": valida, "motivo": motivo}))
 	var mano := _vaso_sobre_la_copa(120.0)
-	# Destapado: lo que entra en la copa sale por el orificio.
-	for n in roundi(1.0 / DT):
-		mesa.procesar(DT, [EntradaMano.crear(&"derecha", mano, 1.0), _izquierda(false)])
-	assert_false(mesa.copa().esta_llena(), "destapada, la copa no se llena")
-	assert_true(mesa.copa().chorro_visible, "sale por el orificio")
-	# Tapa en el último momento: se llena y suelta enseguida.
 	var k := 0
 	while not mesa.copa().esta_llena() and k < roundi(20.0 / DT):
 		mesa.procesar(DT, [EntradaMano.crear(&"derecha", mano, 1.0), _izquierda(true)])
 		k += 1
-	var tapado_s := k * DT
-	if tapado_s >= cfg.segundos_tapado_minimo:
-		pass_test("con este caudal, llenar la copa ya lleva más de 1 s tapado: el caso se prueba en test_copa_viscosidad.gd")
-		return
-	mesa.procesar(DT, [EntradaMano.crear(&"derecha", mano, 0.0), _izquierda(false, 1.0)])
-	for n in roundi(20.0 / DT):
-		mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(false)])
-	mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(false, 1.0)])
-	assert_false(medidas[0]["valida"])
+	mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(false)])
+	assert_true(mesa.copa().midiendo(), "al soltarla llena, arranca solo")
+	for n in roundi(5.0 / DT):
+		mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0, 1.0), _izquierda(false, 1.0 if n % 20 < 10 else 0.0)])
+	assert_true(mesa.copa().midiendo(), "apretar gatillos no la para")
+	assert_true(mesa.copa().cronometro_corriendo)
+
+
+func test_soltar_la_copa_sin_llenarla_avisa_en_el_cuadro() -> void:
+	mesa.abrir(epoxi, 20.0, false, {"base": 300.0, "endurecedor": 100.0})
+	var mano := _vaso_sobre_la_copa(120.0)
+	for n in roundi(0.5 / DT):
+		mesa.procesar(DT, [EntradaMano.crear(&"derecha", mano, 1.0), _izquierda(true)])
+	assert_false(mesa.copa().esta_llena())
+	mesa.procesar(DT, [EntradaMano.crear(&"derecha", Transform3D.IDENTITY, 0.0), _izquierda(false)])
+	assert_false(mesa.copa().midiendo())
+	assert_eq(mesa.aviso_actual(), cfg.texto("copa_llena_rebosar"))
 
 
 func test_volcar_el_vaso_de_recogida_devuelve_la_copa_a_la_mezcla() -> void:

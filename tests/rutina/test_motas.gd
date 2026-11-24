@@ -83,11 +83,14 @@ func test_misma_cuenta_con_un_mapa_de_2048_y_de_512() -> void:
 # --- En el motor de pintura (CPU) ------------------------------------------------------------------
 
 ## Estado de la rutina con la pistola purgada `purga_ml` ml (3 ml = 1/e).
-func _estado(purga_ml: float, semilla := 777, ml_purga := 3.0, pedida := true) -> EstadoRutina:
+## Un estado con esa purga. Con la pieza limpia de polvo (trapo antiestático pasado) salvo que se pida lo contrario: aquí se prueban las motas de
+## la pistola; las del polvo, en test_trapo_antiestatico.gd.
+func _estado(purga_ml: float, semilla := 777, ml_purga := 3.0, pedida := true, antiestatico := true) -> EstadoRutina:
 	var e := EstadoRutina.new()
 	e.pedida = pedida
 	e.nivel = "medio"
 	e.aplicar_configuracion(cfg, Ayudas.pistola())
+	e.antiestatico_hecho = antiestatico
 	e.ml_purga = ml_purga
 	e.purga_ml = purga_ml
 	e.motas_semilla = semilla

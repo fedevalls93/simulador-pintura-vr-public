@@ -95,13 +95,15 @@ func test_en_el_pc_sigue_la_iluminacion_completa() -> void:
 const MAX_MALLAS_MESA := 18
 const MAX_TRIANGULOS_MESA := 3000
 ## Materiales de la mesa: de vértices (todo lo opaco, con las escalas, los niveles y las etiquetas de los botes como geometría), vidrio, líquido del
-## vaso (shader que ensancha el tronco de cono), el chorro (del líquido y de la purga: un solo material que cambia de color), el papel de la probeta
-## (con su textura de 64 × 32) y las bolas de las manos con la zona de agarre de la pistola (transparencia por tramado).
+## vaso (shader que ensancha el tronco de cono), el chorro (del líquido y de la purga: un solo material que cambia de color), el cartón de pruebas
+## (el material de pintura de paint/ en su cara y uno de cartón sin sombreado detrás; sustituye al papel de la probeta) y las bolas de las manos con la
+## zona de agarre de la pistola (transparencia por tramado).
 const MAX_MATERIALES_MESA := 7
 ## Etiquetas 3D (Label3D: no las cuenta CosteEscena): termómetro, cronómetro y cifras de Fácil, la barra de «limpio» de Fácil, las etiquetas planas de
 ## la botella de diluyente y la de disolvente, el cartel del pulsador, el cartel del gancho y el título y el texto de la guía (las de los botes
 ## redondos y las escalas del vaso son geometría). La propuesta (3.7) no limita las etiquetas: cada una es una llamada de dibujo en la pasada opaca.
-const MAX_ETIQUETAS_MESA := 10
+## 25 nov 2026: 10 → 11 con el cartel del pulsador «Cartón nuevo» (el cronómetro grande de la copa es el de antes, cambiado de sitio).
+const MAX_ETIQUETAS_MESA := 11
 ## Objetos con transparencia visibles a la vez (docs/propuesta-fase-3d.md, apartado 3.7): solo el vaso de mezcla. Los textos 3D van en la pasada opaca.
 const MAX_TRANSPARENTES_MESA := 1
 
@@ -198,7 +200,8 @@ func test_la_mesa_de_preparacion_cabe_en_el_presupuesto_de_las_pico() -> void:
 	assert_eq(con_mesa.particulas, antes.particulas, "ni una partícula más")
 	assert_eq(con_mesa.decals, antes.decals)
 	assert_eq(con_mesa.sondas_reflejos, antes.sondas_reflejos)
-	assert_eq(solo_mesa.materiales_por_pixel, 0, "los objetos de la mesa, sin sombreado")
+	# El cartón de pruebas se pinta con el material de la pieza (paint/, con luz: hay que ver el abanico como en la pieza); lo demás, sin sombreado.
+	assert_lte(solo_mesa.materiales_por_pixel, 1, "los objetos de la mesa, sin sombreado (salvo la pintura del cartón)")
 	assert_lte(_etiquetas_visibles(mesa), MAX_ETIQUETAS_MESA, "pocas etiquetas 3D")
 	assert_lte(_transparentes_visibles(mesa), MAX_TRANSPARENTES_MESA, "un solo objeto con transparencia a la vez (el vaso)")
 	assert_true((mesa.get_node("Chorro") as Node3D).visible, "el peor caso tiene el chorro a la vista")

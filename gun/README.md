@@ -20,6 +20,7 @@ No calcula la pintura depositada (eso es paint/) ni usa partículas físicas.
 | `calculos_pistola.gd` | `CalculosPistola`: cálculos puros (caudal, abanico, ángulo, vibración, reguladores). |
 | `calculador_velocidad.gd` | `CalculadorVelocidad`: velocidad de la boquilla suavizada en una ventana de tiempo. |
 | `grabacion_telemetria.gd` | `GrabacionTelemetria`: toda la telemetría de una sesión, por columnas; exporta CSV. |
+| `barra_nivel_deposito.gd` | `BarraNivelDeposito`: la barra de nivel del depósito, pegada a la taza (ver abajo). |
 
 ## El modelo 3D
 
@@ -189,8 +190,15 @@ Escucha:
 ## Depósito y gancho (rutina de preparación, fase 3d)
 
 - `establecer_deposito_ml(ml)` / `deposito_ml()` / `rellenar_deposito(ml)` / `deposito_vacio()`: con un número negativo, el depósito **no
-  tiene límite** (la práctica rápida, el modo feria y el tutorial). Con la rutina pedida, `GestorSesion` manda lo que el alumno ha mezclado
+  tiene límite** (el modo feria y el tutorial). Rellenar no pasa de lo que cabe (`EstadoRutina.capacidad_deposito_ml`). Con la rutina pedida, `GestorSesion` manda lo que el alumno ha mezclado
   (`EventBus.rutina_aplicada`): con el gatillo apretado se gasta lo que sale y, al acabarse, **sale solo aire**
   (`TelemetriaPistola.sin_pintura = true`, caudal 0, señal `deposito_vaciado`). `EventBus.deposito_rellenado` lo rellena pintando.
 - `establecer_colgada(bool)`: colgada del gancho de la mesa no sale pintura aunque se apriete el gatillo (la mesa la cuelga y la descuelga
   `core/principal.gd`).
+- **Barra de nivel** (`BarraNivelDeposito`, 25 nov 2026; sustituye al anillo que la mesa dibujaba en la boca de la taza): cuelga de
+  `PuntaBoquilla`, **pegada a la taza y paralela a su eje** (en ese sistema, y = eje de la taza), y se vacía según se gasta la pintura:
+  **verde** por encima de `barra_nivel_umbral_amarillo`, **amarilla** hasta `barra_nivel_umbral_rojo`, **roja** por debajo (sitio, medidas,
+  umbrales y colores en `data/ajustes_pistola/`, `PENDIENTE VALIDAR (Fede)`). Solo se ve con el depósito limitado. Con la mesa abierta enseña lo
+  que se lleva vertido (`mostrar_nivel_mesa(ml, capacidad)`, que conecta `core/principal.gd` a `ControladorRutina.deposito_cambiado`; con ml
+  negativo vuelve a lo de la pistola). Coste: **una malla** (dos cajas con color por vértice, de `MallasSimples`) y **un material** sin
+  sombreado; la malla solo se rehace al cambiar de escalón (100) o de color.

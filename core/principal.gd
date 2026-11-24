@@ -277,6 +277,11 @@ func _preparar_rutina() -> void:
 	rutina.purga_cambiada.connect(GestorSesion.registrar_purga)
 	rutina.limpieza_cambiada.connect(GestorSesion.registrar_limpieza)
 	rutina.probeta_cambiada.connect(GestorSesion.registrar_probeta)
+	rutina.antiestatico_cambiado.connect(GestorSesion.registrar_antiestatico)
+	# Con la mesa abierta, la barra de nivel de la pistola enseña lo que se vierte en su depósito.
+	rutina.deposito_cambiado.connect(pistola.mostrar_nivel_mesa)
+	# «Rellenar» con la pintura ya preparada repone el depósito lleno: GestorSesion pregunta cuánto queda.
+	GestorSesion.consulta_deposito_ml = pistola.deposito_ml
 	rutina.pistola_cogida.connect(_al_coger_pistola)
 	rutina.pistola_soltada.connect(_al_soltar_pistola)
 	# La pistola (gun/) manda su telemetría por el bus: la mesa cuenta lo que se purga en el cubo y lo que se echa en la probeta.
@@ -285,6 +290,7 @@ func _preparar_rutina() -> void:
 	rig.consulta_rutina_abierta = func() -> bool: return rutina.abierta
 	rig.establecer_consulta_boquilla_en_cubo(func() -> bool: return rutina.boquilla_en_cubo())
 	rig.establecer_consulta_orificio_copa(func() -> Vector3: return rutina.orificio_copa())
+	rig.establecer_consulta_punto_frotado(_punto_frotado_en_pieza)
 	GestorSesion.mesa_cambiada.connect(_al_cambiar_mesa)
 	rig.anclaje_herramienta_cambiado.connect(func(_a: Node3D) -> void: _colgar_pistola_si_hace_falta())
 	if GestorSesion.mesa_visible():
@@ -301,6 +307,7 @@ func _al_cambiar_mesa(visible_: bool) -> void:
 		return
 	if not visible_:
 		rutina.cerrar()
+		pistola.mostrar_nivel_mesa(-1.0, 0.0)
 		rig.activar_pistola_escritorio(false)
 		rig.activar_manos_escritorio(false)
 		pistola.establecer_colgada(false)
@@ -313,8 +320,13 @@ func _al_cambiar_mesa(visible_: bool) -> void:
 	if estado == null or producto == null:
 		return
 	rutina.colocar(_marco_del_puesto_de_preparacion(), rig.obtener_mano_pistola() == String(RigAlumno.MANO_DERECHA))
-	# La pistola y los ajustes de la práctica (con ellos se calcula la mancha de la probeta); en el relleno (pintando) no se purga ni se prueba.
-	rutina.configurar_equipo(GestorSesion.pistola, AjustesPintura.por_defecto())
+	# La pistola de la práctica (con ella se pinta el cartón de pruebas); en el relleno (pintando) no se purga ni se prueba.
+	rutina.configurar_equipo(GestorSesion.pistola)
+	# La cara de la pieza por la que se pasa el trapo antiestático (con la pieza en su sitio).
+	var pieza_montada := puesto.obtener_pieza()
+	var malla_pieza := pieza_montada.obtener_malla() if pieza_montada != null else null
+	rutina.establecer_pieza(TrapoAntiestatico.puntos_de_malla(malla_pieza.mesh if malla_pieza != null else null,
+			malla_pieza.global_transform if malla_pieza != null else Transform3D.IDENTITY, rutina.configuracion.puntos_cobertura_antiestatico))
 	rutina.establecer_presion(pistola.obtener_presion_bar())
 	rutina.establecer_pistola_permitida(not GestorSesion.mesa_rellenando())
 	rutina.establecer_modo_escritorio(not rig.es_vr())
@@ -323,11 +335,21 @@ func _al_cambiar_mesa(visible_: bool) -> void:
 	var previo := maxf(pistola.deposito_ml(), 0.0) if GestorSesion.mesa_rellenando() else 0.0
 	rutina.abrir(producto, estado.temperatura_c, estado.ayuda_visual, {"base": estado.base_ml, "endurecedor": estado.endurecedor_ml,
 			"diluyente": estado.diluyente_ml, "derramado": estado.derramado_ml, "mesa": estado.mesa_previa, "pistola": estado.previa_pistola(),
-			"deposito_previo_ml": previo})
+			"deposito_previo_ml": previo, "antiestatico": estado.antiestatico_cobertura})
 	_colgar_pistola_si_hace_falta()
 	rig.activar_manos_escritorio(true, rutina.altura_tapa_m())
 	if not rig.es_vr():
 		_encuadrar_mesa()
+
+
+## Sin gafas, con el trapo antiestático en la mano del ratón: dónde corta el rayo del cursor la pieza (o null). Así el trapo se pasa por la pieza
+## arrastrando el ratón sobre ella.
+func _punto_frotado_en_pieza(origen: Vector3, direccion: Vector3) -> Variant:
+	if rutina == null or not rutina.lleva_trapo_antiestatico(RigAlumno.MANO_DERECHA):
+		return null
+	var consulta := PhysicsRayQueryParameters3D.create(origen, origen + direccion * 20.0, 1 << (PiezaMontada.CAPA_FISICA_PIEZAS - 1))
+	var choque := get_world_3d().direct_space_state.intersect_ray(consulta)
+	return choque["position"] if not choque.is_empty() else null
 
 
 ## La pistola cuelga de su gancho mientras la mesa está abierta (y no sale pintura aunque se apriete el gatillo).

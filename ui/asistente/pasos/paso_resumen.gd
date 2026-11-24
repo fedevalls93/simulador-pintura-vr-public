@@ -1,7 +1,8 @@
 extends PasoAsistente
 ## Paso «Resumen»: una línea corta por cada paso anterior (nombre · dificultad · pieza · pintura y colores ·
-## productos · equipo). Tocar una línea lleva a su paso; Siguiente o Atrás allí vuelven aquí. «Empezar» (el botón
-## amarillo del asistente) entra al flujo de juego de siempre.
+## productos · equipo · preparación). Tocar una línea lleva a su paso; Siguiente o Atrás allí vuelven aquí. «Empezar»
+## (el botón amarillo del asistente) entra al flujo de juego de siempre. Si el asistente trae "extra_resumen" en su
+## contexto (la práctica rápida: la práctica del alumno anterior, la altura…), va debajo de las líneas.
 
 ## Id del paso -> botón de su línea.
 var lineas: Dictionary = {}
@@ -10,6 +11,7 @@ var lineas: Dictionary = {}
 func construir() -> void:
 	var pista_linea := ComponentesUI.etiqueta(texto("resumen_pista"), "Secundario")
 	add_child(pista_linea)
+	var fila: HBoxContainer = null
 	for k in ficha.numero_pasos():
 		var datos := ficha.paso(k)
 		if datos.id == ficha_paso.id:
@@ -22,7 +24,21 @@ func construir() -> void:
 		b.add_theme_font_size_override("font_size", TemaIndustrial.TAM_CUERPO)
 		b.pressed.connect(asistente.ir_desde_resumen.bind(k))
 		lineas[datos.id] = b
-		add_child(b)
+		# Las líneas cortas de ficha.resumen_misma_fila van en la fila de la anterior (con 8 pasos, el resumen cabe sin desplazar).
+		if fila != null and ficha.resumen_misma_fila.has(datos.id):
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			fila.add_child(b)
+			continue
+		fila = HBoxContainer.new()
+		fila.add_theme_constant_override("separation", 14)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fila.add_child(b)
+		add_child(fila)
+	var extra: Variant = asistente.contexto.get("extra_resumen")
+	if extra is Callable and (extra as Callable).is_valid():
+		var control: Variant = (extra as Callable).call()
+		if control is Control:
+			add_child(control)
 
 
 func listo() -> bool:
@@ -44,6 +60,8 @@ func linea(id: String) -> String:
 			return _texto_pintura()
 		"producto":
 			return _texto_productos()
+		"preparacion":
+			return texto("preparacion_%s" % eleccion.preparacion)
 		"equipo":
 			var pistola := eleccion.pistola()
 			return "%s · %s mm · %s bar" % [pistola.nombre if pistola != null else "—", FormatoUI.decimal(eleccion.boquilla_mm, 1),

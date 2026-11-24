@@ -223,21 +223,24 @@ func test_todas_las_piezas_se_pintan_evaluan_y_se_repiten() -> void:
 		return
 	final.boton_siguiente_alumno.pressed.emit()
 	await wait_physics_frames(1)
-	var rapida := _pantalla() as PantallaPracticaRapida
-	assert_not_null(rapida, "con práctica rápida solo pide el nombre")
+	var rapida := _pantalla() as AsistentePasos
+	assert_true(rapida != null and rapida.ficha.id == MenuSesion.ASISTENTE_PRACTICA_RAPIDA, "con práctica rápida, su asistente corto")
 	if rapida == null:
 		return
-	assert_true(rapida.boton_tutorial.visible, "desde la práctica rápida se llega al tutorial")
+	var menu := (_principal.get("interfaz") as InterfazSesion).menu
+	menu.eleccion_rapida.elegir_nombre("Siguiente Prueba")
+	rapida.ir_a(rapida.ficha.indice(MenuSesion.PASO_RESUMEN))
+	var resumen := rapida.find_child("ResumenPracticaRapida", true, false) as ResumenPracticaRapida
+	assert_not_null(resumen)
+	assert_true(resumen.boton_tutorial.visible, "desde la práctica rápida se llega al tutorial")
 	await wait_process_frames(3)
 	var panel := (_principal.get("interfaz") as InterfazSesion).panel
 	var tamano := Rect2(Vector2.ZERO, Vector2(panel.viewport.size))
-	for boton: Button in [rapida.boton_tutorial, rapida.boton_cambiar, rapida.boton_empezar]:
+	for boton: Button in [resumen.boton_tutorial, resumen.boton_cambiar, rapida.boton_aceptar]:
 		assert_true(tamano.encloses(boton.get_global_rect()),
 				"el botón '%s' cabe en el panel (%s en %s)" % [boton.text, boton.get_global_rect(), tamano.size])
 		assert_gte(boton.size.y, 56.0, "'%s' se puede pulsar con el rayo" % boton.text)
-	rapida.campo.text = "Siguiente Prueba"
-	rapida.campo.text_changed.emit(rapida.campo.text)
-	rapida.boton_tutorial.pressed.emit()
+	resumen.boton_tutorial.pressed.emit()
 	await wait_physics_frames(1)
 	assert_eq(GestorSesion.modo, GestorSesion.MODO_TUTORIAL)
 	assert_is(_pantalla(), PantallaTutorialPasos, "el menú enseña los pasos del tutorial")

@@ -18,7 +18,7 @@ func before_each() -> void:
 	mesa = ControladorRutina.new()
 	add_child_autofree(mesa)
 	mesa.colocar(Transform3D.IDENTITY, true)
-	mesa.configurar_equipo(Ayudas.pistola(), Ayudas.ajustes())
+	mesa.configurar_equipo(Ayudas.pistola())
 	mesa.abrir(epoxi, 20.0, false)
 	_t = 0.0
 

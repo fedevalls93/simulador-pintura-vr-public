@@ -273,6 +273,11 @@ func establecer_consulta_orificio_copa(consulta: Callable) -> void:
 	_escritorio.manos.consulta_orificio_copa = consulta
 
 
+## Sin gafas, con el trapo antiestático en la mano: dónde corta el cursor la pieza (ManosEscritorio.consulta_punto_frotado).
+func establecer_consulta_punto_frotado(consulta: Callable) -> void:
+	_escritorio.manos.consulta_punto_frotado = consulta
+
+
 ## Sin gafas: la otra mano tapa o destapa el orificio de la copa (tecla T). Con gafas no hace nada (se tapa con la mano).
 func alternar_tapar_copa_escritorio() -> void:
 	if not _es_vr:
@@ -303,7 +308,7 @@ func gatillo_bloqueado() -> bool:
 
 ## La mano (MANO_DERECHA o MANO_IZQUIERDA) como EntradaMano: dónde está, cómo se mueve y cuánto aprieta el agarre y el gatillo.
 ## Con gafas sale del mando (pose del mando, botón de agarre y gatillo). Sin gafas, de ratón y teclado (ManosEscritorio): la derecha
-## es la mano del ratón y la izquierda, el gatillo del cronómetro (espacio). Es lo que lee la rutina de preparación (rutina/).
+## es la mano del ratón y la izquierda solo tapa el orificio de la copa (tecla T). Es lo que lee la rutina de preparación (rutina/).
 func entrada_mano(mano: StringName) -> EntradaMano:
 	if not _es_vr:
 		return _escritorio.entrada_mano(mano)

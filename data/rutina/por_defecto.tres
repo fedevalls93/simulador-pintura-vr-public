@@ -21,9 +21,12 @@ umbral_coger = 0.7
 umbral_soltar = 0.3
 radio_agarre_m = 0.08
 segundos_volver_al_sitio = 0.3
+; PENDIENTE VALIDAR (Fede): el gatillo cuenta como apretado por encima de 0,5 para los pulsadores de la mesa («Empezar la mezcla de nuevo» y
+; «Cartón nuevo», con el rayo o junto a ellos). La copa NO usa el gatillo: su cronómetro va solo.
+umbral_gatillo_pulsador = 0.5
 
 ; --- Puesto de preparación (metros, respecto a la pared izquierda de la cabina y al cartel de titulaciones) ---
-; Decidido (cambio de la colocación de la cabina): TODO el puesto (la mesa, el gancho de la pistola, el cubo de purga, la probeta con su soporte y
+; Decidido (cambio de la colocación de la cabina): TODO el puesto (la mesa, el gancho de la pistola, el cubo de purga, el cartón de pruebas con su soporte y
 ; el sitio reservado del filtro de aire de la 3d-3) es UN bloque pegado a la pared izquierda, la de la puerta de personal, debajo del
 ; cartel de titulaciones (data/cabina/cartel.tres). Ya no depende del caballete: ni de la pieza, ni de la mano de la pistola.
 ; Marco del bloque: origen en el suelo bajo el centro de la mesa, +Z hacia el alumno (la normal de la pared, hacia dentro de la cabina) y
@@ -65,7 +68,7 @@ sitio_vaso_m = Vector2(0.08, 0.06)
 sitio_copa_m = Vector2(0.24, 0.06)
 ; Cuadro de la guía, el termómetro y el cronómetro: de pie al fondo de la tapa, de 30 × 28 cm con su centro a 24 cm de la tapa (arriba, el título y el texto
 ; de la guía; abajo, el termómetro a la izquierda y el cronómetro a la derecha). Su borde de arriba queda a 38 cm de la tapa, como el cuadro de antes (30 × 16 cm,
-; centro a 30 cm): así no tapa más a los paneles de la pared (tests/ui/comprobar_menus.gd) y no choca con el cubo ni con el soporte de la probeta.
+; centro a 30 cm): así no tapa más a los paneles de la pared (tests/ui/comprobar_menus.gd) y no choca con el cubo ni con el soporte del cartón.
 sitio_cuadro_m = Vector2(0.0, -0.2)
 altura_cuadro_m = 0.24
 tamano_cuadro_m = Vector2(0.3, 0.28)
@@ -161,7 +164,20 @@ textos = {
 "mano_izquierda": "IZQUIERDA",
 "deposito_lleno": "Depósito lleno: lo que eches de más se derrama",
 "sobrante": "te sobraron {ml} ml",
-"aviso_relleno": "Ve al puesto de preparación\nde la pared izquierda"
+"aviso_relleno": "Ve al puesto de preparación\nde la pared izquierda",
+"copa_llena_rebosar": "Llena la copa hasta que rebose",
+"copa_medicion_anulada": "Medición anulada, vuelve a llenar",
+"copa_midiendo": "Midiendo: no tapes el orificio",
+"boton_carton": "CARTÓN\nNUEVO",
+"carton_nuevo": "Cartón nuevo: en blanco otra vez",
+"antiestatico_hecho": "Pieza limpia de polvo",
+"antes_hecho_limpiar_pistola": "Se marca solo: purga la pistola en el cubo de la mesa (y límpiala con el trapo si viene sin limpiar).",
+"antes_hecho_antiestatico": "Se marca solo: coge el trapo antiestático (amarillo) de la mesa y pásalo por toda la cara de la pieza.",
+"antes_mezcla_preparada": "Pintura ya preparada (lo elegiste en «Preparación»): mezcla de la ficha, pistola llena, limpia y purgada y pieza limpia y antiestática. Para mezclar con las manos, elige «Mezclar en la mesa».",
+"antes_mezcla_sin_rutina": "En el modo feria y en el tutorial no hay que mezclar: el equipo sale como dice la ficha.",
+"antes_gesto_mezcla": "Coge los botes con el agarre y inclínalos sobre el vaso (cuanto más inclinas, más cae). Con el ratón: clic para coger, rueda para inclinar, Mayús + rueda para subir y bajar; R empieza de nuevo.",
+"antes_gesto_viscosidad": "Tapa el orificio de la copa con la mano libre, vierte el vaso hasta que rebose y suelta: el cronómetro arranca solo y se para cuando la copa se vacía (el gatillo no hace nada). Si la sueltas sin llenarla, no mide; si vuelves a tapar mientras mide, se anula. Con el ratón: T tapa y destapa, clic en el vaso y rueda para verter. Mira el termómetro.",
+"antes_gesto_abanico": "Haz la prueba en el cartón de la mesa: coge la pistola y una pasada o un disparo corto a 10–15 cm; verás el tamaño y la forma del abanico. Si sale torcido, limpia la boquilla. «Cartón nuevo» lo deja en blanco."
 }
 alto_letra_etiquetas_m = 0.012
 ; Nombre del producto en la etiqueta del bote de pintura (corto: cada letra enrollada en el bote cuesta ~18 triángulos). Si un producto no
@@ -218,13 +234,15 @@ segundos_minimos_sin_pintura = 0.5
 ; --- Copa de viscosidad (Ford 4, decisión 9: la de las fichas; si en clase se usa otra, hay que revisarlo) ---
 ; PENDIENTE VALIDAR (Fede): el orificio está tapado con la mano a menos de 4 cm de él. Se vierte la mezcla del vaso en la copa
 ; (como las latas en el vaso) hasta que rebosa por el canal; al retirar la mano sale el hilo, que dura la viscosidad de la mezcla en
-; segundos (100 ml a un caudal de 100 ml ÷ viscosidad). La medida vale si la copa rebosó, el orificio estuvo tapado al menos 1 s antes
-; de soltar y no se siguió vertiendo durante la medida. El cronómetro es el gatillo de la otra mano (se pulsa por encima de 0,5); una
-; medida es buena con un error de hasta 0,5 s. Tras cortarse el hilo caen gotas 0,8 s (6 por segundo). Taller y provisional.
+; segundos (100 ml a un caudal de 100 ml ÷ viscosidad). El cronómetro va SOLO (petición de Fede, nov 2026): arranca al soltar con la copa
+; llena hasta rebosar y se para al vaciarse; el gatillo no interviene. Soltar sin llenarla no mide (aviso) y volver a tapar mientras mide la
+; anula (aviso; los avisos se ven 3 s). Tras cortarse el hilo caen gotas 0,8 s (6 por segundo). Taller y provisional.
 distancia_tapar_orificio_m = 0.04
-segundos_tapado_minimo = 1.0
-umbral_gatillo_cronometro = 0.5
-error_maximo_medida_s = 0.5
+segundos_aviso_copa = 3.0
+; PENDIENTE VALIDAR (Fede, con gafas): el cronómetro grande, de pie sobre la copa (35 cm sobre la tapa, 6 cm detrás de la copa), con cifras de
+; 5 cm de alto: se lee desde donde se trabaja (a ~70 cm) sin acercarse.
+cronometro_sobre_copa_m = Vector3(0, 0.35, -0.06)
+alto_letra_cronometro_m = 0.05
 segundos_gotas = 0.8
 gotas_por_segundo = 6.0
 grosor_chorro_m = 0.006
@@ -234,7 +252,7 @@ devolver_copa_sola = false
 
 ; --- Escritorio (ratón y teclado, sin gafas) ---
 ; PENDIENTE VALIDAR (Fede): la mano del ratón flota a 6 cm de la tapa (se sube y se baja con Mayús + rueda, entre 2 y 55 cm
-; con pasos de 2 cm); la rueda inclina 5° por muesca hasta 120° a cada lado; el cronómetro es la barra espaciadora; un clic
+; con pasos de 2 cm); la rueda inclina 5° por muesca hasta 120° a cada lado; un clic
 ; que no coge nada se suelta solo a los 0,25 s para poder volver a intentarlo. Provisional.
 escritorio_altura_inicial_m = 0.06
 escritorio_altura_min_m = 0.02
@@ -244,24 +262,23 @@ escritorio_grados_por_muesca = 5.0
 ; Ctrl + rueda gira lo que se lleva sobre su eje vertical 15° por muesca (para leer las columnas del vaso, que dan la vuelta entera). Provisional.
 escritorio_grados_giro_vertical_por_muesca = 15.0
 escritorio_inclinacion_max_grados = 120.0
-escritorio_tecla_cronometro = "Space"
 escritorio_segundos_clic = 0.25
 
-; --- Cubo de purga, probeta y trapo (fase 3d-2: purgar, limpiar la pistola y prueba de abanico) ---
+; --- Cubo de purga, cartón de pruebas y trapo (fase 3d-2: purgar, limpiar la pistola y prueba de abanico) ---
 ; PENDIENTE VALIDAR (Fede): el cubo de purga (boca de 9 cm de radio, 22 cm de alto) está en el extremo de la tapa más cercano
-; a la pieza; la probeta (papel de enmascarar de 30 × 20 cm en un soporte vertical, a 8 cm de la tapa) al fondo a un lado, y el
-; trapo con disolvente en el borde de delante. Posiciones como las de las latas (x a lo largo, z hacia el alumno, origen en el centro
-; de la tapa, para quien tiene la pistola en la derecha; con la izquierda se espeja). Provisional: hay que probarlo con las gafas.
+; a la pieza; el cartón de pruebas (data/rutina/carton_pruebas.tres: 40 × 30 cm, de pie en un soporte con su borde de abajo a 10 cm de la tapa)
+; al fondo a un lado, con su pulsador «Cartón nuevo» en el borde de delante (al alcance de cualquiera de las dos manos), y el trapo con disolvente en el borde de delante. Posiciones como las de las latas
+; (x a lo largo, z hacia el alumno, origen en el centro de la tapa, para quien tiene la pistola en la derecha; con la izquierda se espeja).
+; El cartón se pinta con el MISMO sistema de pintura que la pieza (paint/): se ve el tamaño y la forma real del abanico a la distancia a la que se
+; dispara. Provisional: hay que probarlo con las gafas.
 sitio_cubo_m = Vector2(0.3, -0.14)
 radio_cubo_m = 0.09
 alto_cubo_m = 0.22
-sitio_probeta_m = Vector2(-0.25, -0.22)
-altura_probeta_m = 0.08
-tamano_probeta_m = Vector2(0.3, 0.2)
-; La mancha de la probeta se calcula en la CPU en una rejilla de 64 × 32 celdas (~5 mm por celda; 8 KB de textura) y se sube
-; a la textura cada 0,2 s. Es la única textura nueva de la fase (docs/propuesta-fase-3d.md, apartado 3.7).
-rejilla_probeta = Vector2i(64, 32)
-periodo_textura_probeta_s = 0.2
+ficha_carton = "res://data/rutina/carton_pruebas.tres"
+sitio_carton_m = Vector2(-0.22, -0.2)
+altura_carton_m = 0.1
+sitio_boton_carton_m = Vector2(0.15, 0.19)
+color_carton = Color(0.62, 0.48, 0.32, 1)
 sitio_trapo_m = Vector2(-0.18, 0.19)
 
 ; --- Purgar la pistola ---
@@ -290,9 +307,9 @@ frotado_minimo_m = 0.5
 velocidad_maxima_frotado_m_s = 1.0
 vibracion_frotado = 0.2
 
-; --- Prueba de abanico en la probeta ---
+; --- Prueba de abanico en el cartón de pruebas ---
 ; PENDIENTE VALIDAR (Fede): la prueba cuenta si la pasada o el disparo se hace a entre 8 y 20 cm (la distancia aceptable de
-; data/evaluacion/) con la pistola a menos de 10° de la perpendicular y echando al menos 0,3 ml sobre la probeta.
+; data/evaluacion/) con la pistola a menos de 10° de la perpendicular y echando al menos 0,3 ml hacia el cartón.
 distancia_minima_probeta_m = 0.08
 distancia_maxima_probeta_m = 0.2
 angulo_maximo_probeta_grados = 10.0
@@ -302,8 +319,8 @@ segundos_entre_pruebas_probeta = 0.5
 ; Decidido (decisión 3 de docs/propuesta-fase-3d.md): la boquilla sale sucia en 1 de cada 4 intentos en Medio y Difícil y nunca
 ; en Fácil (la feria no pide la rutina). La que se queda sucia por no limpiar la pistola en el intento anterior del mismo
 ; alumno sale en cualquier nivel (es su propio fallo). PENDIENTE VALIDAR (Fede): la asimetría del abanico es del 20 al 40 %
-; (un lado carga hasta un 30 % más y el otro un 30 % menos) y la mancha de la probeta se ve «torcida» con un reparto desigual
-; del 5 % o más entre sus dos lados (una boquilla limpia da ~0 %; con el 20 % de asimetría, ~6 %).
+; (un lado carga hasta un 30 % más y el otro un 30 % menos). Con una asimetría del 5 % o más, la mancha del cartón se anota «torcida» en el
+; informe (una boquilla limpia da 0; una sucia, del 20 % en adelante).
 probabilidad_boquilla_sucia = {
 "facil": 0.0,
 "medio": 0.25,
@@ -312,6 +329,17 @@ probabilidad_boquilla_sucia = {
 asimetria_boquilla_min = 0.2
 asimetria_boquilla_max = 0.4
 desviacion_mancha_torcida = 0.05
+
+; --- Trapo antiestático (último paso antes de pintar) ---
+; PENDIENTE VALIDAR (Fede): el trapo antiestático (atrapapolvo, amarillo) está en la tapa junto al trapo con disolvente. Se coge y se pasa por la cara de
+; la pieza: limpia lo que está a menos de 6 cm del trapo, y se da por hecho al cubrir el 80 % de la cara (medido en 300 puntos repartidos por ella;
+; frotando a más de velocidad_maxima_frotado_m_s cuenta igual: lo que cuenta es por dónde pasa). Sin pasarlo, la pieza
+; lleva polvo: se suma una carga de 0,3 a la de la pistola (el 30 % de los sitios posibles de motas sacan mota). Provisional.
+sitio_trapo_antiestatico_m = Vector2(-0.05, 0.19)
+radio_trapo_antiestatico_m = 0.06
+cobertura_antiestatico = 0.8
+puntos_cobertura_antiestatico = 300
+polvo_sin_antiestatico = 0.3
 
 ; --- Motas (defecto que sale con el chorro) ---
 ; Decidido «pequeñas» (decisión 6) / PENDIENTE VALIDAR (Fede): una mota es un grano de ~1 mm. Hay como mucho 3 sitios posibles
@@ -345,7 +373,7 @@ fraccion_marca_cumplida = 0.95
 ; --- Nivel legible: el líquido se lee con cualquier color de producto (arreglos de la mesa, 18 nov 2026, 2.ª tanda) ---
 ; PENDIENTE VALIDAR (Fede, con gafas): con pintura blanca no se veía hasta dónde llegaba el líquido. Ahora todo el líquido de la rutina (vaso,
 ; copa, vaso de recogida, depósito de la pistola y el chorro) se dibuja en un gris azulado oscuro, sea cual sea el color del producto (el color
-; del producto sigue en la etiqueta del bote, en la mancha de la probeta y en el chorro de la purga). Es opaco, no translúcido: la mesa solo
+; del producto sigue en la etiqueta del bote, en la mancha del cartón y en el chorro de la purga). Es opaco, no translúcido: la mesa solo
 ; admite un objeto con transparencia a la vez (el vidrio del vaso; docs/propuesta-fase-3d.md, apartado 3.7). Sobre la superficie va un anillo
 ; fino amarillo (verde con el recipiente lleno), y las bocas de los recipientes llevan un borde rojo anaranjado; la zona del orificio de la copa se
 ; ilumina en verde mientras una mano lo tapa. Anillo de 3 mm de alto, borde de 2 mm, y el anillo sobresale un 12 % del radio del líquido.
@@ -393,9 +421,8 @@ boca_deposito_desde_agarre_m = Vector3(0, 0.287, -0.013)
 tolerancia_vertido_deposito_m = 0.045
 ; El pico puede quedar hasta 5 mm por debajo del borde de la boca y seguir echando dentro.
 margen_pico_bajo_borde_m = 0.005
-; El nivel del depósito se dibuja en 40 escalones (15 ml cada uno, ~3 mm): cada uno es una malla ya hecha, se cambia de malla al pasar de escalón.
-pasos_nivel_deposito = 40
-; El del vaso de recogida (300 ml), en 30 escalones (10 ml, ~3 mm); va dentro de la malla del propio vaso.
+; El nivel del depósito lo enseña la barra de nivel de la pistola (data/ajustes_pistola/). El del vaso de recogida (300 ml) se dibuja en 30 escalones
+; (10 ml, ~3 mm); va dentro de la malla del propio vaso.
 pasos_nivel_recogida = 30
 fraccion_deposito_minima = 0.3
 
@@ -403,16 +430,17 @@ fraccion_deposito_minima = 0.3
 ; PENDIENTE VALIDAR (Fede): el cuadro de la mesa dice en qué paso estás y qué toca, deducido de lo que el simulador ve hecho (no hay que
 ; pulsar nada, no bloquea ni obliga a un orden: solo orienta). Fácil: título y qué hacer; Medio: solo el título; Difícil y examen: nada. El
 ; paso actual es el primero de la lista que aún no está hecho; «Ajusta la mezcla» solo sale si la viscosidad queda fuera de la ficha y
-; «Limpia la boquilla» solo si la mancha de la probeta sale torcida.
-guia_orden = PackedStringArray("mezclar", "viscosidad", "ajustar", "llenar", "purgar", "abanico", "limpiar", "listo")
+; «Limpia la boquilla» solo si la mancha del cartón sale torcida. «Trapo antiestático» es el último paso antes de pintar.
+guia_orden = PackedStringArray("mezclar", "viscosidad", "ajustar", "llenar", "purgar", "abanico", "limpiar", "antiestatico", "listo")
 guia_pasos = {
 "mezclar": {"titulo": "MEZCLA", "texto": "Vierte la base hasta la marca iluminada y después el endurecedor (y el diluyente si la ficha lo pide)."},
-"viscosidad": {"titulo": "VISCOSIDAD", "texto": "Tapa el orificio de la copa, llénala hasta que rebose, suelta y cronometra el hilo con el gatillo de la otra mano."},
+"viscosidad": {"titulo": "VISCOSIDAD", "texto": "Tapa el orificio de la copa, llénala hasta que rebose y suelta: el cronómetro arranca solo y se para al vaciarse."},
 "ajustar": {"titulo": "AJUSTA LA MEZCLA", "texto": "La viscosidad no está en el rango de la ficha: añade diluyente al vaso (o espera a que se caliente) y vuelve a medir."},
 "llenar": {"titulo": "LLENA EL DEPÓSITO", "texto": "Vierte el vaso en el depósito de la pistola (inclina la muñeca sobre su boca) sin pasar de la marca de lleno."},
 "purgar": {"titulo": "PURGA LA PISTOLA", "texto": "Coge la pistola del gancho, apunta la boquilla al cubo y aprieta el gatillo unos segundos."},
-"abanico": {"titulo": "PRUEBA DE ABANICO", "texto": "Dispara una pasada sobre la probeta a 8–20 cm y mira que la mancha salga simétrica."},
+"abanico": {"titulo": "PRUEBA DE ABANICO", "texto": "Dispara una pasada sobre el cartón a 8–20 cm y mira el tamaño del abanico y que salga simétrico."},
 "limpiar": {"titulo": "LIMPIA LA BOQUILLA", "texto": "La mancha sale torcida: gira la muñeca con la boquilla en el cubo (2 vueltas) y repite la prueba."},
+"antiestatico": {"titulo": "TRAPO ANTIESTÁTICO", "texto": "Coge el trapo amarillo y pásalo por toda la cara de la pieza que vas a pintar."},
 "listo": {"titulo": "LISTO", "texto": "Todo preparado. Pulsa «Empezar» cuando quieras."}
 }
 niveles_guia_completa = PackedStringArray("facil")

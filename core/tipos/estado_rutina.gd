@@ -15,8 +15,15 @@ const VISCOSIDAD_BAJA := -1
 const VISCOSIDAD_BIEN := 0
 const VISCOSIDAD_ALTA := 1
 
+## Cómo se ha preparado la pintura (paso «Preparación» del asistente): en la mesa, con las manos, o «ya preparada» (preparar_perfecta()).
+## Solo cambia los TEXTOS del informe: todo lo demás (pintura, defectos, nota) sale de los mismos campos venga de donde venga.
+const PREPARACION_MESA := "mesa"
+const PREPARACION_YA_PREPARADA := "preparada"
+
 ## true si este intento pide la rutina (si no, el equipo sale preparado como dice la ficha y no hay defectos de rutina).
 @export var pedida: bool = false
+## PREPARACION_MESA o PREPARACION_YA_PREPARADA (ver arriba: solo para los textos).
+@export var preparacion: String = PREPARACION_MESA
 ## Nivel de dificultad con que se juzga (id de data/dificultad/) y si es examen.
 @export var nivel: String = ""
 @export var examen: bool = false
@@ -84,6 +91,8 @@ const VISCOSIDAD_ALTA := 1
 @export var vaso_ml: float = 0.0
 ## ml de mezcla que han pasado al depósito al empezar, lo que pedía la pieza (estimado) y lo que se ha rellenado después.
 @export var deposito_ml: float = 0.0
+## Lo que cabe en el depósito de la pistola (ml, data/rutina/): con él, gun/ dibuja la barra de nivel y se repone el depósito lleno.
+@export var capacidad_deposito_ml: float = 0.0
 @export var pintura_necesaria_ml: float = 0.0
 @export var rellenos: Array[Dictionary] = []
 ## Segundos con el gatillo apretado y el depósito vacío (los cuenta RegistroSesion con la telemetría).
@@ -99,6 +108,8 @@ const VISCOSIDAD_ALTA := 1
 @export var residuo_bueno: float = 0.0
 @export var factor_purga_sin_limpiar: float = 1.0
 @export var caudal_purga_ml_min: float = 0.0
+## Restos que hay en la pistola ANTES de purgar (1 = recién llena, con todos los restos; 0 = ya purgada: «ya preparada»).
+@export var residuo_inicial: float = 1.0
 ## Pintura (ml) y tiempo (s) que ha salido al cubo de purga con el gatillo apretado, y cuántos ml han salido fuera del cubo.
 @export var purga_ml: float = 0.0
 @export var purga_s: float = 0.0
@@ -127,6 +138,14 @@ const VISCOSIDAD_ALTA := 1
 @export var probeta_torcida: bool = false
 ## true si la boquilla se limpió DESPUÉS de ver la mancha torcida en la probeta.
 @export var limpiada_tras_probeta: bool = false
+
+@export_group("Trapo antiestático")
+## Fracción (0–1) de la pieza por la que se ha pasado el trapo antiestático, si llega a la que pide data/rutina/ (se copia aquí) y la
+## carga de polvo que deja la pieza sin pasarlo (0–1, se suma a la de la pistola para las motas; data/rutina/).
+@export var antiestatico_cobertura: float = 0.0
+@export var antiestatico_hecho: bool = false
+@export var antiestatico_cobertura_minima: float = 0.0
+@export var polvo_sin_antiestatico: float = 0.0
 
 @export_group("Motas")
 ## Sitios posibles de motas de este intento: semilla (repetible), densidad máxima por dm², espesor de cada mota (µm) y rejilla de
@@ -166,6 +185,81 @@ func aplicar_configuracion(cfg: ConfiguracionRutina, pistola: FichaPistola) -> v
 	motas_espesor_um = cfg.espesor_mota_um
 	motas_rejilla = cfg.rejilla_sitios
 	devolver_copa_sola = cfg.devolver_copa_sola
+	capacidad_deposito_ml = cfg.capacidad_deposito_ml
+	antiestatico_cobertura_minima = cfg.cobertura_antiestatico
+	polvo_sin_antiestatico = cfg.polvo_sin_antiestatico
+
+
+# --- «Ya preparada» y reponer el depósito ------------------------------------------------------
+
+## «Ya preparada» (paso «Preparación» del asistente): deja el estado como el de una preparación PERFECTA en la mesa, sin pasar por ella.
+## La mezcla de la ficha (relación y diluyente recomendado) a la temperatura de referencia (sale exactamente la viscosidad de la ficha),
+## medida con la copa, el depósito de la pistola lleno con ella, la pistola limpia y purgada (sin restos), la boquilla limpia, la prueba
+## de abanico hecha y la pieza limpia y antiestática. Lo demás del simulador lo lee igual que si viniera de la mesa: no sale ningún
+## defecto de preparación. Hay que llamar antes a aplicar_ficha() y aplicar_configuracion() (los valores salen de ahí).
+func preparar_perfecta(producto: FichaProducto, cfg: ConfiguracionRutina) -> void:
+	if producto == null or cfg == null:
+		return
+	preparacion = PREPARACION_YA_PREPARADA
+	temperatura_c = cfg.temperatura_referencia_c
+	# Las proporciones de la ficha para llenar el depósito: base + endurecedor + diluyente = capacidad.
+	var por_base := ModeloMezcla.objetivos_para_base(producto, 1.0)
+	var total_por_base := 1.0 + float(por_base["endurecedor"]) + float(por_base["diluyente"])
+	var base := capacidad_deposito_ml / total_por_base
+	deposito_base_ml = base
+	deposito_endurecedor_ml = base * float(por_base["endurecedor"])
+	deposito_diluyente_ml = base * float(por_base["diluyente"])
+	deposito_previo_ml = 0.0
+	base_ml = deposito_base_ml
+	endurecedor_ml = deposito_endurecedor_ml
+	diluyente_ml = deposito_diluyente_ml
+	derramado_ml = 0.0
+	vaso_ml = 0.0
+	recogida_ml = 0.0
+	rebosado_copa_ml = 0.0
+	devuelto_copa_ml = 0.0
+	reinicios = 0
+	tirado_reinicio_ml = 0.0
+	mesa_previa = {}
+	viscosidad_s = ModeloMezcla.viscosidad_s(producto, cfg, base_ml, endurecedor_ml, diluyente_ml, temperatura_c)
+	medida_hecha = true
+	medido_s = viscosidad_s
+	medida_real_s = viscosidad_s
+	medida_valida = true
+	medida_motivo = ""
+	medidas = 1
+	# Pistola limpia y purgada: sin restos de antes (residuo_inicial 0), la boquilla limpia y la prueba de abanico hecha a la distancia media.
+	residuo_inicial = 0.0
+	purga_ml = 0.0
+	purga_s = 0.0
+	purga_fuera_ml = 0.0
+	pistola_sin_limpiar = false
+	restos_de = ""
+	limpieza_trapo_hecha = false
+	frotado_m = 0.0
+	giro_boquilla_grados = 0.0
+	boquilla_limpiada = false
+	boquilla_sucia = false
+	boquilla_sembrada = false
+	boquilla_asimetria = 0.0
+	probeta_veces = 1
+	probeta_distancia_m = (cfg.distancia_minima_probeta_m + cfg.distancia_maxima_probeta_m) * 0.5
+	probeta_desviacion = 0.0
+	probeta_torcida = false
+	limpiada_tras_probeta = false
+	antiestatico_cobertura = 1.0
+	antiestatico_hecho = true
+
+
+## Repone el depósito de la pistola LLENO con la misma mezcla (sus proporciones y su viscosidad): «Rellenar» con la pintura «ya preparada» y,
+## en el PR B, «Repetir con la misma mezcla». restante_ml: lo que aún lleva la pistola. Devuelve los ml que hay que añadir (los anota en
+## rellenos, como un relleno en la mesa); 0 si ya está lleno o no hay capacidad.
+func reponer_deposito(restante_ml: float) -> float:
+	var faltan := capacidad_deposito_ml - maxf(restante_ml, 0.0)
+	if faltan <= 0.0 or capacidad_deposito_ml <= 0.0:
+		return 0.0
+	rellenos.append({"ml": faltan, "viscosidad_s": viscosidad_s, "sobrante_ml": 0.0})
+	return faltan
 
 
 # --- Purgar y limpiar la pistola ---------------------------------------------------------------
@@ -180,19 +274,29 @@ func restos_pendientes() -> bool:
 	return pistola_sin_limpiar and not limpieza_trapo_hecha
 
 
-## Residuo (0 = pistola purgada; 1 = sin purgar) con la pintura que ha salido al cubo: exp(−ml ÷ ml_purga). 0 si no se pidió la rutina.
+## Residuo (0 = pistola purgada; 1 = sin purgar) con la pintura que ha salido al cubo: residuo_inicial × exp(−ml ÷ ml_purga). 0 si no se
+## pidió la rutina.
 func residuo_pistola() -> float:
 	if not pedida or ml_purga <= 0.0:
 		return 0.0
-	return exp(-purga_ml / ml_purga_efectivos())
+	return residuo_inicial * exp(-purga_ml / ml_purga_efectivos())
 
 
-## Carga de suciedad `s` (0–1) cuando ya han salido ml_pintados de la pistola pintando: el residuo sigue bajando con la pintura que se
-## gasta. 0 = nada que sacar (el shader del depósito no hace nada). Con ella, los sitios de motas con u < s se activan.
+## Carga de polvo (0–1) que deja la pieza: la de data/rutina/ si no se ha pasado el trapo antiestático; 0 si sí. No baja al pintar.
+func carga_polvo() -> float:
+	if not pedida or antiestatico_hecho:
+		return 0.0
+	return clampf(polvo_sin_antiestatico, 0.0, 1.0)
+
+
+## Carga de suciedad `s` (0–1) cuando ya han salido ml_pintados de la pistola pintando: la de la pistola (el residuo sigue bajando con la
+## pintura que se gasta) junto con el polvo de la pieza sin trapo antiestático (no baja): s = 1 − (1 − pistola) × (1 − polvo). 0 = nada
+## que sacar (el shader del depósito no hace nada). Con ella, los sitios de motas con u < s se activan.
 func carga_suciedad(ml_pintados: float) -> float:
 	if not pedida or ml_purga <= 0.0:
 		return 0.0
-	return residuo_pistola() * exp(-maxf(ml_pintados, 0.0) / ml_purga_efectivos())
+	var pistola := residuo_pistola() * exp(-maxf(ml_pintados, 0.0) / ml_purga_efectivos())
+	return 1.0 - (1.0 - pistola) * (1.0 - carga_polvo())
 
 
 ## true si la purga es buena (el residuo está por debajo del bueno).
@@ -226,6 +330,8 @@ func texto_causa_motas() -> String:
 	if not pedida:
 		return ""
 	var partes := PackedStringArray()
+	if carga_polvo() > 0.0:
+		partes.append("pieza sin pasar el trapo antiestático (polvo pegado a la chapa)")
 	if restos_pendientes():
 		var restos := " (restos de %s)" % restos_de if not restos_de.is_empty() else ""
 		partes.append("pistola sin limpiar %s%s" % ["entre capas" if entre_capas else "tras el intento anterior", restos])
@@ -240,9 +346,14 @@ func texto_causa_motas() -> String:
 	return "; ".join(partes)
 
 
-## Paso de la rutina del que salen las motas (para el informe): «limpieza» si la pistola venía sin limpiar y «purga» si no.
+## Paso de la rutina del que salen las motas (para el informe): «limpieza» si la pistola venía sin limpiar, «purga» si quedaban restos de la
+## pistola y «antiestatico» si solo es el polvo de la pieza.
 func paso_de_las_motas() -> String:
-	return "limpieza" if restos_pendientes() else "purga"
+	if restos_pendientes():
+		return "limpieza"
+	if carga_polvo() > 0.0 and purga_buena():
+		return "antiestatico"
+	return "purga"
 
 
 ## Texto de la causa del abanico torcido (vacío si la boquilla no tuerce el abanico en este intento).
@@ -370,6 +481,12 @@ func lineas_informe() -> PackedStringArray:
 	var lineas := PackedStringArray()
 	if not pedida:
 		return lineas
+	if preparacion == PREPARACION_YA_PREPARADA:
+		lineas.append("Preparación: pintura ya preparada (sin pasar por la mesa): mezcla de la ficha (%s s de copa), depósito lleno, pistola limpia y purgada y pieza limpia y antiestática." % FormatoEs.num(viscosidad_s, 1))
+		lineas.append_array(lineas_rellenos())
+		for aviso in avisos():
+			lineas.append(aviso)
+		return lineas
 	if base_ml <= 0.0 and total_ml() <= 0.0:
 		lineas.append("Mezcla: no mezclaste nada.")
 	else:
@@ -399,10 +516,39 @@ func lineas_informe() -> PackedStringArray:
 		lineas.append("Empezaste la mezcla de nuevo %s: tiraste %s ml al reiniciar." % [
 				"1 vez" if reinicios == 1 else "%d veces" % reinicios, FormatoEs.num(tirado_reinicio_ml, 0)])
 	lineas.append_array(lineas_pistola())
+	lineas.append_array(lineas_antiestatico())
 	for aviso in avisos():
 		lineas.append(aviso)
 	if sin_descuento:
 		lineas.append("Los defectos de la rutina no restan nota en este nivel.")
+	return lineas
+
+
+## Línea del informe del trapo antiestático (si se pasó por la pieza y cuánto la cubrió).
+func lineas_antiestatico() -> PackedStringArray:
+	var lineas := PackedStringArray()
+	if not pedida:
+		return lineas
+	var pct := FormatoEs.pct(antiestatico_cobertura * 100.0)
+	if antiestatico_hecho:
+		lineas.append("Trapo antiestático: lo pasaste por el %s de la pieza: bien." % pct)
+	elif antiestatico_cobertura > 0.0:
+		lineas.append("Trapo antiestático: solo lo pasaste por el %s de la pieza (hace falta el %s): queda polvo pegado a la chapa." % [pct,
+				FormatoEs.pct(antiestatico_cobertura_minima * 100.0)])
+	else:
+		lineas.append("Trapo antiestático: no lo pasaste por la pieza: queda polvo pegado a la chapa (sale en forma de motas).")
+	return lineas
+
+
+## Líneas del informe de lo rellenado mientras se pintaba con la pintura «ya preparada» (el depósito se repone lleno).
+func lineas_rellenos() -> PackedStringArray:
+	var lineas := PackedStringArray()
+	var total := 0.0
+	for relleno: Dictionary in rellenos:
+		total += float(relleno.get("ml", 0.0))
+	if total > 0.0:
+		lineas.append("Rellenaste el depósito %s (%s ml más)." % ["1 vez" if rellenos.size() == 1 else "%d veces" % rellenos.size(),
+				FormatoEs.num(total, 0)])
 	return lineas
 
 
@@ -525,6 +671,7 @@ func a_diccionario() -> Dictionary:
 	}
 	if not pedida:
 		return d
+	d["preparacion"] = preparacion
 	d["producto_id"] = producto_id
 	d["pasos"] = {
 		"mezcla": {
@@ -573,6 +720,11 @@ func a_diccionario() -> Dictionary:
 			"frotado_m": frotado_m,
 			"boquilla": boquilla_limpiada,
 			"giro_grados": giro_boquilla_grados,
+		},
+		"antiestatico": {
+			"hecho": antiestatico_hecho,
+			"cobertura": antiestatico_cobertura,
+			"cobertura_minima": antiestatico_cobertura_minima,
 		},
 		"probeta": {
 			"hecha": probeta_veces > 0,

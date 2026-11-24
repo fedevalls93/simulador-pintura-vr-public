@@ -188,7 +188,7 @@ func activar_manos(activas: bool, altura_mesa_m: float = 0.0) -> void:
 	_actualizar_texto()
 
 
-## La mano (&"derecha" = la del ratón; &"izquierda" = el gatillo del cronómetro) como EntradaMano.
+## La mano (&"derecha" = la del ratón; &"izquierda" = la que tapa el orificio de la copa, tecla T) como EntradaMano.
 func entrada_mano(mano: StringName) -> EntradaMano:
 	return manos.entrada(mano, _camara, _posicion_raton, get_physics_process_delta_time())
 
@@ -356,7 +356,7 @@ func _actualizar_texto() -> void:
 				_coma(t.anchura_abanico_m * 100.0, 1), _orientacion_abanico(t.eje_abanico)])
 	lineas.append("Distancia cámara–pistola: %s m" % _coma(distancia_herramienta_m, 2))
 	if manos.activo:
-		lineas.append("MESA: clic izq. = coger / soltar · rueda = inclinar (verter) · Mayús + rueda = subir / bajar · Espacio = cronómetro")
+		lineas.append("MESA: clic izq. = coger / soltar · rueda = inclinar (verter) · Mayús + rueda = subir / bajar · T = tapar la copa (el cronómetro va solo)")
 	if _ayuda_visible:
 		lineas.append("")
 		lineas.append("Botón derecho + ratón: mirar · WASD: moverse · Q/E: bajar/subir · Mayús: rápido")

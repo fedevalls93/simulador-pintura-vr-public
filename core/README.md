@@ -134,6 +134,11 @@ recuperar un intento interrumpido (constantes `ESTADO_*`).
   `pausar(id, texto)` / `reanudar(id)` / `en_pausa()`, `forzar_menu()`, `ofrecer_recuperacion()` /
   `recuperar_intento(continuar)` / `descartar_intento_recuperable()`, `esperar_guardados()`.
   Señales `pausa_cambiada`, `recuperacion_*`. El historial se guarda en segundo plano.
+- Preparación de la pintura (25 nov 2026; paso «Preparación» del asistente): `establecer_preparacion(PREPARACION_MESA | PREPARACION_YA_PREPARADA)`,
+  `mesa_pedida()` (se prepara en la mesa), `preparacion_ya_hecha()`, `rutina_pedida()` (lleva preparación: todo menos la feria y el tutorial),
+  `relleno_con_mesa()`, `reponer_deposito()` («Rellenar» con la pintura ya preparada: necesita `consulta_deposito_ml`, que pone core/principal) y
+  `registrar_antiestatico(cobertura)`. El estado de la preparación es siempre un `EstadoRutina` (core/tipos/), venga de la mesa o de
+  `EstadoRutina.preparar_perfecta()`; ya no hay «Practicar la rutina» (`practicar_rutina()` se ha quitado: la práctica rápida usa el paso «Preparación»).
 
 - Preparar: `establecer_alumno(nombre)`, la pieza llega por `EventBus.pieza_seleccionada`
   (pone el producto recomendado y la altura de trabajo de la ficha), `seleccionar_producto(id)`,

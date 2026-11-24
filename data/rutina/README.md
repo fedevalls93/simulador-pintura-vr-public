@@ -20,22 +20,24 @@ con la copa y qué ayuda y qué penalización lleva cada nivel. Nada de esto est
 
 | Grupo | Qué fija |
 |---|---|
-| Agarre | Con qué fuerza se aprieta el agarre para coger y para soltar (con histéresis), a qué distancia, y cuánto tarda en volver un objeto soltado |
+| Agarre | Con qué fuerza se aprieta el agarre para coger y para soltar (con histéresis), a qué distancia, cuánto tarda en volver un objeto soltado y desde qué fuerza de gatillo se pulsan los pulsadores de la mesa |
 | Puesto de preparación | Dónde está **respecto a la pared izquierda y al cartel** (distancia a la pared, desplazamiento a lo largo de ella), la tapa de la mesa, el gancho de la pistola (a 95 cm de altura, con la taza hacia arriba), el sitio reservado del filtro de aire, dónde está de pie el alumno, su alcance y el radio de la zona de juego (`docs/colocacion-cabina.md`) |
 | Mesa y objetos | El sitio de cada objeto sobre la tapa (para quien tiene la pistola en la derecha; con la izquierda se espeja), el cuadro de la guía, el termómetro y el cronómetro (30 × 28 cm); medidas de latas, vaso y copa |
 | Vertido | A qué inclinación empieza a caer una lata llena y una vacía, cuánto caudal da al inclinar más, tolerancia de puntería y vibración |
 | Mezcla y viscosidad | Coeficientes de la ley de la viscosidad (diluyente, endurecedor, temperatura), rango de la temperatura del taller (15–25 °C), base mínima, y cómo se estima la pintura que pide la pieza |
 | Objetos | Medidas de los botes (lata de 1 l, lata de 0,5 l, botella), del vaso de mezcla (tronco de cono), de sus escalas (ml y escalera de relaciones 1:1–5:1 con su parte), de la copa Ford 4 sobre trípode y del vaso de recogida; sitio del disolvente y del pulsador; textos de las etiquetas y nombres cortos de los productos |
-| Copa de viscosidad | Distancia a la que la mano tapa el orificio, tiempo tapado mínimo (1 s), error de una buena medida, gotas, y si los 100 ml vuelven solos a la mezcla (`devolver_copa_sola`) |
+| Copa de viscosidad | Distancia a la que la mano tapa el orificio, dónde está y qué alto tiene el **cronómetro grande** (va solo: arranca al soltar la copa llena y se para al vaciarse), segundos de sus avisos, gotas, y si los 100 ml vuelven solos a la mezcla (`devolver_copa_sola`) |
 | Rendimiento de la mesa | Cada cuánto se avisa de los cambios y se reescriben los textos (0,1 s) y cada cuánto se repite la vibración (no son valores de pintura) |
-| Escritorio | Altura de la mano del ratón sobre la mesa (hasta 55 cm: llega a la boca del depósito de la pistola), grados por muesca de la rueda (5°) y de Ctrl + rueda (15°, gira lo que se lleva), tecla del cronómetro |
+| Escritorio | Altura de la mano del ratón sobre la mesa (hasta 55 cm: llega a la boca del depósito de la pistola), grados por muesca de la rueda (5°) y de Ctrl + rueda (15°, gira lo que se lleva) |
 | Ayuda visual de Fácil | Se ilumina el escalón del vaso con la relación de la ficha y su marca de diluyente; sin escalón, volumen de mezcla sugerido; tolerancia |
 | Niveles | Qué niveles llevan ayuda visual (`["facil"]`) y en cuáles no restan nota los defectos de la rutina (`["facil"]`; en examen restan siempre) |
 | Nivel legible | El tono oscuro del líquido de la rutina (sea cual sea el color del producto), el color del anillo de nivel (normal y de «lleno»), del borde de las bocas y de la zona del orificio iluminada, y su grosor |
 | Escalera de relaciones | La parte (70 ml), las relaciones (1 a 5), la regla de diluyente (5 a 30 %, con número en 10 y 20), las marcas extra de las fichas (2 : 1 con el 33,3 %, 4 : 1 con el 50 %), el alto de la letra y cuánto se aparta una ficha de una marca para «encajar» en ella |
 | Coger la pistola | Radio de agarre de la pistola (15 cm), giro al colgarla, bola de la mano (radio y colores), zona de agarre y su resalte, vibraciones, segundos del aviso, sitio y tamaño del cartel del gancho y dónde se pone la cámara sin gafas |
-| Depósito de la pistola | Capacidad (600 ml), forma de la taza, dónde está su boca respecto a la boquilla y al agarre, tolerancia del vertido, escalones del dibujo del nivel y qué es «casi vacío» |
-| Guía de la rutina | El orden de los pasos, el título y el texto de cada uno, y qué niveles llevan la guía completa (`facil`) o solo el título (`medio`) |
+| Depósito de la pistola | Capacidad (600 ml), forma de la taza, dónde está su boca respecto a la boquilla y al agarre, tolerancia del vertido y qué es «casi vacío» (la **barra de nivel** de la pistola, con sus umbrales verde / amarillo / rojo, está en `data/ajustes_pistola/`) |
+| Guía de la rutina | El orden de los pasos (el último, el trapo antiestático), el título y el texto de cada uno, y qué niveles llevan la guía completa (`facil`) o solo el título (`medio`) |
+| Trapo antiestático | Su sitio en la tapa, a qué distancia limpia (6 cm), qué fracción de la cara de la pieza hay que cubrir (80 %), en cuántos puntos se mide (300) y el polvo que deja sin pasarlo (carga 0,3 que saca motas) |
+| Textos | Los de la mesa (etiquetas, carteles, avisos de la copa, «Cartón nuevo») y los de los gestos de «Antes de pintar» |
 
 ## La viscosidad de la mezcla
 
@@ -61,10 +63,10 @@ con más segundos que el máximo de la ficha, sale más piel de naranja. No hay 
 
 | Grupo | Qué fija |
 |---|---|
-| Cubo y probeta | Sitio, tamaño y rejilla (64 × 32) del cubo de purga y de la probeta; sitio del trapo |
+| Cubo y cartón de pruebas | Sitio y tamaño del cubo de purga; la ficha del cartón de pruebas (`carton_pruebas.tres`: una pieza plana de 40 × 30 cm que se pinta con paint/), su sitio, su altura, su color y el sitio de su pulsador «Cartón nuevo»; sitio del trapo |
 | Purgar la pistola | `ml_purga` (residuo = e^(−ml ÷ ml_purga)), residuo con el que la purga es buena, factor si viene sin limpiar, distancia al cubo, vibración y aviso de Medio |
 | Limpiar la pistola | Giro de la boquilla en el cubo (720°), y el trapo (radio, frotado mínimo, velocidad máxima) |
-| Prueba de abanico | Distancia y ángulo con los que cuenta, ml mínimos, probabilidad de boquilla sucia por nivel (Fácil 0 · Medio 0,25 · Difícil 0,25), asimetría 20–40 % y cuánto reparto desigual se ve «torcido» |
+| Prueba de abanico (en el cartón) | Distancia y ángulo con los que cuenta, ml mínimos, probabilidad de boquilla sucia por nivel (Fácil 0 · Medio 0,25 · Difícil 0,25), asimetría 20–40 % y desde qué asimetría se anota «torcida» |
 | Motas | Densidad máxima por dm², espesor de cada mota (µm) y rejilla de sitios (128 × 128, independiente de la resolución del mapa) |
 | Escritorio | Grados por muesca de la rueda al girar la boquilla (30°) |
 

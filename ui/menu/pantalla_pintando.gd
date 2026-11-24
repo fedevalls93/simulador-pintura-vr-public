@@ -142,8 +142,12 @@ func _init() -> void:
 		zona_aviso.add_child(aviso_relleno)
 		boton_rellenar = ComponentesUI.boton("Rellenar", "", 96.0)
 		boton_rellenar.custom_minimum_size.x = 170.0
-		boton_rellenar.toggle_mode = true
-		boton_rellenar.toggled.connect(_al_alternar_relleno)
+		if GestorSesion.relleno_con_mesa():
+			boton_rellenar.toggle_mode = true
+			boton_rellenar.toggled.connect(_al_alternar_relleno)
+		else:
+			# Pintura ya preparada: «Rellenar» repone el depósito lleno al momento (sin ir a la mesa).
+			boton_rellenar.pressed.connect(func() -> void: GestorSesion.reponer_deposito())
 		pie.add_child(boton_rellenar)
 	boton_secar = ComponentesUI.boton("Dejar secar", "", 96.0)
 	boton_secar.custom_minimum_size.x = 220.0 if boton_rellenar != null else 280.0
@@ -184,7 +188,7 @@ func _process(delta: float) -> void:
 
 
 
-## «Rellenar»: abre la mesa (la pistola cuelga de su gancho, el reloj sigue) o, al cerrar, pasa la mezcla nueva al depósito. Mientras
+## «Rellenar» preparando en la mesa: abre la mesa (la pistola cuelga de su gancho, el reloj sigue) o, al cerrar, pasa la mezcla nueva al depósito. Mientras
 ## está abierta, un aviso dice que hay que ir al puesto de preparación de la pared (en el sitio de la línea de oreo).
 func _al_alternar_relleno(abierto: bool) -> void:
 	if abierto:

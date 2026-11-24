@@ -594,3 +594,19 @@ llega a 0,05 ms: el objetivo de ~1 ms por actualización en las Pico se cumple c
 lo que se puede medir aquí; lo que falta es la lectura de la textura de la tarjeta (asíncrona) y la
 subida de 36 KB, que solo se miden con las gafas. `tests/ui/test_panel_practica.gd` vigila el coste del
 lado de las Pico (hilo principal < 1 ms, cálculo < 80 ms).
+
+## Mesa: cartón de pruebas, trapo antiestático, cronómetro grande y barra de nivel (PR A, 25 nov 2026)
+
+Peor caso medido (`tests/rendimiento/test_coste_escena_pico.gd`, preset de las Pico): con la mesa, **18 mallas más** que el menú (tope 18), **2.999
+triángulos más** (tope 3.000), **7 materiales más** (tope 7), **11 textos 3D** (tope 11: el nuevo es el cartel de «Cartón nuevo») y un solo objeto con
+transparencia. Para caber: la probeta (papel + textura de 8 KB + su cálculo en otro hilo) se ha quitado; el **cartón de pruebas** es una malla de 48
+triángulos (la pintura va por texels, 256 × 256, con el motor de pintura de la pieza: en las Pico, en la GPU) y solo existe mientras la mesa está abierta;
+su pulsador es uno sencillo (la mitad de triángulos que el de la mezcla); el trapo antiestático, una caja; y la **barra de nivel** de la pistola, una sola
+malla con un solo material (se rehace solo al cambiar de escalón). El único material nuevo con luz es el de la pintura del cartón (como la pieza).
+
+**Coste de la mesa en el fotograma** (`tests/rendimiento/test_coste_verter.gd`, Mac, headless): vertiendo, el 95 % de los fotogramas de la mesa en
+~0,72–0,77 ms (tope 1,0; en `main` antes de este cambio, 0,82). Antes de este arreglo subía a 0,92–1,15 ms: cada aviso de la mesa (10 por segundo)
+refrescaba «Antes de pintar» dentro del propio paso de la mesa. Ahora esa pantalla junta los avisos y se refresca **una vez, al final del fotograma**
+(`PantallaEquipo._pedir_refresco_rutina`), no reescribe las páginas ocultas ni los botones de «hecho» que no cambian, y pone sus textos largos solo
+si cambian. Lo que hay que medir es el de las Pico: `docs/pruebas-pendientes-gafas.md`.
+

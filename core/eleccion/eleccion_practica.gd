@@ -1,8 +1,8 @@
 class_name EleccionPractica
 extends RefCounted
 ## Lo que el alumno va eligiendo en el asistente de la práctica (ui/asistente/), pantalla a pantalla: nombre,
-## dificultad y modo, pieza, sistema de pintura con el color de cada capa, el producto de cada capa y el equipo
-## (pistola, boquilla y presión). Atrás y adelante no pierden nada: todo vive aquí hasta «Empezar», que lo pasa a
+## dificultad y modo, pieza, sistema de pintura con el color de cada capa, el producto de cada capa, el equipo
+## (pistola, boquilla y presión) y cómo se prepara la pintura (en la mesa o ya preparada). Atrás y adelante no pierden nada: todo vive aquí hasta «Empezar», que lo pasa a
 ## GestorSesion y a la pistola (aplicar(), aplicar_a_pistola()).
 ##
 ## Cada cambio deja la elección coherente (normalizar()): si con la pieza nueva ya no vale el sistema, se quita;
@@ -12,6 +12,11 @@ extends RefCounted
 ## a_diccionario() / desde_diccionario(): lo que se recuerda de cada alumno (ListaJugadores) para preseleccionarlo
 ## la próxima vez. La pieza, la pintura, los productos y el equipo recordados se vuelven a comprobar con las fichas
 ## de hoy (si alguna ya no existe o no vale, se queda sin elegir).
+
+## Cómo se prepara la pintura (paso «Preparación»): en la mesa con las manos o ya preparada (GestorSesion.PREPARACION_*).
+const PREPARACION_MESA := "mesa"
+const PREPARACION_YA_PREPARADA := "preparada"
+const PREPARACIONES: PackedStringArray = ["mesa", "preparada"]
 
 var nombre: String = ""
 var dificultad: String = ""
@@ -25,6 +30,7 @@ var productos: PackedStringArray = PackedStringArray()
 var pistola_id: String = ""
 var boquilla_mm: float = 0.0
 var presion_bar: float = 0.0
+var preparacion: String = PREPARACION_MESA
 
 ## El nombre para el que se ha preparado la elección (preparar_para()): si el alumno cambia de nombre, se vuelve a
 ## preparar con lo suyo.
@@ -57,7 +63,8 @@ static func para_practica(ficha: FichaAsistente, gestor: Node) -> EleccionPracti
 	var ajustes := AjustesPintura.por_defecto()
 	e.de_partida({"dificultad": gestor.configuracion.dificultad_por_defecto, "modo": "aprendizaje", "pistola_id": id_pistola,
 		"boquilla_mm": ficha_pistola.diametro_boquilla_mm if ficha_pistola != null else 0.0,
-		"presion_bar": ajustes.presion_admitida(ajustes.presion_aire_bar)})
+		"presion_bar": ajustes.presion_admitida(ajustes.presion_aire_bar),
+		"preparacion": ficha.preparacion_por_defecto if ficha != null else PREPARACION_MESA})
 	return e
 
 
@@ -87,6 +94,7 @@ func _poner_de_partida() -> void:
 	pistola_id = str(_de_partida.get("pistola_id", ""))
 	boquilla_mm = float(_de_partida.get("boquilla_mm", 0.0))
 	presion_bar = float(_de_partida.get("presion_bar", 0.0))
+	preparacion = _preparacion_valida(str(_de_partida.get("preparacion", PREPARACION_MESA)), PREPARACION_MESA)
 
 
 # --- Lecturas ------------------------------------------------------------------------------
@@ -180,6 +188,11 @@ func productos_listos() -> bool:
 	return true
 
 
+## Siempre hay una preparación elegida (sale la de partida o la recordada).
+func preparacion_lista() -> bool:
+	return PREPARACIONES.has(preparacion)
+
+
 func equipo_listo() -> bool:
 	var ficha := pistola()
 	return ficha != null and _tiene_boquilla(ficha, boquilla_mm)
@@ -258,6 +271,15 @@ func elegir_presion(bar: float) -> void:
 	presion_bar = bar
 
 
+## «mesa» o «preparada» (otra cosa no cambia nada).
+func elegir_preparacion(nueva: String) -> void:
+	preparacion = _preparacion_valida(nueva, preparacion)
+
+
+static func _preparacion_valida(valor: String, si_no: String) -> String:
+	return valor if PREPARACIONES.has(valor) else si_no
+
+
 ## Deja la elección coherente (ver arriba).
 func normalizar() -> void:
 	if pieza() == null:
@@ -307,6 +329,8 @@ func aplicar(gestor: Node) -> bool:
 		return false
 	if not gestor.establecer_alumno(nombre) or not gestor.establecer_dificultad(dificultad) or not gestor.establecer_modo(modo):
 		return false
+	if not aplicar_preparacion(gestor):
+		return false
 	var ficha_pieza := pieza()
 	if gestor.pieza == null or gestor.pieza.id != ficha_pieza.id:
 		EventBus.pieza_seleccionada.emit(ficha_pieza)
@@ -316,6 +340,11 @@ func aplicar(gestor: Node) -> bool:
 		# Una sola capa: se pinta como un producto suelto (con capa fina si el producto la admite).
 		return gestor.seleccionar_producto(productos[0]) and gestor.establecer_color(colores[0])
 	return gestor.seleccionar_sistema(sistema_id, productos) and gestor.establecer_colores_capas(colores)
+
+
+## Pasa a GestorSesion cómo se prepara la pintura (la práctica rápida solo pasa esto y el nombre).
+func aplicar_preparacion(gestor: Node) -> bool:
+	return gestor.establecer_preparacion(StringName(preparacion))
 
 
 ## Pone en la pistola (gun/, por su interfaz pública) la ficha, la boquilla y la presión elegidas. null = sin pistola.
@@ -340,7 +369,7 @@ func a_diccionario() -> Dictionary:
 		lista_colores.append(paleta.nombres[c] if c >= 0 and c < paleta.cantidad() else "")
 	return {"dificultad": dificultad, "modo": String(modo), "pieza_id": pieza_id, "sistema_id": sistema_id,
 		"colores": lista_colores, "productos": Array(productos), "pistola_id": pistola_id,
-		"boquilla_mm": boquilla_mm, "presion_bar": presion_bar}
+		"boquilla_mm": boquilla_mm, "presion_bar": presion_bar, "preparacion": preparacion}
 
 
 ## Preselecciona lo recordado (lo que ya no vale se queda sin elegir). Los colores se guardan por nombre (si cambia
@@ -366,6 +395,7 @@ func desde_diccionario(datos: Dictionary) -> void:
 	var presion := float(datos.get("presion_bar", 0.0))
 	if presion > 0.0:
 		presion_bar = presion
+	preparacion = _preparacion_valida(str(datos.get("preparacion", preparacion)), preparacion)
 	# Lo recordado se vuelve a comprobar como si se eligiera ahora (sin dejar un color sin contraste).
 	var guardados := colores.duplicate()
 	var productos_guardados := productos.duplicate()

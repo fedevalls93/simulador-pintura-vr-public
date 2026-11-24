@@ -177,13 +177,17 @@ func test_con_la_rutina_la_viscosidad_dice_lo_que_pide_la_ficha_y_la_mezcla_tamb
 func test_las_marcas_de_mezcla_y_viscosidad_salen_cuando_el_simulador_ve_el_paso_hecho() -> void:
 	var pantalla := _al_equipo()
 	GestorSesion.registrar_mezcla(240.0, 80.0, 0.0, 0.0)
+	await get_tree().process_frame
 	assert_eq(_marca(pantalla, RutinaPrevia.PASO_MEZCLA), "✓")
 	assert_eq((pantalla.botones_paso[RutinaPrevia.PASO_MEZCLA] as Button).get_theme_color("font_color"), TemaIndustrial.BIEN)
 	assert_eq(_marca(pantalla, RutinaPrevia.PASO_VISCOSIDAD), "·")
 	GestorSesion.registrar_medida(14.0, 14.0, true, "")
+	await get_tree().process_frame
 	assert_eq(_marca(pantalla, RutinaPrevia.PASO_VISCOSIDAD), "✓")
+	pantalla.mostrar_paso(RutinaPrevia.PASO_VISCOSIDAD)
 	assert_string_contains(pantalla.etiqueta_estado_viscosidad.text, "Última medida: 14,0 s")
 	GestorSesion.registrar_medida(20.0, 14.0, false, "copa inclinada 18°")
+	await get_tree().process_frame
 	assert_eq(_marca(pantalla, RutinaPrevia.PASO_VISCOSIDAD), "·", "una medida que no vale no marca el paso")
 
 
@@ -191,12 +195,15 @@ func test_las_ayudas_de_la_mezcla_solo_salen_en_facil_y_en_examen_no_hay_marcas(
 	GestorSesion.establecer_dificultad("medio")
 	var pantalla := _al_equipo()
 	GestorSesion.registrar_mezcla(240.0, 80.0, 0.0, 0.0)
+	await get_tree().process_frame
 	assert_eq(pantalla.etiqueta_mezcla_vaso.text, "", "en Medio, sin ayuda: solo las marcas del vaso")
 	GestorSesion.establecer_dificultad("facil")
 	_menu.ir_a_paso(MenuSesion.PASO_ALUMNO)
 	pantalla = _al_equipo()
+	pantalla.mostrar_paso(RutinaPrevia.PASO_MEZCLA)
 	GestorSesion.registrar_mezcla(240.0, 80.0, 0.0, 0.0)
-	assert_string_contains(pantalla.etiqueta_mezcla_vaso.text, "base 240 ml")
+	await get_tree().process_frame
+	assert_string_contains(pantalla.etiqueta_mezcla_vaso.text, "base 240 ml", "con la página a la vista, en el fotograma")
 	GestorSesion.establecer_modo(GestorSesion.MODO_EXAMEN)
 	pantalla.refrescar()
 	assert_eq(_marca(pantalla, RutinaPrevia.PASO_MEZCLA), "·", "en examen, sin marcas")
@@ -243,30 +250,39 @@ func test_en_examen_se_ve_la_ficha_pero_no_las_marcas_ni_los_avisos() -> void:
 
 # --- «Hecho» ---------------------------------------------------------------------------------------
 
-func test_limpiar_la_pistola_y_drenar_el_filtro_son_una_lista_de_hecho() -> void:
+func test_limpiar_la_pistola_drenar_el_filtro_y_el_trapo_antiestatico_son_una_lista_de_hecho() -> void:
 	# Sin rutina física (con ella, «limpiar la pistola» lo ve el simulador: tests/rutina/test_limpieza.gd).
 	GestorSesion.configuracion.rutina_fisica_activa = false
 	var pantalla := _al_equipo()
 	# Con algo mezclado (sin mezcla, el pie avisa antes de que no saldrá pintura: ver test_en_el_pie_avisa_de_que_no_se_ha_mezclado_nada…).
 	GestorSesion.registrar_mezcla(240.0, 80.0, 0.0, 0.0)
-	assert_eq(pantalla.botones_hecho.size(), 2)
+	await get_tree().process_frame
+	assert_eq(pantalla.botones_hecho.size(), 3)
+	assert_string_contains((pantalla.botones_hecho[RutinaPrevia.HECHO_ANTIESTATICO] as Button).text, "TRAPO ANTIESTÁTICO", "el último paso antes de pintar")
 	assert_string_contains((pantalla.botones_hecho[RutinaPrevia.HECHO_LIMPIAR_PISTOLA] as Button).text, "LIMPIAR LA PISTOLA")
 	assert_string_contains((pantalla.botones_hecho[RutinaPrevia.HECHO_DRENAR_FILTRO] as Button).text, "DRENAR EL FILTRO DE AIRE")
 	assert_string_contains(pantalla._aviso.text, "Falta marcar", "en aprendizaje se recuerda lo que falta")
 	(pantalla.botones_hecho[RutinaPrevia.HECHO_LIMPIAR_PISTOLA] as Button).button_pressed = true
+	await get_tree().process_frame
 	assert_true(GestorSesion.esta_hecho(RutinaPrevia.HECHO_LIMPIAR_PISTOLA))
 	assert_string_contains((pantalla.botones_hecho[RutinaPrevia.HECHO_LIMPIAR_PISTOLA] as Button).text, "✓")
 	assert_false("limpiar" in pantalla._aviso.text, "lo marcado ya no se recuerda")
 	assert_string_contains(pantalla._aviso.text, "drenar el filtro de aire")
 	(pantalla.botones_hecho[RutinaPrevia.HECHO_DRENAR_FILTRO] as Button).button_pressed = true
+	await get_tree().process_frame
+	assert_string_contains(pantalla._aviso.text, "trapo antiestático")
+	(pantalla.botones_hecho[RutinaPrevia.HECHO_ANTIESTATICO] as Button).button_pressed = true
+	await get_tree().process_frame
 	assert_false("Falta marcar" in pantalla._aviso.text)
 	(pantalla.botones_hecho[RutinaPrevia.HECHO_DRENAR_FILTRO] as Button).button_pressed = false
+	await get_tree().process_frame
 	assert_false(GestorSesion.esta_hecho(RutinaPrevia.HECHO_DRENAR_FILTRO), "se puede desmarcar")
 
 
 func test_si_se_marca_en_el_gestor_la_pantalla_lo_enseña() -> void:
 	var pantalla := _al_equipo()
 	GestorSesion.marcar_hecho(RutinaPrevia.HECHO_DRENAR_FILTRO)
+	await get_tree().process_frame
 	assert_true((pantalla.botones_hecho[RutinaPrevia.HECHO_DRENAR_FILTRO] as Button).button_pressed)
 
 
@@ -279,23 +295,23 @@ func test_empezar_no_pide_la_rutina() -> void:
 
 # --- Práctica rápida ---------------------------------------------------------------------------------
 
-func test_la_practica_rapida_no_pide_la_rutina_y_su_boton_equipo_la_abre() -> void:
+func test_la_practica_rapida_con_la_mesa_abre_antes_de_pintar_y_atras_vuelve() -> void:
 	_al_equipo()
 	GestorSesion.practica_rapida_activa = true
 	_menu.ir_a_paso(MenuSesion.PASO_ALUMNO)
 	GestorSesion.alumno = ""
 	assert_true(GestorSesion.establecer_alumno("Otro alumno"))
 	_menu.salir_de_equipo()
-	assert_is(_menu.pantalla_actual, PantallaPracticaRapida, "la práctica rápida es nombre → Empezar")
-	var rapida := _menu.pantalla_actual as PantallaPracticaRapida
-	assert_false(rapida.boton_empezar.disabled)
-	rapida.boton_equipo.pressed.emit()
+	var rapida := _menu.pantalla_actual as AsistentePasos
+	assert_true(rapida != null and rapida.ficha.id == MenuSesion.ASISTENTE_PRACTICA_RAPIDA, "la práctica rápida es su asistente corto")
+	_menu.eleccion_rapida.elegir_preparacion("mesa")
+	assert_true(_menu.empezar_practica_rapida())
 	var pantalla := _menu.pantalla_actual as PantallaEquipo
-	assert_not_null(pantalla, "el botón Equipo abre la rutina, opcional")
-	assert_false("Falta marcar" in pantalla._aviso.text, "sin insistir con lo que falta por marcar")
+	assert_not_null(pantalla, "con «Mezclar en la mesa», «Antes de pintar»")
+	assert_true(GestorSesion.mesa_visible(), "con la mesa")
 	assert_false(pantalla.boton_empezar.disabled)
 	pantalla.boton_atras.pressed.emit()
-	assert_is(_menu.pantalla_actual, PantallaPracticaRapida, "Atrás vuelve al nombre")
+	assert_true(_menu.pantalla_actual is AsistentePasos, "Atrás vuelve a la práctica rápida")
 
 
 func test_atras_va_al_asistente_y_lo_elegido_no_se_pierde() -> void:

@@ -34,6 +34,8 @@ func test_el_paso_actual_es_el_primero_que_falta_y_avanza_con_lo_hecho() -> void
 	mezclado["purga_buena"] = true
 	assert_eq(GuiaRutina.paso_actual(cfg, epoxi, _hechos(mezclado)), GuiaRutina.PASO_ABANICO)
 	mezclado["probeta_veces"] = 1
+	assert_eq(GuiaRutina.paso_actual(cfg, epoxi, _hechos(mezclado)), GuiaRutina.PASO_ANTIESTATICO, "el último paso: el trapo antiestático")
+	mezclado["antiestatico_hecho"] = true
 	assert_eq(GuiaRutina.paso_actual(cfg, epoxi, _hechos(mezclado)), GuiaRutina.PASO_LISTO, "todo hecho: listo")
 
 
@@ -63,20 +65,20 @@ func test_con_el_deposito_casi_vacio_sigue_tocando_llenarlo() -> void:
 
 func test_una_mancha_torcida_pide_limpiar_la_boquilla_hasta_que_se_limpia() -> void:
 	var h := _hechos({"base_ml": 240.0, "endurecedor_ml": 80.0, "medida_valida": true, "medida_real_s": 14.0, "deposito_ml": 320.0, "purga_buena": true,
-			"probeta_veces": 1, "probeta_torcida": true})
+			"probeta_veces": 1, "probeta_torcida": true, "antiestatico_hecho": true})
 	assert_eq(GuiaRutina.paso_actual(cfg, epoxi, h), GuiaRutina.PASO_LIMPIAR)
 	h["boquilla_limpia"] = true
 	assert_eq(GuiaRutina.paso_actual(cfg, epoxi, h), GuiaRutina.PASO_LISTO)
 
 
-func test_rellenando_pintando_no_se_guia_la_purga_ni_la_probeta() -> void:
+func test_rellenando_pintando_no_se_guia_la_purga_ni_el_carton_ni_el_trapo() -> void:
 	var h := _hechos({"base_ml": 240.0, "endurecedor_ml": 80.0, "medida_valida": true, "medida_real_s": 14.0, "deposito_ml": 320.0, "con_pistola": false})
 	assert_eq(GuiaRutina.paso_actual(cfg, epoxi, h), GuiaRutina.PASO_LISTO, "la pistola no se puede coger: esos pasos no tocan")
 
 
 func test_no_obliga_a_un_orden_lo_ya_hecho_se_deduce_aunque_se_haya_hecho_antes() -> void:
 	# Se purga y se hace la prueba antes de mezclar: la guía solo orienta, empieza por lo primero que falta.
-	var h := _hechos({"purga_buena": true, "probeta_veces": 1})
+	var h := _hechos({"purga_buena": true, "probeta_veces": 1, "antiestatico_hecho": true})
 	assert_eq(GuiaRutina.paso_actual(cfg, epoxi, h), GuiaRutina.PASO_MEZCLAR)
 	h.merge({"base_ml": 240.0, "endurecedor_ml": 80.0, "medida_valida": true, "medida_real_s": 14.0, "deposito_ml": 320.0}, true)
 	assert_eq(GuiaRutina.paso_actual(cfg, epoxi, h), GuiaRutina.PASO_LISTO, "y al hacer lo que faltaba, listo (sin repetir lo ya hecho)")

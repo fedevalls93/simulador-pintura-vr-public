@@ -1,7 +1,7 @@
 class_name GuiaRutina
 extends RefCounted
 ## La guía del cuadro de la mesa: en qué paso de la rutina está el alumno y qué toca. NO es una lista de casillas: el paso actual se DEDUCE de lo
-## que el simulador ya ha visto hacer (mezcla, medida, depósito, purga, prueba de abanico), sin que el alumno pulse nada, y no bloquea ni obliga
+## que el simulador ya ha visto hacer (mezcla, medida, depósito, purga, prueba de abanico, trapo antiestático), sin que el alumno pulse nada, y no bloquea ni obliga
 ## a ningún orden: solo orienta. Es el primer paso de la lista (data/rutina/, guia_orden) que aún no está hecho.
 ##
 ## Lógica pura, sin nodos: recibe unos «hechos» (los cuenta ControladorRutina) y la ficha del producto, y devuelve el id del paso. Los títulos
@@ -14,6 +14,7 @@ const PASO_LLENAR := &"llenar"
 const PASO_PURGAR := &"purgar"
 const PASO_ABANICO := &"abanico"
 const PASO_LIMPIAR := &"limpiar"
+const PASO_ANTIESTATICO := &"antiestatico"
 const PASO_LISTO := &"listo"
 
 
@@ -22,7 +23,8 @@ const PASO_LISTO := &"listo"
 ##   "medida_valida": se ha medido bien con la copa; "medida_real_s": los segundos reales de esa medida;
 ##   "viscosidad_s": la viscosidad que tiene ahora la mezcla del vaso;
 ##   "deposito_ml": lo que hay en el depósito de la pistola;
-##   "purga_buena", "probeta_veces", "probeta_torcida", "boquilla_limpia": lo hecho con la pistola;
+##   "purga_buena", "probeta_veces", "probeta_torcida", "boquilla_limpia": lo hecho con la pistola (la prueba, en el cartón);
+##   "antiestatico_hecho": se ha pasado el trapo antiestático por la pieza;
 ##   "con_pistola": false si la pistola no se puede coger (se rellena pintando: no se purga ni se prueba).
 static func paso_actual(cfg: ConfiguracionRutina, producto: FichaProducto, hechos: Dictionary) -> StringName:
 	var con_pistola: bool = bool(hechos.get("con_pistola", true))
@@ -56,6 +58,9 @@ static func _esta_hecho(id: StringName, cfg: ConfiguracionRutina, producto: Fich
 		PASO_LIMPIAR:
 			# Solo toca si la mancha de la probeta salió torcida y la boquilla sigue sin limpiar.
 			return not con_pistola or not bool(hechos.get("probeta_torcida", false)) or bool(hechos.get("boquilla_limpia", false))
+		PASO_ANTIESTATICO:
+			# Rellenando pintando no toca: la pieza ya se limpió antes de empezar.
+			return not con_pistola or bool(hechos.get("antiestatico_hecho", false))
 	return true
 
 

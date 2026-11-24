@@ -1,7 +1,8 @@
 class_name AsistentePasos
 extends MarcoMenu
-## Asistente por pasos: una decisión por pantalla, en el orden de su ficha (data/asistente/<modo>.tres). Hoy lo
-## usa la práctica (MenuSesion); está hecho para que otros modos lo reutilicen con otra ficha.
+## Asistente por pasos: una decisión por pantalla, en el orden de su ficha (data/asistente/<modo>.tres). Lo usan la
+## práctica (practica.tres) y la práctica rápida (practica_rapida.tres: nombre → preparación → resumen), los dos desde
+## MenuSesion; está hecho para que otros modos lo reutilicen con otra ficha.
 ##
 ##   ┌──────────────────────────────────────────────────────────────┐
 ##   │ [‹ MENÚ PRINCIPAL]  Título del paso        PASO 3 DE 7 ●●●○○○○ │
@@ -25,7 +26,8 @@ signal paso_cambiado(id: String)
 
 var ficha: FichaAsistente = null
 var eleccion: EleccionPractica = null
-## Lo que necesitan algunos pasos además de la elección (p. ej. "pistola": el nodo de gun/).
+## Lo que necesitan algunos pasos además de la elección (p. ej. "pistola": el nodo de gun/; "extra_resumen": un Callable que da
+## un Control para poner debajo de las líneas del resumen, como la práctica de la práctica rápida).
 var contexto: Dictionary = {}
 var indice: int = -1
 var paso_actual: PasoAsistente = null
@@ -178,6 +180,8 @@ static func paso_completo(id: String, eleccion: EleccionPractica) -> bool:
 			return eleccion.productos_listos()
 		"equipo":
 			return eleccion.equipo_listo()
+		"preparacion":
+			return eleccion.preparacion_lista()
 	return true
 
 

@@ -8,20 +8,23 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
 
 1. **Asistente de la práctica** (`asistente/`, `AsistentePasos`; pasos, títulos y textos en
    `data/asistente/practica.tres`): una decisión por pantalla, **Nombre → Dificultad → Pieza → Pintura → Producto →
-   Equipo → Resumen**, con Atrás (no en el primero), Siguiente amarillo (apagado hasta que el paso está completo; en el
-   resumen, **Empezar**), «Menú principal» arriba a la izquierda con doble confirmación y «PASO 3 DE 7» arriba a la
+   Equipo → Preparación → Resumen**, con Atrás (no en el primero), Siguiente amarillo (apagado hasta que el paso está completo; en el
+   resumen, **Empezar**), «Menú principal» arriba a la izquierda con doble confirmación y «PASO 3 DE 8» arriba a la
    derecha. Lo elegido vive en `EleccionPractica` (core/eleccion/) y se recuerda por alumno (`ListaJugadores`,
    core/jugadores/). Cada paso es un `PasoAsistente` (`asistente/pasos/`): **Nombre** (lista alfabética, nombre nuevo
    con `TecladoVirtual`, pulsación larga para borrar «solo de la lista» o «todos sus datos»), **Dificultad** (y el modo),
    **Pieza** (nombre e icono; se monta en el caballete; altura con − / +), **Pintura** (sistema y color de cada capa con
-   la regla de contraste de `OpcionesPintura`), **Producto** (una zona por capa), **Equipo** (pistola, boquilla, presión)
-   y **Resumen**. Detalle, regla de contraste, cómo añadir un paso o un modo: `docs/menus.md` («Asistente de la
+   la regla de contraste de `OpcionesPintura`), **Producto** (una zona por capa), **Equipo** (pistola, boquilla, presión),
+   **Preparación** (`paso_preparacion.gd`: dos botones grandes, **Mezclar en la mesa** o **Ya preparada**; la mesa es opcional)
+   y **Resumen**. La **práctica rápida** es el mismo asistente con `data/asistente/practica_rapida.tres` (**Nombre → Preparación →
+   Resumen**; en el resumen, `ResumenPracticaRapida`: la práctica del anterior, la altura, «Cambiar pieza» y «Tutorial»). Detalle, regla de contraste, cómo añadir un paso o un modo: `docs/menus.md` («Asistente de la
    práctica»). La entrada al **tutorial** desde la portada sigue pidiendo el nombre en `menu/pantalla_alumno.gd`
    (`PantallaAlumno`, «Empezar tutorial»): mientras se está en él, `MenuSesion` enseña sus pantallas
    (`PantallasTutorial.para_estado()`) en lugar de las del menú, pintando y resultados.
 2. **Empezar** del resumen pasa lo elegido a `GestorSesion` (`EleccionPractica.aplicar`: nombre, dificultad, modo, pieza,
-   un producto suelto o un sistema con el producto de cada capa, el color de cada capa y la pistola) y a la pistola
-   (ficha, boquilla y presión), y abre **Antes de pintar** (abajo): el flujo de juego de siempre.
+   un producto suelto o un sistema con el producto de cada capa, el color de cada capa, la pistola y la preparación) y a la
+   pistola (ficha, boquilla y presión), y abre **Antes de pintar** (abajo): el flujo de juego de siempre. En la práctica rápida,
+   **Empezar** solo pasa el nombre y la preparación: con «Ya preparada» se pinta ya; con «Mezclar en la mesa», a Antes de pintar.
 3. **Antes de pintar** (`menu/pantalla_equipo.gd`, `PantallaEquipo`): el equipo como **rutina guiada** (apartado 6.2 de
    `docs/docente/base-libro.md`). A la izquierda, **7 pasos numerados**: 1 Lee la ficha → 2 Boquilla → 3 Mezcla → 4 Viscosidad
    → 5 Presión de aire → 6 Abanico → 7 Mano y color (fase 3d: **Mezcla** y **Viscosidad** se hacen con las manos en la **mesa de
@@ -31,12 +34,13 @@ aprendizaje, la pantalla de resultados y la ventana del profesor en el PC.
    producto y su ajuste (boquilla, manómetro con el rango del producto, abanico, mano y color). Cada paso lleva su
    marca (`RutinaPrevia`, core/): **✓ en verde** lo que cumple la ficha (`boquillas_adecuadas_mm`, presión,
    viscosidad), **⚠** lo que no (se puede pintar igual: sale el defecto), **·** lo que no se compara. Abajo, la lista de
-   **«hecho»**: «Limpiar la pistola» y «Drenar el filtro de aire» (lo que el simulador no puede comprobar; no cuentan
-   para la nota; provisionales hasta los PR 3d-2 y 3d-3 de `docs/propuesta-fase-3d.md`). Ajusta la pistola de gun/ por su
+   **«hecho»**: «Limpiar la pistola», «Drenar el filtro de aire» y «Trapo antiestático» (el último paso antes de pintar). Con la
+   preparación, limpiar la pistola y el trapo los ve el simulador (se marcan solos; con «Ya preparada», ya hechos); drenar el filtro
+   se marca a mano hasta el PR 3d-3 de `docs/propuesta-fase-3d.md`. Con «Ya preparada» no hay mesa: mezcla y viscosidad salen ✓. Ajusta la pistola de gun/ por su
    interfaz pública (`MenuSesion.pistola`, la pone core/principal): los mismos valores que el menú de mano. **No
    bloquea Empezar**; en aprendizaje, el pie avisa de lo que no cumple la ficha y de lo que falta marcar; en **examen,
-   sin pistas** (la ficha se ve, las marcas y los avisos no). **Práctica rápida**: no la pide; su botón **Equipo** la
-   abre, opcional, y su botón **Rutina** («Practicar la rutina») la abre **con la mesa** para mezclar y medir. El **tutorial** nunca pasa por aquí, y el **modo feria** tampoco recorre estos pasos: se elige en el
+   sin pistas** (la ficha se ve, las marcas y los avisos no). **Práctica rápida**: pasa por aquí solo con «Mezclar en la mesa»
+   (Atrás vuelve a ella). El **tutorial** nunca pasa por aquí, y el **modo feria** tampoco recorre estos pasos: se elige en el
    menú principal de la portada (**Modo feria**, con confirmación Sí / No, `portada/menu/`) y trae sus propias pantallas (`feria/`). Entre capas de un sistema, **«Preparar el
    equipo»** (`PantallaEntreCapas`) la abre para el producto de la capa elegida (`PantallaEquipo.new(menu, capa)`;
    `MenuSesion.mostrar_equipo_entre_capas()`): se puede cambiar de boquilla, presión, abanico y color antes de la capa
@@ -247,7 +251,7 @@ principal con gun/, paint/ y evaluation/ de verdad.
 | `anclaje/` | Anclaje de los paneles a la pared de la cabina (`AnclajePanel`, `RegistroPaneles`…). |
 | `puntero/` | `PunteroMenu`, `PunteroMando` (VR), `PunteroRaton` (escritorio). |
 | `menu/` | `MenuSesion` y las pantallas del flujo, teclado en pantalla. |
-| `asistente/` | `AsistentePasos` (asistente por pasos genérico), `PasoAsistente`, `RegistroPasosAsistente` y los pasos de la práctica (`pasos/`). |
+| `asistente/` | `AsistentePasos` (asistente por pasos genérico), `PasoAsistente`, `RegistroPasosAsistente`, los pasos de la práctica (`pasos/`, con `paso_preparacion.gd`) y `ResumenPracticaRapida` (lo de debajo del resumen de la práctica rápida). |
 | `resultados/` | `PantallaResultados`. |
 | `profesor/` | `PanelProfesor` y la gráfica de distancia. El detalle de cada intento dice dónde está su informe. |
 

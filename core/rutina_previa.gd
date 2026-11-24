@@ -13,12 +13,12 @@ extends RefCounted
 ##
 ## Mezcla y viscosidad (fase 3d, docs/propuesta-fase-3d.md): son pasos que se hacen con las manos en la mesa de preparación
 ## (rutina/). La guía solo marca lo que el simulador VE hecho (GestorSesion.paso_de_rutina_hecho), no si está bien: lo que salga
-## mal sale después, en la pintura. Sin la rutina (práctica rápida, modo feria, tutorial) el producto sale ya mezclado con la
-## viscosidad de su ficha, así que el paso de la viscosidad está bien siempre que la ficha la dé.
+## mal sale después, en la pintura. Con la pintura «ya preparada» (paso «Preparación» del asistente) y sin la rutina (modo feria,
+## tutorial) el producto sale ya mezclado con la viscosidad de su ficha.
 ##
-## «Hecho» (limpiar la pistola, drenar el filtro de aire): pasos que el simulador no puede
-## comprobar. Se marcan a mano (GestorSesion.marcar_hecho), no cuentan para la nota y son
-## provisionales: la fase 3d los sustituirá por acciones físicas.
+## «Hecho» (limpiar la pistola, drenar el filtro de aire, trapo antiestático): la lista de abajo de «Antes de pintar». Sin la
+## preparación (feria, tutorial) se marcan a mano (GestorSesion.marcar_hecho) y no cuentan para la nota. Con ella, limpiar la
+## pistola y el trapo antiestático los VE el simulador (HECHOS_DE_LA_MESA); drenar el filtro llega con la fase 3d-3.
 
 enum Estado { INFO, BIEN, AVISO }
 
@@ -34,9 +34,15 @@ const PASOS: Array[StringName] = [PASO_FICHA, PASO_BOQUILLA, PASO_MEZCLA, PASO_V
 
 const HECHO_LIMPIAR_PISTOLA := &"limpiar_pistola"
 const HECHO_DRENAR_FILTRO := &"drenar_filtro"
+## Pasar el trapo antiestático por la pieza: el último paso antes de pintar.
+const HECHO_ANTIESTATICO := &"antiestatico"
 ## Los pasos de «hecho», en el orden de la rutina. Limpiar la pistola va con cada capa (al cambiar de
-## producto); drenar el filtro, con la sesión entera (GestorSesion decide cuándo se vuelven a pedir).
-const HECHOS: Array[StringName] = [HECHO_LIMPIAR_PISTOLA, HECHO_DRENAR_FILTRO]
+## producto); drenar el filtro, con la sesión entera (GestorSesion decide cuándo se vuelven a pedir); el
+## trapo antiestático, el último, justo antes de pintar.
+const HECHOS: Array[StringName] = [HECHO_LIMPIAR_PISTOLA, HECHO_DRENAR_FILTRO, HECHO_ANTIESTATICO]
+## Los que, con la preparación (en la mesa o «ya preparada»), no se marcan a mano: los VE el simulador (la purga y la limpieza de la
+## pistola, y el trapo antiestático pasado por la pieza).
+const HECHOS_DE_LA_MESA: Array[StringName] = [HECHO_LIMPIAR_PISTOLA, HECHO_ANTIESTATICO]
 
 const AVISO_BOQUILLA := "Boquilla no adecuada"
 const AVISO_PRESION := "presión fuera de rango"
