@@ -50,8 +50,12 @@ extends Node
 ## viscosidad que sale de ella y los ml que pasan al depósito de la pistola. Al empezar a pintar se manda a gun/, paint/ y
 ## evaluation/ (EventBus.rutina_aplicada, antes de sesion_iniciada) y la viscosidad de la mezcla entra en el producto con el que
 ## se pinta (producto_de_sesion()). La mesa se oculta al empezar la cuenta atrás; «Rellenar» (abrir_relleno()) la vuelve a abrir
-## pintando, con el reloj en marcha. La práctica rápida (salvo «Practicar la rutina»), el modo feria (en_feria) y el tutorial no
-## la piden: el equipo sale como dice la ficha.
+## pintando, con el reloj en marcha. El modo feria (en_feria) y el tutorial no la piden: el equipo sale como dice la ficha.
+##
+## La preparación es OPCIONAL (paso «Preparación» del asistente, establecer_preparacion()): «Mezclar en la mesa» (PREPARACION_MESA) abre la
+## mesa; «Ya preparada» (PREPARACION_YA_PREPARADA) no pasa por ella y el intento empieza con una preparación perfecta
+## (EstadoRutina.preparar_perfecta(): la mezcla de la ficha, la pistola llena, limpia y purgada, la boquilla limpia y la pieza limpia y
+## antiestática). Las dos rellenan el MISMO EstadoRutina, y gun/, paint/ y evaluation/ lo leen sin distinguir de dónde viene.
 ##
 ## En EventBus emite sesion_iniciada (al acabar la cuenta atrás) y
 ## sesion_terminada; escucha pieza_seleccionada, preparacion_pintura y evaluacion_lista.
@@ -96,6 +100,10 @@ signal rutina_cambiada
 signal mesa_cambiada(visible: bool)
 ## Ha llegado el resultado de un sistema completo (null si evaluation/ no respondió a tiempo).
 signal resultado_sistema_recibido(resultado: ResultadoSistema)
+
+## Preparación de la pintura (paso «Preparación» del asistente; data/asistente/): en la mesa con las manos, o ya preparada.
+const PREPARACION_MESA := &"mesa"
+const PREPARACION_YA_PREPARADA := &"preparada"
 
 const ESTADO_MENU := &"menu"
 const ESTADO_CUENTA_ATRAS := &"cuenta_atras"
@@ -221,8 +229,11 @@ var configuracion_rutina: ConfiguracionRutina = null
 ## Intento que se prepara -> EstadoRutina. La clave es la capa del sistema (0, 1…) o −1 (un producto suelto, o lo que se prepara
 ## en «Antes de pintar» antes de elegir capa). Se gasta al empezar a pintar.
 var _rutinas: Dictionary = {}
-## Práctica rápida: el alumno ha pedido «Practicar la rutina».
-var _rutina_practicada: bool = false
+## Cómo se prepara la pintura de este alumno (paso «Preparación» del asistente): en la mesa o «ya preparada». Ver establecer_preparacion().
+var preparacion: StringName = PREPARACION_MESA
+## Lo que lleva ahora el depósito de la pistola (-> float, ml; negativo = sin límite): lo pone core/principal (gun/). Con él, «Rellenar» con
+## la pintura ya preparada repone el depósito lleno (reponer_deposito()).
+var consulta_deposito_ml: Callable = Callable()
 ## true si se está repitiendo desde resultados con la rutina pedida (la ui abre «Antes de pintar»).
 var repitiendo_con_rutina: bool = false
 var _mesa_visible: bool = false
@@ -741,8 +752,9 @@ func practica_en_marcha() -> bool:
 func repetir() -> bool:
 	if estado != ESTADO_RESULTADOS:
 		return false
-	# Con la rutina pedida, otro intento necesita pintura nueva: se vuelve a «Antes de pintar» (mesa con otra temperatura).
-	if rutina_pedida() and sistema_efectivo() == null:
+	# Con la mesa, otro intento necesita pintura nueva: se vuelve a «Antes de pintar» (mesa con otra temperatura). Con la pintura ya preparada,
+	# el intento nuevo sale otra vez con la preparación perfecta (sin pasar por la mesa).
+	if mesa_pedida() and sistema_efectivo() == null:
 		_rutinas.clear()
 		repitiendo_con_rutina = true
 		establecer_vista_pieza(VISTA_ACABADO)
@@ -903,8 +915,9 @@ func restablecer() -> void:
 func marcar_hecho(id: StringName, hecho: bool = true) -> bool:
 	if not RutinaPrevia.HECHOS.has(id) or (estado != ESTADO_MENU and estado != ESTADO_ENTRE_CAPAS):
 		return false
-	# Con la rutina física, «limpiar la pistola» no se marca a mano: el simulador ve si se ha purgado y limpiado.
-	if id == RutinaPrevia.HECHO_LIMPIAR_PISTOLA and rutina_pedida():
+	# Con la rutina física, «limpiar la pistola» y «trapo antiestático» no se marcan a mano: el simulador ve si se ha purgado y limpiado, y si se
+	# ha pasado el trapo por la pieza.
+	if RutinaPrevia.HECHOS_DE_LA_MESA.has(id) and rutina_pedida():
 		return false
 	if hecho == esta_hecho(id):
 		return true
@@ -921,7 +934,10 @@ func marcar_hecho(id: StringName, hecho: bool = true) -> bool:
 func esta_hecho(id: StringName) -> bool:
 	if id == RutinaPrevia.HECHO_LIMPIAR_PISTOLA and rutina_pedida():
 		var est := estado_preparando(_mesa_capa)
-		return est != null and est.purga_ml > 0.0 and not est.restos_pendientes()
+		return est != null and (est.purga_ml > 0.0 or est.residuo_pistola() <= 0.0) and not est.restos_pendientes()
+	if id == RutinaPrevia.HECHO_ANTIESTATICO and rutina_pedida():
+		var est := estado_preparando(_mesa_capa)
+		return est != null and est.antiestatico_hecho
 	return _hechos_rutina.has(id)
 
 
@@ -951,24 +967,37 @@ func rutina_activa() -> bool:
 	return configuracion != null and configuracion.rutina_fisica_activa and configuracion_rutina != null
 
 
-## true si este intento pide la rutina: la práctica normal, sí; la práctica rápida (salvo «Practicar la rutina»), el modo feria y
-## el tutorial, no (el equipo sale como dice la ficha y no hay defectos de rutina).
+## true si este intento lleva la preparación (la de la mesa o la «ya preparada»): la práctica y la práctica rápida, sí; el modo feria y el
+## tutorial, no (el equipo sale como dice la ficha, el depósito sin límite y no hay defectos de preparación).
 func rutina_pedida() -> bool:
-	return rutina_activa() and not en_feria and modo != MODO_TUTORIAL and (not practica_rapida_activa or _rutina_practicada)
+	return rutina_activa() and not en_feria and modo != MODO_TUTORIAL
 
 
-## Práctica rápida: el alumno quiere practicar la rutina («Practicar la rutina», junto a «Equipo»). Si lo hace, cuenta con las
-## reglas del nivel. Se olvida al cambiar de alumno.
-func practicar_rutina(si: bool = true) -> void:
-	if not practica_rapida_activa or not rutina_activa() or _rutina_practicada == si:
-		return
-	_rutina_practicada = si
+## true si este intento se prepara en la MESA (con las manos): lleva la preparación y el alumno eligió «Mezclar en la mesa».
+func mesa_pedida() -> bool:
+	return rutina_pedida() and preparacion == PREPARACION_MESA
+
+
+## true si el alumno eligió «Ya preparada»: no pasa por la mesa y empieza con una preparación perfecta.
+func preparacion_ya_hecha() -> bool:
+	return rutina_pedida() and preparacion == PREPARACION_YA_PREPARADA
+
+
+## Cómo se prepara la pintura (paso «Preparación» del asistente): PREPARACION_MESA o PREPARACION_YA_PREPARADA. Solo en el menú. Al cambiar, se
+## olvida lo preparado (otra forma de preparar, otro estado). Devuelve false si no es un modo conocido o ahora no se puede.
+func establecer_preparacion(nueva: StringName) -> bool:
+	if nueva != PREPARACION_MESA and nueva != PREPARACION_YA_PREPARADA:
+		return false
+	if nueva == preparacion:
+		return true
+	if estado != ESTADO_MENU:
+		return false
+	preparacion = nueva
+	_rutinas.clear()
+	_cerrar_mesa()
 	rutina_cambiada.emit()
 	configuracion_cambiada.emit()
-
-
-func rutina_practicada() -> bool:
-	return _rutina_practicada
+	return true
 
 
 ## Cuánta guía lleva el cuadro de la mesa en el nivel de este intento (ConfiguracionRutina.GUIA_*): completa en Fácil, solo el título en Medio, ninguna en
@@ -1006,6 +1035,11 @@ func pedir_mesa(visible_: bool, capa: int = -1) -> void:
 		est = _estado_nuevo(prod, capa)
 		_rutinas[capa] = est
 	_preparar_estado(est)
+	if not mesa_pedida():
+		# «Ya preparada»: no hay mesa que ver; «Antes de pintar» lee el estado (todo hecho).
+		_mesa_capa = capa
+		rutina_cambiada.emit()
+		return
 	if _mesa_visible and _mesa_capa == capa:
 		return
 	_mesa_capa = capa
@@ -1172,7 +1206,7 @@ func puede_rellenar() -> bool:
 ## «Rellenar»: abre la mesa pintando, con el reloj en marcha (la mano sigue oreando mientras se mezcla más). La pistola cuelga de
 ## su gancho. Devuelve false si ahora no se puede.
 func abrir_relleno() -> bool:
-	if not puede_rellenar() or _mesa_visible or producto == null:
+	if not puede_rellenar() or not mesa_pedida() or _mesa_visible or producto == null:
 		return false
 	_relleno = _estado_nuevo(producto, -1)
 	_relleno.temperatura_c = _rutina_aplicada.temperatura_c
@@ -1206,6 +1240,33 @@ func cerrar_relleno() -> float:
 	return ml
 
 
+## true si «Rellenar» abre la mesa (se prepara en la mesa); false si repone el depósito lleno con la pintura ya preparada (reponer_deposito()).
+func relleno_con_mesa() -> bool:
+	return mesa_pedida()
+
+
+## «Rellenar» con la pintura ya preparada: el depósito de la pistola vuelve a estar lleno con la misma mezcla (EstadoRutina.reponer_deposito; lo
+## añadido va a gun/ por EventBus.deposito_rellenado y queda en el informe). Devuelve los ml añadidos (0 si no se puede o ya estaba lleno).
+func reponer_deposito() -> float:
+	if not puede_rellenar() or mesa_pedida() or not consulta_deposito_ml.is_valid():
+		return 0.0
+	var ml := _rutina_aplicada.reponer_deposito(float(consulta_deposito_ml.call()))
+	if ml > 0.0:
+		EventBus.deposito_rellenado.emit(ml, _rutina_aplicada.viscosidad_s)
+		rutina_cambiada.emit()
+	return ml
+
+
+## Lo que cuenta rutina/ del trapo antiestático: la fracción de la pieza por la que se ha pasado (0–1). Hecho si llega a la de data/rutina/.
+func registrar_antiestatico(cobertura: float) -> void:
+	var est := estado_mesa()
+	if est == null or _mesa_rellenando or configuracion_rutina == null:
+		return
+	est.antiestatico_cobertura = clampf(cobertura, 0.0, 1.0)
+	est.antiestatico_hecho = est.antiestatico_cobertura >= configuracion_rutina.cobertura_antiestatico - 1.0e-6
+	rutina_cambiada.emit()
+
+
 ## Texto para el pie de «Antes de pintar» (solo con ayudas: en examen, nada). Vacío si no hay nada que decir.
 func aviso_rutina(capa: int = -1) -> String:
 	if not rutina_pedida() or not ayudas_visuales_activas():
@@ -1237,7 +1298,8 @@ func _cerrar_mesa() -> void:
 	mesa_cambiada.emit(false)
 
 
-## Un estado nuevo para ese producto: la temperatura del taller de este intento (al azar entre las de data/rutina/), sin mezcla.
+## Un estado nuevo para ese producto: la temperatura del taller de este intento (al azar entre las de data/rutina/), sin mezcla; con la pintura
+## «ya preparada», la preparación perfecta (EstadoRutina.preparar_perfecta).
 func _estado_nuevo(prod: FichaProducto, capa: int) -> EstadoRutina:
 	var est := EstadoRutina.new()
 	est.aplicar_ficha(prod)
@@ -1246,6 +1308,9 @@ func _estado_nuevo(prod: FichaProducto, capa: int) -> EstadoRutina:
 	_sembrar_pistola(est, capa)
 	est.temperatura_c = float(azar_rutina.randi_range(roundi(configuracion_rutina.temperatura_min_c), roundi(configuracion_rutina.temperatura_max_c)))
 	est.viscosidad_s = ModeloMezcla.viscosidad_s(prod, configuracion_rutina, 0.0, 0.0, 0.0, est.temperatura_c)
+	if preparacion_ya_hecha() and not _mesa_rellenando:
+		# «Ya preparada»: el mismo estado, relleno como una preparación perfecta (un único sitio: EstadoRutina).
+		est.preparar_perfecta(prod, configuracion_rutina)
 	return est
 
 
@@ -1312,14 +1377,13 @@ func _estado_para_pintar() -> EstadoRutina:
 	return est
 
 
-## Olvida lo preparado (la mezcla, el modo «Practicar la rutina») y cierra la mesa: otro alumno o volver al menú.
+## Olvida lo preparado (la mezcla) y cierra la mesa: otro alumno o volver al menú.
 func _limpiar_rutina() -> void:
 	_pistola_sucia = false
 	_pistola_limpiada_al_terminar = false
 	_pistola_restos_de = ""
 	_pistola_asimetria = 0.0
 	_rutinas.clear()
-	_rutina_practicada = false
 	repitiendo_con_rutina = false
 	_relleno = null
 	_cerrar_mesa()

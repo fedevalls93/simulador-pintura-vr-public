@@ -105,29 +105,40 @@ func test_el_modo_feria_y_el_tutorial_no_piden_la_rutina() -> void:
 	assert_false(_gestor.rutina_pedida(), "el tutorial no la pide")
 
 
-func test_la_practica_rapida_no_la_pide_salvo_que_se_practique() -> void:
+func test_la_practica_rapida_lleva_la_preparacion_que_elija_el_alumno() -> void:
 	_gestor.siguiente_alumno()
 	_gestor.establecer_alumno("Otro alumno")
 	assert_true(_gestor.practica_rapida_activa, "siguiente alumno deja la práctica rápida")
-	assert_false(_gestor.rutina_pedida(), "la práctica rápida no pide la rutina")
-	_gestor.practicar_rutina(true)
-	assert_true(_gestor.rutina_pedida(), "con «Practicar la rutina», sí")
-	_gestor.siguiente_alumno()
-	assert_false(_gestor.rutina_practicada(), "se olvida al cambiar de alumno")
-	assert_false(_gestor.rutina_pedida())
+	assert_true(_gestor.rutina_pedida(), "la práctica rápida también lleva la preparación (paso «Preparación» de su asistente)")
+	assert_true(_gestor.mesa_pedida(), "con «Mezclar en la mesa», la mesa")
+	assert_true(_gestor.establecer_preparacion(_gestor.PREPARACION_YA_PREPARADA))
+	assert_false(_gestor.mesa_pedida(), "con «Ya preparada», sin mesa")
+	assert_true(_gestor.preparacion_ya_hecha())
+	_gestor.pedir_mesa(true)
+	assert_false(_gestor.mesa_visible(), "ya preparada: la mesa no se abre")
+	assert_false(_gestor.establecer_preparacion(&"otra"), "solo «mesa» o «preparada»")
 
 
-func test_la_practica_rapida_sale_con_el_equipo_de_la_ficha() -> void:
+func test_ya_preparada_sale_con_la_mezcla_de_la_ficha_y_el_deposito_lleno() -> void:
 	_gestor.siguiente_alumno()
 	_gestor.establecer_alumno("Otro alumno")
+	_gestor.establecer_preparacion(_gestor.PREPARACION_YA_PREPARADA)
 	_empezar_a_pintar()
 	var estado: EstadoRutina = _gestor.estado_rutina_actual()
-	assert_false(estado.pedida)
+	assert_true(estado.pedida, "la preparación cuenta: el mismo EstadoRutina que con la mesa")
+	assert_eq(estado.preparacion, EstadoRutina.PREPARACION_YA_PREPARADA)
 	assert_eq(_aplicadas.size(), 1)
-	assert_false(_aplicadas[0].pedida, "gun/ recibe una rutina no pedida: depósito sin límite")
-	assert_eq(_gestor.producto_de_sesion().viscosidad_ford4_s, Fichas.producto("imprimacion_epoxi").viscosidad_ford4_s,
+	assert_almost_eq(_aplicadas[0].deposito_ml, _cfg.capacidad_deposito_ml, 0.01, "gun/ recibe el depósito lleno")
+	assert_almost_eq(_gestor.producto_de_sesion().viscosidad_ford4_s, Fichas.producto("imprimacion_epoxi").viscosidad_ficha_s(), 0.001,
 			"se pinta con la viscosidad de la ficha")
-	assert_false(_gestor.puede_rellenar())
+	assert_true(_gestor.puede_rellenar(), "«Rellenar» repone el depósito")
+	assert_false(_gestor.relleno_con_mesa())
+	assert_false(_gestor.abrir_relleno(), "sin mesa")
+	_gestor.consulta_deposito_ml = func() -> float: return 150.0
+	watch_signals(EventBus)
+	assert_almost_eq(_gestor.reponer_deposito(), _cfg.capacidad_deposito_ml - 150.0, 0.01, "vuelve a estar lleno")
+	assert_signal_emitted(EventBus, "deposito_rellenado")
+	assert_eq(estado.rellenos.size(), 1, "y queda en el informe")
 
 
 # --- La mesa ------------------------------------------------------------------------------------
@@ -389,11 +400,12 @@ func test_rellenar_abre_la_mesa_con_el_reloj_en_marcha_y_lo_vertido_pasa_al_depo
 func test_no_se_puede_rellenar_sin_rutina_ni_en_pausa_ni_fuera_de_pintar() -> void:
 	assert_false(_gestor.puede_rellenar(), "en el menú, no")
 	assert_false(_gestor.abrir_relleno())
-	_gestor.siguiente_alumno()
-	_gestor.establecer_alumno("Otro alumno")
+	_gestor.en_feria = true
 	_empezar_a_pintar()
-	assert_false(_gestor.puede_rellenar(), "la práctica rápida no pide la rutina: sin «Rellenar»")
+	assert_false(_gestor.puede_rellenar(), "el modo feria no lleva la preparación: sin «Rellenar»")
 	assert_eq(_gestor.cerrar_relleno(), 0.0)
+	assert_eq(_gestor.reponer_deposito(), 0.0)
+	_gestor.en_feria = false
 
 
 func test_terminar_con_el_relleno_abierto_cierra_la_mesa() -> void:
@@ -419,15 +431,16 @@ func test_repetir_con_rutina_vuelve_a_antes_de_pintar_con_otra_mezcla() -> void:
 	assert_null(_gestor.estado_preparando(), "sin mezcla del intento anterior")
 
 
-func test_repetir_sin_rutina_sigue_empezando_directamente() -> void:
+func test_repetir_con_la_pintura_ya_preparada_empieza_directamente() -> void:
 	_gestor.siguiente_alumno()
 	_gestor.establecer_alumno("Otro alumno")
+	_gestor.establecer_preparacion(_gestor.PREPARACION_YA_PREPARADA)
 	_gestor.iniciar_sesion()
 	_gestor.avanzar(_config.segundos_cuenta_atras + 0.01)
 	_gestor.terminar_sesion()
 	_gestor._cambiar_estado(_gestor.ESTADO_RESULTADOS)
 	assert_true(_gestor.repetir())
-	assert_eq(_gestor.estado, _gestor.ESTADO_CUENTA_ATRAS, "la práctica rápida repite como siempre")
+	assert_eq(_gestor.estado, _gestor.ESTADO_CUENTA_ATRAS, "sin mesa, se repite como siempre (otra vez con la preparación perfecta)")
 
 
 func test_reiniciar_la_pieza_conserva_la_misma_mezcla_con_el_deposito_lleno() -> void:

@@ -10,6 +10,7 @@ const PASOS := {
 	"pintura": preload("res://ui/asistente/pasos/paso_pintura.gd"),
 	"producto": preload("res://ui/asistente/pasos/paso_producto.gd"),
 	"equipo": preload("res://ui/asistente/pasos/paso_equipo.gd"),
+	"preparacion": preload("res://ui/asistente/pasos/paso_preparacion.gd"),
 	"resumen": preload("res://ui/asistente/pasos/paso_resumen.gd"),
 }
 

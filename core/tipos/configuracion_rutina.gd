@@ -14,7 +14,9 @@ const GUIA_COMPLETA := 2
 ## Textos de la mesa que tiene que haber en `textos` (validar()).
 const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_diluyente", "disolvente", "pulsador", "copa",
 		"cartel_gancho", "cartel_gancho_escritorio", "cartel_mano_equivocada", "mano_derecha", "mano_izquierda", "pistola_en_mano", "pistola_en_mano_escritorio",
-		"deposito_lleno", "sobrante", "aviso_relleno"]
+		"deposito_lleno", "sobrante", "aviso_relleno", "copa_llena_rebosar", "copa_medicion_anulada", "copa_midiendo", "boton_carton",
+		"carton_nuevo", "antiestatico_hecho", "antes_hecho_limpiar_pistola", "antes_hecho_antiestatico", "antes_mezcla_preparada",
+		"antes_mezcla_sin_rutina", "antes_gesto_mezcla", "antes_gesto_viscosidad", "antes_gesto_abanico"]
 
 ## Identificador; debe coincidir con el nombre del fichero .tres.
 @export var id: String = ""
@@ -28,6 +30,8 @@ const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_dil
 @export var radio_agarre_m: float = 0.0
 ## Lo que tarda un objeto soltado en volver solo a su sitio de la mesa (s).
 @export var segundos_volver_al_sitio: float = 0.0
+## Gatillo (0–1) a partir del cual cuenta que se aprieta (pulsadores de la mesa con el rayo o junto a ellos). La copa no usa el gatillo.
+@export var umbral_gatillo_pulsador: float = 0.0
 
 @export_group("Puesto de preparación (m, respecto a la pared izquierda y al cartel de titulaciones)")
 ## El puesto (mesa, gancho de la pistola, cubo, probeta y el sitio del filtro de aire) es un bloque pegado a la pared izquierda de la
@@ -173,14 +177,15 @@ const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_dil
 @export var segundos_minimos_sin_pintura: float = 0.0
 
 @export_group("Copa de viscosidad")
-## La mano tapa el orificio de la copa si está a menos de esta distancia (m) de él; la medida vale si estuvo tapado al menos
-## segundos_tapado_minimo antes de soltar (con la copa llena hasta rebosar).
+## La mano tapa el orificio de la copa si está a menos de esta distancia (m) de él. El cronómetro va solo: arranca al soltar con la copa
+## llena hasta rebosar y se para al vaciarse (CopaViscosidad); el gatillo no interviene.
 @export var distancia_tapar_orificio_m: float = 0.0
-@export var segundos_tapado_minimo: float = 0.0
-## Gatillo (0–1) a partir del cual se pulsa el cronómetro (con la otra mano).
-@export var umbral_gatillo_cronometro: float = 0.0
-## Error (s) hasta el que una medida se considera buena.
-@export var error_maximo_medida_s: float = 0.0
+## El cronómetro grande del puesto, de pie sobre la copa: dónde está su centro respecto al sitio de la copa (m: x a lo largo, y sobre la tapa,
+## z hacia el alumno) y el alto de sus cifras (m).
+@export var cronometro_sobre_copa_m: Vector3 = Vector3.ZERO
+@export var alto_letra_cronometro_m: float = 0.0
+## Segundos que se enseña un aviso de la copa («Llena la copa hasta que rebose», «Medición anulada…»).
+@export var segundos_aviso_copa: float = 0.0
 ## Cuánto dura la fase de gotas tras cortarse el chorro (s) y cuántas veces por segundo parpadea.
 @export var segundos_gotas: float = 0.0
 @export var gotas_por_segundo: float = 0.0
@@ -202,25 +207,23 @@ const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_dil
 @export var escritorio_inclinacion_max_grados: float = 0.0
 ## Grados que gira lo que se lleva sobre su eje vertical cada muesca de Ctrl + rueda (para leer las columnas de las escalas del vaso, que dan la vuelta entera).
 @export var escritorio_grados_giro_vertical_por_muesca: float = 0.0
-## Tecla del cronómetro (el gatillo de la otra mano): nombre de tecla de Godot.
-@export var escritorio_tecla_cronometro: String = ""
 ## Si un clic no coge nada, el agarre se suelta solo a los pocos segundos (para poder volver a intentarlo).
 @export var escritorio_segundos_clic: float = 0.0
 
-@export_group("Cubo de purga y probeta (m, en el sistema de la mesa: x a lo largo, z hacia el alumno, y sobre la tapa)")
+@export_group("Cubo de purga y cartón de pruebas (m, en el sistema de la mesa: x a lo largo, z hacia el alumno, y sobre la tapa)")
 ## Sitio de la boca del cubo de purga (x a lo largo, z hacia el alumno, con el origen en el centro de la tapa; para quien tiene la
 ## pistola en la derecha, con la izquierda se espeja), su radio y su alto.
 @export var sitio_cubo_m: Vector2 = Vector2.ZERO
 @export var radio_cubo_m: float = 0.0
 @export var alto_cubo_m: float = 0.0
-## Sitio del pie de la probeta (papel de enmascarar en un soporte vertical), su altura sobre la tapa y su tamaño (ancho × alto).
-@export var sitio_probeta_m: Vector2 = Vector2.ZERO
-@export var altura_probeta_m: float = 0.0
-@export var tamano_probeta_m: Vector2 = Vector2.ZERO
-## Rejilla en la que se calcula la mancha de la probeta (celdas a lo ancho y a lo alto: 64 × 32 = 8 KB de textura).
-@export var rejilla_probeta: Vector2i = Vector2i.ZERO
-## Cada cuántos segundos se sube la mancha a la textura de la probeta.
-@export var periodo_textura_probeta_s: float = 0.0
+## Cartón de pruebas (la prueba de abanico): la pieza que se pinta (una FichaPieza como las de data/piezas/, pero aparte para que no salga en
+## el asistente), el sitio del pie de su soporte, a qué altura sobre la tapa queda su borde de abajo y el sitio del pulsador «Cartón nuevo».
+@export_file("*.tres") var ficha_carton: String = ""
+@export var sitio_carton_m: Vector2 = Vector2.ZERO
+@export var altura_carton_m: float = 0.0
+@export var sitio_boton_carton_m: Vector2 = Vector2.ZERO
+## Color del cartón sin pintar (la trasera, los cantos y lo que se ve debajo de la pintura).
+@export var color_carton: Color = Color.BLACK
 ## Sitio del trapo con disolvente en la tapa (el gancho de la pistola está en «Mesa»).
 @export var sitio_trapo_m: Vector2 = Vector2.ZERO
 
@@ -253,12 +256,12 @@ const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_dil
 @export var velocidad_maxima_frotado_m_s: float = 0.0
 @export var vibracion_frotado: float = 0.0
 
-@export_group("Prueba de abanico (probeta)")
+@export_group("Prueba de abanico (en el cartón de pruebas)")
 ## Distancia (m) y ángulo (grados) máximos de la pasada o disparo para que la prueba cuente como hecha.
 @export var distancia_minima_probeta_m: float = 0.0
 @export var distancia_maxima_probeta_m: float = 0.0
 @export var angulo_maximo_probeta_grados: float = 0.0
-## Un disparo o pasada tiene que echar al menos esta pintura (ml) sobre la probeta para que cuente.
+## Un disparo o pasada tiene que echar al menos esta pintura (ml) hacia el cartón para que cuente.
 @export var ml_minimos_probeta: float = 0.0
 ## Segundos sin disparar que separan una prueba de la siguiente (un disparo o una pasada = una prueba).
 @export var segundos_entre_pruebas_probeta: float = 0.0
@@ -267,8 +270,19 @@ const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_dil
 @export var probabilidad_boquilla_sucia: Dictionary = {}
 @export var asimetria_boquilla_min: float = 0.0
 @export var asimetria_boquilla_max: float = 0.0
-## Cuánto se desvía el reparto entre los dos lados de la mancha (0 = simétrica; 1 = todo en un lado) para decir que sale «torcida».
+## Asimetría del abanico (0 = simétrico) a partir de la que la mancha del cartón se ve «torcida» (lo anota el informe).
 @export var desviacion_mancha_torcida: float = 0.0
+
+@export_group("Trapo antiestático (último paso antes de pintar)")
+## Sitio del trapo antiestático en la tapa (distinto del trapo con disolvente de la pistola).
+@export var sitio_trapo_antiestatico_m: Vector2 = Vector2.ZERO
+## A qué distancia (m) de un punto de la pieza lo limpia el trapo, y qué fracción (0–1) de la pieza hay que cubrir para darlo por hecho.
+@export var radio_trapo_antiestatico_m: float = 0.0
+@export var cobertura_antiestatico: float = 0.0
+## Cuántos puntos de la cara de la pieza se usan para medir lo cubierto (más = más fino, más cuentas por fotograma).
+@export var puntos_cobertura_antiestatico: int = 0
+## Carga de polvo (0–1) que deja la pieza sin pasar el trapo: se suma a la de la pistola y saca motas en esa fracción de sus sitios.
+@export var polvo_sin_antiestatico: float = 0.0
 
 @export_group("Motas (defecto que sale con el chorro)")
 ## Sitios posibles de motas: densidad máxima por dm² de pieza. Con la carga de suciedad s, salen motas en una fracción s de ellos.
@@ -370,10 +384,8 @@ const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_dil
 @export var tolerancia_vertido_deposito_m: float = 0.0
 ## Cuánto (m) puede quedar el pico por debajo del borde de la boca y seguir echando dentro (tolera la puntería).
 @export var margen_pico_bajo_borde_m: float = 0.0
-## En cuántos escalones se dibuja el nivel del vaso de recogida (igual que el del depósito).
+## En cuántos escalones se dibuja el nivel del vaso de recogida (cada escalón es una malla ya hecha: ninguna se rehace en el fotograma).
 @export var pasos_nivel_recogida: int = 0
-## En cuántos escalones se dibuja el nivel del depósito (cada escalón es una malla ya hecha: ninguna se rehace en el fotograma).
-@export var pasos_nivel_deposito: int = 0
 ## Con menos pintura que esta fracción de la capacidad, el depósito se considera «casi vacío» en la guía.
 @export var fraccion_deposito_minima: float = 0.0
 
@@ -525,21 +537,23 @@ func validar() -> PackedStringArray:
 	if base_minima_ml < 0.0 or margen_pintura_necesaria <= 0.0 or fraccion_superficie_pieza <= 0.0 \
 			or segundos_minimos_sin_pintura < 0.0:
 		errores.append("Mezcla: base mínima no negativa, margen y fracción de superficie mayores que 0.")
-	if distancia_tapar_orificio_m <= 0.0 or segundos_tapado_minimo < 0.0 or error_maximo_medida_s <= 0.0:
-		errores.append("Copa: distancia para tapar el orificio y error de una medida buena mayores que 0 (tiempo tapado no negativo).")
+	if distancia_tapar_orificio_m <= 0.0 or alto_letra_cronometro_m <= 0.0 or segundos_aviso_copa <= 0.0:
+		errores.append("Copa: distancia para tapar el orificio, alto de las cifras del cronómetro y segundos de sus avisos mayores que 0.")
 	if not (0.0 < escritorio_altura_min_m and escritorio_altura_min_m <= escritorio_altura_inicial_m
 			and escritorio_altura_inicial_m <= escritorio_altura_max_m) or escritorio_paso_altura_m <= 0.0:
 		errores.append("Escritorio: debe cumplirse 0 < altura mínima ≤ inicial ≤ máxima y un paso de altura mayor que 0.")
 	if escritorio_grados_por_muesca <= 0.0 or escritorio_inclinacion_max_grados <= 0.0 or escritorio_segundos_clic <= 0.0 \
 			or escritorio_grados_giro_vertical_por_muesca <= 0.0:
 		errores.append("Escritorio: grados por muesca (de inclinar y de girar), inclinación máxima y segundos del clic mayores que 0.")
-	if OS.find_keycode_from_string(escritorio_tecla_cronometro) == KEY_NONE:
-		errores.append("Escritorio: la tecla del cronómetro «%s» no existe." % escritorio_tecla_cronometro)
-	if umbral_gatillo_cronometro <= 0.0 or umbral_gatillo_cronometro > 1.0:
-		errores.append("Copa: el umbral del gatillo del cronómetro debe estar entre 0 y 1.")
-	if radio_cubo_m <= 0.0 or alto_cubo_m <= 0.0 or tamano_probeta_m.x <= 0.0 or tamano_probeta_m.y <= 0.0 \
-			or rejilla_probeta.x < 2 or rejilla_probeta.y < 2 or periodo_textura_probeta_s <= 0.0:
-		errores.append("Cubo y probeta: radio, alto, tamaño, rejilla (mínimo 2 × 2) y periodo mayores que 0.")
+	if umbral_gatillo_pulsador <= 0.0 or umbral_gatillo_pulsador > 1.0:
+		errores.append("Agarre: el umbral del gatillo de los pulsadores debe estar entre 0 y 1.")
+	if radio_cubo_m <= 0.0 or alto_cubo_m <= 0.0 or altura_carton_m < 0.0:
+		errores.append("Cubo y cartón: radio y alto del cubo mayores que 0 y altura del cartón no negativa.")
+	if not ResourceLoader.exists(ficha_carton) or not (load(ficha_carton) is FichaPieza):
+		errores.append("Cartón de pruebas: no existe la ficha «%s» (una FichaPieza)." % ficha_carton)
+	if radio_trapo_antiestatico_m <= 0.0 or cobertura_antiestatico <= 0.0 or cobertura_antiestatico > 1.0 \
+			or puntos_cobertura_antiestatico < 8 or polvo_sin_antiestatico < 0.0 or polvo_sin_antiestatico > 1.0:
+		errores.append("Trapo antiestático: radio mayor que 0, cobertura entre 0 y 1, al menos 8 puntos y polvo entre 0 y 1.")
 	if ml_purga <= 0.0 or residuo_bueno <= 0.0 or residuo_bueno >= 1.0 or factor_purga_sin_limpiar < 1.0 \
 			or distancia_maxima_cubo_m <= 0.0 or vibracion_purga < 0.0 or vibracion_purga > 1.0:
 		errores.append("Purga: ml, residuo bueno (entre 0 y 1), factor ≥ 1 y distancia mayores que 0 (vibración entre 0 y 1).")
@@ -624,7 +638,7 @@ func _validar_escalas_y_pistola() -> PackedStringArray:
 func _validar_deposito_y_guia() -> PackedStringArray:
 	var errores := PackedStringArray()
 	if capacidad_deposito_ml <= 0.0 or radio_deposito_m <= 0.0 or alto_deposito_m <= 0.0 or tolerancia_vertido_deposito_m <= 0.0 \
-			or margen_pico_bajo_borde_m < 0.0 or pasos_nivel_deposito < 4 or pasos_nivel_recogida < 4 or fraccion_deposito_minima < 0.0 or fraccion_deposito_minima > 1.0:
+			or margen_pico_bajo_borde_m < 0.0 or pasos_nivel_recogida < 4 or fraccion_deposito_minima < 0.0 or fraccion_deposito_minima > 1.0:
 		errores.append("Depósito de la pistola: capacidad, forma y tolerancia mayores que 0, al menos 4 escalones de nivel (la fracción mínima entre 0 y 1).")
 	elif capacidad_deposito_ml > PI * radio_deposito_m * radio_deposito_m * alto_deposito_m * 1.0e6 + 1.0:
 		errores.append("Depósito de la pistola: su capacidad no cabe en su forma (radio y alto).")

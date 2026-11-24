@@ -8,8 +8,9 @@ extends RefCounted
 ##   Rueda .............. inclinar lo que se lleva (verter); hacia el otro lado, inclina al contrario
 ##   Mayús + rueda ...... subir o bajar la mano (meter y sacar la copa del vaso, o llegar a la boca del depósito de la pistola)
 ##   Ctrl + rueda ....... girar lo que se lleva sobre su eje (leer las columnas de las escalas del vaso, que dan la vuelta entera)
-##   Espacio (o la tecla de data/rutina/) .... cronómetro: el gatillo de la otra mano
-##   T .................. la otra mano tapa (o destapa) el orificio de la copa: se pone justo debajo de él
+##   T .................. la otra mano tapa (o destapa) el orificio de la copa: se pone justo debajo de él (al destaparla llena, el
+##                        cronómetro de la copa arranca solo; no hay tecla de cronómetro)
+##   Trapo antiestático . con él en la mano, la mano va por la PIEZA donde apunta el cursor (consulta_punto_frotado): arrastrar = pasarlo
 ##   R .................. el pulsador «Empezar la mezcla de nuevo» (también un clic sobre él)
 ##   Clic derecho + ratón, WASD ... mirar y moverse, como siempre
 ##
@@ -17,8 +18,8 @@ extends RefCounted
 ## pistola, como al pintar (apuntar con el ratón, clic = gatillo, rueda = distancia), salvo la rueda con la boquilla dentro del cubo, que la gira
 ## (con el trapo en la mano, arrastrar el ratón es frotar: es solo mover la mano).
 ##
-## La mano del ratón es la mano &"derecha" y el gatillo de la otra mano (el cronómetro), la &"izquierda". Los
-## valores (altura, grados por muesca, tecla) salen de data/rutina/. Lo usa ControlEscritorio (xr/control_escritorio.gd).
+## La mano del ratón es la mano &"derecha"; la &"izquierda" solo tapa el orificio de la copa (tecla T). Los valores (altura, grados por
+## muesca) salen de data/rutina/. Lo usa ControlEscritorio (xr/control_escritorio.gd).
 
 ## Dice si esa mano lleva algo ahora (-> bool): lo pone quien monta la escena (core/principal) con la rutina. Con él,
 ## un clic que no ha cogido nada no deja el agarre apretado (el siguiente clic vuelve a intentarlo).
@@ -27,6 +28,9 @@ var consulta_lleva: Callable = Callable()
 var consulta_boquilla_en_cubo: Callable = Callable()
 ## Dice dónde está el orificio de la copa (-> Vector3 global): con la tecla T, la otra mano se pone ahí (lo tapa).
 var consulta_orificio_copa: Callable = Callable()
+## Con el trapo antiestático en la mano: dónde corta el rayo del cursor (origen, dirección) la pieza (-> Vector3 global, o null si no la
+## corta o la mano no lleva ese trapo). Lo pone quien monta la escena (core/principal).
+var consulta_punto_frotado: Callable = Callable()
 ## true mientras la pistola está en la mano del ratón: el clic y la rueda son de la pistola.
 var modo_pistola: bool = false
 ## true mientras la otra mano tapa el orificio de la copa (tecla T).
@@ -128,15 +132,13 @@ func _al_pulsar_con_pistola(boton: InputEventMouseButton) -> bool:
 ## La entrada de una mano en este fotograma. camara y posicion_raton: de dónde sale el rayo del cursor.
 func entrada(mano: StringName, camara: Camera3D, posicion_raton: Vector2, delta: float) -> EntradaMano:
 	if mano == &"izquierda":
-		var tecla := OS.find_keycode_from_string(_cfg.escritorio_tecla_cronometro) if _cfg != null else KEY_NONE
-		var pulsada := tecla != KEY_NONE and Input.is_physical_key_pressed(tecla)
 		var pose_otra := Transform3D.IDENTITY
 		if tapando_copa and consulta_orificio_copa.is_valid():
 			# Justo debajo del orificio: lo tapa (la mesa decide con la distancia, igual que con un mando).
 			pose_otra.origin = Vector3(consulta_orificio_copa.call()) + Vector3(0.0, -0.01, 0.0)
-		var aux := EntradaMano.crear(mano, pose_otra, 0.0, 1.0 if pulsada else 0.0)
+		var aux := EntradaMano.crear(mano, pose_otra, 0.0, 0.0)
 		aux.activa = activo
-		# No es una mano de verdad: solo el gatillo del cronómetro y quien tapa el orificio (sin bola que marque su punto de agarre).
+		# No es una mano de verdad: solo quien tapa el orificio (sin bola que marque su punto de agarre).
 		aux.con_marca = false
 		return aux
 	var posicion := _punto_del_cursor(camara, posicion_raton)
@@ -157,6 +159,13 @@ func _punto_del_cursor(camara: Camera3D, posicion_raton: Vector2) -> Vector3:
 	if camara != null:
 		var origen := camara.project_ray_origin(posicion_raton)
 		var direccion := camara.project_ray_normal(posicion_raton)
+		if consulta_punto_frotado.is_valid():
+			# Con el trapo antiestático: la mano va pegada a la pieza donde apunta el cursor (se pasa el trapo arrastrando).
+			var en_pieza: Variant = consulta_punto_frotado.call(origen, direccion)
+			if en_pieza is Vector3:
+				_posicion = en_pieza
+				_hay_posicion = true
+				return _posicion
 		var corte: Variant = Plane(Vector3.UP, altura_m).intersects_ray(origen, direccion)
 		if corte != null:
 			_posicion = corte

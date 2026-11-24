@@ -166,16 +166,19 @@ la pistola («G» sin gafas).
 
 | | Con gafas | En escritorio |
 |---|---|---|
-| Coger un bote, el vaso de mezcla o el de recogida | Botón de **agarre** de cualquier mano, con la mano cerca | **Clic izquierdo** sobre el objeto; otro clic lo suelta |
+| Coger un bote, el vaso de mezcla, el de recogida o un trapo | Botón de **agarre** de cualquier mano, con la mano cerca | **Clic izquierdo** sobre el objeto; otro clic lo suelta |
 | Verter (inclinar lo que se lleva) | Inclinar la muñeca (el mando vibra con el caudal) | **Rueda**: inclina 5° por muesca (hacia el otro lado, al revés) |
 | Subir o bajar lo que se lleva | Mover la mano | **Mayús + rueda** |
 | Girar lo que se lleva sobre su eje (leer la escala de ml del vaso) | Girar la muñeca | **Ctrl + rueda** (15° por muesca) |
 | Coger la pistola del gancho / colgarla | Agarre de la **mano de la pistola** a menos de 15 cm del gancho; soltar el agarre la cuelga (con la otra mano, el cartel avisa de cuál toca) | Tecla **G** (también la cuelga) |
 | Llenar el depósito de la pistola | Verter el vaso en la boca de su taza (colgada o en la mano) inclinando la muñeca | Clic en el vaso, **Mayús + rueda** hasta la altura de la boca (~1,24 m) y **rueda** para inclinar sobre ella |
 | Tapar o destapar el orificio de la copa | La mano libre justo debajo del orificio | **T** |
-| Cronómetro (arranca y para) | **Gatillo** de una mano que no lleva la pistola | **Espacio** |
+| Medir con la copa | Tapar el orificio con la mano libre, verter hasta que **rebose** y **soltar la mano**: el cronómetro arranca solo y se para solo al vaciarse la copa. El gatillo no hace nada. Volver a tapar mientras mide la anula | **T** tapa; llenar con el vaso; **T** otra vez destapa (arranca solo) |
+| Prueba de abanico | Con la pistola cogida, una pasada o un disparo corto al **cartón de pruebas** a 8–20 cm | Apuntar al cartón y clic |
+| Cartón de pruebas en blanco otra vez | Pulsador «Cartón nuevo» (como el de la mezcla) | Clic sobre su seta |
+| Trapo antiestático | Cogerlo (agarre) y pasarlo por toda la cara de la pieza | Clic en el trapo amarillo; girar la cámara hacia la pieza (clic derecho) y **arrastrar el ratón sobre ella**: la mano va pegada a la pieza |
 | Empezar la mezcla de nuevo | Pulsador de la mesa: bajar el mando sobre la seta, agarre o gatillo junto a ella, o rayo + gatillo | Clic sobre la seta o **R** |
 | Mirar y moverse | Cabeza y piernas | Clic derecho + ratón, W A S D (la cámara se acerca a la mesa al abrirla) |
 
 El agarre de la mano libre coge un objeto si lo tiene al alcance; si no, y el rayo apunta a un panel, coge el panel. Los valores (umbrales
-del agarre, grados por muesca, tecla del cronómetro) están en `data/rutina/por_defecto.tres`.
+del agarre, grados por muesca, cobertura del trapo antiestático) están en `data/rutina/por_defecto.tres`.

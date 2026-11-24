@@ -35,10 +35,11 @@ Capturas de cada menú: [`capturas/menus/`](capturas/menus/) (se rehacen con
 | 4 | Pintura | el sistema (monocapa, bicapa, tricapa, cuatricapa…) y el **color de cada capa que lo lleva** | con el sistema y el color de cada capa |
 | 5 | Producto | el producto de cada capa: 1 capa = toda la pantalla, 2 = dos mitades, 3 = tres columnas, 4 = 2 × 2 | con un producto en cada capa (si una capa solo tiene uno, ya sale elegido) |
 | 6 | Equipo | la pistola, la boquilla y la presión de partida | ya: la pistola de serie con su boquilla |
-| 7 | Resumen | una línea por paso (tocarla lleva a su pantalla y vuelve aquí) y **EMPEZAR** | cuando todo está elegido |
+| 7 | Preparación | **Mezclar en la mesa** o **Ya preparada** (dos botones grandes; ver abajo) | ya: la última del alumno (uno nuevo, «mesa») |
+| 8 | Resumen | una línea por paso (tocarla lleva a su pantalla y vuelve aquí) y **EMPEZAR** | cuando todo está elegido |
 
 ```
- [‹ MENÚ PRINCIPAL]  Elige la pintura y su color                         PASO 4 DE 7  ▬▬▬▬▬▬▬
+ [‹ MENÚ PRINCIPAL]  Elige la pintura y su color                         PASO 4 DE 8  ▬▬▬▬▬▬▬▬
  [ Monocapa · 1 capa ] [ Bicapa · 2 capas ] [ Tricapa · 3 capas ] [ Sistema aeronáutico… · 4 capas ]
  CAPA 1 · ANCLAJE    [Verde epoxi] [Gris imprimación] [Amarillo cromato]
                       Sin contraste con la pieza: gris imprimación.
@@ -50,15 +51,15 @@ Capturas de cada menú: [`capturas/menus/`](capturas/menus/) (se rehacen con
 nada; **Siguiente** amarillo abajo a la derecha (en el resumen, **Empezar**), apagado hasta que el paso está completo y
 con lo que falta escrito en el pie; arriba a la izquierda, **‹ Menú principal** con **doble confirmación**: el primer
 toque pregunta «¿Salir al menú principal?» y avisa de que se pierde lo elegido (nombre, dificultad, pieza, pintura,
-productos y equipo); **Sí, salir** sale (segundo paso) y **Seguir aquí** (o Atrás, B, Esc) vuelve al paso. Arriba a la
-derecha, «PASO 3 DE 7» y una fila de rayas (la del paso actual en amarillo). Desde el resumen, una línea lleva a su
+productos, equipo y preparación); **Sí, salir** sale (segundo paso) y **Seguir aquí** (o Atrás, B, Esc) vuelve al paso. Arriba a la
+derecha, «PASO 3 DE 8» y una fila de rayas (la del paso actual en amarillo). Desde el resumen, una línea lleva a su
 paso y allí Siguiente («Al resumen») y Atrás vuelven al resumen; si el cambio deja un paso sin completar (otra pieza que no
 admite la pintura elegida), Siguiente lleva a ese paso primero. Todo es un `MarcoMenu`: A/B, Intro/Esc y los joysticks
 funcionan como en los demás menús; va en el panel `menu` del registro de anclaje (acoplado a la pared, se suelta con el
 grip, etc.).
 
 **Lo elegido se recuerda por alumno.** Al pulsar Empezar se guarda lo elegido (dificultad, modo, pieza, pintura y colores,
-productos, pistola, boquilla y presión) con su nombre (`user://jugadores/jugadores.json`, `ConfiguracionSesion.ruta_jugadores`);
+productos, pistola, boquilla, presión y preparación) con su nombre (`user://jugadores/jugadores.json`, `ConfiguracionSesion.ruta_jugadores`);
 la próxima vez, al elegir su nombre, cada pantalla sale con lo suyo ya marcado, pero el alumno pasa por todas y las
 confirma. Lo recordado que ya no vale (una pieza borrada, un color que ya no contrasta) se queda sin elegir.
 
@@ -66,9 +67,43 @@ confirma. Lo recordado que ya no vale (una pieza borrada, un color que ya no con
 con una sola capa, un **producto suelto** como antes, con su color; con varias, el sistema con el producto elegido para cada
 capa, `seleccionar_sistema(id, productos)`, y un color por capa, `establecer_colores_capas()`; la pistola,
 `seleccionar_pistola()`) y a la pistola de la escena (ficha, boquilla y presión). Después, el **flujo de juego de
-siempre**, sin cambios: «Antes de pintar» (la rutina con la mesa de preparación, el abanico, la mano…) y su Empezar
-(cuenta atrás, pintar, resultados). Atrás en «Antes de pintar» vuelve al resumen. La mezcla y la mesa no se han tocado:
-el flujo «primero mezcla y luego pintar» se rediseñará en otra tarea.
+siempre**: «Antes de pintar» (la mesa de preparación si se eligió «Mezclar en la mesa»; el abanico, la mano…) y su Empezar
+(cuenta atrás, pintar, resultados). Atrás en «Antes de pintar» vuelve al resumen.
+
+### Paso 7: preparación (25 nov 2026)
+
+La mesa de preparación es **opcional** (Fede). Dos botones grandes:
+
+- **Mezclar en la mesa**: lo de siempre. «Antes de pintar» abre la mesa del puesto de la pared: mezclar, medir la viscosidad con
+  la copa, llenar y purgar la pistola, la prueba de abanico en el cartón y el trapo antiestático (`rutina/README.md`).
+- **Ya preparada**: no se pasa por la mesa. La sesión arranca con la mezcla **correcta** del producto (la relación y el diluyente
+  de su ficha, a la temperatura de las fichas: sale exactamente su viscosidad), la pistola **llena, limpia y purgada**, la boquilla
+  limpia y la pieza **limpia y antiestática**. No sale ningún defecto de preparación. «Antes de pintar» sigue (boquilla, presión,
+  abanico, mano y color) con la mezcla, la viscosidad, «limpiar la pistola» y el trapo antiestático ya hechos. Pintando,
+  **«Rellenar»** vuelve a llenar el depósito al momento con la misma mezcla (sin ir a la mesa).
+
+Las dos rellenan **el mismo estado** de la preparación (`EstadoRutina`, `core/tipos/`): «ya preparada» con
+`EstadoRutina.preparar_perfecta()`, la mesa con lo que cuenta `rutina/`. La pistola, la pintura y la evaluación lo leen igual
+venga de donde venga; solo el informe dice «pintura ya preparada». Lo elegido se recuerda por alumno; un alumno nuevo sale con
+`preparacion_por_defecto` de `data/asistente/practica.tres` («mesa»). En el **modo feria** este paso no existe (la feria no
+usa el asistente ni la preparación) y el **tutorial** tampoco la pide.
+
+### Práctica rápida: el mismo asistente, más corto (25 nov 2026)
+
+Antes era una pantalla aparte (nombre con teclado, la práctica del anterior, altura y los botones «Cambiar pieza», «Equipo»,
+«Rutina» y «Tutorial»). Ahora es el **mismo asistente** (`AsistentePasos`) con `data/asistente/practica_rapida.tres`:
+
+| Paso | Pantalla | Qué se elige |
+|---|---|---|
+| 1 | Nombre | la lista de nombres o «Nombre nuevo» (si el profesor lo ha escrito en su ventana, sale puesto) |
+| 2 | Preparación | Mezclar en la mesa / Ya preparada (la última del alumno) |
+| 3 | Resumen | sus dos líneas y, debajo, la **práctica del anterior** (pieza, pintura, dificultad, modo y equipo), la **altura** de la pieza con − / +, **Cambiar pieza** (al asistente completo, en la pieza) y **Tutorial** |
+
+Sigue siendo rápida: la pieza, la pintura, los productos, el equipo, la dificultad y el modo son los del alumno anterior. Al
+pulsar **Empezar**: con «Ya preparada», **a pintar ya** (como antes); con «Mezclar en la mesa», a «Antes de pintar» con la
+mesa (Atrás vuelve a la práctica rápida). Decidido así: los botones «Equipo» y «Rutina» desaparecen (la rutina es ahora el
+paso «Preparación»; el equipo se cambia en «Cambiar pieza» o con el menú de mano pintando). Los textos que no están en
+`practica_rapida.tres` salen de `practica.tres` (`textos_de`).
 
 ### Paso 1: nombre y borrar un nombre
 
@@ -140,7 +175,8 @@ La zona del contenido mide 626 px de alto (bajo el título con «Menú principal
 | 4 Pintura, una capa (9 colores en dos filas) | 297 px | 329 px |
 | 5 Productos: 1 / 2 / 3 / 4 capas | 354 / 235 / 284 / 488 px | 272 / 391 / 342 / 138 px |
 | 6 Equipo | 485 px | 141 px |
-| 7 Resumen | 612 px | 14 px |
+| 7 Preparación | dos botones con su explicación | de sobra |
+| 8 Resumen (nombre y dificultad en la misma fila: `resumen_misma_fila`) | cabe | — |
 | ¿Salir al menú principal? | 183 px | 443 px |
 
 **La cuatricapa va justa** (7 px): para que quepa, los botones de color miden 74 px de alto (caben dos líneas, «Amarillo /
@@ -173,7 +209,10 @@ la lista de 15 nombres, el teclado, la pregunta de borrado y la confirmación de
   `pista()`, opcionalmente `controles_pie()` y `confirmar()`), su id en `RegistroPasosAsistente` y en la lista `pasos`, y, si
   tiene que estar completo para empezar, su caso en `AsistentePasos.paso_completo()`.
 - **Otro modo** (práctica rápida, recuperar…): un `data/asistente/<modo>.tres` con sus pasos y un `AsistentePasos.new(ficha,
-  eleccion, contexto)` que escuche `terminado` y `salida_pedida`. Hoy solo lo usa la práctica.
+  eleccion, contexto)` que escuche `terminado` y `salida_pedida`. Lo usan la práctica y la práctica rápida
+  (`practica_rapida.tres`, con `textos_de = "practica"` para no repetir textos). En el contexto, `extra_resumen` pone algo
+  debajo de las líneas del resumen (la práctica rápida, su `ResumenPracticaRapida`).
+- **Dos líneas cortas del resumen en la misma fila**: su id en `resumen_misma_fila` (hoy, «dificultad» va con el nombre).
 - **Otro sistema en el paso 4**: su id en `sistemas_pintura`; **otro producto para una capa**: en `productos_validos` de esa
   capa en `data/sistemas/` (y en `productos_permitidos` de las piezas que lo admitan).
 
@@ -231,7 +270,7 @@ por panel, con una pared por defecto común; cada panel puede llevar la suya). C
 | Panel | Pantallas | Ojos → panel | Tamaño en la pared | Texto / título / botón (°) | Se ve |
 |---|---|---|---|---|---|
 | `portada` | menú principal, ajustes, modo feria, salir | 2,09 m | 2,24 × 1,45 m | 1,04 / 2,00 / 2,96 | centro y 100 % |
-| `menu` | asistente de la práctica (7 pasos), antes de pintar, práctica rápida, recuperar, repeticiones, resultados, tutorial, editor | 2,09 m | 2,03 × 1,46 m | 1,03 / 1,98 / 2,54 | centro y 100 % |
+| `menu` | asistente de la práctica (8 pasos), antes de pintar, práctica rápida, recuperar, repeticiones, resultados, tutorial, editor | 2,09 m | 2,03 × 1,46 m | 1,03 / 1,98 / 2,54 | centro y 100 % |
 | `practica` | pintando (reloj, ayudas, cobertura en directo) | 2,09 m | 2,01 × 1,44 m | 1,02 / 1,96 / 3,33 | centro y 100 % |
 | `feria` | espera, mano, tutorial, reto, evaluando, resultado | 2,09 m | 2,03 × 1,46 m | `tests/feria/test_legibilidad_feria.gd` | centro y 100 % |
 | `pausa` | inicio, ajustes, confirmar | 2,09 m | 1,63 × 1,25 m | 1,02 / 1,96 / 3,34 | centro y 100 % |
@@ -327,10 +366,10 @@ todos los paneles menos el menú de mano están anclados a la pared y se sueltan
 | Portada: ajustes | Atrás / — | Atrás / — (se guardan solos) | Sí, **pero daba un error de script al abrirse** → sí, sin error | No hace falta | Ninguno → los dos | Antes no → **sí** |
 | Portada: salir | Cancelar / Salir | Atrás (Cancelar) / Aceptar (Salir) | Sí → sí | No hace falta | — | Antes no → **sí** |
 | Portada: ¿activar el modo feria? (nuevo) | — / — | Atrás (No) / Aceptar (Sí) | Sí | No hace falta | — | Sí (como todos) |
-| Alumno, pieza y trabajo (sustituidos el 22 nov 2026 por el **asistente de la práctica**, 7 pasos: ver arriba) | — | Paso 1 sin Atrás («Menú principal» arriba, con doble confirmación); pasos 2–7: Atrás / Siguiente (Empezar en el resumen) | Sí, los 7 pasos y sus variantes (`tools/comprobar_menus.sh`) | No hace falta (la lista de nombres, con más de 15) | Los dos | Sí |
+| Alumno, pieza y trabajo (sustituidos el 22 nov 2026 por el **asistente de la práctica**, 8 pasos desde el 25 nov: ver arriba) | — | Paso 1 sin Atrás («Menú principal» arriba, con doble confirmación); pasos 2–8: Atrás / Siguiente (Empezar en el resumen) | Sí, los 8 pasos y sus variantes (`tools/comprobar_menus.sh`) | No hace falta (la lista de nombres, con más de 15) | Los dos | Sí |
 | Nombre para el tutorial (desde la portada) | — | Atrás (portada; avisa si hay nombre sin aceptar) / Empezar tutorial | Sí | Sí si hiciera falta | Los dos | Sí |
 | Antes de pintar (antes «Equipo»: la rutina en 7 pasos, con la mesa de preparación) | Atrás / Empezar | Atrás / Empezar (entre capas: Atrás / Listo) | Sí → sí, en cada uno de los 7 pasos | No hace falta | Libre con su rayo → los dos | Sí |
-| Práctica rápida | **No** / Empezar | Atrás (portada; avisa nombre sin aceptar) / Empezar | Sí → sí | Sí si hiciera falta | — → los dos | Sí |
+| Práctica rápida (desde el 25 nov 2026, el asistente con 3 pasos) | **No** / Empezar | Paso 1 sin Atrás («Menú principal» arriba); pasos 2–3: Atrás / Siguiente (Empezar en el resumen) | Sí → sí | No hace falta | — → los dos | Sí |
 | Recuperar intento | **No** / Continuar pintando | Atrás (portada; el intento sigue guardado) / Continuar pintando | Sí → sí | Sí si hiciera falta | — → los dos | Sí |
 | Repetir sesiones (lista) | **No** («Ir a la práctica») / — | Atrás (portada; con una repetición abierta, la cierra) / — (se elige de la lista) | Sí → sí | Lista de prácticas | Libre con su rayo → los dos | Sí |
 | Repetición abierta (lista o resultados) | «Volver a la lista/resultados» arriba | Igual + Atrás del pie la cierra | Sí → sí | Lista de defectos | Libre con su rayo → los dos | Sí |
@@ -408,8 +447,9 @@ El paso 4 ya no es «Prepara el equipo» (tres columnas de ajustes sin orden): e
   producto sale con la viscosidad de su ficha y el paso está bien siempre que la ficha la dé.
 - **«Hecho»:** «Limpiar la pistola» (se vuelve a pedir con cada capa) y «Drenar el filtro de aire» (con cada sesión).
   No cuentan para la nota ni para nada más; Empezar nunca se bloquea.
-- **Quién la pide:** «Empezar» del asistente de la práctica (desde el 22 nov 2026; antes, el paso 4 del menú). La **práctica rápida** no la pide (su botón **Equipo** la abre, sin insistir con
-  «Falta marcar»); el **modo feria** y el **tutorial** no pasan por aquí. En **examen**, sin pistas: se ve la ficha, no las
+- **Quién la pide:** «Empezar» del asistente de la práctica (desde el 22 nov 2026; antes, el paso 4 del menú) y, desde el 25 nov 2026, el
+  de la práctica rápida con «Mezclar en la mesa». (Hasta el 25 nov, la **práctica rápida** no la pedía: su botón
+  **Equipo** la abría, sin insistir con «Falta marcar».) El **modo feria** y el **tutorial** no pasan por aquí. En **examen**, sin pistas: se ve la ficha, no las
   marcas ni los avisos (todos los pasos con «·»; las boquillas no dicen «Descuelga antes»).
 - **Entre capas:** el botón **Preparar el equipo** (bajo la lista de capas de `PantallaEntreCapas`) abre la misma pantalla con
   el producto de la capa elegida (título «Antes de pintar · … (capa 2 de 4)»); **Listo** y **Atrás** vuelven a las capas con

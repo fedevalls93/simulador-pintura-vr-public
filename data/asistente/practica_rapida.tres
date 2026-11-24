@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="FichaAsistente" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_asistente.gd" id="1_asistente"]
+[ext_resource type="Script" path="res://core/tipos/ficha_paso_asistente.gd" id="2_paso"]
+
+; Asistente de la PRÁCTICA RÁPIDA (data/sesion/: practica_rapida): el siguiente alumno hace la MISMA práctica que el anterior
+; (pieza, pintura, productos, equipo, dificultad y modo) y solo dice su nombre y cómo prepara la pintura. Es el mismo asistente
+; por pasos que el de la práctica (ui/asistente/, AsistentePasos), con menos pasos: sigue siendo rápida. En el resumen se ve la
+; práctica del anterior, la altura de la pieza y los botones «Cambiar pieza» (al asistente completo) y «Tutorial».
+; «Empezar» con «Ya preparada» pinta ya; con «Mezclar en la mesa» va a «Antes de pintar» con la mesa.
+; Explicación para Fede: docs/menus.md («Práctica rápida»). Se edita con un editor de texto.
+
+[sub_resource type="Resource" id="paso_nombre"]
+script = ExtResource("2_paso")
+id = "nombre"
+nombre = "Nombre"
+titulo = "Siguiente alumno: ¿quién pinta?"
+
+[sub_resource type="Resource" id="paso_preparacion"]
+script = ExtResource("2_paso")
+id = "preparacion"
+nombre = "Preparación"
+titulo = "¿Cómo preparas la pintura?"
+
+[sub_resource type="Resource" id="paso_resumen"]
+script = ExtResource("2_paso")
+id = "resumen"
+nombre = "Resumen"
+titulo = "Resumen: ¿empezamos?"
+
+[resource]
+script = ExtResource("1_asistente")
+id = "practica_rapida"
+pasos = Array[ExtResource("2_paso")]([SubResource("paso_nombre"), SubResource("paso_preparacion"), SubResource("paso_resumen")])
+segundos_pulsacion_larga = 1.0
+; PENDIENTE VALIDAR (Fede): con un alumno nuevo sale elegido «Mezclar en la mesa». Después, lo que eligió la última vez.
+preparacion_por_defecto = "mesa"
+; Los textos que no están aquí salen del asistente de la práctica (data/asistente/practica.tres).
+textos_de = "practica"
+textos = {
+"salir_aviso": "Si sales, se pierde el nombre y la preparación que has elegido."
+}

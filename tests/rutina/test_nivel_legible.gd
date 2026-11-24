@@ -155,31 +155,23 @@ func test_las_bocas_de_los_recipientes_llevan_un_borde_marcado() -> void:
 	assert_eq(con_borde.call(ModelosMesa.copa(cfg, "Ford Cup")), 2, "la copa: la boca y el canal del rebosadero")
 	assert_eq(con_borde.call(ModelosMesa.recogida(cfg)), 1, "el vaso de recogida")
 	assert_eq(con_borde.call(ModelosMesa.escalas_vaso(cfg, vaso)), 1, "el vaso de mezcla")
-	var deposito := VasoMezcla.deposito(cfg)
-	var malla := ModelosMesa.nivel_deposito(cfg, deposito, 0.0, false)
-	var colores: PackedColorArray = malla.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-	assert_true(_tiene(colores, borde), "el depósito de la pistola: el borde de la boca, aunque esté vacío")
 
 
-func test_el_deposito_de_la_pistola_tiene_nivel_anillo_y_marca_de_lleno_con_el_mismo_tono() -> void:
+## El nivel del depósito ya no lo dibuja la mesa en la boca de la taza (el anillo que quedaba «junto a la pistola»): lo cuenta por
+## deposito_cambiado y lo enseña la barra de nivel de la pistola (gun/, test_barra_nivel_deposito.gd).
+func test_la_mesa_no_dibuja_el_nivel_del_deposito_y_lo_cuenta_a_la_barra_de_la_pistola() -> void:
+	watch_signals(mesa)
 	_abrir(_blanca(), {"mesa": {"deposito": {ModeloMezcla.BASE: 150.0, ModeloMezcla.ENDURECEDOR: 50.0}}})
 	mesa.procesar(0.2, [])
-	var nivel := mesa.get_node("NivelDeposito") as MeshInstance3D
-	assert_true(nivel.visible)
-	var colores: PackedColorArray = nivel.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-	assert_true(_tiene(colores, cfg.color_liquido), "el líquido del depósito, del tono de contraste")
-	assert_true(_tiene(colores, cfg.color_anillo_nivel), "con su anillo")
-	assert_true(_tiene(colores, cfg.color_borde_recipientes), "y la boca marcada")
+	assert_null(mesa.get_node_or_null("NivelDeposito"), "sin el indicador circular de la boca")
+	assert_signal_emitted_with_parameters(mesa, "deposito_cambiado", [200.0, cfg.capacidad_deposito_ml])
 	assert_false(mesa.estado_visual()["deposito_lleno"])
 	var lleno := ControladorRutina.new()
 	add_child_autofree(lleno)
 	lleno.colocar(Transform3D.IDENTITY, true)
 	lleno.abrir(_blanca(), 20.0, false, {"mesa": {"deposito": {ModeloMezcla.BASE: 450.0, ModeloMezcla.ENDURECEDOR: 150.0}}})
 	lleno.procesar(0.2, [])
-	assert_true(lleno.estado_visual()["deposito_lleno"], "lleno, la marca cambia de color")
-	var colores_lleno: PackedColorArray = (lleno.get_node("NivelDeposito") as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-	assert_true(_tiene(colores_lleno, cfg.color_anillo_lleno))
-	assert_false(_tiene(colores_lleno, cfg.color_borde_recipientes), "la marca naranja de la boca pasa a verde")
+	assert_true(lleno.estado_visual()["deposito_lleno"], "lleno")
 
 
 func test_un_solo_objeto_con_transparencia_visible_aunque_todo_se_vea() -> void:

@@ -21,7 +21,7 @@ var gatillo: float = 0.0
 ## Giro de la boquilla pedido en este fotograma (grados): solo lo rellena el adaptador del ratón (la rueda, con la boquilla en el cubo).
 ## Con los mandos el giro sale de la propia pose de la muñeca.
 var giro_grados: float = 0.0
-## false si esta «mano» no es una mano de verdad (la que hace de gatillo del cronómetro con el teclado, sin gafas): no lleva la bola que marca el
+## false si esta «mano» no es una mano de verdad (la que tapa el orificio de la copa con la tecla T, sin gafas): no lleva la bola que marca el
 ## punto de agarre.
 var con_marca: bool = true
 

@@ -1,40 +1,45 @@
 class_name ControladorRutina
 extends Node3D
 ## La mesa de preparación y los gestos de la rutina física (fase 3d: «Mezclar», «Medir la viscosidad con la copa», purgar, limpiar y
-## probar la pistola). Dibuja la mesa con sus objetos (bote de pintura de 1 l, de endurecedor de 0,5 l, botella de diluyente, vaso de mezcla
-## con escalas, copa Ford 4 sobre su trípode con el vaso de recogida debajo, cubo de purga, probeta, trapo, botella de disolvente de limpieza,
-## pulsador «Empezar la mezcla de nuevo», el cuadro con el termómetro y el cronómetro y el gancho de la pistola) y, cada fotograma, lee las
+## probar la pistola, pasar el trapo antiestático). Dibuja la mesa con sus objetos (bote de pintura de 1 l, de endurecedor de 0,5 l, botella
+## de diluyente, vaso de mezcla con escalas, copa Ford 4 sobre su trípode con el vaso de recogida debajo y su cronómetro grande, cubo de
+## purga, cartón de pruebas con su pulsador «Cartón nuevo», trapo con disolvente, trapo antiestático, botella de disolvente de limpieza,
+## pulsador «Empezar la mezcla de nuevo», el cuadro con el termómetro y la guía y el gancho de la pistola) y, cada fotograma, lee las
 ## manos y decide:
 ##
 ##   - qué objeto se coge y se suelta (AgarreObjetos: agarre por encima de un umbral, sin física);
 ##   - cuánto cae al inclinar un recipiente (Vertido: depende del ángulo y del tiempo) y dónde cae: los botes en el vaso, el vaso en la
 ##     copa, el vaso de recogida de vuelta en el vaso; lo que no cae en ningún recipiente se derrama;
-##   - si el orificio de la copa está tapado por una mano, cuánto dura su hilo y qué mide el cronómetro (CopaViscosidad);
-##   - si se pulsa el pulsador (la mezcla se tira y se vuelve a empezar).
+##   - si el orificio de la copa está tapado por una mano, cuánto dura su hilo y qué mide el cronómetro, que va solo (CopaViscosidad);
+##   - si se pulsa un pulsador (la mezcla se tira y se vuelve a empezar; el cartón de pruebas queda en blanco);
+##   - por dónde pasa el trapo antiestático sobre la pieza (TrapoAntiestatico).
 ##
 ## No decide qué pasa con la pintura: cuenta lo que ha hecho el alumno por señales y GestorSesion (core/) lo convierte en viscosidad, depósito
 ## y defectos. Tampoco sabe de gafas ni de ratón: recibe las manos como EntradaMano (core/tipos/) de quien se las dé (el rig de xr/), así que
 ## el mismo código decide el resultado con los dos manejos.
 ##
 ## Presupuesto (Pico): mallas sencillas con colores en los vértices (MallasSimples, ModelosMesa), materiales sin sombreado, sin texturas
-## (salvo la probeta), luces ni sombras, sin partículas ni fluidos (los niveles son cilindros escalados y el chorro es un solo cilindro
-## compartido). Un solo objeto con transparencia (el vaso de mezcla). Mientras se pinta no se dibuja nada (abierta = false).
+## (salvo el cartón de pruebas, que pinta paint/), luces ni sombras, sin partículas ni fluidos (los niveles son cilindros escalados y el chorro es
+## un solo cilindro compartido). Un solo objeto con transparencia (el vaso de mezcla). Mientras se pinta no se dibuja nada (abierta = false).
 ## Rendimiento (docs/rendimiento.md, «Mesa: coger y verter»): en cada fotograma solo se mueven mallas; lo que cambia se avisa a los demás
 ## (señales) y se escribe en los textos 3D como mucho periodo_avisos_mesa_s (10 veces por segundo) y solo si cambia; la vibración se repite
 ## cada periodo_vibracion_s; los materiales solo se tocan cuando cambia su color. Ningún recurso se crea en cada fotograma.
 ##
-## La pistola cuelga de su gancho y se COGE con la mano de la pistola: la purga, la limpieza y la probeta llegan por procesar_pistola(muestra)
-## (la telemetría de gun/, que conecta core/principal): rutina/ no toca nodos de gun/.
+## La pistola cuelga de su gancho y se COGE con la mano de la pistola: la purga, la limpieza y el cartón llegan por procesar_pistola(muestra)
+## (la telemetría de gun/, que conecta core/principal): rutina/ no toca nodos de gun/. El nivel del depósito lo dibuja gun/ (su barra de nivel):
+## la mesa solo cuenta cuánto hay (deposito_cambiado).
 ##
 ## El nivel se lee siempre (arreglos del 18 nov, 2.ª tanda): el líquido NO lleva el color del producto sino un tono oscuro de contraste (data/rutina/),
 ## con un anillo fino sobre su superficie (amarillo; verde con el recipiente lleno), los bordes de las bocas marcados y, en la copa, la zona del
 ## orificio que se ilumina al taparlo y el exceso que rebosa al canal. Las manos llevan una bola que marca su punto de agarre; la pistola colgada,
 ## una zona de agarre generosa y un cartel que dice con qué mano se coge. El depósito de la pistola se llena a mano: el vaso se vierte en su boca
-## (la posición sale de la telemetría de la pistola) y solo lo que llega ahí es pintura disponible. El cuadro de la mesa guía por pasos (GuiaRutina).
+## (la posición sale de la telemetría de la pistola; el chorro cae VERTICAL dentro de ella aunque la pistola esté inclinada) y solo lo que llega
+## ahí es pintura disponible. El cuadro de la mesa guía por pasos (GuiaRutina).
 ## Los objetos con transparencia: solo el vidrio del vaso (las bolas y la zona de agarre se dibujan con transparencia por tramado: pasada opaca).
 ##
-## Interfaz pública: abrir() / cerrar(), establecer_fuente_manos(), procesar() (los tests lo llaman con gestos sintéticos), procesar_pistola(),
-## reiniciar_mezcla(), hay_objeto_al_alcance(), punto_gancho(), mezcla(), estado_mesa(), señales de abajo. Ver rutina/README.md.
+## Interfaz pública: abrir() / cerrar(), establecer_fuente_manos(), establecer_pieza(), procesar() (los tests lo llaman con gestos sintéticos),
+## procesar_pistola(), reiniciar_mezcla(), carton_nuevo(), hay_objeto_al_alcance(), punto_gancho(), mezcla(), estado_mesa(), señales de abajo.
+## Ver rutina/README.md.
 
 ## Ha cambiado lo que hay en el vaso de mezcla (ml de cada componente y ml derramados). Como mucho cada periodo_avisos_mesa_s y al dejar de verter.
 signal mezcla_cambiada(base_ml: float, endurecedor_ml: float, diluyente_ml: float, derramado_ml: float)
@@ -52,8 +57,12 @@ signal vibracion_pedida(mano: StringName, amplitud: float)
 signal purga_cambiada(ml: float, segundos: float, fuera_ml: float)
 ## Lo limpiado ha cambiado (metros frotados con el trapo y grados girados con la boquilla en el cubo).
 signal limpieza_cambiada(frotado_m: float, giro_grados: float)
-## Se ha hecho una prueba de abanico en la probeta (cuántas van, distancia media, reparto desigual de la mancha y si sale torcida).
+## Se ha hecho una prueba de abanico en el cartón (cuántas van, distancia media, asimetría del abanico y si sale torcida).
 signal probeta_cambiada(veces: int, distancia_m: float, desviacion: float, torcida: bool)
+## Ha cambiado lo que cubre el trapo antiestático de la pieza (fracción 0–1). Como mucho cada periodo_avisos_mesa_s.
+signal antiestatico_cambiado(cobertura: float)
+## Ha cambiado lo que hay en el depósito de la pistola (ml) y lo que cabe: gun/ lo enseña en su barra de nivel mientras la mesa está abierta.
+signal deposito_cambiado(ml: float, capacidad_ml: float)
 ## La mano de la pistola ha cogido la pistola del gancho / la ha vuelto a dejar (core/principal la cuelga o se la da a la mano).
 signal pistola_cogida(mano: StringName)
 signal pistola_soltada
@@ -66,6 +75,7 @@ const ID_LATA_DILUYENTE := &"lata_diluyente"
 const ID_VASO := &"vaso"
 const ID_RECOGIDA := &"recogida"
 const ID_TRAPO := &"trapo"
+const ID_TRAPO_ANTIESTATICO := &"trapo_antiestatico"
 const ID_PISTOLA := &"pistola"
 const IDS_LATAS: Array[StringName] = [ID_LATA_BASE, ID_LATA_ENDURECEDOR, ID_LATA_DILUYENTE]
 ## Lo que se puede coger y verter (los botes y los dos vasos).
@@ -80,10 +90,12 @@ const DESTINO_COPA := &"copa"
 const DESTINO_DEPOSITO := &"deposito"
 const DESTINO_NINGUNO := &""
 
-## Letra del cuadro de la mesa (termómetro y cronómetro, y título y texto de la guía) y lo que mide un píxel de los textos 3D.
+## Letra del cuadro de la mesa (termómetro, y título y texto de la guía) y lo que mide un píxel de los textos 3D.
 const TAMANO_LETRA_CUADRO := 30
 const TAMANO_LETRA_TITULO_GUIA := 40
 const TAMANO_LETRA_TEXTO_GUIA := 28
+## Tamaño de la letra con que se compone el cronómetro grande (su alto real sale de data/rutina/: alto_letra_cronometro_m).
+const TAMANO_LETRA_CRONOMETRO := 64
 const PIXEL_TEXTO_M := 0.0006
 const LIQUIDO_VASO := preload("res://rutina/liquido_vaso.gdshader")
 const AMARILLO_AYUDA := Color(1.0, 0.8, 0.1)
@@ -124,12 +136,15 @@ var _ultimas_entradas: Array = []
 var _gatillo_anterior: Dictionary = {}
 var _agarre_anterior: Dictionary = {}
 var _ultima_medida: Dictionary = {}
+var _antiestatico: TrapoAntiestatico = null
+var _hay_cambio_antiestatico: bool = false
 var _viscosidad_s: float = 0.0
 var _gotas_reloj: float = 0.0
 var _chorro_activo: bool = false
 var _purga: PurgaPistola = null
 var _limpieza: LimpiezaPistola = null
-var _probeta: ProbetaAbanico = null
+var _carton: CartonPruebas = null
+var _ficha_pistola: FichaPistola = null
 var _ultima_muestra: TelemetriaPistola = null
 var _tiempo_muestra_s: float = -1.0
 var _pistola_permitida: bool = true
@@ -140,8 +155,6 @@ var _giro_basis_anterior: Dictionary = {}
 var _aviso_s: float = 0.0
 var _desde_emision_purga_s: float = 0.0
 var _hay_cambio_purga: bool = false
-var _desde_textura_s: float = 0.0
-var _textura_sucia: bool = false
 var _chorro_purga_activo: bool = false
 var _rebosado_ml: float = 0.0
 var _devuelto_ml: float = 0.0
@@ -165,10 +178,8 @@ var _disco_lleno: ArrayMesh = null
 var _copa_llena_dibujada: bool = false
 var _aviso_copa_dibujado: int = -1
 var _avisos_copa_mallas: Array = []
-var _nivel_deposito_dibujado: int = -1
-var _mallas_deposito: Dictionary = {}
 var _pose_boca_deposito: Transform3D = Transform3D.IDENTITY
-var _boca_deposito_dibujada: Transform3D = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
+var _deposito_avisado: float = -1.0
 var _modo_escritorio: bool = false
 var _aviso_mano_s: float = 0.0
 var _alcance_anterior: Dictionary = {}
@@ -184,7 +195,6 @@ var _malla_liquido: MeshInstance3D = null
 var _malla_anillo_vaso: MeshInstance3D = null
 var _malla_escalas: MeshInstance3D = null
 var _malla_avisos_copa: MeshInstance3D = null
-var _malla_deposito: MeshInstance3D = null
 var _multi_manos: MultiMeshInstance3D = null
 var _cartel_gancho: Label3D = null
 var _guia_titulo: Label3D = null
@@ -205,9 +215,6 @@ var _material_liquido_vaso: ShaderMaterial = null
 ## El chorro compartido (el del líquido de la rutina y el de la purga): un solo material, solo cambia su color.
 var _material_chorro: StandardMaterial3D = null
 var _material_multi: StandardMaterial3D = null
-var _material_papel: StandardMaterial3D = null
-var _textura_probeta: ImageTexture = null
-var _malla_papel: MeshInstance3D = null
 var _barra_limpio: MeshInstance3D = null
 var _texto_barra: Label3D = null
 var _texto_aviso: Label3D = null
@@ -227,9 +234,11 @@ func _ready() -> void:
 	_agarre = AgarreObjetos.new(configuracion)
 	_copa = CopaViscosidad.new(configuracion)
 	_copa.medida_hecha.connect(_al_medir)
+	_copa.aviso_pedido.connect(func(clave: String) -> void: _poner_aviso(configuracion.texto(clave), configuracion.segundos_aviso_copa))
 	_purga = PurgaPistola.new(configuracion)
-	_purga.disparo_a_la_pieza.connect(func() -> void: _poner_aviso("Aún no estás pintando: dispara la pistola al cubo, a la probeta o al trapo."))
+	_purga.disparo_a_la_pieza.connect(func() -> void: _poner_aviso("Aún no estás pintando: dispara la pistola al cubo o al cartón de pruebas."))
 	_limpieza = LimpiezaPistola.new(configuracion)
+	_antiestatico = TrapoAntiestatico.new(configuracion)
 	_construir()
 	_agarre.cogido.connect(_al_coger)
 	_agarre.soltado.connect(_al_soltar)
@@ -259,7 +268,7 @@ func establecer_modo_escritorio(escritorio: bool) -> void:
 		_actualizar_cartel_gancho()
 
 
-## Coloca el puesto de preparación (la mesa y el gancho; el cubo y la probeta van sobre la mesa): `marco` es el marco del puesto
+## Coloca el puesto de preparación (la mesa y el gancho; el cubo y el cartón van sobre la mesa): `marco` es el marco del puesto
 ## (ColocacionPuesto.marco: origen en el suelo bajo el centro de la mesa, +Z hacia el alumno), pegado a la pared izquierda y debajo del
 ## cartel. El puesto está siempre ahí; con la mano de la pistola solo se espeja el orden de los objetos sobre la mesa y el lado del gancho.
 ## Hay que llamarlo antes de abrir (y al cambiar de mano).
@@ -275,7 +284,12 @@ func colocar(marco: Transform3D, pistola_a_la_derecha: bool) -> void:
 		_construir_decorado()
 	_actualizar_cartel_gancho()
 	_colocar_objetos()
-	_colocar_probeta()
+
+
+## Los puntos (globales) de la cara de la pieza por la que se pasa el trapo antiestático (TrapoAntiestatico.puntos_de_malla). Quien monta la
+## escena (core/principal) lo pone al abrir la mesa, con la pieza en su sitio.
+func establecer_pieza(puntos: PackedVector3Array) -> void:
+	_antiestatico.establecer_puntos(puntos)
 
 
 ## El marco del puesto con el que se colocó (origen en el suelo bajo el centro de la mesa, +Z hacia el alumno).
@@ -326,6 +340,8 @@ func abrir(producto_: FichaProducto, temperatura: float, con_ayuda: bool, previa
 			_rebosado_ml = float(mesa_previa.get("rebosado_ml", 0.0))
 			_devuelto_ml = float(mesa_previa.get("devuelto_ml", 0.0))
 	_agarre.reiniciar()
+	_antiestatico.reiniciar(float(previa.get("antiestatico", 0.0)))
+	_hay_cambio_antiestatico = false
 	_restaurar_pistola(previa.get("pistola", {}))
 	_preparar_producto()
 	_colocar_objetos()
@@ -335,6 +351,8 @@ func abrir(producto_: FichaProducto, temperatura: float, con_ayuda: bool, previa
 	set_physics_process(true)
 	_actualizar_visuales()
 	_actualizar_textos()
+	_deposito_avisado = -1.0
+	_avisar_deposito()
 	abierta_cambiada.emit(true)
 
 
@@ -374,7 +392,7 @@ func reiniciar_mezcla() -> float:
 	return tirado
 
 
-## Restaura lo que ya se había hecho con la pistola en este intento (EstadoRutina.previa_pistola): purga, limpieza y prueba. Papel nuevo en la probeta.
+## Restaura lo que ya se había hecho con la pistola en este intento (EstadoRutina.previa_pistola): purga, limpieza y prueba. El cartón, en blanco.
 func _restaurar_pistola(previa: Dictionary) -> void:
 	_purga.reiniciar(float(previa.get("purga_ml", 0.0)), float(previa.get("purga_s", 0.0)), float(previa.get("purga_fuera_ml", 0.0)))
 	_limpieza.reiniciar(float(previa.get("giro_grados", 0.0)), float(previa.get("frotado_m", 0.0)))
@@ -389,14 +407,16 @@ func _restaurar_pistola(previa: Dictionary) -> void:
 	_texto_aviso.text = ""
 	_texto_aviso.visible = false
 	establecer_pistola_permitida(_pistola_permitida)
-	if _probeta != null:
-		_probeta.reiniciar()
-		_probeta.veces = int(previa.get("probeta_veces", 0))
-		_probeta.distancia_m = float(previa.get("probeta_distancia_m", 0.0))
-		_probeta.desviacion = float(previa.get("probeta_desviacion", 0.0))
-		_probeta.torcida = bool(previa.get("probeta_torcida", false))
-		_probeta.establecer_asimetria(0.0 if _limpieza.boquilla_limpia() else _asimetria_base)
-		_subir_textura()
+	if _carton != null:
+		# Rellenando pintando no se prueba el abanico: el cartón no se prepara (no cuesta nada).
+		if _pistola_permitida:
+			_carton.preparar(producto, _ficha_pistola, 0.0 if _limpieza.boquilla_limpia() else _asimetria_base, int(previa.get("probeta_veces", 0)))
+		else:
+			_carton.liberar()
+			_carton.veces = int(previa.get("probeta_veces", 0))
+		_carton.distancia_m = float(previa.get("probeta_distancia_m", 0.0))
+		_carton.desviacion = float(previa.get("probeta_desviacion", 0.0))
+		_carton.torcida = bool(previa.get("probeta_torcida", false))
 
 
 ## Cierra la mesa: nada se dibuja. Lo que llevaban las manos vuelve a su sitio y lo pendiente se avisa ya.
@@ -405,9 +425,13 @@ func cerrar() -> void:
 		return
 	if _hay_cambio_mezcla:
 		_avisar_cambios()
+	if _hay_cambio_antiestatico:
+		_avisar_antiestatico()
 	abierta = false
 	_agarre.soltar_todo()
 	_agarre.reiniciar()
+	if _carton != null:
+		_carton.liberar()
 	_poner_visible(false)
 	set_physics_process(false)
 	abierta_cambiada.emit(false)
@@ -553,6 +577,17 @@ func punto_pulsador() -> Vector3:
 	return _mesa.global_transform * Vector3(c.sitio_pulsador_m.x * _espejo(), ModelosMesa.ALTO_PULSADOR_M, c.sitio_pulsador_m.y)
 
 
+## Centro de la seta del pulsador «Cartón nuevo» (global, arriba).
+func punto_boton_carton() -> Vector3:
+	var c := configuracion
+	return _mesa.global_transform * Vector3(c.sitio_boton_carton_m.x * _espejo(), ModelosMesa.ALTO_PULSADOR_M, c.sitio_boton_carton_m.y)
+
+
+## Centro del cartón de pruebas (global).
+func centro_carton() -> Vector3:
+	return _carton.global_position if _carton != null else Vector3.ZERO
+
+
 ## El vaso de recogida (cuentas) y el de mezcla.
 func recogida() -> VasoMezcla:
 	return _recogida
@@ -572,16 +607,10 @@ func copa() -> CopaViscosidad:
 	return _copa
 
 
-## La pistola y los ajustes con los que se calcula la mancha de la probeta (los de la práctica). Sin ellos no hay probeta. Hay que llamarlo antes de
-## abrir (core/principal lo hace al abrir la mesa).
-func configurar_equipo(ficha: FichaPistola, ajustes: AjustesPintura) -> void:
-	if configuracion == null or ficha == null or ajustes == null:
-		_probeta = null
-		return
-	_probeta = ProbetaAbanico.new(configuracion, ModeloPulverizacion.crear(ficha, ajustes))
-	_probeta.prueba_hecha.connect(_al_hacer_prueba)
-	_probeta.mancha_actualizada.connect(func() -> void: _textura_sucia = true)
-	_colocar_probeta()
+## La pistola de la práctica, con la que se pinta el cartón de pruebas. Sin ella no se pinta el cartón. Hay que llamarlo antes de abrir
+## (core/principal lo hace al abrir la mesa).
+func configurar_equipo(ficha: FichaPistola) -> void:
+	_ficha_pistola = ficha
 
 
 ## false = la pistola no se puede coger (se rellena pintando: no se purga ni se hace la prueba).
@@ -591,10 +620,10 @@ func establecer_pistola_permitida(permitida: bool) -> void:
 		_agarre.objeto(ID_PISTOLA).disponible = permitida
 
 
-## Presión de entrada (bar) con la que sale el abanico de la probeta.
+## Presión de entrada (bar) con la que sale el abanico en el cartón.
 func establecer_presion(presion_bar: float) -> void:
-	if _probeta != null:
-		_probeta.establecer_presion(presion_bar)
+	if _carton != null:
+		_carton.establecer_presion(presion_bar)
 
 
 ## true si la pistola está ahora en una mano (cogida del gancho).
@@ -633,8 +662,27 @@ func limpieza() -> LimpiezaPistola:
 	return _limpieza
 
 
-func probeta() -> ProbetaAbanico:
-	return _probeta
+func carton() -> CartonPruebas:
+	return _carton
+
+
+## El trapo antiestático (lo que lleva cubierto de la pieza).
+func antiestatico() -> TrapoAntiestatico:
+	return _antiestatico
+
+
+## true si esa mano lleva ahora el trapo antiestático (sin gafas, el ratón lo pasa por la pieza: ManosEscritorio.consulta_punto_frotado).
+func lleva_trapo_antiestatico(mano: StringName) -> bool:
+	return abierta and _agarre != null and _agarre.objeto(ID_TRAPO_ANTIESTATICO).mano == mano
+
+
+## «Cartón nuevo» (el pulsador junto al cartón): en blanco otra vez para repetir la prueba. Devuelve false si no hay cartón que pintar.
+func carton_nuevo() -> bool:
+	if not abierta or _carton == null or not _carton.listo():
+		return false
+	_carton.en_blanco()
+	_poner_aviso(configuracion.texto("carton_nuevo"))
+	return true
 
 
 ## Residuo (0–1) que tiene ahora la pistola con lo purgado: lo mismo que cuenta EstadoRutina.residuo_pistola().
@@ -643,8 +691,8 @@ func residuo_actual() -> float:
 	return exp(-_purga.ml / ml_efectivos)
 
 
-## Un fotograma de la pistola (la telemetría de gun/; core/principal la conecta). Cuenta lo que se purga en el cubo y lo que se
-## echa sobre la probeta. Con la mesa cerrada no hace nada.
+## Un fotograma de la pistola (la telemetría de gun/; core/principal la conecta). Cuenta lo que se purga en el cubo y pinta el cartón de
+## pruebas. Con la mesa cerrada no hace nada.
 func procesar_pistola(muestra: TelemetriaPistola) -> void:
 	if not abierta or muestra == null:
 		return
@@ -658,8 +706,8 @@ func procesar_pistola(muestra: TelemetriaPistola) -> void:
 		_hay_cambio_purga = true
 	if _purga.purgando:
 		_vibrar(_mano_pistola(), configuracion.vibracion_purga)
-	if _probeta != null:
-		_probeta.procesar(delta, muestra)
+	if _carton != null and _carton.listo():
+		_carton.procesar(delta, muestra)
 
 
 ## Un fotograma con las manos de este fotograma (la llama _physics_process; los tests, con gestos sintéticos).
@@ -676,18 +724,19 @@ func procesar(delta: float, entradas: Array) -> void:
 		_aviso_mano_s -= delta
 		if _aviso_mano_s <= 0.0:
 			_actualizar_cartel_gancho()
-	var gatillo_usado := _procesar_pulsador(entradas, flancos)
+	_procesar_pulsadores(entradas, flancos)
 	var vertiendo := _verter(delta)
 	_viscosidad_s = ModeloMezcla.viscosidad_s(producto, configuracion, _vaso.base_ml, _vaso.endurecedor_ml,
 			_vaso.diluyente_ml, temperatura_c)
-	vertiendo = _medir(delta, entradas, flancos, gatillo_usado) or vertiendo
+	vertiendo = _medir(delta, entradas) or vertiendo
 	if vertiendo:
 		_hay_cambio_mezcla = true
 	_desde_aviso_s += delta
 	if _hay_cambio_mezcla and (_desde_aviso_s >= configuracion.periodo_avisos_mesa_s or not vertiendo):
 		_avisar_cambios()
 	_procesar_limpieza(delta, entradas)
-	_procesar_purga_y_probeta(delta)
+	_procesar_antiestatico()
+	_procesar_purga(delta)
 	_actualizar_visuales()
 	_desde_textos_s += delta
 	if _desde_textos_s >= configuracion.periodo_avisos_mesa_s:
@@ -715,20 +764,37 @@ func _procesar_alcance(entradas: Array, flancos: Dictionary) -> void:
 			aviso_mano_pistola.emit(mano)
 
 
-## Avisa ya de lo que ha cambiado en la mesa (vaso y demás recipientes).
+## Avisa ya de lo que ha cambiado en la mesa (vaso y demás recipientes) y del trapo antiestático.
 func _avisar_cambios() -> void:
 	_hay_cambio_mezcla = false
 	_desde_aviso_s = 0.0
 	var m := mezcla()
 	mezcla_cambiada.emit(m["base"], m["endurecedor"], m["diluyente"], m["derramado"])
 	recipientes_cambiados.emit(estado_mesa())
+	_avisar_deposito()
+	if _hay_cambio_antiestatico:
+		_avisar_antiestatico()
+
+
+func _avisar_antiestatico() -> void:
+	_hay_cambio_antiestatico = false
+	antiestatico_cambiado.emit(_antiestatico.cobertura())
+
+
+## Lo que hay en el depósito (solo si ha cambiado): gun/ lo enseña en su barra de nivel.
+func _avisar_deposito() -> void:
+	var ml := deposito_ml()
+	if ml == _deposito_avisado:
+		return
+	_deposito_avisado = ml
+	deposito_cambiado.emit(ml, configuracion.capacidad_deposito_ml)
 
 
 ## Lo que se ha apretado en ESTE fotograma (el cambio de suelto a apretado) de cada mano: {mano: {"gatillo": bool, "agarre": bool}}.
 func _flancos(entradas: Array) -> Dictionary:
 	var flancos := {}
 	for entrada: EntradaMano in entradas:
-		var gatillo := entrada.activa and entrada.gatillo >= configuracion.umbral_gatillo_cronometro
+		var gatillo := entrada.activa and entrada.gatillo >= configuracion.umbral_gatillo_pulsador
 		var agarre := entrada.activa and entrada.agarre >= configuracion.umbral_coger
 		flancos[entrada.mano] = {"gatillo": gatillo and not bool(_gatillo_anterior.get(entrada.mano, false)),
 				"agarre": agarre and not bool(_agarre_anterior.get(entrada.mano, false))}
@@ -770,6 +836,8 @@ func _verter(delta: float) -> bool:
 		var pico := Vertido.punto_pico(o.pose, forma.x, forma.y)
 		var destino := _destino(pico, id)
 		var y_cae := _echar(destino, sale)
+		if destino == DESTINO_DEPOSITO:
+			pico = _pico_en_la_boca(pico)
 		if id == ID_RECOGIDA and destino == ID_VASO:
 			# Lo de la copa vuelve a la mezcla.
 			_devuelto_ml += ml
@@ -865,6 +933,18 @@ func pose_boca_deposito() -> Transform3D:
 	return Transform3D(colgada.basis, colgada * c.boca_deposito_desde_agarre_m)
 
 
+## El chorro que cae en el depósito: VERTICAL (la vertical del mundo) y DENTRO de su boca aunque la pistola esté inclinada. El pico se acerca en
+## horizontal al centro de la boca hasta que el chorro cabe en ella (la puntería se tolera hasta tolerancia_vertido_deposito_m; sin esto, el
+## chorro caía por fuera de la taza o se veía «perpendicular» a ella).
+func _pico_en_la_boca(pico: Vector3) -> Vector3:
+	var boca := _pose_boca_deposito.origin
+	var horizontal := Vector2(pico.x - boca.x, pico.z - boca.z)
+	var dentro := configuracion.radio_deposito_m * 0.6
+	if horizontal.length() > dentro:
+		horizontal = horizontal.normalized() * dentro
+	return Vector3(boca.x + horizontal.x, pico.y, boca.z + horizontal.y)
+
+
 ## true si el pico de lo que se vierte cae en la boca del depósito: sobre ella (a menos de tolerancia_vertido_deposito_m de su eje, en horizontal)
 ## y por encima de su borde.
 func _pico_sobre_el_deposito(pico: Vector3) -> bool:
@@ -884,25 +964,21 @@ func _y_nivel_deposito() -> float:
 
 # --- Medir con la copa -------------------------------------------------------------------------
 
-## El orificio, el hilo y el cronómetro. Devuelve true si ha salido mezcla por el orificio (algo ha cambiado).
-func _medir(delta: float, entradas: Array, flancos: Dictionary, gatillo_usado: Dictionary) -> bool:
-	var gatillo := false
+## El orificio, el hilo y el cronómetro (que va solo: el gatillo no interviene). Devuelve true si ha salido mezcla por el orificio (algo ha
+## cambiado).
+func _medir(delta: float, entradas: Array) -> bool:
 	var tapada := false
 	var orificio := orificio_copa()
 	for entrada: EntradaMano in entradas:
 		if not entrada.activa:
 			continue
-		# El cronómetro es el gatillo de una mano que no lleva la pistola (ese gatillo dispara la pistola) y que no ha pulsado el pulsador.
-		if bool((flancos.get(entrada.mano, {}) as Dictionary).get("gatillo", false)) and not gatillo_usado.has(entrada.mano) \
-				and _agarre.objeto(ID_PISTOLA).mano != entrada.mano:
-			gatillo = true
 		# Tapa el orificio una mano libre junto a él.
 		if _agarre.llevado_por(entrada.mano) == null and entrada.pose.origin.distance_to(orificio) <= configuracion.distancia_tapar_orificio_m:
 			tapada = true
 	var copa_ := _copa.contenido
 	var viscosidad_copa := ModeloMezcla.viscosidad_s(producto, configuracion, copa_.base_ml, copa_.endurecedor_ml, copa_.diluyente_ml, temperatura_c)
 	var habia := _copa.nivel_ml()
-	var sale := _copa.actualizar(delta, tapada, viscosidad_copa, gatillo)
+	var sale := _copa.actualizar(delta, tapada, viscosidad_copa)
 	# Lo que ha rebosado al verter en la copa (en este fotograma) cae a la bandeja.
 	_rebosado_ml += _copa.rebosado_ml
 	_copa.rebosado_ml = 0.0
@@ -955,17 +1031,26 @@ func _al_medir(medido_s: float, real_s: float, valida: bool, motivo: String) -> 
 	medida_hecha.emit(medido_s, real_s, valida, motivo)
 
 
-# --- El pulsador «Empezar la mezcla de nuevo» ---------------------------------------------------
+# --- Los pulsadores: «Empezar la mezcla de nuevo» y «Cartón nuevo» ------------------------------------
 
-## Se pulsa bajando la mano sobre la seta, apretando el agarre o el gatillo con la mano junto a ella, o con el rayo del mando y el gatillo.
-## Una sola vez por gesto (se rearma al alejar la mano). Devuelve las manos cuyo gatillo ha servido para pulsarlo (no son el cronómetro).
-func _procesar_pulsador(entradas: Array, flancos: Dictionary) -> Dictionary:
-	var usado := {}
-	var seta := punto_pulsador()
+## Se pulsan bajando la mano sobre la seta, apretando el agarre o el gatillo con la mano junto a ella, o con el rayo del mando y el gatillo.
+## Una sola vez por gesto (se rearma al alejar la mano).
+func _procesar_pulsadores(entradas: Array, flancos: Dictionary) -> void:
+	if _pulsar_si_toca(&"mezcla", punto_pulsador(), entradas, flancos):
+		reiniciar_mezcla()
+	elif _carton != null and _pistola_permitida and _pulsar_si_toca(&"carton", punto_boton_carton(), entradas, flancos):
+		carton_nuevo()
+
+
+## true si alguna mano pulsa en este fotograma la seta que está en `seta` (global). `id` separa el rearme de cada pulsador.
+func _pulsar_si_toca(id: StringName, seta: Vector3, entradas: Array, flancos: Dictionary) -> bool:
 	var c := configuracion
 	for entrada: EntradaMano in entradas:
 		if not entrada.activa or _agarre.llevado_por(entrada.mano) != null:
 			continue
+		var armados: Dictionary = _pulsador_armado.get(id, {})
+		if armados.is_empty():
+			_pulsador_armado[id] = armados
 		var p := entrada.pose.origin
 		var horizontal := Vector2(p.x - seta.x, p.z - seta.z).length()
 		var encima := p.y - seta.y
@@ -974,17 +1059,14 @@ func _procesar_pulsador(entradas: Array, flancos: Dictionary) -> Dictionary:
 		var f: Dictionary = flancos.get(entrada.mano, {})
 		var con_boton := cerca and (bool(f.get("agarre", false)) or bool(f.get("gatillo", false)))
 		var con_rayo := bool(f.get("gatillo", false)) and _rayo_toca(p, -entrada.pose.basis.z, seta)
-		var armado: bool = _pulsador_armado.get(entrada.mano, true)
+		var armado: bool = armados.get(entrada.mano, true)
 		if (dedo and armado) or con_boton or con_rayo:
-			if bool(f.get("gatillo", false)):
-				usado[entrada.mano] = true
-			_pulsador_armado[entrada.mano] = false
+			armados[entrada.mano] = false
 			_vibrar(entrada.mano, 0.5)
-			reiniciar_mezcla()
-			return usado
+			return true
 		if horizontal > c.radio_pulsador_m * 2.0 or encima > c.distancia_dedo_pulsador_m + 0.03:
-			_pulsador_armado[entrada.mano] = true
-	return usado
+			armados[entrada.mano] = true
+	return false
 
 
 ## true si el rayo (origen y dirección) pasa a menos del radio de la seta (algo más) dentro del alcance.
@@ -996,7 +1078,7 @@ func _rayo_toca(origen: Vector3, direccion: Vector3, centro: Vector3) -> bool:
 	return (origen + d * t).distance_to(centro) <= configuracion.radio_pulsador_m * 1.3
 
 
-# --- Purgar, limpiar y probeta ---------------------------------------------------------------------
+# --- Purgar, limpiar y pasar el trapo antiestático ---------------------------------------------------------------------
 
 ## El trapo con disolvente frota la boquilla; la mano de la pistola gira la muñeca con la boquilla en el cubo.
 func _procesar_limpieza(delta: float, entradas: Array) -> void:
@@ -1022,26 +1104,34 @@ func _procesar_limpieza(delta: float, entradas: Array) -> void:
 		else:
 			_giro_basis_anterior.erase(entrada.mano)
 	if _limpieza.frotado_m != antes_frotado or _limpieza.giro_grados != antes_giro:
-		if _limpieza.boquilla_limpia() and antes_giro < configuracion.giro_limpiar_boquilla_grados and _probeta != null:
-			# Boquilla limpia: el abanico sale simétrico y se pone otro papel para repetir la prueba.
-			_probeta.establecer_asimetria(0.0)
-			_probeta.limpiar_papel()
-			_textura_sucia = true
+		if _limpieza.boquilla_limpia() and antes_giro < configuracion.giro_limpiar_boquilla_grados and _carton != null:
+			# Boquilla limpia: el abanico sale simétrico y el cartón se deja en blanco para repetir la prueba.
+			_carton.establecer_asimetria(0.0)
+			_carton.en_blanco()
 		limpieza_cambiada.emit(_limpieza.frotado_m, _limpieza.giro_grados)
 
 
-## Emite lo purgado (como mucho cada 0,15 s), sube la mancha de la probeta a su textura (cada periodo) y apaga el aviso.
-func _procesar_purga_y_probeta(delta: float) -> void:
+## El trapo antiestático: si una mano lo lleva, limpia los puntos de la pieza por los que pasa (vibra al limpiar algo nuevo).
+func _procesar_antiestatico() -> void:
+	var trapo := _agarre.objeto(ID_TRAPO_ANTIESTATICO)
+	if not trapo.esta_llevado():
+		return
+	var antes := _antiestatico.hecho()
+	if _antiestatico.pasar(trapo.pose * trapo.punto_agarre) > 0:
+		_hay_cambio_antiestatico = true
+		_hay_cambio_mezcla = true
+		_vibrar(trapo.mano, configuracion.vibracion_frotado)
+		if _antiestatico.hecho() and not antes:
+			_poner_aviso(configuracion.texto("antiestatico_hecho"))
+
+
+## Emite lo purgado (como mucho cada 0,15 s) y apaga el aviso.
+func _procesar_purga(delta: float) -> void:
 	_desde_emision_purga_s += delta
 	if _hay_cambio_purga and (_desde_emision_purga_s >= 0.15 or not _purga.purgando):
 		_hay_cambio_purga = false
 		_desde_emision_purga_s = 0.0
 		purga_cambiada.emit(_purga.ml, _purga.segundos, _purga.ml_fuera)
-	_desde_textura_s += delta
-	if _textura_sucia and _probeta != null and _desde_textura_s >= configuracion.periodo_textura_probeta_s:
-		_textura_sucia = false
-		_desde_textura_s = 0.0
-		_subir_textura()
 	if _aviso_s > 0.0:
 		_aviso_s -= delta
 		if _aviso_s <= 0.0:
@@ -1049,24 +1139,20 @@ func _procesar_purga_y_probeta(delta: float) -> void:
 			_texto_aviso.visible = false
 
 
-func _subir_textura() -> void:
-	var color := producto.color if producto != null else Color(0.5, 0.5, 0.6)
-	var imagen := _probeta.imagen(color, ayuda_visual)
-	if _textura_probeta == null:
-		_textura_probeta = ImageTexture.create_from_image(imagen)
-		_material_papel.albedo_texture = _textura_probeta
-	else:
-		_textura_probeta.update(imagen)
-
-
-func _poner_aviso(texto: String) -> void:
+## Un aviso en el cuadro de la mesa durante unos segundos (3 si no se dice otra cosa).
+func _poner_aviso(texto: String, segundos: float = 3.0) -> void:
 	_texto_aviso.text = texto
 	_texto_aviso.visible = true
-	_aviso_s = 3.0
+	_aviso_s = segundos
+
+
+## El aviso que se está enseñando (vacío si ninguno): para los tests y el diagnóstico.
+func aviso_actual() -> String:
+	return _texto_aviso.text if _texto_aviso.visible else ""
 
 
 func _al_hacer_prueba(distancia_m: float, desviacion: float, torcida: bool) -> void:
-	probeta_cambiada.emit(_probeta.veces, distancia_m, desviacion, torcida)
+	probeta_cambiada.emit(_carton.veces, distancia_m, desviacion, torcida)
 
 
 func _al_coger(id: StringName, mano: StringName) -> void:
@@ -1087,6 +1173,8 @@ func _al_soltar(id: StringName, _mano: StringName) -> void:
 		pistola_soltada.emit()
 	elif id == ID_TRAPO:
 		_limpieza.soltar_trapo()
+	elif id == ID_TRAPO_ANTIESTATICO and _hay_cambio_antiestatico:
+		_avisar_antiestatico()
 
 
 func _mano_pistola() -> StringName:
@@ -1136,7 +1224,7 @@ func _construir() -> void:
 	_mesa = Node3D.new()
 	_mesa.name = "Mesa"
 	add_child(_mesa)
-	# Lo que no se mueve (tapa, cuadro, copa con su trípode, cubo, soporte de la probeta, disolvente y pulsador) va en una sola malla que se
+	# Lo que no se mueve (tapa, cuadro, copa con su trípode, cubo, soporte del cartón, disolvente y pulsadores) va en una sola malla que se
 	# rehace al cambiar de mano (_construir_decorado).
 	_decorado = _anadir_malla(_mesa, "Decorado", null, _material_opaco)
 
@@ -1147,12 +1235,13 @@ func _construir() -> void:
 	cuadro.position = Vector3(c.sitio_cuadro_m.x, 0.0, c.sitio_cuadro_m.y)
 	var ancho_cuadro := c.tamano_cuadro_m.x
 	var alto_cuadro := c.tamano_cuadro_m.y
-	# Abajo, el termómetro (a la izquierda) y el cronómetro (a la derecha); arriba, la guía de la rutina: el título del paso y qué hacer (el nivel decide
-	# cuánto se enseña).
-	_texto_temperatura = _crear_texto(cuadro, "Temperatura", Vector3(-ancho_cuadro * 0.25, c.altura_cuadro_m - alto_cuadro * 0.38, 0.012),
+	# Abajo, el termómetro; arriba, la guía de la rutina: el título del paso y qué hacer (el nivel decide cuánto se enseña).
+	_texto_temperatura = _crear_texto(cuadro, "Temperatura", Vector3(0.0, c.altura_cuadro_m - alto_cuadro * 0.38, 0.012),
 			TAMANO_LETRA_CUADRO, Color(1.0, 0.85, 0.2))
-	_texto_cronometro = _crear_texto(cuadro, "CronometroMesa", Vector3(ancho_cuadro * 0.25, c.altura_cuadro_m - alto_cuadro * 0.38, 0.012),
-			TAMANO_LETRA_CUADRO, Color(0.9, 0.95, 1.0))
+	# El cronómetro de la copa, GRANDE y de pie sobre la copa: se lee desde donde se trabaja (va solo: arranca al soltar la copa llena).
+	_texto_cronometro = _crear_texto(_mesa, "CronometroMesa", Vector3.ZERO, TAMANO_LETRA_CRONOMETRO, Color(0.9, 0.95, 1.0))
+	_texto_cronometro.pixel_size = c.alto_letra_cronometro_m / (0.72 * TAMANO_LETRA_CRONOMETRO)
+	_texto_cronometro.outline_size = 12
 	_guia_titulo = _crear_texto(cuadro, "GuiaTitulo", Vector3(0.0, c.altura_cuadro_m + alto_cuadro * 0.38, 0.012), TAMANO_LETRA_TITULO_GUIA, Color(1.0, 0.85, 0.2))
 	_guia_texto = _crear_texto(cuadro, "GuiaTexto", Vector3(0.0, c.altura_cuadro_m + alto_cuadro * 0.06, 0.012), TAMANO_LETRA_TEXTO_GUIA, Color(0.92, 0.96, 1.0))
 	_guia_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1215,6 +1304,9 @@ func _construir() -> void:
 	var etiqueta_pulsador := ModelosMesa.etiqueta(c.texto("pulsador"), c.alto_letra_etiquetas_m * 0.85, ModelosMesa.ANCHO_CARTEL_M * 0.92)
 	etiqueta_pulsador.name = "EtiquetaPulsador"
 	_mesa.add_child(etiqueta_pulsador)
+	var etiqueta_carton := ModelosMesa.etiqueta(c.texto("boton_carton"), c.alto_letra_etiquetas_m * 0.85, ModelosMesa.ANCHO_CARTEL_M * 0.92)
+	etiqueta_carton.name = "EtiquetaBotonCarton"
+	_mesa.add_child(etiqueta_carton)
 	var recogida := _anadir_malla(self, String(ID_RECOGIDA), _malla_recogida(0), _material_opaco)
 	_mallas_objeto[ID_RECOGIDA] = recogida
 	# Nivel de la copa: un disco de líquido (tono de contraste) con su anillo, a la altura del líquido y del radio que toque. El del vaso de recogida va
@@ -1226,10 +1318,7 @@ func _construir() -> void:
 	_avisos_copa_mallas = [ModelosMesa.avisos_copa(c, false), ModelosMesa.avisos_copa(c, true)]
 	_malla_avisos_copa = _anadir_malla(_mesa, "AvisosCopa", _avisos_copa_mallas[0], _material_opaco)
 	_malla_avisos_copa.visible = false
-	# Nivel del depósito de la pistola (en el sistema de su boca; se coloca con la pistola) y las bolas de las manos con la zona de agarre.
-	_malla_deposito = _anadir_malla(self, "NivelDeposito", null, _material_opaco)
-	_malla_deposito.top_level = true
-	_malla_deposito.visible = false
+	# Las bolas de las manos con la zona de agarre de la pistola (el nivel del depósito lo dibuja gun/: su barra de nivel).
 	_multi_manos = MultiMeshInstance3D.new()
 	_multi_manos.name = "ManosYZonaDeAgarre"
 	_multi_manos.top_level = true
@@ -1249,18 +1338,10 @@ func _construir() -> void:
 	add_child(_multi_manos)
 	_multi_manos.visible = false
 
-	# Probeta (papel con su textura de 64 × 32) y barra de «limpio» (Fácil).
-	var imagen_papel := Image.create(c.rejilla_probeta.x, c.rejilla_probeta.y, false, Image.FORMAT_RGBA8)
-	imagen_papel.fill(Color(0.93, 0.9, 0.82))
-	_textura_probeta = ImageTexture.create_from_image(imagen_papel)
-	_material_papel = StandardMaterial3D.new()
-	_material_papel.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_material_papel.albedo_texture = _textura_probeta
-	_material_papel.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	_material_papel.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var plano := QuadMesh.new()
-	plano.size = c.tamano_probeta_m
-	_malla_papel = _anadir_malla(_mesa, "Probeta", plano, _material_papel)
+	# El cartón de pruebas (lo pinta paint/ mientras la mesa está abierta) y la barra de «limpio» (Fácil).
+	_carton = CartonPruebas.new(c)
+	_mesa.add_child(_carton)
+	_carton.prueba_hecha.connect(_al_hacer_prueba)
 	# La barra usa el material con color de vértice de la mesa (sin material nuevo); su estado lo dice el color del texto.
 	_barra_limpio = _anadir_malla(_mesa, "BarraLimpio", MallasSimples.fusionar([MallasSimples.parte(
 			MallasSimples.caja(Vector3(1.0, 0.02, 0.02)), Transform3D.IDENTITY, Color(0.3, 1.0, 0.45))]), _material_opaco)
@@ -1277,8 +1358,12 @@ func _construir() -> void:
 			Color(0.45, 0.65, 0.9)), MallasSimples.parte(MallasSimples.caja(Vector3(0.06, 0.012, 0.05)),
 			Transform3D(Basis.IDENTITY, Vector3(0.0, 0.022, 0.0)), Color(0.55, 0.75, 0.95))]
 	_mallas_objeto[ID_TRAPO] = _anadir_malla(self, "Trapo", MallasSimples.fusionar(trapo), _material_opaco)
+	# El trapo antiestático (atrapapolvo amarillo, plegado), distinto del trapo con disolvente.
+	var atrapapolvo := [MallasSimples.parte(MallasSimples.caja(Vector3(0.11, 0.02, 0.08)), Transform3D(Basis.IDENTITY, Vector3(0.0, 0.01, 0.0)),
+			Color(0.95, 0.82, 0.15))]
+	_mallas_objeto[ID_TRAPO_ANTIESTATICO] = _anadir_malla(self, "TrapoAntiestatico", MallasSimples.fusionar(atrapapolvo), _material_opaco)
 
-	for id: StringName in IDS_VERTER + [ID_TRAPO]:
+	for id: StringName in IDS_VERTER + [ID_TRAPO, ID_TRAPO_ANTIESTATICO]:
 		(_mallas_objeto[id] as Node3D).top_level = true
 		_agarre.registrar(id, Transform3D.IDENTITY, _punto_agarre(id))
 	# La pistola colgada: no tiene malla propia (la dibuja gun/); solo se coge con la mano de la pistola.
@@ -1290,7 +1375,7 @@ func _construir() -> void:
 func _punto_agarre(id: StringName) -> Vector3:
 	var forma := forma_recipiente(id)
 	match id:
-		ID_TRAPO:
+		ID_TRAPO, ID_TRAPO_ANTIESTATICO:
 			return Vector3(0.0, 0.015, 0.0)
 		ID_LATA_DILUYENTE:
 			return Vector3(0.0, configuracion.tamano_botella_m.y * 0.5, 0.0)
@@ -1322,17 +1407,18 @@ func _construir_decorado() -> void:
 			Transform3D(Basis.IDENTITY, cuadro + Vector3(0.0, c.altura_cuadro_m, 0.0)), Color(0.1, 0.11, 0.13)))
 	partes.append(MallasSimples.parte(MallasSimples.caja(Vector3(0.03, c.altura_cuadro_m - c.tamano_cuadro_m.y * 0.5, 0.03)),
 			Transform3D(Basis.IDENTITY, cuadro + Vector3(0.0, (c.altura_cuadro_m - c.tamano_cuadro_m.y * 0.5) * 0.5, -0.01)), metal))
-	# Cubo de purga (boca abierta: un disco oscuro arriba) y soporte de la probeta.
+	# Cubo de purga (boca abierta: un disco oscuro arriba) y soporte del cartón de pruebas.
 	var cubo := Vector3(c.sitio_cubo_m.x * e, 0.0, c.sitio_cubo_m.y)
 	partes.append(MallasSimples.parte(MallasSimples.cilindro(c.radio_cubo_m, c.radio_cubo_m * 0.85, c.alto_cubo_m, 12, false, false),
 			Transform3D(Basis.IDENTITY, cubo + Vector3(0.0, c.alto_cubo_m * 0.5, 0.0)), Color(0.5, 0.52, 0.56)))
 	partes.append(MallasSimples.parte(MallasSimples.cilindro(c.radio_cubo_m * 0.98, c.radio_cubo_m * 0.98, 0.002, 12, true, false),
 			Transform3D(Basis.IDENTITY, cubo + Vector3(0.0, c.alto_cubo_m - 0.01, 0.0)), Color(0.05, 0.05, 0.06)))
-	var soporte := Vector3(c.sitio_probeta_m.x * e, 0.0, c.sitio_probeta_m.y)
-	partes.append(MallasSimples.parte(MallasSimples.caja(Vector3(c.tamano_probeta_m.x * 0.5, 0.02, 0.1)),
+	var soporte := Vector3(c.sitio_carton_m.x * e, 0.0, c.sitio_carton_m.y)
+	var tamano_carton := _carton.tamano()
+	partes.append(MallasSimples.parte(MallasSimples.caja(Vector3(tamano_carton.x * 0.5, 0.02, 0.1)),
 			Transform3D(Basis.IDENTITY, soporte + Vector3(0.0, 0.01, 0.0)), metal))
-	partes.append(MallasSimples.parte(MallasSimples.caja(Vector3(0.025, c.altura_probeta_m + c.tamano_probeta_m.y * 0.5, 0.015)),
-			Transform3D(Basis.IDENTITY, soporte + Vector3(0.0, (c.altura_probeta_m + c.tamano_probeta_m.y * 0.5) * 0.5, -0.012)), metal))
+	partes.append(MallasSimples.parte(MallasSimples.caja(Vector3(0.025, c.altura_carton_m + tamano_carton.y * 0.5, 0.015)),
+			Transform3D(Basis.IDENTITY, soporte + Vector3(0.0, (c.altura_carton_m + tamano_carton.y * 0.5) * 0.5, -0.012)), metal))
 	# Copa con su trípode y bandeja, disolvente de limpieza y pulsador.
 	for parte: Dictionary in ModelosMesa.copa(c, c.texto("copa")):
 		parte["pose"] = Transform3D(Basis.IDENTITY, Vector3(c.sitio_copa_m.x * e, 0.0, c.sitio_copa_m.y)) * parte["pose"]
@@ -1342,6 +1428,9 @@ func _construir_decorado() -> void:
 		partes.append(parte)
 	for parte: Dictionary in ModelosMesa.pulsador(c, c.texto("pulsador")):
 		parte["pose"] = Transform3D(Basis.IDENTITY, Vector3(c.sitio_pulsador_m.x * e, 0.0, c.sitio_pulsador_m.y)) * parte["pose"]
+		partes.append(parte)
+	for parte: Dictionary in ModelosMesa.pulsador_sencillo(c):
+		parte["pose"] = Transform3D(Basis.IDENTITY, Vector3(c.sitio_boton_carton_m.x * e, 0.0, c.sitio_boton_carton_m.y)) * parte["pose"]
 		partes.append(parte)
 	_decorado.mesh = MallasSimples.fusionar(partes)
 
@@ -1438,6 +1527,7 @@ func _colocar_objetos() -> void:
 		ID_VASO: c.sitio_vaso_m,
 		ID_RECOGIDA: c.sitio_copa_m,
 		ID_TRAPO: c.sitio_trapo_m,
+		ID_TRAPO_ANTIESTATICO: c.sitio_trapo_antiestatico_m,
 	}
 	var espejo := _espejo()
 	for id: StringName in sitios:
@@ -1455,23 +1545,17 @@ func _colocar_objetos() -> void:
 	if not pistola.esta_llevado():
 		pistola.pose = pistola.sitio
 	_barra_limpio.position = Vector3(c.sitio_cubo_m.x * espejo, c.alto_cubo_m + 0.09, c.sitio_cubo_m.y)
-	_malla_papel.position = Vector3(c.sitio_probeta_m.x * espejo, c.altura_probeta_m + c.tamano_probeta_m.y * 0.5, c.sitio_probeta_m.y)
+	_carton.position = Vector3(c.sitio_carton_m.x * espejo, c.altura_carton_m + _carton.tamano().y * 0.5, c.sitio_carton_m.y)
+	_texto_cronometro.position = Vector3(c.sitio_copa_m.x * espejo, 0.0, c.sitio_copa_m.y) + c.cronometro_sobre_copa_m
 	(_mesa.get_node("Cuadro") as Node3D).position = Vector3(c.sitio_cuadro_m.x * espejo, 0.0, c.sitio_cuadro_m.y)
 	(_mesa.get_node("EtiquetaDisolvente") as Node3D).transform = Transform3D(Basis.IDENTITY,
 			Vector3(c.sitio_disolvente_m.x * espejo, 0.0, c.sitio_disolvente_m.y)) * ModelosMesa.pose_texto_botella(c)
 	(_mesa.get_node("EtiquetaPulsador") as Node3D).transform = Transform3D(Basis.IDENTITY,
 			Vector3(c.sitio_pulsador_m.x * espejo, 0.0, c.sitio_pulsador_m.y)) * ModelosMesa.pose_texto_pulsador(c)
+	(_mesa.get_node("EtiquetaBotonCarton") as Node3D).transform = Transform3D(Basis.IDENTITY,
+			Vector3(c.sitio_boton_carton_m.x * espejo, 0.0, c.sitio_boton_carton_m.y)) * ModelosMesa.pose_texto_pulsador(c)
 	for id: StringName in _mallas_objeto:
 		(_mallas_objeto[id] as Node3D).global_transform = _agarre.objeto(id).pose
-
-
-## El papel de la probeta: el centro (global) y la orientación de la mesa (la normal hacia el alumno).
-func _colocar_probeta() -> void:
-	if _probeta == null or _mesa == null or configuracion == null:
-		return
-	var c := configuracion
-	_probeta.colocar(_mesa.global_transform * Vector3(c.sitio_probeta_m.x * _espejo(), c.altura_probeta_m + c.tamano_probeta_m.y * 0.5,
-			c.sitio_probeta_m.y), _mesa.global_transform.basis)
 
 
 func _poner_visible(si: bool) -> void:
@@ -1486,11 +1570,6 @@ func _poner_visible(si: bool) -> void:
 		_gancho.visible = si
 	if _multi_manos != null:
 		_multi_manos.visible = si
-	if not si:
-		if _malla_deposito != null:
-			_malla_deposito.visible = false
-		_boca_deposito_dibujada = Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO)
-		_nivel_deposito_dibujado = -1
 
 
 # --- Lo que se ve ---------------------------------------------------------------------------
@@ -1505,7 +1584,7 @@ func estado_visual() -> Dictionary:
 		"orificio_iluminado": _aviso_copa_dibujado > 0,
 		"rebose": _aviso_copa_dibujado == 2,
 		"anillo_vaso": _malla_anillo_vaso.visible,
-		"deposito_lleno": _nivel_deposito_dibujado >= 0 and _nivel_deposito_dibujado % 2 == 1,
+		"deposito_lleno": deposito_lleno(),
 		"escalas": _escalas_dibujadas,
 		"paso_guia": _paso_guia,
 		"bola_derecha": Color(0, 0, 0, 0) if oculta.call(BOLA_DERECHA) else _colores_multi[BOLA_DERECHA],
@@ -1552,7 +1631,6 @@ func _actualizar_visuales() -> void:
 		if _liquido_copa.transform != t:
 			_liquido_copa.transform = t
 	_actualizar_estado_copa()
-	_actualizar_deposito_visual()
 	_actualizar_manos_visual()
 	_actualizar_purga_visual()
 
@@ -1581,27 +1659,6 @@ func _actualizar_estado_copa() -> void:
 	var posicion := Vector3(orificio_local.x, 0.0, orificio_local.z)
 	if _malla_avisos_copa.position != posicion:
 		_malla_avisos_copa.position = posicion
-
-
-## El depósito de la pistola: su nivel (con su anillo y la marca de lleno en la boca) sigue a la pistola. La malla de cada escalón de nivel ya está
-## hecha (se hace la primera vez que se pide y se guarda): en el fotograma solo se cambia de malla o se mueve.
-func _actualizar_deposito_visual() -> void:
-	var c := configuracion
-	var ml := deposito_ml()
-	var lleno := deposito_lleno()
-	var paso := clampi(roundi(ml / c.capacidad_deposito_ml * c.pasos_nivel_deposito), 0, c.pasos_nivel_deposito) if ml > 0.3 else 0
-	var clave := paso * 2 + (1 if lleno else 0)
-	if clave != _nivel_deposito_dibujado:
-		_nivel_deposito_dibujado = clave
-		if not _mallas_deposito.has(clave):
-			var ml_dibujado := c.capacidad_deposito_ml if lleno else paso * c.capacidad_deposito_ml / c.pasos_nivel_deposito
-			_mallas_deposito[clave] = ModelosMesa.nivel_deposito(c, _deposito, ml_dibujado, lleno)
-		_malla_deposito.mesh = _mallas_deposito[clave]
-	if not _malla_deposito.visible:
-		_malla_deposito.visible = true
-	if _pose_boca_deposito != _boca_deposito_dibujada:
-		_boca_deposito_dibujada = _pose_boca_deposito
-		_malla_deposito.global_transform = _pose_boca_deposito
 
 
 ## Las bolas de las manos (punto de agarre de cada mando) y la zona de agarre de la pistola colgada: tres instancias de una esfera, un solo dibujo.
@@ -1683,7 +1740,8 @@ func _actualizar_barra_limpio() -> void:
 func _actualizar_cronometro() -> void:
 	var segundos := _copa.cronometro_s
 	_poner_texto(_texto_cronometro, "%s s" % String.num(segundos, 1).replace(".", ","))
-	var color := Color(0.9, 0.95, 1.0)
+	# En marcha, amarillo (se para solo al vaciarse la copa); parado, blanco (o, con la ayuda de Fácil, verde dentro de la ficha).
+	var color := AMARILLO_AYUDA if _copa.cronometro_corriendo else Color(0.9, 0.95, 1.0)
 	if ayuda_visual and producto != null and producto.viscosidad_min_ford4_s > 0.0 and not _copa.cronometro_corriendo \
 			and segundos > 0.0:
 		# Zona verde: lo que mide es lo que dura de verdad el hilo (la ficha pide un rango).
@@ -1769,7 +1827,8 @@ func _hechos_guia() -> Dictionary:
 			"medida_valida": bool(_ultima_medida.get("valida", false)), "medida_real_s": float(_ultima_medida.get("real_s", 0.0)),
 			"viscosidad_s": _viscosidad_s, "deposito_ml": deposito_ml(), "con_pistola": _pistola_permitida,
 			"purga_buena": residuo_actual() <= configuracion.residuo_bueno,
-			"probeta_veces": _probeta.veces if _probeta != null else 0, "probeta_torcida": _probeta != null and _probeta.torcida,
+			"probeta_veces": _carton.veces if _carton != null else 0, "probeta_torcida": _carton != null and _carton.torcida,
+			"antiestatico_hecho": _antiestatico.hecho(),
 			"boquilla_limpia": _limpieza.boquilla_limpia()}
 
 

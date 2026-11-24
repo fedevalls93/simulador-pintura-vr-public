@@ -176,7 +176,8 @@ static func _describir(zona: Dictionary, mapa: MapaEspesor, zonas: ZonasMapa, se
 	var numero: int = zona["numero"]
 	var detalle := "zona afectada %s cm², %d %s" % [FormatoEs.num(area_cm2, 0), numero, "mota" if numero == 1 else "motas"]
 	var descripcion := "Motas en %s (%s): %s" % [nombre_zona.to_lower(), detalle, causa]
-	if not paso.is_empty():
+	# Las de la pistola salen al principio (se van con la pintura que sale); las del polvo de la pieza, por todas partes.
+	if not paso.is_empty() and paso != "antiestatico":
 		descripcion += ". Salen en las primeras pasadas"
 	var centro: Vector2 = zona["centro"]
 	var defecto := {

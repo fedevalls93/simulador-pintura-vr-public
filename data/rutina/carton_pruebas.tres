@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="FichaPieza" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_pieza.gd" id="1_pieza"]
+
+; Cartón de pruebas de la mesa de preparación (prueba de abanico, rutina/): una pieza plana como las de data/piezas/, pero aquí para que
+; NO salga en el asistente (no se elige para pintar: es la prueba de abanico). Se pinta con el mismo sistema de pintura que la pieza
+; (paint/), así que se ve el tamaño y la forma real del abanico a la distancia a la que se dispara. La usa data/rutina/por_defecto.tres
+; (ficha_carton). Se edita con un editor de texto (si se guarda desde Godot, se borran los comentarios).
+
+[resource]
+script = ExtResource("1_pieza")
+id = "carton_pruebas"
+nombre = "Cartón de pruebas"
+descripcion = "Cartón de 40 × 30 cm para la prueba de abanico en la mesa de preparación."
+origen = "procedural"
+generador = "panel_plano"
+; Caja envolvente (m).
+dimensiones_m = Vector3(0.4, 0.3, 0.003)
+; PENDIENTE VALIDAR (Fede, con gafas): 256 × 256 texels (1,6 mm cada uno) bastan para ver el abanico y cuestan poco en las Pico; se pinta solo
+; mientras la mesa está abierta (pintando la pieza no se dibuja).
+resolucion_mapa_espesor = 256
+producto_id = "imprimacion_epoxi"
+criterios_evaluacion_id = "por_defecto"
+espesor_seco_objetivo_um = 0.0
+espesor_seco_min_um = 0.0
+espesor_seco_max_um = 0.0
+; PENDIENTE VALIDAR (Fede): cartón de 40 × 30 cm y 3 mm de grueso. La malla, con un vértice cada 20 cm: es plano y la pintura va por texels, no
+; por vértices (así cuesta pocos triángulos: la mesa va justa en las Pico).
+parametros_generador = {
+"alto_m": 0.3,
+"ancho_m": 0.4,
+"espesor_chapa_m": 0.003,
+"radio_canto_m": 0.0005,
+"lado_uv_m": 0.42,
+"paso_malla_m": 0.2
+}
+altura_trabajo_m = 0.0
+productos_permitidos = PackedStringArray()

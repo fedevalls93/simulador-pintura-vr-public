@@ -374,6 +374,17 @@ static func pulsador(cfg: ConfiguracionRutina, texto: String) -> Array:
 const ANCHO_CARTEL_M := 0.15
 
 
+## Un pulsador más sencillo (la mitad de triángulos: la mesa va justa en las Pico), el de «Cartón nuevo»: peana, seta de 8 lados y cartel. Se pulsa
+## igual que el otro (su seta está a ALTO_PULSADOR_M).
+static func pulsador_sencillo(cfg: ConfiguracionRutina) -> Array:
+	var r := cfg.radio_pulsador_m
+	return [MallasSimples.parte(MallasSimples.caja(Vector3(r * 3.0, ALTO_PULSADOR_M - 0.012, r * 3.0)),
+			Transform3D(Basis.IDENTITY, Vector3(0.0, (ALTO_PULSADOR_M - 0.012) * 0.5, 0.0)), AMARILLO),
+			MallasSimples.parte(MallasSimples.cilindro(r * 0.85, r, 0.012, 8, true, false), Transform3D(Basis.IDENTITY, Vector3(0.0, ALTO_PULSADOR_M - 0.006, 0.0)),
+					ROJO_SETA),
+			MallasSimples.parte(MallasSimples.caja(Vector3(ANCHO_CARTEL_M, 0.05, 0.004)), pose_cartel_pulsador(cfg), AMARILLO)]
+
+
 ## Pose del cartel del pulsador (inclinado 30° hacia el alumno, detrás de la seta) en el sistema del pulsador.
 static func pose_cartel_pulsador(cfg: ConfiguracionRutina) -> Transform3D:
 	return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-30.0)), Vector3(0.0, 0.03, -cfg.radio_pulsador_m * 1.5 - 0.02))
@@ -473,20 +484,6 @@ static func recogida_con_nivel(cfg: ConfiguracionRutina, vaso: VasoMezcla, ml: f
 	if ml > 0.5:
 		var r := vaso.radio_a(vaso.altura_de_ml(ml)) / (1.0 + cfg.ancho_anillo_relativo)
 		partes.append_array(_partes_de_nivel(cfg, r, vaso.altura_de_ml(ml), cfg.color_anillo_nivel))
-	return MallasSimples.fusionar(partes)
-
-
-## El nivel del depósito de la pistola: en el sistema de la boca (origen en el centro de la boca, +Y arriba por el eje de la taza): el disco de
-## líquido y su anillo a `ml` ml de nivel, y el borde de la boca marcado (la marca de «lleno»): naranja, o verde si está lleno.
-static func nivel_deposito(cfg: ConfiguracionRutina, vaso: VasoMezcla, ml: float, lleno: bool) -> ArrayMesh:
-	var h := vaso.altura_de_ml(ml)
-	var r := vaso.radio_a(h)
-	var alto := cfg.alto_deposito_m
-	var anillo := cfg.color_anillo_lleno if lleno else cfg.color_anillo_nivel
-	var partes: Array = [MallasSimples.parte(MallasSimples.cilindro(cfg.radio_deposito_m + 0.0045, cfg.radio_deposito_m - 0.001, 0.0004, 12, false, false),
-			Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0005, 0.0)), cfg.color_anillo_lleno if lleno else cfg.color_borde_recipientes)]
-	if ml > 0.3:
-		partes.append_array(_partes_de_nivel(cfg, r, h - alto, anillo))
 	return MallasSimples.fusionar(partes)
 
 

@@ -206,6 +206,7 @@ func test_el_tablero_de_antes_de_pintar_marca_lo_que_ve_hecho() -> void:
 	assert_true(pantalla.botones_paso.has(RutinaPrevia.PASO_VISCOSIDAD))
 	assert_eq(pantalla.estado_paso(RutinaPrevia.PASO_MEZCLA), RutinaPrevia.Estado.INFO, "sin mezclar, sin marca")
 	GestorSesion.registrar_mezcla(240.0, 80.0, 0.0, 0.0)
+	await get_tree().process_frame
 	assert_eq(pantalla.estado_paso(RutinaPrevia.PASO_MEZCLA), RutinaPrevia.Estado.BIEN, "mezclado, ✓")
 	assert_true((pantalla.botones_paso[RutinaPrevia.PASO_MEZCLA] as Button).text.begins_with("✓"))
 	GestorSesion.establecer_modo(GestorSesion.MODO_EXAMEN)

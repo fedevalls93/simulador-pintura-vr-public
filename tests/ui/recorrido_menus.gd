@@ -28,19 +28,20 @@ const MENUS := {
 	&"portada_ajustes": "Portada: ajustes",
 	&"portada_salir": "Portada: salir",
 	&"portada_feria": "Portada: ¿activar el modo feria?",
-	&"asistente_nombre": "Práctica 1/7: nombre (lista de una clase de 15)",
-	&"asistente_nombre_teclado": "Práctica 1/7: nombre nuevo (teclado)",
-	&"asistente_borrar": "Práctica 1/7: ¿borrar un nombre? (pulsación larga)",
-	&"asistente_dificultad": "Práctica 2/7: dificultad (y modo)",
-	&"asistente_pieza": "Práctica 3/7: pieza",
-	&"asistente_pintura": "Práctica 4/7: pintura y color (cuatricapa: 4 capas con color)",
-	&"asistente_pintura_contraste": "Práctica 4/7: pintura y color (una capa; colores sin contraste apagados)",
-	&"asistente_producto_1": "Práctica 5/7: productos (1 capa)",
-	&"asistente_producto_2": "Práctica 5/7: productos (2 capas)",
-	&"asistente_producto_3": "Práctica 5/7: productos (3 capas)",
-	&"asistente_producto_4": "Práctica 5/7: productos (4 capas)",
-	&"asistente_equipo": "Práctica 6/7: equipo",
-	&"asistente_resumen": "Práctica 7/7: resumen",
+	&"asistente_nombre": "Práctica 1/8: nombre (lista de una clase de 15)",
+	&"asistente_nombre_teclado": "Práctica 1/8: nombre nuevo (teclado)",
+	&"asistente_borrar": "Práctica 1/8: ¿borrar un nombre? (pulsación larga)",
+	&"asistente_dificultad": "Práctica 2/8: dificultad (y modo)",
+	&"asistente_pieza": "Práctica 3/8: pieza",
+	&"asistente_pintura": "Práctica 4/8: pintura y color (cuatricapa: 4 capas con color)",
+	&"asistente_pintura_contraste": "Práctica 4/8: pintura y color (una capa; colores sin contraste apagados)",
+	&"asistente_producto_1": "Práctica 5/8: productos (1 capa)",
+	&"asistente_producto_2": "Práctica 5/8: productos (2 capas)",
+	&"asistente_producto_3": "Práctica 5/8: productos (3 capas)",
+	&"asistente_producto_4": "Práctica 5/8: productos (4 capas)",
+	&"asistente_equipo": "Práctica 6/8: equipo",
+	&"asistente_preparacion": "Práctica 7/8: preparación (mezclar en la mesa o ya preparada)",
+	&"asistente_resumen": "Práctica 8/8: resumen",
 	&"asistente_salir": "Práctica: ¿salir al menú principal? (confirmación)",
 	&"tutorial_nombre": "Tutorial: nombre (desde la portada)",
 	&"equipo": "Antes de pintar: 1 lee la ficha",
@@ -50,8 +51,10 @@ const MENUS := {
 	&"equipo_presion": "Antes de pintar: 5 presión de aire",
 	&"equipo_abanico": "Antes de pintar: 6 abanico",
 	&"equipo_mano_color": "Antes de pintar: 7 mano y color",
-	&"equipo_rapida": "Antes de pintar desde la práctica rápida (botón Equipo)",
-	&"practica_rapida": "Práctica rápida (siguiente alumno)",
+	&"equipo_rapida": "Antes de pintar desde la práctica rápida (con «Mezclar en la mesa»)",
+	&"practica_rapida": "Práctica rápida 1/3: nombre (siguiente alumno)",
+	&"practica_rapida_preparacion": "Práctica rápida 2/3: preparación",
+	&"practica_rapida_resumen": "Práctica rápida 3/3: resumen (la práctica del anterior, altura, cambiar pieza, tutorial)",
 	&"recuperar": "Recuperar un intento interrumpido",
 	&"repeticiones": "Repetir sesiones (lista)",
 	&"tutorial_pasos": "Tutorial: pasos",
@@ -78,7 +81,7 @@ const MENUS := {
 ## La raíz: sin Atrás.
 const RAIZ := &"portada_inicio"
 ## El primer paso del asistente tampoco lleva Atrás (Fede): se sale con «Menú principal», arriba.
-const SIN_ATRAS: Array[StringName] = [&"asistente_nombre", &"asistente_nombre_teclado", &"asistente_borrar"]
+const SIN_ATRAS: Array[StringName] = [&"asistente_nombre", &"asistente_nombre_teclado", &"asistente_borrar", &"practica_rapida"]
 ## Pantallas del asistente de la práctica y el sistema, la pieza y los productos de cada una (los peores casos).
 const CASOS_ASISTENTE := {
 	&"asistente_pintura": ["panel_plano", "aeronautico"],
@@ -203,11 +206,12 @@ func mostrar(id: StringName) -> Dictionary:
 			elif id == &"asistente_borrar":
 				# El nombre más largo de la lista: el peor texto de la pregunta.
 				nombre.call(&"preguntar_borrar", "Martina Ferrer")
-		&"asistente_dificultad", &"asistente_pieza", &"asistente_equipo", &"asistente_resumen":
+		&"asistente_dificultad", &"asistente_pieza", &"asistente_equipo", &"asistente_preparacion", &"asistente_resumen":
 			await _al_asistente()
 			_elegir_en_asistente("panel_plano", "aeronautico")
 			var paso := {&"asistente_dificultad": MenuSesion.PASO_DIFICULTAD, &"asistente_pieza": MenuSesion.PASO_PIEZA,
-					&"asistente_equipo": MenuSesion.PASO_EQUIPO, &"asistente_resumen": MenuSesion.PASO_RESUMEN}[id] as String
+					&"asistente_equipo": MenuSesion.PASO_EQUIPO, &"asistente_preparacion": MenuSesion.PASO_PREPARACION,
+					&"asistente_resumen": MenuSesion.PASO_RESUMEN}[id] as String
 			interfaz.menu.asistente.ir_a(interfaz.menu.ficha_asistente.indice(paso))
 		&"asistente_pintura", &"asistente_pintura_contraste", &"asistente_producto_1", &"asistente_producto_2", \
 				&"asistente_producto_3", &"asistente_producto_4":
@@ -243,12 +247,25 @@ func mostrar(id: StringName) -> Dictionary:
 		&"equipo_rapida":
 			await _con_pieza()
 			GestorSesion.practica_rapida_activa = true
+			GestorSesion.establecer_preparacion(GestorSesion.PREPARACION_MESA)
 			interfaz.menu.ir_a_paso(MenuSesion.PASO_ALUMNO)
 			interfaz.menu.mostrar_equipo()
-		&"practica_rapida":
+		&"practica_rapida", &"practica_rapida_preparacion", &"practica_rapida_resumen":
 			await _con_pieza()
+			# Como el siguiente alumno de verdad: sin nombre y con la lista de una clase de 15 (sin el de ejemplo de _con_pieza).
+			GestorSesion.alumno = ""
+			GestorSesion.jugadores.borrar("Alumno de ejemplo")
+			for nombre: String in NOMBRES_EJEMPLO:
+				GestorSesion.jugadores.anadir(nombre)
+			interfaz.menu.eleccion_rapida = null
 			GestorSesion.practica_rapida_activa = true
+			interfaz.menu.paso_rapida = MenuSesion.PASO_ALUMNO
 			interfaz.menu.ir_a_paso(MenuSesion.PASO_ALUMNO)
+			if id != &"practica_rapida":
+				# El nombre más largo de la lista: el peor texto del resumen.
+				interfaz.menu.eleccion_rapida.elegir_nombre("Martina Ferrer")
+				interfaz.menu.asistente.ir_a(interfaz.menu.ficha_rapida.indice(
+						MenuSesion.PASO_PREPARACION if id == &"practica_rapida_preparacion" else MenuSesion.PASO_RESUMEN))
 		&"recuperar":
 			await _al_menu()
 			GestorSesion.intento_recuperable = {"alumno": "Lucía Pérez", "pieza_id": "panel_plano",

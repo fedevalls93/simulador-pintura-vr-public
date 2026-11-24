@@ -79,6 +79,11 @@ var _nodo_rendimiento: Node = null
 var _deposito_ml: float = -1.0
 ## true si la pistola cuelga de su gancho en la mesa de preparación: no sale pintura aunque se apriete el gatillo.
 var _colgada: bool = false
+## Lo que cabe en el depósito (ml; de la preparación, EstadoRutina.capacidad_deposito_ml) y, con la mesa abierta, lo que se lleva vertido en él
+## (ml; negativo = la barra enseña el depósito de la pistola): lo que enseña la barra de nivel.
+var _capacidad_deposito_ml: float = 0.0
+var _nivel_mesa_ml: float = -1.0
+var _barra_nivel: BarraNivelDeposito = null
 
 
 func _ready() -> void:
@@ -91,6 +96,9 @@ func _ready() -> void:
 	_ajustes_pintura = AjustesPintura.por_defecto()
 	reiniciar_reguladores()
 	establecer_cono_visible(mostrar_cono)
+	# La barra de nivel del depósito, pegada a la taza (en el sistema de la punta de la boquilla).
+	_barra_nivel = BarraNivelDeposito.new(ajustes)
+	_punta.add_child(_barra_nivel)
 	EventBus.sesion_iniciada.connect(_al_iniciar_sesion)
 	EventBus.sesion_terminada.connect(_al_terminar_sesion)
 	EventBus.rutina_aplicada.connect(_al_aplicar_rutina)
@@ -274,6 +282,7 @@ func reiniciar_seguimiento() -> void:
 ## alumno: con el gatillo apretado se gasta lo que sale y, al vaciarse, sale solo aire (la telemetría lleva sin_pintura).
 func establecer_deposito_ml(ml: float) -> void:
 	_deposito_ml = ml
+	_actualizar_barra_nivel()
 
 
 ## Pintura que queda en el depósito (ml; negativo = sin límite).
@@ -281,10 +290,36 @@ func deposito_ml() -> float:
 	return _deposito_ml
 
 
-## Añade pintura al depósito (ml). Con un depósito sin límite no hace nada.
+## Añade pintura al depósito (ml). Con un depósito sin límite no hace nada. Con capacidad conocida, no pasa de lleno.
 func rellenar_deposito(ml: float) -> void:
 	if _deposito_ml >= 0.0 and ml > 0.0:
 		_deposito_ml += ml
+		if _capacidad_deposito_ml > 0.0:
+			_deposito_ml = minf(_deposito_ml, _capacidad_deposito_ml)
+	_actualizar_barra_nivel()
+
+
+## Con la mesa de preparación abierta, la barra de nivel enseña lo que se lleva vertido en el depósito (ml) con esa capacidad; con ml negativo
+## vuelve a enseñar lo que lleva la pistola (al cerrar la mesa). No cambia la pintura que hay de verdad: esa llega al empezar a pintar.
+func mostrar_nivel_mesa(ml: float, capacidad_ml: float) -> void:
+	_nivel_mesa_ml = ml
+	if ml >= 0.0 and capacidad_ml > 0.0:
+		_capacidad_deposito_ml = capacidad_ml
+	_actualizar_barra_nivel()
+
+
+## La barra de nivel (para los tests).
+func barra_nivel() -> BarraNivelDeposito:
+	return _barra_nivel
+
+
+func _actualizar_barra_nivel() -> void:
+	if _barra_nivel == null:
+		return
+	if _nivel_mesa_ml >= 0.0:
+		_barra_nivel.poner(_nivel_mesa_ml, _capacidad_deposito_ml)
+	else:
+		_barra_nivel.poner(_deposito_ml, _capacidad_deposito_ml)
 
 
 ## true si el depósito tiene límite y está vacío.
@@ -439,13 +474,18 @@ func _gastar_deposito(m: TelemetriaPistola, delta: float) -> void:
 		deposito_vaciado.emit()
 	else:
 		_deposito_ml -= sale_ml
+	_actualizar_barra_nivel()
 
 
 func _al_aplicar_rutina(estado: EstadoRutina) -> void:
 	if estado == null or not estado.pedida:
 		_deposito_ml = -1.0
+		_capacidad_deposito_ml = 0.0
 	else:
 		_deposito_ml = estado.deposito_ml
+		_capacidad_deposito_ml = estado.capacidad_deposito_ml
+	_nivel_mesa_ml = -1.0
+	_actualizar_barra_nivel()
 
 
 func _al_iniciar_sesion(_id_sesion: String, _ficha_pieza: FichaPieza, _ficha_producto: FichaProducto, ficha: FichaPistola) -> void:

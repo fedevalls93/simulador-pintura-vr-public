@@ -46,8 +46,14 @@ func test_una_ficha_incoherente_se_detecta() -> void:
 	cfg.textos = {}
 	assert_gt(cfg.validar().size(), 0, "los textos de las etiquetas están en data/")
 	cfg = _cfg().duplicate() as ConfiguracionRutina
-	cfg.escritorio_tecla_cronometro = "TeclaQueNoExiste"
-	assert_gt(cfg.validar().size(), 0, "la tecla tiene que existir")
+	cfg.ficha_carton = "res://data/rutina/no_existe.tres"
+	assert_gt(cfg.validar().size(), 0, "el cartón de pruebas tiene que tener su ficha")
+	cfg = _cfg().duplicate() as ConfiguracionRutina
+	cfg.cobertura_antiestatico = 1.5
+	assert_gt(cfg.validar().size(), 0, "la cobertura del trapo antiestático es una fracción")
+	cfg = _cfg().duplicate() as ConfiguracionRutina
+	cfg.umbral_gatillo_pulsador = 0.0
+	assert_gt(cfg.validar().size(), 0, "el umbral del gatillo de los pulsadores, entre 0 y 1")
 
 
 func test_todos_los_productos_dan_mezcla_y_rango_de_viscosidad() -> void:

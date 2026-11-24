@@ -72,12 +72,12 @@ func test_los_pasos_van_en_el_orden_de_data() -> void:
 	var ids := PackedStringArray()
 	for p in ficha.pasos:
 		ids.append(p.id)
-	assert_eq(ids, PackedStringArray(["nombre", "dificultad", "pieza", "pintura", "producto", "equipo", "resumen"]))
+	assert_eq(ids, PackedStringArray(["nombre", "dificultad", "pieza", "pintura", "producto", "equipo", "preparacion", "resumen"]))
 	assert_true(Conductor.elegir_todo(_menu, "Orden Prueba", "aleron", "bicapa"))
 	_ir("nombre")
 	for k in ids.size():
 		assert_eq(_asistente().id_actual(), ids[k], "paso %d" % (k + 1))
-		assert_eq(_asistente().etiqueta_progreso.text, "PASO %d DE 7" % (k + 1))
+		assert_eq(_asistente().etiqueta_progreso.text, "PASO %d DE 8" % (k + 1))
 		assert_eq(_asistente().etiqueta_titulo.text, ficha.paso(k).titulo)
 		if k < ids.size() - 1:
 			assert_eq(_asistente().boton_aceptar.text, "SIGUIENTE")
@@ -90,7 +90,7 @@ func test_en_el_primer_paso_no_hay_atras() -> void:
 	assert_false(_asistente().boton_atras.visible)
 	assert_false(_asistente().atras(), "ni B ni Esc hacen nada")
 	assert_true(Conductor.elegir_todo(_menu, "Atrás Prueba", "aleron"))
-	for id in ["dificultad", "pieza", "pintura", "producto", "equipo", "resumen"]:
+	for id in ["dificultad", "pieza", "pintura", "producto", "equipo", "preparacion", "resumen"]:
 		_ir(id)
 		assert_true(_asistente().boton_atras.visible, "%s tiene Atrás" % id)
 
@@ -127,6 +127,9 @@ func test_siguiente_apagado_hasta_elegir() -> void:
 	assert_eq(_asistente().id_actual(), "equipo")
 	assert_false(_asistente().boton_aceptar.disabled, "el equipo de serie ya vale")
 	_siguiente()
+	assert_eq(_asistente().id_actual(), "preparacion")
+	assert_false(_asistente().boton_aceptar.disabled, "la preparación sale elegida (la de partida o la recordada)")
+	_siguiente()
 	assert_eq(_asistente().id_actual(), "resumen")
 	assert_false(_asistente().boton_aceptar.disabled)
 
@@ -134,10 +137,10 @@ func test_siguiente_apagado_hasta_elegir() -> void:
 func test_atras_y_adelante_conserva_lo_elegido() -> void:
 	assert_true(Conductor.elegir_todo(_menu, "Lucía Pérez", "aleron", "tricapa"))
 	var antes := _menu.eleccion.a_diccionario()
-	for k in 6:
+	for k in 7:
 		_asistente().anterior()
 	assert_eq(_asistente().id_actual(), "nombre")
-	for k in 6:
+	for k in 7:
 		_siguiente()
 	assert_eq(_asistente().id_actual(), "resumen")
 	assert_eq(_menu.eleccion.a_diccionario(), antes, "nada se ha perdido")
@@ -358,3 +361,64 @@ func test_empezar_entrega_lo_elegido_y_entra_al_flujo_de_siempre() -> void:
 	assert_is(_menu.pantalla_actual, AsistentePasos)
 	assert_eq(_asistente().id_actual(), "resumen")
 	assert_true(GestorSesion.jugadores.recuerdo("Empezar Prueba").has("pieza_id"), "se recuerda lo elegido")
+
+
+# --- Paso «Preparación» --------------------------------------------------------------------------
+
+func test_el_paso_preparacion_va_entre_equipo_y_resumen_con_dos_botones_grandes() -> void:
+	var ficha := FichaAsistente.cargar("practica")
+	assert_eq(ficha.indice("preparacion"), ficha.indice("equipo") + 1, "después de «Equipo»")
+	assert_eq(ficha.indice("resumen"), ficha.indice("preparacion") + 1, "y antes de «Resumen»")
+	assert_true(Conductor.elegir_todo(_menu, "Preparación Prueba", "aleron"))
+	_ir("preparacion")
+	var botones: Dictionary = _paso().get(&"botones")
+	assert_eq(botones.size(), 2)
+	assert_eq(((botones["mesa"] as Button).find_child("Titulo", true, false) as Label).text, "Mezclar en la mesa")
+	assert_eq(((botones["preparada"] as Button).find_child("Titulo", true, false) as Label).text, "Ya preparada")
+	assert_true((botones["mesa"] as Button).button_pressed, "un alumno nuevo: la de partida de data/ («mesa»)")
+	(botones["preparada"] as Button).pressed.emit()
+	assert_eq(_menu.eleccion.preparacion, "preparada")
+	_siguiente()
+	var resumen := _paso()
+	assert_string_contains((resumen.get(&"lineas")["preparacion"] as Button).text, "Ya preparada")
+
+
+func test_la_preparacion_se_recuerda_y_se_preselecciona() -> void:
+	assert_true(Conductor.elegir_todo(_menu, "Recuerdo Preparación", "aleron"))
+	_menu.eleccion.elegir_preparacion("preparada")
+	Conductor.empezar(_menu)
+	assert_eq(GestorSesion.preparacion, GestorSesion.PREPARACION_YA_PREPARADA, "pasa a GestorSesion")
+	assert_eq(GestorSesion.jugadores.recuerdo("Recuerdo Preparación").get("preparacion"), "preparada", "se recuerda")
+	GestorSesion.forzar_menu()
+	GestorSesion.siguiente_alumno()
+	var otro := _nuevo_menu()
+	var e := otro.eleccion if otro.eleccion != null else EleccionPractica.para_practica(otro.ficha_asistente, GestorSesion)
+	e.preparar_para("Recuerdo Preparación", GestorSesion.jugadores.recuerdo("Recuerdo Preparación"))
+	assert_eq(e.preparacion, "preparada", "la próxima vez sale elegida la última")
+	e.preparar_para("Alumno Nuevo", {})
+	assert_eq(e.preparacion, "mesa", "un alumno nuevo: la de partida")
+
+
+func test_con_ya_preparada_antes_de_pintar_no_abre_la_mesa() -> void:
+	assert_true(Conductor.elegir_todo(_menu, "Sin Mesa", "panel_plano"))
+	_menu.eleccion.elegir_preparacion("preparada")
+	Conductor.empezar(_menu)
+	assert_is(_menu.pantalla_actual, PantallaEquipo, "sigue pasando por «Antes de pintar» (boquilla, presión…)")
+	assert_false(GestorSesion.mesa_visible(), "sin mesa")
+	var antes := _menu.pantalla_actual as PantallaEquipo
+	assert_eq(antes.estado_paso(RutinaPrevia.PASO_MEZCLA), RutinaPrevia.Estado.BIEN, "la mezcla, hecha")
+	assert_eq(antes.estado_paso(RutinaPrevia.PASO_VISCOSIDAD), RutinaPrevia.Estado.BIEN, "la viscosidad, medida")
+	assert_true(GestorSesion.esta_hecho(RutinaPrevia.HECHO_LIMPIAR_PISTOLA), "pistola limpia y purgada")
+	assert_true(GestorSesion.esta_hecho(RutinaPrevia.HECHO_ANTIESTATICO), "y el trapo antiestático, dado por hecho")
+
+
+func test_la_feria_no_tiene_el_paso_preparacion() -> void:
+	# El modo feria no usa el asistente (feria/: espera → reto → nota) ni la preparación.
+	for ruta in DirAccess.get_files_at("res://data/feria"):
+		var texto := FileAccess.get_file_as_string("res://data/feria/" + ruta)
+		assert_false(texto.contains("preparacion"), "data/feria/%s no lleva el paso «Preparación»" % ruta)
+	GestorSesion.en_feria = true
+	assert_false(GestorSesion.rutina_pedida(), "en la feria no hay preparación")
+	assert_false(GestorSesion.mesa_pedida())
+	GestorSesion.en_feria = false
+

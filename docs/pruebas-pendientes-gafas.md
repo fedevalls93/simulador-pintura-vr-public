@@ -260,7 +260,7 @@ la copa hasta que rebosa, se suelta y se cronometra. Probado en headless y en es
    - [ ] Poner la mano libre **debajo del orificio** es cómodo y no choca con el vaso de recogida ni con las patas del trípode (delante está libre).
    - [ ] Se nota cuándo está tapado (hoy no hay aviso: ¿hace falta una vibración al tapar?). ¿4 cm es poco o mucho?
    - [ ] Verter el vaso en la copa con una mano mientras la otra tapa: ¿se puede sin frustrar? ¿Se ve cuándo **rebosa por el canal**?
-   - [ ] Al soltar, **arrancar el cronómetro** con el gatillo de la otra mano (la que tapaba) y pararlo al cortarse el hilo es natural.
+   - [ ] ~~Al soltar, arrancar el cronómetro con el gatillo~~ (desde el 25 nov 2026 el cronómetro va solo: ver «Preparación opcional…», arriba).
 3. **Se ve el hilo de 4 mm** (a ~50 cm, unos 9 píxeles) y **se distingue el corte** (pasa a gotas). Si no se ve, subir `diametro_orificio_copa_m` solo para el
    dibujo (avisar: hoy es el mismo dato).
 4. **Escalas del vaso** (números de 7 mm; marcas de 7–14 mm de ancho):
@@ -309,7 +309,7 @@ de abajo se ha visto con las gafas ni dibujado** (no hay GPU en los tests). Expl
    lo de sumergir la copa ya no existe (`error_maximo_medida_s` 0,5 sigue):
    - [ ] Sumergir la copa **llena** (hacen falta unos 160 ml en el vaso) y sacarla derecha es natural; el **corte del chorro se ve** (hilo de
      4 mm a 40 cm: ~10 píxeles) y las **gotas** se distinguen.
-   - [ ] El **cronómetro** (gatillo de la mano que no lleva la copa; sale en el cuadro de la mesa) se lee y se para a tiempo con comodidad.
+   - [ ] ~~El cronómetro con el gatillo~~ (desde el 25 nov 2026 va solo, grande sobre la copa: ver «Preparación opcional…», arriba).
      **¿Mejor en la muñeca?** (la propuesta lo ponía en la muñeca; aquí va en el cuadro de la mesa).
    - [ ] Sostener la copa quieta con una mano y pulsar con la otra **no cansa**. Una copa inclinada >10° da «medida no válida».
    - [ ] **En Fácil**: la zona verde del cronómetro y el «añade unos X ml de diluyente» tras medir ayudan de verdad.
@@ -325,6 +325,45 @@ de abajo se ha visto con las gafas ni dibujado** (no hay GPU en los tests). Expl
    **72 FPS sin tirones**; apuntar el GPU ms. Detalle y qué recortar si no llega: `docs/rendimiento.md`, «Mesa de preparación».
 8. **Práctica rápida, modo feria y tutorial**: no piden la rutina (el equipo sale como dice la ficha) y **la feria arranca igual que antes**.
    En la práctica rápida, el botón **«Rutina»** abre «Antes de pintar» con la mesa.
+
+## Preparación opcional, copa automática, trapo antiestático, cartón de pruebas y barra de nivel (PR A, 25 nov 2026) — 40 minutos
+
+Solo probado en headless y en escritorio. Sustituye lo que se decía del cronómetro con el gatillo y de la probeta de papel en los apartados de
+abajo (lo demás sigue valiendo).
+
+1. **Paso «Preparación»** (asistente de la práctica, paso 7 de 8, y práctica rápida, paso 2 de 3):
+   - [ ] Los dos botones grandes («Mezclar en la mesa», «Ya preparada») se leen y se aciertan con el rayo; sale elegido lo de la última vez.
+   - [ ] Con **Ya preparada**: «Antes de pintar» sin mesa (mezcla y viscosidad con ✓), se pinta con la pistola llena y **no sale ningún defecto de
+     preparación** (ni motas por purga o polvo, ni abanico torcido, ni descuelgue por viscosidad). La barra de nivel se vacía al pintar y
+     **«Rellenar»** la vuelve a llenar al momento.
+   - [ ] **Práctica rápida**: nombre → preparación → resumen se hace en pocos segundos; con «Ya preparada» se pinta ya; «Cambiar pieza» y
+     «Tutorial» del resumen funcionan; la altura con − / + sigue a mano.
+2. **Copa Ford automática** (con mandos):
+   - [ ] Tapar con la mano libre, verter hasta que rebose y **soltar**: el cronómetro arranca solo y se para solo cuando se vacía la copa. ¿Se
+     siente natural sin pulsar nada?
+   - [ ] Soltar sin llenarla avisa «Llena la copa hasta que rebose» y volver a tapar mientras mide avisa «Medición anulada, vuelve a llenar»
+     (los avisos salen en el cuadro, 3 s): ¿se ven desde donde se trabaja?
+   - [ ] Apretar el gatillo de cualquier mano durante la medida **no cambia nada**.
+   - [ ] El **cronómetro grande** sobre la copa (cifras de 5 cm, amarillo mientras corre) se lee sin acercarse; no tapa la copa ni el vaso al verter.
+     Si estorba, `cronometro_sobre_copa_m` y `alto_letra_cronometro_m` en `data/rutina/`.
+3. **Trapo antiestático**:
+   - [ ] Se coge con el agarre (amarillo, junto al trapo con disolvente) y se lleva hasta la pieza (está a unos pasos de la mesa: ¿se suelta por el
+     camino?). Pasarlo por la cara de la pieza la va limpiando; al llegar al 80 % el cuadro dice «Pieza limpia de polvo» y el mando vibra al limpiar.
+   - [ ] ¿6 cm de radio y el 80 % son razonables? (`radio_trapo_antiestatico_m`, `cobertura_antiestatico`). ¿300 puntos bastan en las piezas grandes
+     (sección de fuselaje)? En las piezas curvas se cuenta la cara que mira al alumno: ¿hace falta pasar también la que no se ve?
+   - [ ] Sin pasarlo, salen **motas** repartidas por toda la pieza (carga 0,3): ¿se ven y no son exageradas? (`polvo_sin_antiestatico`).
+4. **Cartón de pruebas** (sustituye a la probeta):
+   - [ ] Una pasada o un disparo corto a 10–15 cm deja en el cartón la **mancha real del abanico** (tamaño y forma, como en la pieza); con la boquilla
+     sucia (Medio y Difícil, 1 de cada 4) sale torcida.
+   - [ ] El pulsador **«Cartón nuevo»** (en el borde de delante) lo deja en blanco; se llega con cualquier mano.
+   - [ ] **Rendimiento**: con la mesa abierta y pintando el cartón, 72 FPS en las Pico (se pinta con la GPU como la pieza, a 256 × 256) y **sin tirón al
+     abrir la mesa** (se hornea su geometría, ~50 ms medidos en el Mac). Si hay tirón, bajar `resolucion_mapa_espesor` de `data/rutina/carton_pruebas.tres`.
+5. **Barra de nivel del depósito** (pegada a la taza):
+   - [ ] Se lee con la pistola en la mano (posición en `barra_nivel_centro_m` de `data/ajustes_pistola/`: detrás de la taza, del lado de quien la sujeta)
+     y no estorba al apuntar. Verde por encima del 50 %, amarilla hasta el 20 %, roja por debajo: ¿umbrales bien?
+   - [ ] Ya no queda el **círculo** suelto junto a la pistola en la mesa.
+   - [ ] Al **rellenar** el depósito con la pistola inclinada, el chorro cae **vertical** dentro de la boca (no «perpendicular» a la taza) y la barra
+     sube mientras se vierte.
 
 ## Purgar y limpiar la pistola, probeta y motas (fase 3d, PR 3d-2, 17 nov 2026) — probar con el APK y en el PC, 40 minutos
 

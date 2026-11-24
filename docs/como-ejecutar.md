@@ -168,14 +168,22 @@ en `tools/check.sh` salen como *pendientes* (es normal). Ver `paint/README.md`.
 
 ## Probar la mesa de preparación en escritorio (fase 3d)
 
-1. ▶ `core/principal.tscn`, elegir alumno, pieza y trabajo. En **«Antes de pintar»** aparece la mesa y la cámara se acerca a ella (la pistola
-   cuelga de su gancho). La rutina no se pide en la práctica rápida (botón **«Rutina»** para practicarla), el modo feria ni el tutorial.
+1. ▶ `core/principal.tscn`, elegir alumno, pieza, pintura, productos y equipo; en el paso **«Preparación»**, **Mezclar en la mesa**. En
+   **«Antes de pintar»** aparece la mesa y la cámara se acerca a ella (la pistola cuelga de su gancho). Con **Ya preparada** no hay mesa: se
+   pinta con la mezcla de la ficha y la pistola llena (para probar eso, basta con pintar). El modo feria y el tutorial no la piden.
 2. **Coger** una lata: clic izquierdo sobre ella. **Subirla** con Mayús + rueda y **llevarla** sobre el vaso con el ratón. **Inclinarla** con
    la rueda (5° por muesca) hasta que caiga el chorro; otro clic la suelta y vuelve a su sitio.
-3. Con unos 200 ml en el vaso: coger la copa, **bajarla** al vaso (Mayús + rueda), esperar 1 s, **subirla** y pulsar **espacio** para arrancar el
-   cronómetro; **espacio** otra vez cuando se corte el chorro. El resultado sale en el paso «Viscosidad» (una copa inclinada no vale).
+3. Con unos 200 ml en el vaso: pulsa **T** (la otra mano tapa el orificio de la copa), coge el vaso y viértelo en la copa hasta que **rebose**,
+   suéltalo y pulsa **T** otra vez (destapa): el cronómetro grande sobre la copa **arranca solo** y **se para solo** cuando se vacía. Si destapas sin
+   llenarla, avisa «Llena la copa hasta que rebose»; si vuelves a tapar mientras mide, «Medición anulada, vuelve a llenar». El resultado sale en el
+   paso «Viscosidad».
 4. **Llenar el depósito de la pistola** (ya no pasa solo): clic en el vaso, **Mayús + rueda** hasta la altura de la boca de la taza de la pistola
    (la que cuelga del gancho, ~1,24 m; la cámara muestra la mesa y el gancho), llevar el ratón hasta que el pico del vaso quede sobre ella e **inclinar con la rueda**.
-   **Ctrl + rueda** gira lo que llevas (para leer la escala de ml del vaso). El nivel del depósito se ve con su anillo y su borde pasa a verde al llenarse.
+   **Ctrl + rueda** gira lo que llevas (para leer la escala de ml del vaso). El nivel del depósito lo enseña la **barra de nivel** pegada a la taza
+   (verde, amarilla o roja según lo que queda); el chorro cae vertical dentro de la boca.
+4b. **Prueba de abanico**: tecla **G** (coges la pistola), apunta al **cartón** de la mesa y clic: se pinta como la pieza y se ve el abanico. Clic en
+   la seta **«Cartón nuevo»** (G para colgar antes la pistola) lo deja en blanco.
+4c. **Trapo antiestático**: clic en el trapo amarillo, gira la cámara hacia la pieza (clic derecho y ratón) y arrastra el ratón por ella hasta que el
+   cuadro diga «Pieza limpia de polvo». Otro clic lo suelta (vuelve solo a la mesa).
 5. **Empezar**: la mesa se oculta, la pistola vuelve a la mano y el depósito tiene lo que **vertiste** en él (si no, la pistola echa solo aire; si es poco, se acaba antes):
    **«Rellenar»** (pintando) abre la mesa con el reloj en marcha y se llena con el mismo gesto.

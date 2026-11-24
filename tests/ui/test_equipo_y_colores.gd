@@ -138,8 +138,6 @@ func test_la_pantalla_y_el_menu_de_mano_usan_los_mismos_valores() -> void:
 	pantalla.botones_abanico[0].pressed.emit()
 	assert_almost_eq(_pistola.obtener_regulacion_abanico(), 1.0 - _pistola.ajustes.paso_regulacion_abanico, 0.001)
 	assert_string_contains(mano.etiqueta_abanico.text, pantalla.etiqueta_abanico.text.left(4))
-	# Lo que se ha preparado se ve en la práctica rápida.
-	assert_string_contains(PantallaPracticaRapida.texto_equipo(_pistola), "1,7 mm")
 
 
 func test_presion_fuera_del_rango_del_producto_avisa() -> void:

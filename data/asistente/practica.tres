@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="FichaAsistente" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="FichaAsistente" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://core/tipos/ficha_asistente.gd" id="1_asistente"]
 [ext_resource type="Script" path="res://core/tipos/ficha_paso_asistente.gd" id="2_paso"]
 
 ; Asistente de la PRÁCTICA (opción «Práctica» del menú principal): una decisión por pantalla, en este orden.
 ; Lo dibuja ui/asistente/ (AsistentePasos). Para cambiar el orden, quitar o añadir un paso, se cambia la lista
-; «pasos» de abajo (los ids que sabe dibujar ui/ son: nombre, dificultad, pieza, pintura, producto, equipo y
-; resumen). Explicación para Fede: docs/menus.md («Asistente de la práctica»).
+; «pasos» de abajo (los ids que sabe dibujar ui/ son: nombre, dificultad, pieza, pintura, producto, equipo,
+; preparacion y resumen). La práctica rápida tiene el suyo (practica_rapida.tres) y usa estos textos. Explicación para Fede: docs/menus.md («Asistente de la práctica»).
 ; Se edita con un editor de texto (si se guarda desde Godot, se borran los comentarios).
 
 [sub_resource type="Resource" id="paso_nombre"]
@@ -45,6 +45,14 @@ id = "equipo"
 nombre = "Equipo"
 titulo = "Elige el equipo"
 
+; Paso «Preparación» (petición de Fede, nov 2026): la mesa de preparación es OPCIONAL. «Mezclar en la mesa» = la rutina con las
+; manos; «Ya preparada» = sin mesa: la pintura sale como pide la ficha, con la pistola llena, limpia y purgada y la pieza limpia.
+[sub_resource type="Resource" id="paso_preparacion"]
+script = ExtResource("2_paso")
+id = "preparacion"
+nombre = "Preparación"
+titulo = "¿Cómo preparas la pintura?"
+
 [sub_resource type="Resource" id="paso_resumen"]
 script = ExtResource("2_paso")
 id = "resumen"
@@ -54,12 +62,16 @@ titulo = "Resumen: ¿empezamos?"
 [resource]
 script = ExtResource("1_asistente")
 id = "practica"
-pasos = Array[ExtResource("2_paso")]([SubResource("paso_nombre"), SubResource("paso_dificultad"), SubResource("paso_pieza"), SubResource("paso_pintura"), SubResource("paso_producto"), SubResource("paso_equipo"), SubResource("paso_resumen")])
+pasos = Array[ExtResource("2_paso")]([SubResource("paso_nombre"), SubResource("paso_dificultad"), SubResource("paso_pieza"), SubResource("paso_pintura"), SubResource("paso_producto"), SubResource("paso_equipo"), SubResource("paso_preparacion"), SubResource("paso_resumen")])
 ; Sistemas de pintura del paso «Pintura» (data/sistemas/), en este orden. Solo salen los que admite la pieza.
 ; Hoy: una capa, bicapa, tricapa y cuatricapa (el sistema aeronáutico). El asistente admite hasta 4 capas.
 sistemas_pintura = PackedStringArray("capa_unica", "bicapa", "tricapa", "aeronautico")
 ; PENDIENTE VALIDAR (Fede): segundos que hay que mantener pulsado un nombre para que salga «¿borrar?».
 segundos_pulsacion_larga = 1.0
+; PENDIENTE VALIDAR (Fede): con un alumno nuevo sale elegido «Mezclar en la mesa» («mesa»; o «preparada»). Después, lo que eligió la última vez.
+preparacion_por_defecto = "mesa"
+; En el resumen, la línea de «Dificultad» va junto a la del nombre (son cortas): con 8 pasos, así cabe sin desplazar.
+resumen_misma_fila = PackedStringArray("dificultad")
 ; Textos de las pantallas. Los que llevan %s o %d se rellenan solos (no quitarlos).
 textos = {
 "atras": "Atrás",
@@ -69,7 +81,7 @@ textos = {
 "progreso": "PASO %d DE %d",
 "salir": "Menú principal",
 "salir_pregunta": "¿Salir al menú principal?",
-"salir_aviso": "Si sales, se pierde todo lo que has elegido hasta ahora: nombre, dificultad, pieza, pintura, productos y equipo.",
+"salir_aviso": "Si sales, se pierde todo lo que has elegido hasta ahora: nombre, dificultad, pieza, pintura, productos, equipo y preparación.",
 "salir_si": "Sí, salir",
 "salir_no": "Seguir aquí",
 "nombres_usados": "ELIGE TU NOMBRE",
@@ -110,5 +122,16 @@ textos = {
 "presion": "PRESIÓN DE AIRE",
 "de_serie": "De serie",
 "falta_equipo": "Elige la pistola y la boquilla.",
-"resumen_pista": "Toca una línea para cambiarla."
+"resumen_pista": "Toca una línea para cambiarla.",
+"preparacion_mesa": "Mezclar en la mesa",
+"preparacion_mesa_detalle": "En el puesto de la pared: mezcla, mide la viscosidad con la copa, llena y purga la pistola, prueba el abanico en el cartón y pasa el trapo antiestático. Con las manos.",
+"preparacion_preparada": "Ya preparada",
+"preparacion_preparada_detalle": "Sin pasar por la mesa: la pintura sale como pide la ficha, con la pistola llena, limpia y purgada y la pieza limpia y antiestática. Directo a pintar.",
+"misma_practica": "MISMA PRÁCTICA QUE EL ANTERIOR",
+"altura_pieza": "ALTURA PIEZA",
+"cambiar_pieza": "Cambiar pieza",
+"tutorial": "Tutorial",
+"equipo_rapida": "Equipo: boquilla %s mm · %s bar · abanico %s",
+"en_total": "%s en total",
+"seco": "%s seco"
 }

@@ -4,10 +4,11 @@ extends Control
 ##
 ## Se dibuja dentro de un PanelMenu3D (VR y escritorio). Sigue al autoload
 ## GestorSesion: en el menú enseña el ASISTENTE DE LA PRÁCTICA (ui/asistente/, pasos de
-## data/asistente/practica.tres: nombre → dificultad → pieza → pintura → producto → equipo → resumen); al
-## pulsar «Empezar», «Antes de pintar» (PantallaEquipo), como antes (o, con práctica rápida, solo el nombre; o, si
-## hay un intento interrumpido,
-## la pantalla para recuperarlo); después cuenta atrás, pintando, evaluando,
+## data/asistente/practica.tres: nombre → dificultad → pieza → pintura → producto → equipo → preparación → resumen);
+## al pulsar «Empezar», «Antes de pintar» (PantallaEquipo), como antes. Con práctica rápida, el MISMO asistente con
+## data/asistente/practica_rapida.tres (nombre → preparación → resumen, la misma práctica que el anterior): con la
+## pintura «ya preparada» pinta ya y, con la mesa, pasa por «Antes de pintar». Si hay un intento interrumpido, la
+## pantalla para recuperarlo; después cuenta atrás, pintando, evaluando,
 ## resultados y, al recuperar un intento, recuperando. Con un sistema de pintado, entre capa
 ## y capa, «Dejar secar» y la elección de capa (PantallaEntreCapas), y al
 ## final los resultados del sistema (PantallaResultadosSistema).
@@ -23,9 +24,11 @@ const PASO_PIEZA := "pieza"
 const PASO_PINTURA := "pintura"
 const PASO_PRODUCTO := "producto"
 const PASO_EQUIPO := "equipo"
+const PASO_PREPARACION := "preparacion"
 const PASO_RESUMEN := "resumen"
-## Ficha del asistente de la práctica (data/asistente/).
+## Fichas del asistente de la práctica y de la práctica rápida (data/asistente/).
 const ASISTENTE_PRACTICA := "practica"
+const ASISTENTE_PRACTICA_RAPIDA := "practica_rapida"
 ## Aire de arriba del contenido (px de la maqueta): con la barra de la cabina encima basta poco;
 ## sin ella (pintando) es el 5 % del lado menor del panel (data/legibilidad/).
 const MARGEN_ARRIBA := 20
@@ -46,6 +49,11 @@ var eleccion: EleccionPractica = null
 var asistente: AsistentePasos = null
 ## Lo elegido ya se ha pasado a GestorSesion («Empezar»): con el siguiente alumno se empieza una elección nueva.
 var _eleccion_aplicada: bool = false
+## Práctica rápida: su ficha, lo que elige el alumno (nombre y preparación), el paso que se ve y si ya se ha aplicado.
+var ficha_rapida: FichaAsistente = null
+var eleccion_rapida: EleccionPractica = null
+var paso_rapida: String = PASO_ALUMNO
+var _eleccion_rapida_aplicada: bool = false
 ## Entre capas de un sistema, se está preparando el equipo de la capa `capa_equipo` («Preparar el
 ## equipo» de PantallaEntreCapas). Atrás y «Listo» vuelven a las capas, con la que se había elegido.
 var en_equipo_entre_capas: bool = false
@@ -103,6 +111,9 @@ func _ready() -> void:
 	ficha_asistente = FichaAsistente.cargar(ASISTENTE_PRACTICA)
 	for error in ficha_asistente.validar(RegistroPasosAsistente.ids()):
 		push_error("MenuSesion: data/asistente/%s.tres incorrecto: %s" % [ASISTENTE_PRACTICA, error])
+	ficha_rapida = FichaAsistente.cargar(ASISTENTE_PRACTICA_RAPIDA)
+	for error in ficha_rapida.validar(RegistroPasosAsistente.ids()):
+		push_error("MenuSesion: data/asistente/%s.tres incorrecto: %s" % [ASISTENTE_PRACTICA_RAPIDA, error])
 	# Al entrar en la práctica se recorren los pasos desde el primero (con lo recordado ya elegido).
 	paso = PASO_ALUMNO
 	_al_cambiar_estado(GestorSesion.estado)
@@ -250,11 +261,15 @@ func _al_cambiar_estado(estado: StringName) -> void:
 		_:
 			if GestorSesion.alumno.is_empty():
 				paso = PASO_ALUMNO
+				paso_rapida = PASO_ALUMNO
 				en_antes_de_pintar = false
 				# Otro alumno (Siguiente alumno): una elección nueva, con lo suyo cuando diga su nombre.
 				if _eleccion_aplicada:
 					eleccion = null
 					_eleccion_aplicada = false
+				if _eleccion_rapida_aplicada:
+					eleccion_rapida = null
+					_eleccion_rapida_aplicada = false
 			elif GestorSesion.repitiendo_con_rutina:
 				# «Repetir» con la rutina pedida: otro intento pide otra mezcla, en «Antes de pintar».
 				paso = PASO_RESUMEN
@@ -317,7 +332,10 @@ func _mostrar_menu() -> void:
 		# Desde la opción Tutorial de la portada: el nombre y al tutorial (su propia pantalla, como siempre).
 		_poner(PantallaAlumno.new(self))
 	elif GestorSesion.practica_rapida_lista():
-		_poner(PantallaEquipo.new(self) if en_antes_de_pintar else PantallaPracticaRapida.new(self))
+		if en_antes_de_pintar:
+			_poner(PantallaEquipo.new(self))
+		else:
+			_mostrar_asistente_rapido()
 	elif en_antes_de_pintar:
 		_poner(PantallaEquipo.new(self))
 	else:
@@ -367,11 +385,53 @@ func empezar_practica() -> bool:
 	return true
 
 
+## La práctica rápida: el mismo asistente con data/asistente/practica_rapida.tres (nombre → preparación → resumen). Si el profesor ya ha
+## escrito el nombre en su ventana, sale puesto.
+func _mostrar_asistente_rapido() -> void:
+	if eleccion_rapida == null:
+		eleccion_rapida = EleccionPractica.para_practica(ficha_rapida, GestorSesion)
+	if not GestorSesion.alumno.is_empty() and not _eleccion_rapida_aplicada \
+			and ListaJugadores.clave(GestorSesion.alumno) != ListaJugadores.clave(eleccion_rapida.nombre_preparado):
+		var recuerdo := GestorSesion.jugadores.recuerdo(GestorSesion.alumno) if GestorSesion.jugadores != null else {}
+		eleccion_rapida.preparar_para(GestorSesion.alumno, recuerdo)
+	var k := maxi(ficha_rapida.indice(paso_rapida), 0)
+	var pendiente := AsistentePasos.primero_sin_completar(ficha_rapida, eleccion_rapida)
+	if pendiente >= 0:
+		k = mini(k, pendiente)
+	asistente = AsistentePasos.new(ficha_rapida, eleccion_rapida, {"pistola": pistola,
+			"extra_resumen": func() -> Control: return ResumenPracticaRapida.new(self, ficha_rapida, eleccion_rapida)}, k)
+	asistente.paso_cambiado.connect(func(id: String) -> void: paso_rapida = id)
+	asistente.terminado.connect(empezar_practica_rapida)
+	asistente.salida_pedida.connect(salir_del_asistente)
+	paso_rapida = asistente.id_actual()
+	_poner(asistente)
+
+
+## «Empezar» de la práctica rápida: el nombre y la preparación pasan a GestorSesion (lo demás es la práctica del anterior) y la
+## preparación se recuerda para la próxima vez. «Ya preparada»: a pintar ya. «Mezclar en la mesa»: a «Antes de pintar», con la mesa.
+func empezar_practica_rapida() -> bool:
+	if eleccion_rapida == null or not eleccion_rapida.nombre_listo() or not GestorSesion.establecer_alumno(eleccion_rapida.nombre) \
+			or not eleccion_rapida.aplicar_preparacion(GestorSesion):
+		return false
+	if GestorSesion.jugadores != null:
+		var recuerdo := GestorSesion.jugadores.recuerdo(eleccion_rapida.nombre)
+		recuerdo["preparacion"] = eleccion_rapida.preparacion
+		GestorSesion.jugadores.recordar(eleccion_rapida.nombre, recuerdo)
+	_eleccion_rapida_aplicada = true
+	if GestorSesion.mesa_pedida():
+		mostrar_equipo()
+		return true
+	return GestorSesion.iniciar_sesion()
+
+
 ## «Sí, salir» del asistente: se olvida lo elegido y se vuelve a la portada.
 func salir_del_asistente() -> void:
 	eleccion = null
 	_eleccion_aplicada = false
 	paso = PASO_ALUMNO
+	eleccion_rapida = null
+	_eleccion_rapida_aplicada = false
+	paso_rapida = PASO_ALUMNO
 	if hay_portada():
 		EventBus.menu_principal_pedido.emit()
 	else:

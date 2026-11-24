@@ -64,7 +64,7 @@ cabina, así que se ve también en la portada y en el modo feria. Dibujado por c
 
 ## 3. Puesto de preparación pegado al cartel
 
-La mesa, el gancho de la pistola, el cubo de purga, la probeta con su soporte (estos dos van sobre la mesa) y el sitio reservado del filtro de aire del
+La mesa, el gancho de la pistola, el cubo de purga, el cartón de pruebas con su soporte (estos dos van sobre la mesa) y el sitio reservado del filtro de aire del
 PR 3d-3 forman **un solo bloque** pegado a la pared izquierda, **debajo del cartel**. Ya no depende del caballete ni de la mano de la pistola: se calcula
 respecto a la pared y al cartel (`rutina/colocacion_puesto.gd`).
 
@@ -92,7 +92,7 @@ izquierda, y las latas a la izquierda de la mesa (las coge la mano libre) y la c
 
 **Alcance.** El alumno trabaja de pie a 25 cm del borde de la mesa. Se da por hecho que la mano llega a 70 cm del hombro (hombros a ±20 cm del centro y
 20 cm bajo los ojos; `alcance_brazo_m`, `semiancho_hombros_m`, `bajada_hombros_m`). Con la pistola en cada mano, la mano libre llega a las tres latas, el vaso
-y el trapo; la de la pistola, al gancho; el vaso de recogida, la copa y el pulsador, a alguna de las dos; y la boquilla llega al cubo y a la probeta
+y los dos trapos; la de la pistola, al gancho; el vaso de recogida, la copa y los dos pulsadores, a alguna de las dos; y la boquilla llega al cubo y al cartón
 (`tests/test_colocacion_cabina.gd`, con gestos sintéticos).
 
 **Zona de juego de las Pico.** El punto de pie está a 0,7 m de donde empieza el alumno y el punto más lejano del puesto (el gancho), a 1,2 m: cabe en un área de juego de 1,5 m de radio con holgura. Si el aula o la Guardian de

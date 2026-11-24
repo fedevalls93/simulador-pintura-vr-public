@@ -47,6 +47,7 @@ const TITULOS := {
 const NOMBRES_HECHO := {
 	RutinaPrevia.HECHO_LIMPIAR_PISTOLA: "Limpiar la pistola",
 	RutinaPrevia.HECHO_DRENAR_FILTRO: "Drenar el filtro de aire",
+	RutinaPrevia.HECHO_ANTIESTATICO: "Trapo antiestático",
 }
 const MARCAS := {
 	RutinaPrevia.Estado.INFO: "·",
@@ -101,6 +102,10 @@ var _grupo_pasos := ButtonGroup.new()
 var _aviso: Label = null
 var _fila_colores: HFlowContainer = null
 var _paginas: Dictionary = {}
+## Lo que enseñaban los botones de «hecho» la última vez (_refrescar_hechos).
+var _clave_hechos: String = ""
+## Hay un refresco de la rutina pedido para el final del fotograma (_pedir_refresco_rutina).
+var _refresco_pendiente: bool = false
 
 
 func _init(menu: MenuSesion, capa_: int = -1) -> void:
@@ -153,8 +158,7 @@ func _init(menu: MenuSesion, capa_: int = -1) -> void:
 				_pistola.connect(senal, _al_cambiar_pistola.unbind(_aridad(senal)))
 	GestorSesion.color_cambiado.connect(func(_i: int) -> void: _refrescar_colores())
 	GestorSesion.configuracion_cambiada.connect(_al_cambiar_configuracion)
-	GestorSesion.rutina_cambiada.connect(_refrescar_hechos)
-	GestorSesion.rutina_cambiada.connect(_refrescar_rutina)
+	GestorSesion.rutina_cambiada.connect(_pedir_refresco_rutina)
 	refrescar()
 	mostrar_paso(RutinaPrevia.PASO_FICHA)
 
@@ -166,10 +170,8 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	GestorSesion.pedir_mesa(false)
-	if GestorSesion.rutina_cambiada.is_connected(_refrescar_rutina):
-		GestorSesion.rutina_cambiada.disconnect(_refrescar_rutina)
-	if GestorSesion.rutina_cambiada.is_connected(_refrescar_hechos):
-		GestorSesion.rutina_cambiada.disconnect(_refrescar_hechos)
+	if GestorSesion.rutina_cambiada.is_connected(_pedir_refresco_rutina):
+		GestorSesion.rutina_cambiada.disconnect(_pedir_refresco_rutina)
 	if GestorSesion.configuracion_cambiada.is_connected(_al_cambiar_configuracion):
 		GestorSesion.configuracion_cambiada.disconnect(_al_cambiar_configuracion)
 	if _pistola == null or not is_instance_valid(_pistola):
@@ -211,6 +213,14 @@ func mostrar_paso(paso: StringName) -> void:
 		(botones_paso[id] as Button).set_pressed_no_signal(id == paso)
 	var siguiente := RutinaPrevia.PASOS.find(paso) + 1
 	boton_siguiente_paso.disabled = siguiente >= RutinaPrevia.PASOS.size()
+	# Lo que depende de la mesa, al día al enseñarlo (mientras está oculto no se reescribe: _refrescar_rutina).
+	match paso:
+		RutinaPrevia.PASO_ABANICO:
+			_refrescar_abanico_gesto()
+		RutinaPrevia.PASO_MEZCLA:
+			_refrescar_mezcla()
+		RutinaPrevia.PASO_VISCOSIDAD:
+			_refrescar_viscosidad()
 
 
 ## El estado de un paso con el equipo montado. En examen no hay pistas: todo INFO.
@@ -302,25 +312,59 @@ func _refrescar_pasos() -> void:
 
 
 ## Lo que cuenta la mesa (mezcla, medida) o que cambia la rutina: se vuelve a poner lo que depende de ella.
+## La rutina ha cambiado (lo que cuenta la mesa, un «hecho»…): se refresca UNA vez, al final del fotograma. Con la mesa abierta llega 10 veces por
+## segundo mientras se vierte, y desde dentro del paso de la mesa: así su fotograma no carga con la pantalla.
+func _pedir_refresco_rutina() -> void:
+	if _refresco_pendiente:
+		return
+	_refresco_pendiente = true
+	_refrescar_ahora.call_deferred()
+
+
+func _refrescar_ahora() -> void:
+	_refresco_pendiente = false
+	if not is_inside_tree():
+		return
+	_refrescar_hechos()
+	_refrescar_rutina()
+
+
+## Con la mesa abierta llega 10 veces por segundo mientras se vierte: las páginas de la derecha solo se reescriben si están a la vista
+## (mostrar_paso() pone al día la que se enseña); la lista de pasos y el pie, siempre.
 func _refrescar_rutina() -> void:
-	_refrescar_abanico_gesto()
-	_refrescar_mezcla()
-	_refrescar_viscosidad()
+	match paso_actual:
+		RutinaPrevia.PASO_ABANICO:
+			_refrescar_abanico_gesto()
+		RutinaPrevia.PASO_MEZCLA:
+			_refrescar_mezcla()
+		RutinaPrevia.PASO_VISCOSIDAD:
+			_refrescar_viscosidad()
 	_refrescar_pasos()
 	_actualizar_aviso()
 
 
 func _refrescar_hechos() -> void:
+	# Se llama con cada cambio de la rutina (10 veces por segundo mientras se vierte en la mesa): si los «hecho» no han cambiado, nada que tocar
+	# (el aviso del pie lo pone _refrescar_rutina, conectada a la misma señal).
+	var clave := str(GestorSesion.rutina_pedida())
+	for id: StringName in botones_hecho:
+		clave += "1" if GestorSesion.esta_hecho(id) else "0"
+	if clave == _clave_hechos:
+		return
+	_clave_hechos = clave
 	for id: StringName in botones_hecho:
 		var b: Button = botones_hecho[id]
 		var hecho := GestorSesion.esta_hecho(id)
 		b.set_pressed_no_signal(hecho)
 		b.text = ("%s  %s" % ["✓" if hecho else "·", NOMBRES_HECHO[id]]).to_upper()
 		# Con la rutina física, «limpiar la pistola» no se marca a mano: el simulador ve si se ha purgado (y limpiado si venía sucia).
-		var lo_ve_el_simulador := id == RutinaPrevia.HECHO_LIMPIAR_PISTOLA and GestorSesion.rutina_pedida()
+		var lo_ve_el_simulador := RutinaPrevia.HECHOS_DE_LA_MESA.has(id) and GestorSesion.rutina_pedida()
 		b.disabled = lo_ve_el_simulador
 		if lo_ve_el_simulador:
-			b.tooltip_text = "Se marca solo: purga la pistola en el cubo de la mesa (y límpiala con el trapo si viene sin limpiar)."
+			var ayuda := _texto_rutina("antes_hecho_%s" % id)
+			# Solo si cambia: se refresca 10 veces por segundo mientras se vierte en la mesa.
+			if b.tooltip_text != ayuda:
+				b.tooltip_text = ayuda
 	if _aviso != null:
 		_actualizar_aviso()
 
@@ -599,13 +643,13 @@ func _refrescar_mezcla() -> void:
 	var prod := producto()
 	if etiqueta_mezcla_ficha == null or prod == null:
 		return
-	if not GestorSesion.rutina_pedida():
+	if not GestorSesion.mesa_pedida():
 		etiqueta_mezcla_ficha.text = "El producto sale ya mezclado."
-		etiqueta_mezcla_gesto.text = "En la práctica rápida, el modo feria y el tutorial no hay que mezclar. Para practicar la rutina, usa «Practicar la rutina» en la práctica rápida."
+		_poner_texto(etiqueta_mezcla_gesto, _texto_rutina("antes_mezcla_preparada" if GestorSesion.preparacion_ya_hecha() else "antes_mezcla_sin_rutina"))
 		etiqueta_mezcla_vaso.text = ""
 		return
 	etiqueta_mezcla_ficha.text = "La ficha pide %s" % _texto_mezcla_ficha(prod)
-	etiqueta_mezcla_gesto.text = "Coge los botes con el agarre y inclínalos sobre el vaso (cuanto más inclinas, más cae). Con el ratón: clic para coger, rueda para inclinar, Mayús + rueda para subir y bajar; R empieza de nuevo."
+	_poner_texto(etiqueta_mezcla_gesto, _texto_rutina("antes_gesto_mezcla"))
 	etiqueta_mezcla_vaso.text = ""
 	var est := GestorSesion.estado_preparando(capa)
 	if est != null and GestorSesion.ayudas_visuales_activas() and est.ayuda_visual:
@@ -630,25 +674,25 @@ func _refrescar_viscosidad() -> void:
 	var prod := producto()
 	if etiqueta_viscosidad == null or prod == null:
 		return
-	var rutina := GestorSesion.rutina_pedida()
+	var rutina := GestorSesion.mesa_pedida()
 	var visc := prod.viscosidad_ficha_s()
 	if rutina and prod.viscosidad_min_ford4_s > 0.0:
 		etiqueta_viscosidad.text = "La ficha pide %s s · copa Ford 4" % FormatoUI.rango(prod.viscosidad_min_ford4_s, prod.viscosidad_max_ford4_s, 0, "").strip_edges()
 	else:
 		etiqueta_viscosidad.text = "%s s · copa Ford 4" % FormatoUI.decimal(visc, 0) if visc > 0.0 else "La ficha no da la viscosidad"
-	etiqueta_estado_viscosidad.text = ""
-	etiqueta_viscosidad_gesto.text = ""
 	if not rutina:
+		etiqueta_estado_viscosidad.text = ""
 		etiqueta_viscosidad_gesto.text = "Medida con la copa a 20 °C. Más diluido (menos segundos) descuelga antes; más espeso, piel de naranja."
 		if GestorSesion.ayudas_visuales_activas() and RutinaPrevia.estado_viscosidad(prod) == RutinaPrevia.Estado.BIEN:
 			etiqueta_estado_viscosidad.text = "✓ El producto sale mezclado con la viscosidad de la ficha."
 			_color_si_cambia(etiqueta_estado_viscosidad, "font_color", TemaIndustrial.BIEN)
 		return
-	etiqueta_viscosidad_gesto.text = "Tapa el orificio de la copa con una mano, vierte el vaso hasta que rebose, suelta y cronometra con el gatillo de la otra mano hasta que se corte el hilo. Con el ratón: T tapa, clic en el vaso y rueda para verter, espacio cronómetro. Mira el termómetro."
+	_poner_texto(etiqueta_viscosidad_gesto, _texto_rutina("antes_gesto_viscosidad"))
 	var est := GestorSesion.estado_preparando(capa)
+	var estado := ""
 	if est != null and est.medida_hecha and GestorSesion.ayudas_visuales_activas():
-		etiqueta_estado_viscosidad.text = "Última medida: %s s%s" % [FormatoUI.decimal(est.medido_s, 1),
-				"" if est.medida_valida else " (no vale: %s)" % est.medida_motivo]
+		estado = "Última medida: %s s%s" % [FormatoUI.decimal(est.medido_s, 1), "" if est.medida_valida else " (no vale: %s)" % est.medida_motivo]
+	_poner_texto(etiqueta_estado_viscosidad, estado)
 
 
 func _refrescar_presion() -> void:
@@ -679,17 +723,28 @@ const TEXTO_ABANICO := "Abanico cerrado = chorro redondo; abierto = elipse achat
 		+ "alargado posible sin que el centro se estreche."
 
 
-## El texto del paso del abanico; con la rutina física, además, la prueba en la probeta y lo que se ha visto.
+## El texto del paso del abanico; preparando en la mesa, además, la prueba en el cartón y lo que se ha visto.
 func _refrescar_abanico_gesto() -> void:
 	if etiqueta_abanico_gesto == null:
 		return
 	var texto := TEXTO_ABANICO
-	if GestorSesion.rutina_pedida():
-		texto += " Haz la prueba en la probeta de la mesa: coge la pistola, y una pasada o un disparo corto a 10–15 cm. Si sale torcida, limpia la boquilla."
+	if GestorSesion.mesa_pedida():
+		texto += " " + _texto_rutina("antes_gesto_abanico")
 		var est := GestorSesion.estado_preparando(capa)
 		if est != null and est.probeta_veces > 0 and GestorSesion.ayudas_visuales_activas():
 			texto += " Prueba hecha: %s." % ("mancha torcida" if est.probeta_torcida else "mancha recta")
-	etiqueta_abanico_gesto.text = texto
+	_poner_texto(etiqueta_abanico_gesto, texto)
+
+
+## Pone el texto de una etiqueta solo si cambia (con la mesa abierta se refresca 10 veces por segundo y los textos largos cuestan de componer).
+static func _poner_texto(etiqueta: Label, texto: String) -> void:
+	if etiqueta.text != texto:
+		etiqueta.text = texto
+
+
+## Un texto de «Antes de pintar» que está en data/rutina/ (textos).
+static func _texto_rutina(clave: String) -> String:
+	return GestorSesion.configuracion_rutina.texto(clave) if GestorSesion.configuracion_rutina != null else ""
 
 
 func _refrescar_abanico() -> void:

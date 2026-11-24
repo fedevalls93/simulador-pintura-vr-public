@@ -1,6 +1,6 @@
 extends GutTest
 ## La colocación de la cabina con todo montado (core/principal.tscn, sin gafas): los menús anclados a la pared derecha quedan más atrás, el
-## cartel de titulaciones está en la pared izquierda y el puesto de preparación (mesa, gancho, cubo, probeta y el sitio del filtro) es un bloque
+## cartel de titulaciones está en la pared izquierda y el puesto de preparación (mesa, gancho, cubo, cartón de pruebas y el sitio del filtro) es un bloque
 ## pegado a esa pared bajo el cartel. Que nada se solapa (menús, cartel, puesto, puerta de personal, panel de mandos y la pieza con su
 ## caballete), que el puesto queda al alcance de la mano de la pistola y de la mano libre desde un punto de pie con la pistola en cualquiera
 ## de las dos manos (gestos sintéticos), que queda dentro de la zona de juego y a pocos pasos de la pieza, y que el cartel se ve en feria.
@@ -14,7 +14,7 @@ const CARPETA_RECUPERACION := "user://tests/recuperacion_colocacion_cabina"
 const DT := 1.0 / 72.0
 ## Lo que se coge con la mano libre: las latas, el vaso de mezcla y el trapo.
 const IDS_MANO_LIBRE: Array[StringName] = [ControladorRutina.ID_LATA_BASE, ControladorRutina.ID_LATA_ENDURECEDOR, ControladorRutina.ID_LATA_DILUYENTE,
-		ControladorRutina.ID_VASO, ControladorRutina.ID_TRAPO]
+		ControladorRutina.ID_VASO, ControladorRutina.ID_TRAPO, ControladorRutina.ID_TRAPO_ANTIESTATICO]
 ## «Unos pasos» entre el puesto y la pieza: lo más que se pide (m) desde donde se está de pie delante de la mesa hasta el caballete.
 const MAX_DISTANCIA_A_LA_PIEZA_M := 2.0
 ## Aire que debe quedar entre el puesto y la puerta de personal (por donde pasa la hoja) y delante del panel de mandos (para manejarlo) (m).
@@ -227,23 +227,21 @@ func test_ni_los_menus_ni_el_cartel_ni_el_puesto_ni_la_puerta_ni_los_mandos_ni_l
 # --- Al alcance de cada mano --------------------------------------------------------------------------------
 
 ## Los puntos del puesto que se tocan con la mano, con su nombre: las latas, el vaso y el trapo se cogen con la mano libre; el gancho (la
-## pistola), con la de la pistola; el vaso de recogida (el de la copa), la copa y el pulsador, con cualquiera de las dos; el cubo y la probeta,
-## con la boquilla de la pistola, a la distancia de uso de data/rutina/ (la mano queda a lo que mide la pistola por detrás de la boquilla).
-func _puntos_de_la_mesa(derecha: bool) -> Dictionary:
+## pistola), con la de la pistola; el vaso de recogida (el de la copa), la copa y el pulsador, con cualquiera de las dos; el botón del cartón, con cualquiera; el cubo y el
+## cartón de pruebas, con la boquilla de la pistola, a la distancia de uso de data/rutina/ (la mano queda a lo que mide la pistola por detrás de la boquilla).
+func _puntos_de_la_mesa(_derecha: bool) -> Dictionary:
 	var cfg := _mesa.configuracion
-	var espejo := 1.0 if derecha else -1.0
 	var puntos := {}
 	for id: StringName in IDS_MANO_LIBRE + [ControladorRutina.ID_RECOGIDA]:
 		puntos[id] = _mesa.pose_objeto(id) * _mesa.objeto(id).punto_agarre
 	puntos[&"copa"] = _mesa.orificio_copa()
 	puntos[&"pulsador"] = _mesa.punto_pulsador()
+	puntos[&"boton_carton"] = _mesa.punto_boton_carton()
 	puntos[&"gancho"] = _mesa.punto_gancho().global_position
-	# Boquilla a la distancia de uso (hacia el alumno) delante del cubo y de la probeta.
+	# Boquilla a la distancia de uso (hacia el alumno) delante del cubo y del cartón de pruebas.
 	var hacia_alumno := _mesa.marco_puesto().basis.z
 	puntos[&"cubo"] = _mesa.centro_boca() + hacia_alumno * cfg.distancia_maxima_cubo_m * 0.5
-	puntos[&"probeta"] = _mesa.marco_puesto() * Vector3(cfg.sitio_probeta_m.x * espejo,
-			cfg.altura_mesa_m + cfg.altura_probeta_m + cfg.tamano_probeta_m.y * 0.5, cfg.sitio_probeta_m.y) \
-			+ hacia_alumno * (cfg.distancia_minima_probeta_m + cfg.distancia_maxima_probeta_m) * 0.5
+	puntos[&"carton"] = _mesa.centro_carton() + hacia_alumno * (cfg.distancia_minima_probeta_m + cfg.distancia_maxima_probeta_m) * 0.5
 	return puntos
 
 
@@ -262,10 +260,10 @@ func test_el_puesto_queda_al_alcance_de_cada_mano_con_la_pistola_en_cualquiera_d
 		for id: StringName in IDS_MANO_LIBRE:
 			assert_lte(hombro_libre.distance_to(puntos[id]), cfg.alcance_brazo_m, "pistola a la %s: la mano libre llega a «%s»" % [nombre, id])
 		assert_lte(hombro_pistola.distance_to(puntos[&"gancho"]), cfg.alcance_brazo_m, "pistola a la %s: la mano de la pistola llega al gancho" % nombre)
-		for id: StringName in [&"copa", &"pulsador", ControladorRutina.ID_RECOGIDA]:
+		for id: StringName in [&"copa", &"pulsador", &"boton_carton", ControladorRutina.ID_RECOGIDA]:
 			var cerca := minf(hombro_pistola.distance_to(puntos[id]), hombro_libre.distance_to(puntos[id]))
 			assert_lte(cerca, cfg.alcance_brazo_m, "pistola a la %s: alguna mano llega a «%s»" % [nombre, id])
-		for id: StringName in [&"cubo", &"probeta"]:
+		for id: StringName in [&"cubo", &"carton"]:
 			assert_lte(hombro_pistola.distance_to(puntos[id]), cfg.alcance_brazo_m + largo_pistola,
 					"pistola a la %s: la boquilla llega a «%s» con la mano de la pistola" % [nombre, id])
 

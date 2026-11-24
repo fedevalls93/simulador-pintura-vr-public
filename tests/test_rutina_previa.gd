@@ -54,7 +54,8 @@ func test_leer_la_ficha_el_abanico_y_la_mano_no_se_comprueban() -> void:
 func test_los_pasos_van_en_el_orden_de_la_rutina() -> void:
 	# Fase 3d: la mezcla (con la mesa de preparación) va antes que la viscosidad que se mide con la copa.
 	assert_eq(RutinaPrevia.PASOS, [&"ficha", &"boquilla", &"mezcla", &"viscosidad", &"presion", &"abanico", &"mano_color"] as Array[StringName])
-	assert_eq(RutinaPrevia.HECHOS, [&"limpiar_pistola", &"drenar_filtro"] as Array[StringName])
+	assert_eq(RutinaPrevia.HECHOS, [&"limpiar_pistola", &"drenar_filtro", &"antiestatico"] as Array[StringName],
+			"el trapo antiestático, el último antes de pintar")
 
 
 func test_los_avisos_dicen_lo_que_no_cumple() -> void:
@@ -89,7 +90,7 @@ func test_los_pasos_de_hecho_se_marcan_y_se_desmarcan() -> void:
 	assert_true(GestorSesion.marcar_hecho(RutinaPrevia.HECHO_LIMPIAR_PISTOLA))
 	assert_true(GestorSesion.esta_hecho(RutinaPrevia.HECHO_LIMPIAR_PISTOLA))
 	assert_signal_emitted(GestorSesion, "rutina_cambiada")
-	assert_eq(GestorSesion.hechos_pendientes(), [RutinaPrevia.HECHO_DRENAR_FILTRO] as Array[StringName])
+	assert_eq(GestorSesion.hechos_pendientes(), [RutinaPrevia.HECHO_DRENAR_FILTRO, RutinaPrevia.HECHO_ANTIESTATICO] as Array[StringName])
 	assert_true(GestorSesion.marcar_hecho(RutinaPrevia.HECHO_LIMPIAR_PISTOLA, false))
 	assert_false(GestorSesion.esta_hecho(RutinaPrevia.HECHO_LIMPIAR_PISTOLA))
 	assert_false(GestorSesion.marcar_hecho(&"otra_cosa"), "solo los pasos de la rutina")
