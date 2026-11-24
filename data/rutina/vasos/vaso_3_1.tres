@@ -9,7 +9,7 @@
 ; Sale del dibujo de Fede de las escalas (2:1, 3:1, 4:1, 5:1), con las erratas corregidas por Fede:
 ; - la regla de cajitas que el dibujo pone pegada al fondo, bajo la tanda 1, sobra (no se dibuja); cada regla parte de la línea de
 ;   endurecedor de su tanda («5 %» justo encima).
-; - tandas 1 a 4; el bloque de arriba (9 cajitas con «20, 15, 10» repetidos) es 30, 25, 20, 15, 10, 5 (Fede, 24 nov 2026).
+; - tandas 1 a 4; el bloque de arriba (9 cajitas con «20, 15, 10» repetidos) es 30, 25, 20, 15, 10, 5 (Fede, 24 nov 2026). Después (25 nov 2026), Fede: todas las reglas de 5 a 25 %.
 ; Las marcas se dibujan a la altura REAL de su volumen (la forma del vaso, abajo), no como en el dibujo (cajitas iguales); los números de
 ; las reglas van al lado, unidos a su raya con una línea guía (decisión de Fede, 24 nov 2026).
 
@@ -21,10 +21,10 @@ relacion_endurecedor = 1.0
 ; PENDIENTE VALIDAR (Fede): 1 unidad de tanda = 100 ml de pintura (a ajustar cuando esté todo modelado). Endurecedor de la tanda =
 ; pintura ÷ 3 × 1. Diluyente = % × (pintura + endurecedor) de esa tanda.
 ml_por_tanda = 100.0
-; Una regla de diluyente por tanda (de la 1 a la última), de 5 en 5 hasta el 25 %; la de la tanda de arriba llega al 30 %.
-reglas_diluyente_pct = [PackedFloat32Array(5, 10, 15, 20, 25), PackedFloat32Array(5, 10, 15, 20, 25), PackedFloat32Array(5, 10, 15, 20, 25), PackedFloat32Array(5, 10, 15, 20, 25, 30)]
+; Una regla de diluyente por tanda (de la 1 a la última), de 5 en 5 hasta el 25 % (todas iguales: Fede, 25 nov 2026).
+reglas_diluyente_pct = [PackedFloat32Array(5, 10, 15, 20, 25), PackedFloat32Array(5, 10, 15, 20, 25), PackedFloat32Array(5, 10, 15, 20, 25), PackedFloat32Array(5, 10, 15, 20, 25)]
 ; PENDIENTE VALIDAR (Fede): vaso de taller de unos 1,15 l, ancho y bajo (Ø 9,4 cm abajo, 12 cm en la boca, 13 cm de alto): caben las
-; tandas más grandes con su 30 % de diluyente (la más alta, la del 4:1, 812 ml) y se maneja con una mano.
+; tandas más grandes con su 25 % de diluyente (la más alta, la del 4:1, 781 ml) y se maneja con una mano.
 radio_fondo_m = 0.047
 radio_boca_m = 0.06
 alto_m = 0.13

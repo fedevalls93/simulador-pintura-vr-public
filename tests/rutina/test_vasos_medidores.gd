@@ -14,7 +14,6 @@ const TABLA := {
 	"vaso_5_1": {"pintura": 5.0, "endurecedor": 1.0, "tandas": 5},
 }
 const REGLA := [5.0, 10.0, 15.0, 20.0, 25.0]
-const REGLA_ARRIBA := [5.0, 10.0, 15.0, 20.0, 25.0, 30.0]
 
 var cfg: ConfiguracionRutina
 
@@ -50,8 +49,7 @@ func test_los_datos_de_cada_vaso_son_los_del_dibujo_con_las_erratas_corregidas()
 			assert_almost_eq(vaso.pintura_ml(t), t * 100.0, 0.001, "%s tanda %d: n × 100 ml de pintura" % [id, t])
 			assert_almost_eq(vaso.endurecedor_ml(t), t * 100.0 / float(fila["pintura"]) * float(fila["endurecedor"]), 0.001,
 					"%s tanda %d: la pintura ÷ %s × %s de endurecedor" % [id, t, fila["pintura"], fila["endurecedor"]])
-			var esperada: Array = REGLA_ARRIBA if t == vaso.tandas() else REGLA
-			assert_eq(Array(vaso.porcentajes(t)), esperada, "%s tanda %d: regla de diluyente (5 a 25; la de arriba hasta 30)" % [id, t])
+			assert_eq(Array(vaso.porcentajes(t)), REGLA, "%s tanda %d: regla de diluyente de 5 a 25 %% (todas; Fede, 25 nov 2026)" % [id, t])
 	# Los ejemplos de Fede: en 2:1, tanda 3 = 300 ml de pintura y 150 de endurecedor; en 5:1, tanda 2 = 200 y 40.
 	assert_almost_eq(_vaso("vaso_2_1").endurecedor_ml(3), 150.0, 0.001)
 	assert_almost_eq(_vaso("vaso_5_1").endurecedor_ml(2), 40.0, 0.001)
