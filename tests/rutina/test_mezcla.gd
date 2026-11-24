@@ -100,7 +100,7 @@ func test_el_nivel_del_vaso_sale_de_los_ml_y_de_su_forma() -> void:
 	vaso.anadir(ModeloMezcla.BASE, 100.0)
 	assert_almost_eq(vaso.altura_de_ml(100.0), vaso.altura_liquido_m(), 1e-9)
 	# El vaso es un tronco de cono: el volumen hasta la altura del líquido vuelve a dar los ml (la altura es la inversa exacta).
-	for ml: float in [50.0, 100.0, 250.0, 550.0, 750.0]:
+	for ml: float in [50.0, 100.0, 250.0, 550.0, 700.0]:
 		var h := vaso.altura_de_ml(ml)
 		assert_almost_eq(vaso.volumen_hasta_ml(h), ml, 0.01, "%s ml" % ml)
 		assert_almost_eq(ConfiguracionRutina.volumen_tronco_cono_ml(vaso.perfil[0].y, vaso.radio_a(h), h), ml, 0.01)

@@ -163,9 +163,32 @@ static func escalas_vaso(cfg: ConfiguracionRutina, vaso: FichaVasoMedidor, forma
 	return partes
 
 
-## Cuánto sobresalen de la cara de fuera del vidrio (m): las placas y los bordes oscuros de las líneas, y encima la tinta.
+## Solo las líneas que colorea la ayuda de Fácil (el resalte de EscalasVaso.disposicion), un poco por encima de las impresas: es una malla pequeña que se
+## pone encima de las escalas sin rehacerlas (así cambiar de color al verter no cuesta nada).
+static func resalte_vaso(cfg: ConfiguracionRutina, vaso: FichaVasoMedidor, forma: VasoMezcla, resalte: Dictionary) -> Array:
+	var partes: Array = []
+	if resalte.is_empty():
+		return partes
+	var color: Color = resalte["color"]
+	var alfa := atan2(vaso.radio_boca_m - vaso.radio_fondo_m, vaso.alto_m)
+	for s: Dictionary in EscalasVaso.disposicion(vaso, forma, cfg, resalte)["segmentos"]:
+		if (s["color"] as Color).is_equal_approx(color) and not color.is_equal_approx(cfg.color_tinta_vaso):
+			partes.append(_segmento_en_pared(forma, alfa, s["desde"], s["hasta"], float(s["grosor"]), 0.0, color, CAPA_RESALTE))
+	return partes
+
+
+## El material de lo impreso en el vaso: el de color por vértice de la mesa, pero solo por su cara de fuera (lo impreso del otro lado no se ve del revés a
+## través del vidrio: no hay números «fantasma»).
+static func material_impreso() -> StandardMaterial3D:
+	var m := MallasSimples.material_opaco()
+	m.cull_mode = BaseMaterial3D.CULL_BACK
+	return m
+
+
+## Cuánto sobresalen de la cara de fuera del vidrio (m): las placas y los bordes oscuros de las líneas, encima la tinta y encima el resalte de Fácil.
 const CAPA_FONDO := 0.0003
 const CAPA_TINTA := 0.0006
+const CAPA_RESALTE := 0.0009
 ## Largo máximo de cada trozo de un rectángulo (m): se dobla con la pared sin separarse de ella.
 const TROZO_PARED_M := 0.008
 

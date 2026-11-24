@@ -32,7 +32,7 @@ con la copa y qué ayuda y qué penalización lleva cada nivel. Nada de esto est
 | Ayuda visual de Fácil | Se colorean las líneas de la tanda que se echa (verdes al llegar, con la tolerancia del vaso); con el vaso graduado, volumen de mezcla sugerido; cuándo se da un componente por echado |
 | Niveles | Qué niveles llevan ayuda visual (`["facil"]`) y en cuáles no restan nota los defectos de la rutina (`["facil"]`; en examen restan siempre) |
 | Nivel legible | El tono oscuro del líquido de la rutina (sea cual sea el color del producto), el color del anillo de nivel (normal y de «lleno»), del borde de las bocas y de la zona del orificio iluminada, y su grosor |
-| Rótulos de los vasos medidores | La letra (Barlow Condensed, la de los menús), el alto de los números (1,05 cm), de los nombres de columna y de la proporción, las placas, el grosor y el largo de las líneas y de las rayas de diluyente, el sitio de las líneas guía, la franja de lectura y los colores |
+| Rótulos de los vasos medidores | La letra (Barlow Condensed, la de los menús), el alto de los números de tanda (1,05 cm) y de la proporción (2,2 cm), las placas, el grosor y el largo de las líneas y de las rayas de diluyente, los huecos, la franja de lectura y los colores |
 | Coger la pistola | Radio de agarre de la pistola (15 cm), giro al colgarla, bola de la mano (radio y colores), zona de agarre y su resalte, vibraciones, segundos del aviso, sitio y tamaño del cartel del gancho y dónde se pone la cámara sin gafas |
 | Depósito de la pistola | Capacidad (600 ml), forma de la taza, dónde está su boca respecto a la boquilla y al agarre, tolerancia del vertido y qué es «casi vacío» (la **barra de nivel** de la pistola, con sus umbrales verde / amarillo / rojo, está en `data/ajustes_pistola/`) |
 | Guía de la rutina | El orden de los pasos (el último, el trapo antiestático), el título y el texto de cada uno, y qué niveles llevan la guía completa (`facil`) o solo el título (`medio`) |
@@ -77,34 +77,43 @@ Los pesos de las motas (`penalizacion_defectos["mota"]` 0,2) y la agrupación po
 
 Uno por proporción **pintura : endurecedor** de las fichas (`vaso_2_1`, `vaso_3_1`, `vaso_4_1`, `vaso_5_1`) y uno graduado en ml (`vaso_graduado`) para los
 productos sin endurecedor. En la mesa solo aparece el de la ficha del producto (`FichaVasoMedidor.para_producto`); sin proporción, o sin vaso para ella,
-la mesa no se abre y dice por qué. Cada fichero lleva su forma (Ø 9,4 → 12 cm, 13 cm de alto, 1,15 l), la unidad de tanda (`ml_por_tanda`, 100 ml), una
-regla de diluyente por tanda (`reglas_diluyente_pct`), la tolerancia de lectura (4 %, mínimo 4 ml) y sus rótulos. Las alturas de las líneas salen del
-volumen con la forma real (`VasoMezcla.altura_de_ml`). Cómo se rotulan (letra, tamaños, colores), en `por_defecto.tres`, «Rótulos de los vasos
-medidores»; el mínimo de legibilidad (0,75° a 78 cm), en `data/legibilidad/`.
+la mesa no se abre y dice por qué. Cada fichero lleva su forma, la unidad de tanda (`ml_por_tanda`, 100 ml), una regla de diluyente por tanda
+(`reglas_diluyente_pct`, de 5 en 5 hasta lo que piden las fichas del vaso), la tolerancia de lectura (4 %, mínimo 4 ml) y la proporción que lleva impresa
+(`rotulo_relacion`). Las alturas de las líneas salen del volumen con la forma real (`VasoMezcla.altura_de_ml`). Cómo se rotulan (letra, tamaños,
+grosores, colores), en `por_defecto.tres`, «Rótulos de los vasos medidores»; el mínimo de legibilidad (0,75° a 78 cm), en `data/legibilidad/`.
 
-| Vaso | Tanda | Pintura (columna izquierda) | Endurecedor (columna derecha) | Diluyente (regla de esa tanda, encima de la línea derecha) |
+| Vaso | Forma | Columnas de reglas | Separación entre rayas de 5 % en la tanda 1 |
+|---|---|---|---|
+| 2:1 (reglas hasta 40 %) | Ø 7,6 → 8,6 cm, 18,5 cm de alto (~0,95 l) | 2 | 1,6 mm |
+| 3:1 (hasta 25 %) | Ø 7,6 → 8,6 cm, 14,5 cm (~0,75 l) | 1, como el dibujo | 1,4 mm |
+| 4:1 (hasta 60 %) | Ø 8,6 → 9,6 cm, 17,5 cm (~1,14 l) | 3 | 1 mm |
+| 5:1 (hasta 25 %) | Ø 7,6 → 8,6 cm, 16,5 cm (~0,85 l) | 2 (el 25 % de la tanda 4 cae justo en la línea de la 5) | 1,3 mm |
+| Graduado (sin endurecedor) | Ø 9,4 → 12 cm, 13 cm (~1,15 l) | — (rayas cada 50 ml, número cada 100, hasta 700 ml) | — |
+
+| Vaso | Tanda | Pintura (columna izquierda) | Endurecedor (columna derecha) | Diluyente (regla de esa tanda, justo encima de su línea de endurecedor) |
 |---|---|---|---|---|
-| 2:1 | 1 | 100 ml | 50 ml → línea a 150 ml | 7,5 ml por cada 5 %; hasta el 25 % (37,5 ml): marca más alta a 187,5 ml |
-| 2:1 | 2 | 200 ml | 100 ml → línea a 300 ml | 15 ml por cada 5 %; hasta el 25 % (75 ml): marca más alta a 375 ml |
-| 2:1 | 3 | 300 ml | 150 ml → línea a 450 ml | 22,5 ml por cada 5 %; hasta el 25 % (112,5 ml): marca más alta a 562,5 ml |
-| 2:1 | 4 | 400 ml | 200 ml → línea a 600 ml | 30 ml por cada 5 %; hasta el 30 % (180 ml): marca más alta a 780 ml |
-| 3:1 | 1 | 100 ml | 33,3 ml → línea a 133,3 ml | 6,7 ml por cada 5 %; hasta el 25 % (33,3 ml): marca más alta a 166,7 ml |
-| 3:1 | 2 | 200 ml | 66,7 ml → línea a 266,7 ml | 13,3 ml por cada 5 %; hasta el 25 % (66,7 ml): marca más alta a 333,3 ml |
-| 3:1 | 3 | 300 ml | 100 ml → línea a 400 ml | 20 ml por cada 5 %; hasta el 25 % (100 ml): marca más alta a 500 ml |
-| 3:1 | 4 | 400 ml | 133,3 ml → línea a 533,3 ml | 26,7 ml por cada 5 %; hasta el 30 % (160 ml): marca más alta a 693,3 ml |
-| 4:1 | 1 | 100 ml | 25 ml → línea a 125 ml | 6,25 ml por cada 5 %; hasta el 25 % (31,25 ml): marca más alta a 156,25 ml |
-| 4:1 | 2 | 200 ml | 50 ml → línea a 250 ml | 12,5 ml por cada 5 %; hasta el 25 % (62,5 ml): marca más alta a 312,5 ml |
-| 4:1 | 3 | 300 ml | 75 ml → línea a 375 ml | 18,75 ml por cada 5 %; hasta el 25 % (93,75 ml): marca más alta a 468,75 ml |
-| 4:1 | 4 | 400 ml | 100 ml → línea a 500 ml | 25 ml por cada 5 %; hasta el 25 % (125 ml): marca más alta a 625 ml |
-| 4:1 | 5 | 500 ml | 125 ml → línea a 625 ml | 31,25 ml por cada 5 %; hasta el 30 % (187,5 ml): marca más alta a 812,5 ml |
-| 5:1 | 1 | 100 ml | 20 ml → línea a 120 ml | 6 ml por cada 5 %; hasta el 25 % (30 ml): marca más alta a 150 ml |
-| 5:1 | 2 | 200 ml | 40 ml → línea a 240 ml | 12 ml por cada 5 %; hasta el 25 % (60 ml): marca más alta a 300 ml |
-| 5:1 | 3 | 300 ml | 60 ml → línea a 360 ml | 18 ml por cada 5 %; hasta el 25 % (90 ml): marca más alta a 450 ml |
-| 5:1 | 4 | 400 ml | 80 ml → línea a 480 ml | 24 ml por cada 5 %; hasta el 25 % (120 ml): marca más alta a 600 ml |
-| 5:1 | 5 | 500 ml | 100 ml → línea a 600 ml | 30 ml por cada 5 %; hasta el 30 % (180 ml): marca más alta a 780 ml |
+| 2:1 | 1 | 100 ml | 50 ml → línea a 150 ml | 7,5 ml por cada raya (5 %); hasta el 40 % (60 ml): raya más alta a 210 ml |
+| 2:1 | 2 | 200 ml | 100 ml → línea a 300 ml | 15 ml por cada raya (5 %); hasta el 40 % (120 ml): raya más alta a 420 ml |
+| 2:1 | 3 | 300 ml | 150 ml → línea a 450 ml | 22,5 ml por cada raya (5 %); hasta el 40 % (180 ml): raya más alta a 630 ml |
+| 2:1 | 4 | 400 ml | 200 ml → línea a 600 ml | 30 ml por cada raya (5 %); hasta el 40 % (240 ml): raya más alta a 840 ml |
+| 3:1 | 1 | 100 ml | 33,33 ml → línea a 133,33 ml | 6,67 ml por cada raya (5 %); hasta el 25 % (33,33 ml): raya más alta a 166,67 ml |
+| 3:1 | 2 | 200 ml | 66,67 ml → línea a 266,67 ml | 13,33 ml por cada raya (5 %); hasta el 25 % (66,67 ml): raya más alta a 333,33 ml |
+| 3:1 | 3 | 300 ml | 100 ml → línea a 400 ml | 20 ml por cada raya (5 %); hasta el 25 % (100 ml): raya más alta a 500 ml |
+| 3:1 | 4 | 400 ml | 133,33 ml → línea a 533,33 ml | 26,67 ml por cada raya (5 %); hasta el 25 % (133,33 ml): raya más alta a 666,67 ml |
+| 4:1 | 1 | 100 ml | 25 ml → línea a 125 ml | 6,25 ml por cada raya (5 %); hasta el 60 % (75 ml): raya más alta a 200 ml |
+| 4:1 | 2 | 200 ml | 50 ml → línea a 250 ml | 12,5 ml por cada raya (5 %); hasta el 60 % (150 ml): raya más alta a 400 ml |
+| 4:1 | 3 | 300 ml | 75 ml → línea a 375 ml | 18,75 ml por cada raya (5 %); hasta el 60 % (225 ml): raya más alta a 600 ml |
+| 4:1 | 4 | 400 ml | 100 ml → línea a 500 ml | 25 ml por cada raya (5 %); hasta el 60 % (300 ml): raya más alta a 800 ml |
+| 4:1 | 5 | 500 ml | 125 ml → línea a 625 ml | 31,25 ml por cada raya (5 %); hasta el 60 % (375 ml): raya más alta a 1000 ml |
+| 5:1 | 1 | 100 ml | 20 ml → línea a 120 ml | 6 ml por cada raya (5 %); hasta el 25 % (30 ml): raya más alta a 150 ml |
+| 5:1 | 2 | 200 ml | 40 ml → línea a 240 ml | 12 ml por cada raya (5 %); hasta el 25 % (60 ml): raya más alta a 300 ml |
+| 5:1 | 3 | 300 ml | 60 ml → línea a 360 ml | 18 ml por cada raya (5 %); hasta el 25 % (90 ml): raya más alta a 450 ml |
+| 5:1 | 4 | 400 ml | 80 ml → línea a 480 ml | 24 ml por cada raya (5 %); hasta el 25 % (120 ml): raya más alta a 600 ml |
+| 5:1 | 5 | 500 ml | 100 ml → línea a 600 ml | 30 ml por cada raya (5 %); hasta el 25 % (150 ml): raya más alta a 750 ml |
 
-Lo comprueban `tests/rutina/test_vasos_medidores.gd` (los datos frente al dibujo, cada línea a la altura de su volumen, verter y leer el nivel, el vaso de
-cada ficha, la legibilidad, que nada tape el nivel ni se pise y la ayuda de Fácil) y `tests/rutina/test_misma_mezcla.gd`.
+Lo comprueban `tests/rutina/test_vasos_medidores.gd` (los datos frente al dibujo, que todas las fichas caben en la regla de su vaso, cada línea a la
+altura de su volumen, que las reglas no se metan en la de la tanda siguiente, verter y leer el nivel, el vaso de cada ficha, la legibilidad, que nada
+tape el nivel ni se pise, que lo que se lee quede de frente y la ayuda de Fácil) y `tests/rutina/test_misma_mezcla.gd`.
 
 ## Depósito de la pistola y guía (arreglos de la mezcla, 2.ª tanda)
 

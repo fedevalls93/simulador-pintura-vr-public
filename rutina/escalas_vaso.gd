@@ -1,29 +1,26 @@
 class_name EscalasVaso
 extends RefCounted
 ## Dónde va cada cosa impresa en un vaso medidor (data/rutina/vasos/): las líneas de pintura y de endurecedor de cada tanda, la regla de diluyente
-## de cada tanda, los números y los nombres de las columnas. Solo cuentas, sin nodos: ModelosMesa lo convierte en malla y los tests miden con
-## esto mismo la legibilidad (tamaño angular y contraste), que nada opaco tape la franja por donde se lee el nivel y que nada se pise.
+## de cada tanda, los números de tanda y la proporción. Solo cuentas, sin nodos: ModelosMesa lo convierte en malla y los tests miden con esto mismo
+## la legibilidad (tamaño angular y contraste), que nada opaco tape la franja por donde se lee el nivel, que nada se pise y que cada regla quepa.
 ##
-## Cómo está dispuesto (el dibujo de Fede, con las marcas a la altura REAL de su volumen):
-##   - de cara al alumno (ángulo 0), la escalera: la columna de PINTURA a la izquierda (sus números de tanda a la izquierda) y la de
-##     ENDURECEDOR desplazada a la derecha (sus números a la derecha), unidas por el escalón; arriba, la proporción («5:1») y el nombre de
-##     cada columna;
-##   - alrededor del vaso, una columna por tanda con su regla de DILUYENTE: la línea de partida (a la altura de la línea de endurecedor de
-##     esa tanda: el nivel es horizontal, así que se lee igual en cualquier columna), las rayas de 5 % a su altura real y, al lado, los
-##     números (el de la tanda, en ámbar, y los %) apilados sin pisarse, cada uno unido a su raya con una línea guía (en las tandas
-##     pequeñas, un 5 % es poco más de 1 mm: no cabe un número en cada raya; decisión de Fede, 24 nov 2026). Las tandas impares van a la
-##     derecha y las pares a la izquierda: las más bajas, junto a la cara de delante; hay que girar el vaso para leer las demás;
-##   - el vaso graduado (sin endurecedor): rayas cada marca_ml con su número a la izquierda.
-## Las posiciones a lo largo de la pared son ángulos (radianes, 0 = de cara al alumno, + a su derecha); las columnas se reparten con el radio del
-## fondo (el más pequeño), así que más arriba sobra sitio. Las alturas, m desde el fondo por dentro.
+## Cómo está dispuesto (el dibujo de Fede, con las marcas a la altura REAL de su volumen; decisiones del 25 nov 2026):
+##   - la escalera: la columna de PINTURA a la izquierda (su número de tanda a su izquierda) y la de ENDURECEDOR desplazada a la derecha (su número
+##     en su escalón, entre su línea y la de la tanda de abajo), unidas por el escalón;
+##   - justo encima de la línea de endurecedor de cada tanda, su regla de DILUYENTE, sin números (en las tandas pequeñas un 5 % es ~1 mm: no caben):
+##     una raya por 5 %, corta en los 5 y larga en los 10. Si una regla larga llegara a la de la tanda siguiente, las reglas van en varias columnas
+##     (columnas_reglas()): la tanda t, en la columna (t − 1) mod k, con su línea de endurecedor alargada (fina) hasta ella;
+##   - la proporción («3:1»), en grande, a la izquierda de los números de la pintura y centrada en lo que ocupa la escala (no añade altura al vaso);
+##   - el vaso graduado (sin endurecedor): rayas cada marca_ml con su número a la izquierda y «ml» en grande.
+## Todo gira para que la zona de medida y la proporción queden de cara al alumno (_centrar()). Las posiciones a lo largo de la pared son ángulos
+## (radianes, 0 = de cara al alumno, + a su derecha); los anchos se reparten con el radio del fondo (el más pequeño), así que más arriba sobra sitio.
+## Las alturas, m desde el fondo por dentro.
 ##
 ## Todos los tamaños y colores salen de data/rutina/ (ConfiguracionRutina, «Rótulos de los vasos medidores») y de la ficha del vaso.
 
 ## Qué es cada rótulo (para los tests y los colores).
 const CLASE_TANDA := &"tanda"
-const CLASE_PCT := &"pct"
 const CLASE_ML := &"ml"
-const CLASE_COLUMNA := &"columna"
 const CLASE_RELACION := &"relacion"
 ## Qué es cada línea.
 const LINEA_PINTURA := &"pintura"
@@ -34,6 +31,8 @@ const LINEA_ESCALON := &"escalon"
 const LINEA_GUIA := &"guia"
 ## Lo que sobresale la cara de fuera del vidrio del radio interior (m): las marcas van impresas por fuera.
 const GROSOR_VIDRIO := 0.0012
+## Hasta dónde se aparta de la cara de delante (°, a cada lado) lo que se lee: la escalera y las reglas de diluyente.
+const MEDIDA_DE_FRENTE_GRADOS := 55.0
 ## Tramo recto de una línea guía al salir de su raya y al llegar a su número (m).
 const TRAMO_RECTO_GUIA := 0.0015
 
@@ -45,7 +44,7 @@ static var _fuentes: Dictionary = {}
 ## La disposición de un vaso: {"segmentos", "rotulos", "franjas", "radio_ref"}.
 ##   segmentos: [{"desde": Vector2(ángulo, h), "hasta": Vector2(ángulo, h), "grosor", "borde" (m), "color", "tipo" (LINEA_*), "tanda", "pct", "ml"}]
 ##   rotulos: [{"texto", "clase" (CLASE_*), "angulo", "h" (centro de la placa), "ancho", "alto" (de la placa, m), "alto_letra", "trazo" (m),
-##             "color_texto", "color_placa", "tanda", "pct"}]
+##             "color_texto", "color_placa", "tanda"}]
 ##   franjas: por dónde se lee el nivel (alrededor de cada línea y de cada regla): [{"angulo0", "angulo1", "h0", "h1"}]
 ## resalte (ayuda de Fácil): {} o {"tanda": t, "pct": % de la marca que toca (−1 = ninguna), "color": Color}: esas líneas, con ese color.
 static func disposicion(vaso: FichaVasoMedidor, forma: VasoMezcla, cfg: ConfiguracionRutina, resalte: Dictionary = {}) -> Dictionary:
@@ -56,7 +55,35 @@ static func disposicion(vaso: FichaVasoMedidor, forma: VasoMezcla, cfg: Configur
 		_disponer_graduado(d, vaso, forma, cfg)
 	else:
 		_disponer_proporcion(d, vaso, forma, cfg, resalte)
+	_centrar(d)
 	return d
+
+
+## Gira todo lo impreso para que la zona de MEDIDA (las franjas por donde se lee el nivel: la escalera y las reglas de diluyente) y la proporción queden
+## de cara al alumno.
+static func _centrar(d: Dictionary) -> void:
+	var minimo := INF
+	var maximo := -INF
+	for f: Dictionary in d["franjas"]:
+		minimo = minf(minimo, float(f["angulo0"]))
+		maximo = maxf(maximo, float(f["angulo1"]))
+	var maximo_medida := maximo
+	var minimo_medida := minimo
+	# Con la proporción, que también se lea de frente; pero lo que se lee (la medida) no pasa de MEDIDA_DE_FRENTE a cada lado.
+	for r: Dictionary in d["rotulos"]:
+		if r["clase"] == CLASE_RELACION:
+			minimo = minf(minimo, float(r["angulo"]) - float(r["ancho"]) * 0.5 / float(r["radio"]))
+	if minimo > maximo:
+		return
+	var centro := clampf((minimo + maximo) * 0.5, maximo_medida - deg_to_rad(MEDIDA_DE_FRENTE_GRADOS), minimo_medida + deg_to_rad(MEDIDA_DE_FRENTE_GRADOS))
+	for r: Dictionary in d["rotulos"]:
+		r["angulo"] = float(r["angulo"]) - centro
+	for s: Dictionary in d["segmentos"]:
+		s["desde"] = (s["desde"] as Vector2) - Vector2(centro, 0.0)
+		s["hasta"] = (s["hasta"] as Vector2) - Vector2(centro, 0.0)
+	for f: Dictionary in d["franjas"]:
+		f["angulo0"] = float(f["angulo0"]) - centro
+		f["angulo1"] = float(f["angulo1"]) - centro
 
 
 ## Radio de la cara de fuera del vidrio a esa altura (m).
@@ -124,39 +151,22 @@ static func _disponer_proporcion(d: Dictionary, vaso: FichaVasoMedidor, forma: V
 	var n := vaso.tandas()
 	var tanda_resalte := int(resalte.get("tanda", 0))
 	var color_resalte: Color = resalte.get("color", cfg.color_tinta_vaso)
+	var pct_resalte := float(resalte.get("pct", -1.0))
 	var m := cfg.margen_placa_vaso_m
 	var placa_num := cfg.alto_numero_vaso_m + 2.0 * m
 	var paso := placa_num + cfg.hueco_rotulos_vaso_m
 	var alto_vaso := forma.perfil[forma.perfil.size() - 1].x
 	var largo := cfg.largo_linea_vaso_m
-	var tramo := cfg.tramo_guia_vaso_m
-	# Lo más ancho de un número de tanda y de un % (con su placa).
+	var hueco := cfg.hueco_columnas_vaso_m
+	var franja := cfg.grosor_linea_vaso_m * 0.5 + cfg.borde_linea_vaso_m + cfg.media_franja_lectura_m
 	var ancho_tanda := 0.0
 	for t in range(1, n + 1):
 		ancho_tanda = maxf(ancho_tanda, medir(str(t), cfg.alto_numero_vaso_m, cfg).x + 2.0 * m)
-	var ancho_pct := ancho_tanda
-	for t in range(1, n + 1):
-		for p in vaso.porcentajes(t):
-			ancho_pct = maxf(ancho_pct, medir(_texto_pct(p), cfg.alto_numero_vaso_m, cfg).x + 2.0 * m)
-	var mitad_frente := largo + tramo + ancho_tanda
-	# --- Arriba, de cara al alumno: la proporción y, debajo, el nombre de cada columna.
-	var placa_rel := cfg.alto_relacion_vaso_m + 2.0 * m
-	var placa_rot := cfg.alto_rotulo_vaso_m + 2.0 * m
-	var h_fila1 := alto_vaso - cfg.margen_vertical_vaso_m - placa_rel * 0.5
-	var h_fila2 := h_fila1 - placa_rel * 0.5 - cfg.hueco_rotulos_vaso_m - placa_rot * 0.5
-	_rotulo(d, vaso.rotulo_relacion, CLASE_RELACION, 0.0, h_fila1, cfg.alto_relacion_vaso_m, 0, cfg, forma, r_ref)
-	var hueco := cfg.hueco_columnas_vaso_m * 0.5
-	var ancho_pintura := medir(vaso.rotulo_pintura, cfg.alto_rotulo_vaso_m, cfg).x + 2.0 * m
-	var ancho_endurecedor := medir(vaso.rotulo_endurecedor, cfg.alto_rotulo_vaso_m, cfg).x + 2.0 * m
-	_rotulo(d, vaso.rotulo_pintura, CLASE_COLUMNA, -hueco - ancho_pintura * 0.5, h_fila2, cfg.alto_rotulo_vaso_m, 0, cfg, forma, r_ref)
-	_rotulo(d, vaso.rotulo_endurecedor, CLASE_COLUMNA, hueco + ancho_endurecedor * 0.5, h_fila2, cfg.alto_rotulo_vaso_m, 0, cfg, forma, r_ref)
-	# «DILUYENTE %», en la fila de la proporción, sobre la primera columna de reglas de la derecha.
-	var x_reglas := mitad_frente + cfg.hueco_columnas_vaso_m
-	var ancho_dil := medir(vaso.rotulo_diluyente, cfg.alto_rotulo_vaso_m, cfg).x + 2.0 * m
-	_rotulo(d, vaso.rotulo_diluyente, CLASE_COLUMNA, x_reglas + ancho_dil * 0.5, h_fila1, cfg.alto_rotulo_vaso_m, 0, cfg, forma, r_ref)
-	var tope_frente := h_fila2 - placa_rot * 0.5 - cfg.hueco_rotulos_vaso_m - paso * 0.5 + cfg.hueco_rotulos_vaso_m * 0.5
-	var suelo := cfg.margen_vertical_vaso_m + paso * 0.5 - cfg.hueco_rotulos_vaso_m * 0.5
-	# --- La escalera: líneas de pintura (izquierda) y de endurecedor (derecha), el escalón que las une y sus números.
+	# Sin rótulos de proporción ni de columna (prueba de Fede, 25 nov 2026): solo los números de tanda y la regla de ejemplo.
+	var tope := alto_vaso - cfg.margen_vertical_vaso_m - placa_num * 0.5
+	var suelo := cfg.margen_vertical_vaso_m + placa_num * 0.5
+	# --- La escalera, como en el dibujo: la pintura a la izquierda (su número a la izquierda) y el endurecedor a la derecha, unidos por el escalón;
+	# el número de la columna derecha va debajo de su línea, junto al escalón (fuera de la franja de lectura).
 	var h_pintura := PackedFloat32Array()
 	var h_endurecedor := PackedFloat32Array()
 	for t in range(1, n + 1):
@@ -171,39 +181,64 @@ static func _disponer_proporcion(d: Dictionary, vaso: FichaVasoMedidor, forma: V
 		_segmento(d, Vector2(0.0, hp), Vector2(0.0, he), cfg.grosor_linea_vaso_m, color, LINEA_ESCALON, t, cfg, r_ref)
 		_franja(d, -largo, 0.0, hp, hp, cfg, r_ref)
 		_franja(d, 0.0, largo, he, he, cfg, r_ref)
-	var centros_p := apilar(h_pintura, paso, suelo, tope_frente)
-	var centros_e := apilar(h_endurecedor, paso, suelo, tope_frente)
+	var centros_p := apilar(h_pintura, paso, suelo, tope)
 	for t in range(1, n + 1):
-		var x_izq := -largo - tramo - ancho_tanda * 0.5
-		var x_der := largo + tramo + ancho_tanda * 0.5
-		_rotulo(d, str(t), CLASE_TANDA, x_izq, centros_p[t - 1], cfg.alto_numero_vaso_m, t, cfg, forma, r_ref)
-		_rotulo(d, str(t), CLASE_TANDA, x_der, centros_e[t - 1], cfg.alto_numero_vaso_m, t, cfg, forma, r_ref)
-		_guia(d, -largo, h_pintura[t - 1], -largo - tramo, centros_p[t - 1], cfg, r_ref)
-		_guia(d, largo, h_endurecedor[t - 1], largo + tramo, centros_e[t - 1], cfg, r_ref)
-	# --- Una columna por tanda con su regla de diluyente: impares a la derecha y pares a la izquierda, las primeras junto a la cara de delante.
-	var ancho_columna := cfg.largo_base_regla_vaso_m + tramo + ancho_pct + cfg.hueco_columnas_vaso_m
-	var rotulos_arriba: Array = (d["rotulos"] as Array).duplicate()
+		_rotulo(d, str(t), CLASE_TANDA, -largo - hueco - ancho_tanda * 0.5, centros_p[t - 1], cfg.alto_numero_vaso_m, t, cfg, forma, r_ref)
+		_guia(d, -largo, h_pintura[t - 1], -largo - hueco, centros_p[t - 1], cfg, r_ref)
+		# En su escalón: entre su línea de endurecedor y la de la tanda de abajo (o el fondo), como en el dibujo.
+		var debajo := h_endurecedor[t - 2] + franja if t > 1 else 0.0
+		var arriba := h_endurecedor[t - 1] - franja
+		_rotulo(d, str(t), CLASE_TANDA, hueco * 0.5 + ancho_tanda * 0.5, clampf((debajo + arriba) * 0.5, suelo, arriba - placa_num * 0.5),
+				cfg.alto_numero_vaso_m, t, cfg, forma, r_ref)
+	# --- Las reglas de diluyente, a escala real y sin números: cada una sale de la línea de endurecedor de su tanda. En las columnas que hagan falta
+	# (columnas_reglas()) para que en una columna ninguna regla llegue a la de la tanda que va encima: la tanda t va en la columna (t − 1) mod k.
+	var columnas := columnas_reglas(vaso, forma, cfg)
+	var x_primera := largo + hueco
+	var paso_columna := cfg.largo_base_regla_vaso_m + hueco
 	for t in range(1, n + 1):
-		var k := (t - 1) / 2
-		var x0 := x_reglas + k * ancho_columna if t % 2 == 1 else -x_reglas - (k + 1) * ancho_columna + cfg.hueco_columnas_vaso_m
-		_regla(d, vaso, forma, cfg, t, x0, ancho_pct, paso, suelo, alto_vaso, rotulos_arriba, tanda_resalte, color_resalte,
-				float(resalte.get("pct", -1.0)), r_ref)
+		var x0 := x_primera + ((t - 1) % columnas) * paso_columna
+		var he := h_endurecedor[t - 1]
+		if x0 > largo:
+			# La línea de endurecedor sigue (fina) hasta la regla de su tanda.
+			_segmento(d, Vector2(largo, he), Vector2(x0, he), cfg.grosor_guia_vaso_m, cfg.color_tinta_vaso, LINEA_GUIA, t, cfg, r_ref,
+					cfg.borde_linea_vaso_m * 0.5)
+		_regla_real(d, vaso, forma, cfg, t, x0, he, tanda_resalte, color_resalte, pct_resalte, r_ref)
+	# --- La proporción («3:1»), en grande a la izquierda de los números de la pintura, centrada en lo que ocupa la escala: no añade altura al vaso.
+	var ancho_rel := medir(vaso.rotulo_relacion, cfg.alto_relacion_vaso_m, cfg).x + 2.0 * m
+	var h_rel := (h_pintura[0] + forma.altura_de_ml(vaso.marca_mas_alta_ml())) * 0.5
+	_rotulo(d, vaso.rotulo_relacion, CLASE_RELACION, -largo - hueco - ancho_tanda - 2.0 * hueco - ancho_rel * 0.5, h_rel, cfg.alto_relacion_vaso_m, 0,
+			cfg, forma, r_ref)
 
 
-## La regla de diluyente de la tanda t en su columna (que empieza en x0, m con el radio de referencia).
-static func _regla(d: Dictionary, vaso: FichaVasoMedidor, forma: VasoMezcla, cfg: ConfiguracionRutina, t: int, x0: float, ancho_pct: float,
-		paso: float, suelo: float, alto_vaso: float, rotulos_arriba: Array, tanda_resalte: int, color_resalte: Color, pct_resalte: float,
-		r_ref: float) -> void:
+## Cuántas columnas de reglas de diluyente hacen falta para que, en cada columna, la raya más alta de una tanda quede por debajo de la línea de partida de
+## la siguiente regla de esa columna (con el margen de la franja de lectura): 1 si caben todas una encima de otra, como en el dibujo.
+static func columnas_reglas(vaso: FichaVasoMedidor, forma: VasoMezcla, cfg: ConfiguracionRutina) -> int:
+	var n := vaso.tandas()
+	var margen := 2.0 * (cfg.grosor_linea_vaso_m * 0.5 + cfg.borde_linea_vaso_m + cfg.media_franja_lectura_m)
+	for k in range(1, n + 1):
+		var vale := true
+		for t in range(1, n - k + 1):
+			var p := vaso.porcentajes(t)
+			var arriba := forma.altura_de_ml(vaso.marca_diluyente_ml(t, p[p.size() - 1]) if not p.is_empty() else vaso.linea_endurecedor_ml(t))
+			if arriba + margen > forma.altura_de_ml(vaso.linea_endurecedor_ml(t + k)):
+				vale = false
+				break
+		if vale:
+			return k
+	return n
+
+
+## Una regla de diluyente a escala real (sin números): la línea de partida (a la altura de la de endurecedor de la tanda t) y una raya por %, corta en
+## los 5 y larga en los 10 (se cuentan como en una regla).
+static func _regla_real(d: Dictionary, vaso: FichaVasoMedidor, forma: VasoMezcla, cfg: ConfiguracionRutina, t: int, x0: float, h_base: float,
+		tanda_resalte: int, color_resalte: Color, pct_resalte: float, r_ref: float) -> void:
 	var largo_base := cfg.largo_base_regla_vaso_m
-	var x_rotulo := x0 + largo_base + cfg.tramo_guia_vaso_m
-	var h_base := forma.altura_de_ml(vaso.linea_endurecedor_ml(t))
 	var color_base := color_resalte if t == tanda_resalte else cfg.color_tinta_vaso
 	_linea(d, x0, x0 + largo_base, h_base, h_base, cfg.grosor_linea_vaso_m, color_base, LINEA_DILUYENTE, t, 0.0, vaso.linea_endurecedor_ml(t), cfg, r_ref)
 	var porcentajes := vaso.porcentajes(t)
 	var alturas := PackedFloat32Array()
 	for p in porcentajes:
 		alturas.append(forma.altura_de_ml(vaso.marca_diluyente_ml(t, p)))
-	# Las rayas, más finas si están muy juntas (en las tandas pequeñas un 5 % es poco más de 1 mm).
 	var separacion := INF
 	var anterior := h_base
 	for h in alturas:
@@ -212,30 +247,17 @@ static func _regla(d: Dictionary, vaso: FichaVasoMedidor, forma: VasoMezcla, cfg
 	var total := cfg.grosor_linea_vaso_m + 2.0 * cfg.borde_linea_vaso_m
 	var escala := clampf(0.7 * separacion / total, 0.0, 1.0) if separacion < INF else 1.0
 	for k in porcentajes.size():
-		var larga := k % 2 == 1
+		var larga := _es_larga(porcentajes[k])
 		var x1 := x0 + (cfg.largo_marca_larga_vaso_m if larga else cfg.largo_marca_corta_vaso_m)
 		var color := color_resalte if t == tanda_resalte and absf(porcentajes[k] - pct_resalte) < 0.01 else cfg.color_tinta_vaso
 		_linea(d, x0, x1, alturas[k], alturas[k], cfg.grosor_linea_vaso_m * escala, color, LINEA_DILUYENTE, t, porcentajes[k],
 				vaso.marca_diluyente_ml(t, porcentajes[k]), cfg, r_ref, cfg.borde_linea_vaso_m * escala)
 	_franja(d, x0, x0 + largo_base, h_base, alturas[alturas.size() - 1] if not alturas.is_empty() else h_base, cfg, r_ref)
-	# Los números al lado: el de la tanda (en ámbar, unido a la línea de partida) y los %, apilados sin pisarse y sin tocar los rótulos de arriba.
-	var anclas := PackedFloat32Array([h_base])
-	anclas.append_array(alturas)
-	var tope := alto_vaso - cfg.margen_vertical_vaso_m - paso * 0.5 + cfg.hueco_rotulos_vaso_m * 0.5
-	var a0 := x_rotulo / r_ref
-	var a1 := (x_rotulo + ancho_pct) / r_ref
-	for rotulo: Dictionary in rotulos_arriba:
-		var medio := float(rotulo["ancho"]) * 0.5 / radio_exterior(forma, float(rotulo["h"]))
-		if float(rotulo["angulo"]) + medio > a0 and float(rotulo["angulo"]) - medio < a1:
-			tope = minf(tope, float(rotulo["h"]) - float(rotulo["alto"]) * 0.5 - cfg.hueco_rotulos_vaso_m - paso * 0.5 + cfg.hueco_rotulos_vaso_m * 0.5)
-	var centros := apilar(anclas, paso, suelo, tope)
-	for k in anclas.size():
-		var texto := str(t) if k == 0 else _texto_pct(porcentajes[k - 1])
-		var clase := CLASE_TANDA if k == 0 else CLASE_PCT
-		var ancho := medir(texto, cfg.alto_numero_vaso_m, cfg).x + 2.0 * cfg.margen_placa_vaso_m
-		_rotulo(d, texto, clase, x_rotulo + ancho * 0.5, centros[k], cfg.alto_numero_vaso_m, t, cfg, forma, r_ref, porcentajes[k - 1] if k > 0 else 0.0)
-		var x_raya := x0 + (largo_base if k == 0 else (cfg.largo_marca_larga_vaso_m if (k - 1) % 2 == 1 else cfg.largo_marca_corta_vaso_m))
-		_guia(d, x_raya, anclas[k], x_rotulo, centros[k], cfg, r_ref, x0 + largo_base)
+
+
+## Las rayas de los múltiplos de 10 % son largas; las demás, cortas.
+static func _es_larga(pct: float) -> bool:
+	return absf(fposmod(pct, 10.0)) < 0.01 or absf(fposmod(pct, 10.0) - 10.0) < 0.01
 
 
 # --- Vaso graduado ---------------------------------------------------------------------------------
@@ -243,16 +265,14 @@ static func _regla(d: Dictionary, vaso: FichaVasoMedidor, forma: VasoMezcla, cfg
 static func _disponer_graduado(d: Dictionary, vaso: FichaVasoMedidor, forma: VasoMezcla, cfg: ConfiguracionRutina) -> void:
 	var r_ref: float = d["radio_ref"]
 	var m := cfg.margen_placa_vaso_m
-	var paso := cfg.alto_numero_vaso_m + 2.0 * m + cfg.hueco_rotulos_vaso_m
+	var placa_num := cfg.alto_numero_vaso_m + 2.0 * m
+	var paso := placa_num + cfg.hueco_rotulos_vaso_m
 	var alto_vaso := forma.perfil[forma.perfil.size() - 1].x
 	var largo := cfg.largo_linea_vaso_m
-	var tramo := cfg.tramo_guia_vaso_m
-	var placa_rel := cfg.alto_relacion_vaso_m + 2.0 * m
-	var h_fila1 := alto_vaso - cfg.margen_vertical_vaso_m - placa_rel * 0.5
-	_rotulo(d, vaso.rotulo_relacion, CLASE_RELACION, largo * 0.5, h_fila1, cfg.alto_relacion_vaso_m, 0, cfg, forma, r_ref)
-	var ancho_base := medir(vaso.rotulo_pintura, cfg.alto_rotulo_vaso_m, cfg).x + 2.0 * m
-	var tope := h_fila1 - placa_rel * 0.5 - cfg.hueco_rotulos_vaso_m - paso * 0.5 + cfg.hueco_rotulos_vaso_m * 0.5
-	var suelo := cfg.margen_vertical_vaso_m + paso * 0.5 - cfg.hueco_rotulos_vaso_m * 0.5
+	var hueco := cfg.hueco_columnas_vaso_m
+	var suelo := cfg.margen_vertical_vaso_m + placa_num * 0.5
+	var tope := alto_vaso - cfg.margen_vertical_vaso_m - placa_num * 0.5
+	# Las rayas a escala real (largas las que llevan número) y, a su izquierda, sus números de ml.
 	var anclas := PackedFloat32Array()
 	var textos := PackedStringArray()
 	var ancho_num := 0.0
@@ -268,10 +288,13 @@ static func _disponer_graduado(d: Dictionary, vaso: FichaVasoMedidor, forma: Vas
 			ancho_num = maxf(ancho_num, medir(str(roundi(ml)), cfg.alto_numero_vaso_m, cfg).x + 2.0 * m)
 	var centros := apilar(anclas, paso, suelo, tope)
 	for k in anclas.size():
-		_rotulo(d, textos[k], CLASE_ML, -tramo - ancho_num * 0.5, centros[k], cfg.alto_numero_vaso_m, 0, cfg, forma, r_ref)
-		_guia(d, 0.0, anclas[k], -tramo, centros[k], cfg, r_ref)
-	# El nombre de lo que se mide (la base), a la izquierda de la proporción.
-	_rotulo(d, vaso.rotulo_pintura, CLASE_COLUMNA, -cfg.hueco_columnas_vaso_m - ancho_base * 0.5, h_fila1, cfg.alto_rotulo_vaso_m, 0, cfg, forma, r_ref)
+		_rotulo(d, textos[k], CLASE_ML, -hueco - ancho_num * 0.5, centros[k], cfg.alto_numero_vaso_m, 0, cfg, forma, r_ref)
+		_guia(d, 0.0, anclas[k], -hueco, centros[k], cfg, r_ref)
+	# «ml», en grande a la izquierda de los números, centrado en la escala (como la proporción de los demás vasos).
+	var ancho_rel := medir(vaso.rotulo_relacion, cfg.alto_relacion_vaso_m, cfg).x + 2.0 * m
+	var h_rel := (forma.altura_de_ml(vaso.marca_ml) + forma.altura_de_ml(vaso.escala_max_ml)) * 0.5
+	_rotulo(d, vaso.rotulo_relacion, CLASE_RELACION, -hueco - ancho_num - 3.0 * hueco - ancho_rel * 0.5, h_rel, cfg.alto_relacion_vaso_m, 0,
+			cfg, forma, r_ref)
 
 
 # --- Piezas ----------------------------------------------------------------------------------------
@@ -290,12 +313,11 @@ static func _segmento(d: Dictionary, desde: Vector2, hasta: Vector2, grosor: flo
 			"borde": cfg.borde_linea_vaso_m if borde < 0.0 else borde, "color": color, "tipo": tipo, "tanda": tanda, "pct": 0.0, "ml": 0.0})
 
 
-## La línea guía de una raya (que acaba en x_raya, a la altura h_raya) a su número (cuya placa empieza en x_rotulo, centrado en h_rotulo): un tramo recto
-## al salir, uno inclinado y otro recto al llegar. x_salida: hasta dónde va el primer tramo recto (por defecto, TRAMO_RECTO_GUIA más allá de la raya).
-static func _guia(d: Dictionary, x_raya: float, h_raya: float, x_rotulo: float, h_rotulo: float, cfg: ConfiguracionRutina, r_ref: float,
-		x_salida: float = INF) -> void:
+## La línea guía de una línea (que acaba en x_raya, a la altura h_raya) a su número (cuya placa empieza en x_rotulo, centrado en h_rotulo; si los
+## números están muy juntos se apilan y no quedan a la altura de su línea): un tramo recto al salir, uno inclinado y otro recto al llegar.
+static func _guia(d: Dictionary, x_raya: float, h_raya: float, x_rotulo: float, h_rotulo: float, cfg: ConfiguracionRutina, r_ref: float) -> void:
 	var sentido := signf(x_rotulo - x_raya)
-	var xa := x_raya + sentido * TRAMO_RECTO_GUIA if x_salida == INF else x_salida + sentido * TRAMO_RECTO_GUIA
+	var xa := x_raya + sentido * TRAMO_RECTO_GUIA
 	var xb := x_rotulo - sentido * TRAMO_RECTO_GUIA
 	var grosor := cfg.grosor_guia_vaso_m
 	var borde := cfg.borde_linea_vaso_m * 0.5
@@ -313,16 +335,11 @@ static func _franja(d: Dictionary, x0: float, x1: float, h0: float, h1: float, c
 
 ## Un rótulo (texto sobre su placa) centrado en x (m con el radio de referencia) y h.
 static func _rotulo(d: Dictionary, texto: String, clase: StringName, x: float, h: float, alto_letra: float, tanda: int, cfg: ConfiguracionRutina,
-		forma: VasoMezcla, r_ref: float, pct: float = 0.0) -> void:
+		forma: VasoMezcla, r_ref: float) -> void:
 	var medida := medir(texto, alto_letra, cfg)
 	var m := cfg.margen_placa_vaso_m
 	var de_tanda := clase == CLASE_TANDA
 	(d["rotulos"] as Array).append({"texto": texto, "clase": clase, "angulo": x / r_ref, "h": h, "ancho": medida.x + 2.0 * m,
 			"alto": alto_letra + 2.0 * m, "alto_letra": alto_letra, "trazo": medida.y, "ancho_texto": medida.x,
 			"color_texto": cfg.color_tinta_tanda if de_tanda else cfg.color_tinta_vaso, "color_placa": cfg.color_placa_tanda if de_tanda else cfg.color_placa_vaso,
-			"tanda": tanda, "pct": pct, "radio": radio_exterior(forma, h)})
-
-
-## «5», «10»… (los % de la regla son enteros).
-static func _texto_pct(p: float) -> String:
-	return str(roundi(p))
+			"tanda": tanda, "radio": radio_exterior(forma, h)})

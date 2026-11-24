@@ -10,8 +10,9 @@
 ; - la regla de cajitas que el dibujo pone pegada al fondo, bajo la tanda 1, sobra (no se dibuja); cada regla parte de la línea de
 ;   endurecedor de su tanda («5 %» justo encima).
 ; - tandas 1 a 4 (en el dibujo los números pequeños de la derecha ponían 1, 2, 4, 5: son 1, 2, 3, 4). Después (25 nov 2026), Fede: todas las reglas de 5 a 25 %.
-; Las marcas se dibujan a la altura REAL de su volumen (la forma del vaso, abajo), no como en el dibujo (cajitas iguales); los números de
-; las reglas van al lado, unidos a su raya con una línea guía (decisión de Fede, 24 nov 2026).
+; Las marcas se dibujan a la altura REAL de su volumen (la forma del vaso, abajo), no como en el dibujo (cajitas iguales). Las reglas de
+; diluyente NO llevan números (en las tandas pequeñas un 5 % es ~1 mm: no caben): cada raya es un 5 %, corta en los 5 y larga en los 10. En el
+; vaso solo van los números de tanda y la proporción, en grande (Fede, 25 nov 2026).
 
 [resource]
 script = ExtResource("1_vaso")
@@ -21,18 +22,17 @@ relacion_endurecedor = 1.0
 ; PENDIENTE VALIDAR (Fede): 1 unidad de tanda = 100 ml de pintura (a ajustar cuando esté todo modelado). Endurecedor de la tanda =
 ; pintura ÷ 2 × 1. Diluyente = % × (pintura + endurecedor) de esa tanda.
 ml_por_tanda = 100.0
-; Una regla de diluyente por tanda (de la 1 a la última), de 5 en 5 hasta el 25 % (todas iguales: Fede, 25 nov 2026).
-reglas_diluyente_pct = [PackedFloat32Array(5, 10, 15, 20, 25), PackedFloat32Array(5, 10, 15, 20, 25), PackedFloat32Array(5, 10, 15, 20, 25), PackedFloat32Array(5, 10, 15, 20, 25)]
-; PENDIENTE VALIDAR (Fede): vaso de taller de unos 1,15 l, ancho y bajo (Ø 9,4 cm abajo, 12 cm en la boca, 13 cm de alto): caben las
-; tandas más grandes con su 25 % de diluyente (la más alta, la del 4:1, 781 ml) y se maneja con una mano.
-radio_fondo_m = 0.047
-radio_boca_m = 0.06
-alto_m = 0.13
-capacidad_ml = 1150.0
+; Una regla de diluyente por tanda (de la 1 a la última), de 5 en 5 hasta el 40 %: el esmalte monocapa (2:1) pide de 25 a 40 %
+; (recomendado 33,3 %: entre el 30 y el 35). Fede, 25 nov 2026: «si hay vasos en los que hay que poner más porcentajes, los ponemos».
+reglas_diluyente_pct = [PackedFloat32Array(5, 10, 15, 20, 25, 30, 35, 40), PackedFloat32Array(5, 10, 15, 20, 25, 30, 35, 40), PackedFloat32Array(5, 10, 15, 20, 25, 30, 35, 40), PackedFloat32Array(5, 10, 15, 20, 25, 30, 35, 40)]
+; PENDIENTE VALIDAR (Fede): Ø 7,6 cm abajo y 8,6 en la boca, 18,5 cm de alto (unos 0,95 l): estrecho para que las rayas de 5 % de las tandas
+; pequeñas queden separadas (1,6 mm en la tanda 1), y alto lo justo para su marca más alta (tanda 4 con el 40 %: 840 ml) con un 10 % de margen.
+; Sus reglas van en 2 columnas (con el 40 %, la regla de una tanda pasaría de la línea de la siguiente).
+radio_fondo_m = 0.038
+radio_boca_m = 0.043
+alto_m = 0.185
+capacidad_ml = 930.0
 ; PENDIENTE VALIDAR (Fede): el nivel vale si se aparta de la línea menos del 4 % de su volumen (y siempre se admiten 4 ml).
 tolerancia_pct = 4.0
 tolerancia_minima_ml = 4.0
 rotulo_relacion = "2:1"
-rotulo_pintura = "PINTURA"
-rotulo_endurecedor = "ENDURECEDOR"
-rotulo_diluyente = "DILUYENTE %"

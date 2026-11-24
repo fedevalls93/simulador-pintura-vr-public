@@ -10,7 +10,7 @@ extends Resource
 ##   - columna DERECHA (el escalón desplazado): hasta su línea sube el nivel al añadir el ENDURECEDOR (pintura ÷ relacion_pintura ×
 ##     relacion_endurecedor);
 ##   - la regla de DILUYENTE de esa tanda (una por tanda) empieza en su línea de endurecedor y sube: la marca del p % está a
-##     (pintura + endurecedor) × (1 + p ÷ 100). El diluyente se echa al final.
+##     (pintura + endurecedor) × (1 + p ÷ 100). El diluyente se echa al final. Cada regla llega hasta lo que piden las fichas del vaso.
 ## Las alturas de las líneas NO están aquí: salen de la forma del vaso (VasoMezcla.altura_de_ml), así que cada línea está donde cae de verdad
 ## su volumen.
 
@@ -47,12 +47,9 @@ const CARPETA := "rutina/vasos"
 @export var tolerancia_pct: float = 0.0
 @export var tolerancia_minima_ml: float = 0.0
 
-@export_group("Rótulos impresos")
-## La proporción («2:1») o «ml» en el graduado, y el nombre de cada columna.
+@export_group("Rótulo impreso")
+## La proporción («2:1»), o «ml» en el graduado: va en grande en el vaso (es el único rótulo, con los números de tanda).
 @export var rotulo_relacion: String = ""
-@export var rotulo_pintura: String = ""
-@export var rotulo_endurecedor: String = ""
-@export var rotulo_diluyente: String = ""
 
 
 ## Carga todos los vasos de data/rutina/vasos/.
@@ -177,8 +174,8 @@ func validar() -> PackedStringArray:
 		errores.append("Vaso «%s»: la capacidad debe ser mayor que 0 y caber en su forma." % id)
 	if tolerancia_pct < 0.0 or tolerancia_minima_ml < 0.0:
 		errores.append("Vaso «%s»: las tolerancias de lectura no pueden ser negativas." % id)
-	if rotulo_relacion.strip_edges().is_empty() or rotulo_pintura.strip_edges().is_empty():
-		errores.append("Vaso «%s»: faltan los rótulos de la proporción y de la pintura." % id)
+	if rotulo_relacion.strip_edges().is_empty():
+		errores.append("Vaso «%s»: falta el rótulo de la proporción." % id)
 	if graduado():
 		if marca_ml <= 0.0 or numero_cada_ml < marca_ml or escala_max_ml <= marca_ml:
 			errores.append("Vaso graduado «%s»: marcas mayores que 0, número cada tantas marcas y escala por encima de la primera marca." % id)
@@ -189,8 +186,6 @@ func validar() -> PackedStringArray:
 			errores.append("Vaso «%s»: proporción y ml por tanda mayores que 0." % id)
 		if reglas_diluyente_pct.is_empty():
 			errores.append("Vaso «%s»: necesita al menos una tanda (una regla de diluyente por tanda)." % id)
-		if rotulo_endurecedor.strip_edges().is_empty() or rotulo_diluyente.strip_edges().is_empty():
-			errores.append("Vaso «%s»: faltan los rótulos del endurecedor y del diluyente." % id)
 		for k in reglas_diluyente_pct.size():
 			var regla: Variant = reglas_diluyente_pct[k]
 			if not (regla is PackedFloat32Array) or (regla as PackedFloat32Array).is_empty():

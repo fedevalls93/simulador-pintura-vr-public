@@ -24,6 +24,3 @@ capacidad_ml = 1150.0
 tolerancia_pct = 4.0
 tolerancia_minima_ml = 4.0
 rotulo_relacion = "ml"
-rotulo_pintura = "BASE"
-rotulo_endurecedor = ""
-rotulo_diluyente = ""

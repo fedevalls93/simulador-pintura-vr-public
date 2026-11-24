@@ -1,19 +1,18 @@
 extends GutTest
 ## Los vasos medidores de la mesa (data/rutina/vasos/): uno por proporción pintura : endurecedor con la escala del dibujo de Fede (2:1, 3:1, 4:1 y
 ## 5:1, con las erratas corregidas) y uno graduado en ml para los productos sin endurecedor. Cada escalón es una tanda (1 tanda = 100 ml de pintura):
-## la columna izquierda, la pintura; la derecha, la pintura + el endurecedor; encima, la regla de diluyente de esa tanda (de 5 en 5 hasta el 25 %; la
-## de la tanda de arriba, hasta el 30 %). Aquí: los datos, que cada línea esté a la altura de su volumen, que lo vertido se lea bien en la escala,
-## que la mesa ponga el vaso de la ficha (y falle claro si no hay), la legibilidad de los números a la distancia de uso, que nada tape el nivel y la
-## ayuda de Fácil.
+## la columna izquierda, la pintura; la derecha, la pintura + el endurecedor; justo encima, la regla de diluyente de esa tanda (de 5 en 5, sin números,
+## hasta lo que piden las fichas del vaso). Aquí: los datos, que cada línea esté a la altura de su volumen, que las reglas quepan sin meterse en la
+## de la tanda siguiente, que lo vertido se lea bien en la escala, que la mesa ponga el vaso de la ficha (y falle claro si no hay), la legibilidad de
+## los números a la distancia de uso, que nada tape el nivel, que la zona de medida quede de frente y la ayuda de Fácil.
 
 ## La tabla del dibujo (corregida): proporción y número de tandas de cada vaso.
 const TABLA := {
-	"vaso_2_1": {"pintura": 2.0, "endurecedor": 1.0, "tandas": 4},
-	"vaso_3_1": {"pintura": 3.0, "endurecedor": 1.0, "tandas": 4},
-	"vaso_4_1": {"pintura": 4.0, "endurecedor": 1.0, "tandas": 5},
-	"vaso_5_1": {"pintura": 5.0, "endurecedor": 1.0, "tandas": 5},
+	"vaso_2_1": {"pintura": 2.0, "endurecedor": 1.0, "tandas": 4, "hasta_pct": 40},
+	"vaso_3_1": {"pintura": 3.0, "endurecedor": 1.0, "tandas": 4, "hasta_pct": 25},
+	"vaso_4_1": {"pintura": 4.0, "endurecedor": 1.0, "tandas": 5, "hasta_pct": 60},
+	"vaso_5_1": {"pintura": 5.0, "endurecedor": 1.0, "tandas": 5, "hasta_pct": 25},
 }
-const REGLA := [5.0, 10.0, 15.0, 20.0, 25.0]
 
 var cfg: ConfiguracionRutina
 
@@ -49,16 +48,14 @@ func test_los_datos_de_cada_vaso_son_los_del_dibujo_con_las_erratas_corregidas()
 			assert_almost_eq(vaso.pintura_ml(t), t * 100.0, 0.001, "%s tanda %d: n × 100 ml de pintura" % [id, t])
 			assert_almost_eq(vaso.endurecedor_ml(t), t * 100.0 / float(fila["pintura"]) * float(fila["endurecedor"]), 0.001,
 					"%s tanda %d: la pintura ÷ %s × %s de endurecedor" % [id, t, fila["pintura"], fila["endurecedor"]])
-			assert_eq(Array(vaso.porcentajes(t)), REGLA, "%s tanda %d: regla de diluyente de 5 a 25 %% (todas; Fede, 25 nov 2026)" % [id, t])
+			var regla: Array = range(5, int(fila["hasta_pct"]) + 1, 5).map(func(p: int) -> float: return float(p))
+			assert_eq(Array(vaso.porcentajes(t)), regla, "%s tanda %d: regla de diluyente de 5 en 5 hasta el %d %%" % [id, t, fila["hasta_pct"]])
 	# Los ejemplos de Fede: en 2:1, tanda 3 = 300 ml de pintura y 150 de endurecedor; en 5:1, tanda 2 = 200 y 40.
 	assert_almost_eq(_vaso("vaso_2_1").endurecedor_ml(3), 150.0, 0.001)
 	assert_almost_eq(_vaso("vaso_5_1").endurecedor_ml(2), 40.0, 0.001)
 	# Diluyente: % × (pintura + endurecedor) de esa tanda; la marca, sobre la línea de endurecedor.
 	assert_almost_eq(_vaso("vaso_3_1").diluyente_ml(3, 10.0), 40.0, 0.001, "3:1 tanda 3: 10 % de 400 ml")
 	assert_almost_eq(_vaso("vaso_3_1").marca_diluyente_ml(3, 10.0), 440.0, 0.001)
-	# Las reglas de la tanda 4 del 4:1 y del 5:1 llegan a 25 (en el dibujo, a 30): solo la de arriba llega a 30 (Fede, 24 nov 2026).
-	for id in ["vaso_4_1", "vaso_5_1"]:
-		assert_eq(_vaso(id).porcentajes(4)[_vaso(id).porcentajes(4).size() - 1], 25.0, id)
 
 
 func test_cada_producto_tiene_el_vaso_de_su_proporcion_y_sin_proporcion_falla_claro() -> void:
@@ -87,7 +84,57 @@ func test_cada_producto_tiene_el_vaso_de_su_proporcion_y_sin_proporcion_falla_cl
 	assert_string_contains(String(FichaVasoMedidor.para_producto(uno_a_uno)["error"]), "No hay vaso medidor 1 : 1")
 
 
+func test_cada_ficha_tiene_su_diluyente_en_la_regla_de_su_vaso() -> void:
+	# Todo el rango de diluyente de la ficha (mínimo, recomendado y máximo) cae dentro de la regla de cada tanda de su vaso (o de la escala del
+	# graduado): con los vasos se cubren todos los productos.
+	for id in Fichas.listar(Fichas.CARPETA_PRODUCTOS):
+		var producto := Fichas.producto(id)
+		var vaso := FichaVasoMedidor.para_producto(producto)["vaso"] as FichaVasoMedidor
+		if vaso.graduado():
+			var base := 100.0
+			assert_lte(base * (1.0 + producto.diluyente_max_pct / 100.0), vaso.escala_max_ml, "%s: cabe en la escala de ml" % id)
+			continue
+		for t in range(1, vaso.tandas() + 1):
+			var regla := vaso.porcentajes(t)
+			assert_lte(producto.diluyente_max_pct, regla[regla.size() - 1], "%s, %s tanda %d: la regla llega al máximo de la ficha (%s %%)" % [
+					id, vaso.id, t, producto.diluyente_max_pct])
+			assert_lte(producto.diluyente_recomendado_pct, regla[regla.size() - 1], "%s: y al recomendado" % id)
+
+
 # --- Coherencia física: cada línea a la altura de su volumen ---------------------------------------------------
+
+func test_las_reglas_caben_cada_una_encima_de_su_linea_sin_meterse_en_la_de_la_tanda_siguiente() -> void:
+	var esperadas := {"vaso_2_1": 2, "vaso_3_1": 1, "vaso_4_1": 3, "vaso_5_1": 2}
+	for id: String in esperadas:
+		var vaso := _vaso(id)
+		var forma := VasoMezcla.medidor(cfg, vaso)
+		var k := EscalasVaso.columnas_reglas(vaso, forma, cfg)
+		assert_eq(k, int(esperadas[id]), "%s: columnas de reglas (3:1 en una, como el dibujo)" % id)
+		var d := EscalasVaso.disposicion(vaso, forma, cfg)
+		# Por columna (ángulo de la línea de partida), las reglas no se solapan en altura.
+		var por_columna := {}
+		for s: Dictionary in d["segmentos"]:
+			if s["tipo"] != EscalasVaso.LINEA_DILUYENTE:
+				continue
+			var columna := snappedf((s["desde"] as Vector2).x, 0.001)
+			var t := int(s["tanda"])
+			var h := (s["desde"] as Vector2).y
+			var tramo: Vector2 = (por_columna.get(columna, {}) as Dictionary).get(t, Vector2(INF, -INF))
+			if not por_columna.has(columna):
+				por_columna[columna] = {}
+			(por_columna[columna] as Dictionary)[t] = Vector2(minf(tramo.x, h), maxf(tramo.y, h))
+		assert_eq(por_columna.size(), k, "%s: %d columnas" % [id, k])
+		for columna: float in por_columna:
+			var tramos: Dictionary = por_columna[columna]
+			var tandas := tramos.keys()
+			tandas.sort()
+			for i in range(tandas.size() - 1):
+				assert_lt((tramos[tandas[i]] as Vector2).y, (tramos[tandas[i + 1]] as Vector2).x,
+						"%s: la regla de la tanda %d acaba antes de que empiece la de la %d" % [id, tandas[i], tandas[i + 1]])
+		# Cada regla sale de la línea de endurecedor de su tanda y su raya más alta es su % mayor.
+		for t in range(1, vaso.tandas() + 1):
+			var p := vaso.porcentajes(t)
+			assert_lt(vaso.marca_diluyente_ml(t, p[p.size() - 1]), vaso.capacidad_ml, "%s tanda %d: cabe en el vaso" % [id, t])
 
 func test_cada_linea_esta_a_la_altura_de_su_volumen() -> void:
 	for vaso in FichaVasoMedidor.todos():
@@ -198,6 +245,25 @@ func test_la_distancia_de_uso_de_data_es_la_real_del_puesto() -> void:
 	var real := _distancia_real_vaso()
 	gut.p("Vaso medidor: a %.2f m de los ojos (de pie en el puesto); se comprueba a %.2f m." % [real, minimos.distancia_vaso_m])
 	assert_gte(minimos.distancia_vaso_m, real, "los números se miden a la distancia real (o más lejos)")
+
+
+func test_la_zona_de_medida_y_la_proporcion_quedan_de_frente_y_las_reglas_no_llevan_numeros() -> void:
+	for vaso in FichaVasoMedidor.todos():
+		var d := EscalasVaso.disposicion(vaso, VasoMezcla.medidor(cfg, vaso), cfg)
+		for f: Dictionary in d["franjas"]:
+			var limite := EscalasVaso.MEDIDA_DE_FRENTE_GRADOS + 0.01
+			assert_gte(rad_to_deg(float(f["angulo0"])), -limite, "%s: lo que se lee, de frente" % vaso.id)
+			assert_lte(rad_to_deg(float(f["angulo1"])), limite, "%s: lo que se lee, de frente" % vaso.id)
+		var clases := (d["rotulos"] as Array).map(func(r: Dictionary) -> StringName: return r["clase"])
+		assert_eq(clases.count(EscalasVaso.CLASE_RELACION), 1, "%s: la proporción, una vez" % vaso.id)
+		for r: Dictionary in d["rotulos"]:
+			assert_true([EscalasVaso.CLASE_TANDA, EscalasVaso.CLASE_RELACION, EscalasVaso.CLASE_ML].has(r["clase"]),
+					"%s: solo números de tanda (o de ml) y la proporción; «%s» sobra" % [vaso.id, r["texto"]])
+			if r["clase"] == EscalasVaso.CLASE_RELACION:
+				var medio := rad_to_deg(float(r["ancho"]) * 0.5 / float(r["radio"]))
+				assert_gte(rad_to_deg(float(r["angulo"])) - medio, -100.0, "%s: la proporción se ve desde delante (hasta 100° a un lado)" % vaso.id)
+		if not vaso.graduado():
+			assert_eq(clases.count(EscalasVaso.CLASE_TANDA), 2 * vaso.tandas(), "%s: el número de cada tanda en la pintura y en el endurecedor" % vaso.id)
 
 
 func test_los_numeros_y_rotulos_se_leen_a_la_distancia_de_uso_con_contraste_y_sin_pisarse_ni_tapar_el_nivel() -> void:

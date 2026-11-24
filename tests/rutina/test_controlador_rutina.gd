@@ -64,8 +64,9 @@ func test_cerrada_no_dibuja_nada_y_abierta_cabe_en_el_presupuesto() -> void:
 	gut.p("Mesa abierta: %s" % str(abierta))
 	assert_gt(abierta.mallas, 0)
 	assert_lte(abierta.mallas, 18, "≤ 18 mallas (presupuesto de la propuesta)")
-	assert_lte(abierta.triangulos, 3000, "≤ 3.000 triángulos")
-	assert_lte(abierta.materiales, 7, "pocos materiales")
+	# El tope de la mesa es el de tests/rendimiento/test_coste_escena_pico.gd (los vasos medidores con sus números legibles, 25 nov 2026).
+	assert_lte(abierta.triangulos, 4000, "≤ 4.000 triángulos")
+	assert_lte(abierta.materiales, 8, "pocos materiales")
 	assert_eq(abierta.luces, 0, "sin luces")
 	assert_eq(abierta.particulas, 0, "sin partículas")
 	assert_eq(abierta.materiales_por_pixel, 0, "todo sin sombreado")

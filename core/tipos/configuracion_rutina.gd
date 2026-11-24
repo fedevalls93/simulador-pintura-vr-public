@@ -316,26 +316,26 @@ const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_dil
 @export var ancho_anillo_relativo: float = 0.0
 
 @export_group("Rótulos de los vasos medidores (data/rutina/vasos/)")
-## Letra de los números y nombres de columna (la de los menús: Barlow Condensed) y altos de su mayúscula (m): números (tandas y %), nombres de columna y
-## la proporción («5:1»).
+## Letra de los números (la de los menús: Barlow Condensed) y altos de su mayúscula (m): números de tanda (y de ml del graduado) y la proporción
+## («5:1»), que va en grande.
 @export_file("*.woff2", "*.ttf", "*.otf") var fuente_vaso: String = ""
 @export var alto_numero_vaso_m: float = 0.0
-@export var alto_rotulo_vaso_m: float = 0.0
 @export var alto_relacion_vaso_m: float = 0.0
 ## Margen de la placa alrededor del texto y hueco mínimo entre dos placas (m).
 @export var margen_placa_vaso_m: float = 0.0
 @export var hueco_rotulos_vaso_m: float = 0.0
-## Líneas: grosor del núcleo claro, del borde oscuro a cada lado y de las líneas guía (m).
+## Líneas: grosor del núcleo claro, del borde oscuro a cada lado y de las líneas finas (la que une un número con su línea, y la línea de endurecedor
+## alargada hasta su regla) (m).
 @export var grosor_linea_vaso_m: float = 0.0
 @export var borde_linea_vaso_m: float = 0.0
 @export var grosor_guia_vaso_m: float = 0.0
-## Largo de las líneas de pintura y endurecedor, de las rayas de diluyente largas y cortas (alternas) y de la línea de partida de cada regla (m).
+## Largo de las líneas de pintura y endurecedor, de las rayas de diluyente (largas en los 10 %, cortas en los 5 %) y de la línea de partida de cada regla
+## (m).
 @export var largo_linea_vaso_m: float = 0.0
 @export var largo_marca_larga_vaso_m: float = 0.0
 @export var largo_marca_corta_vaso_m: float = 0.0
 @export var largo_base_regla_vaso_m: float = 0.0
-## Sitio para las líneas guía entre una raya y su número, y hueco entre columnas (m, a lo largo de la pared).
-@export var tramo_guia_vaso_m: float = 0.0
+## Hueco entre columnas (y entre una línea y su número), m a lo largo de la pared.
 @export var hueco_columnas_vaso_m: float = 0.0
 ## Margen de los rótulos con el fondo y la boca del vaso, y medio alto de la franja de lectura del nivel alrededor de cada línea (m).
 @export var margen_vertical_vaso_m: float = 0.0
@@ -594,13 +594,13 @@ func _validar_vasos_y_pistola() -> PackedStringArray:
 	var errores := PackedStringArray()
 	if fuente_vaso.is_empty() or not ResourceLoader.exists(fuente_vaso):
 		errores.append("Vasos: no existe la letra de los rótulos «%s»." % fuente_vaso)
-	if alto_numero_vaso_m <= 0.0 or alto_rotulo_vaso_m <= 0.0 or alto_relacion_vaso_m <= 0.0 or margen_placa_vaso_m < 0.0 or hueco_rotulos_vaso_m < 0.0:
+	if alto_numero_vaso_m <= 0.0 or alto_relacion_vaso_m <= 0.0 or margen_placa_vaso_m < 0.0 or hueco_rotulos_vaso_m < 0.0:
 		errores.append("Vasos: altos de letra mayores que 0 y margen y hueco de las placas no negativos.")
 	if grosor_linea_vaso_m <= 0.0 or borde_linea_vaso_m < 0.0 or grosor_guia_vaso_m <= 0.0 or largo_linea_vaso_m <= 0.0 \
 			or largo_marca_corta_vaso_m <= 0.0 or largo_marca_larga_vaso_m < largo_marca_corta_vaso_m or largo_base_regla_vaso_m < largo_marca_larga_vaso_m:
 		errores.append("Vasos: grosores y largos de las líneas mayores que 0 (raya corta ≤ larga ≤ línea de partida de la regla).")
-	if tramo_guia_vaso_m <= 0.0 or hueco_columnas_vaso_m < 0.0 or margen_vertical_vaso_m < 0.0 or media_franja_lectura_m <= 0.0:
-		errores.append("Vasos: tramo de las guías y franja de lectura mayores que 0 (huecos y márgenes no negativos).")
+	if hueco_columnas_vaso_m < 0.0 or margen_vertical_vaso_m < 0.0 or media_franja_lectura_m <= 0.0:
+		errores.append("Vasos: franja de lectura mayor que 0 (huecos y márgenes no negativos).")
 	if radio_agarre_pistola_m < radio_agarre_m:
 		errores.append("Pistola: el radio de agarre de la pistola no puede ser menor que el de los demás objetos.")
 	if radio_bola_mano_m <= 0.0 or ancho_cartel_m <= 0.0 or alto_letra_cartel_m <= 0.0 or segundos_aviso_mano <= 0.0:

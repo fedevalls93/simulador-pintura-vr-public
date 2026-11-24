@@ -483,6 +483,9 @@ func _crear_pie() -> void:
 	var textos := GestorSesion.configuracion_rutina
 	boton_misma_mezcla = ComponentesUI.boton(textos.texto("boton_misma_mezcla") if textos != null else "", "", MarcoMenu.ALTO_PIE)
 	boton_misma_mezcla.name = "RepetirMismaMezcla"
+	# En dos líneas: con «Cambiar pieza», «Rehacer la mezcla» y «Siguiente alumno», el pie cabe en el panel.
+	boton_misma_mezcla.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	boton_misma_mezcla.custom_minimum_size.x = 250.0
 	boton_misma_mezcla.pressed.connect(func() -> void: GestorSesion.repetir_misma_mezcla())
 	boton_rehacer_mezcla = ComponentesUI.boton(textos.texto("boton_rehacer_mezcla") if textos != null else "", "", MarcoMenu.ALTO_PIE)
 	boton_rehacer_mezcla.name = "RehacerMezcla"

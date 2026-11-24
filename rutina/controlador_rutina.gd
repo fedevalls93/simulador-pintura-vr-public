@@ -172,6 +172,8 @@ var _altura_vaso_dibujada: float = -1.0
 ## estado de la copa y del depósito. Las mallas de las escalas de este vaso, por clave de resalte (se hacen la primera vez que hacen falta).
 var _escalas_dibujadas: String = "-"
 var _mallas_escalas: Dictionary = {}
+## Lo impreso en el vaso (sin resalte), hecho una vez por vaso: cada malla de resalte lo copia como su primera superficie.
+var _arrays_escalas: Array = []
 var _disco_normal: ArrayMesh = null
 var _disco_lleno: ArrayMesh = null
 var _copa_llena_dibujada: bool = false
@@ -1312,7 +1314,7 @@ func _construir() -> void:
 	_malla_liquido = _anadir_malla(_nodo_vaso, "Liquido", null, _material_liquido_vaso)
 	_malla_anillo_vaso = _anadir_malla(_nodo_vaso, "AnilloNivel", ModelosMesa.anillo_de_nivel_vaso(c), _material_opaco)
 	_malla_anillo_vaso.visible = false
-	_malla_escalas = _anadir_malla(_nodo_vaso, "Escalas", null, _material_opaco)
+	_malla_escalas = _anadir_malla(_nodo_vaso, "Escalas", null, ModelosMesa.material_impreso())
 	_texto_cifras = _crear_texto(_nodo_vaso, "Cifras", Vector3.ZERO, 40, VERDE_AYUDA)
 	_texto_cifras.visible = false
 	_mallas_objeto[ID_VASO] = _nodo_vaso
@@ -1493,17 +1495,24 @@ func _poner_vaso(vaso: FichaVasoMedidor) -> void:
 	_texto_cifras.position = Vector3(0.0, vaso.alto_m + 0.07, 0.0)
 	_agarre.objeto(ID_VASO).punto_agarre = _punto_agarre(ID_VASO)
 	_mallas_escalas.clear()
+	_arrays_escalas = MallasSimples.fusionar(ModelosMesa.escalas_vaso(configuracion, vaso, _vaso)).surface_get_arrays(0)
 	_escalas_dibujadas = "-"
 	_altura_vaso_dibujada = -1.0
 
 
-## Las escalas del vaso con ese resalte de Fácil ({} = sin resalte; ver EscalasVaso.disposicion). La malla de cada resalte se hace la primera vez y se guarda.
+## Las escalas del vaso con ese resalte de Fácil ({} = sin resalte; ver EscalasVaso.disposicion): lo impreso (hecho al poner el vaso) y, encima, una segunda
+## superficie pequeña con las líneas coloreadas. La malla de cada resalte se hace la primera vez y se guarda.
 func _poner_escalas(resalte: Dictionary) -> void:
 	var clave := "" if resalte.is_empty() else "%d|%s|%s" % [int(resalte["tanda"]), str(resalte["pct"]), (resalte["color"] as Color).to_html()]
 	if clave == _escalas_dibujadas:
 		return
 	if not _mallas_escalas.has(clave):
-		_mallas_escalas[clave] = MallasSimples.fusionar(ModelosMesa.escalas_vaso(configuracion, _ficha_vaso, _vaso, resalte))
+		var malla := ArrayMesh.new()
+		malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays_escalas)
+		var lineas := ModelosMesa.resalte_vaso(configuracion, _ficha_vaso, _vaso, resalte)
+		if not lineas.is_empty():
+			malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, MallasSimples.fusionar(lineas).surface_get_arrays(0))
+		_mallas_escalas[clave] = malla
 	_escalas_dibujadas = clave
 	_malla_escalas.mesh = _mallas_escalas[clave]
 

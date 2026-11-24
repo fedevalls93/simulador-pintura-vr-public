@@ -362,16 +362,14 @@ volumen_mezcla_sugerido_ml = 260.0
 fraccion_marca_cumplida = 0.95
 
 ; --- Rótulos de los vasos medidores (data/rutina/vasos/) ---
-; PENDIENTE VALIDAR (Fede, con gafas): todos los números y nombres de columna en Barlow Condensed (la letra de los menús) en blanco sobre una
-; placa oscura (o en oscuro sobre una placa ámbar, los números de tanda): se leen sobre cualquier color de pintura. Las alturas son de la
-; mayúscula (la de un número). Con el vaso en la mesa, el alumno lo ve a unos 77 cm: 1,05 cm de número son 0,78° (mínimo de data/legibilidad/:
-; 0,75°). Las líneas son finas, blancas con borde oscuro; las rayas de 5 % de diluyente, más finas si están muy juntas (en las tandas pequeñas,
-; un 5 % son poco más de 1 mm: hay que contar rayas; sus números van al lado, unidos con una línea guía). Todo va FUERA de la franja por donde se
-; mira el nivel (las líneas): el vaso es transparente.
+; PENDIENTE VALIDAR (Fede, con gafas): en el vaso solo van los números de tanda (oscuros sobre una placa ámbar) y la proporción en grande (blanca
+; sobre placa oscura), en Barlow Condensed (la letra de los menús): se leen sobre cualquier color de pintura. Las alturas son de la mayúscula.
+; Con el vaso en la mesa, el alumno lo ve a unos 77 cm: 1,05 cm de número son 0,78° (mínimo de data/legibilidad/: 0,75°). Las líneas son finas,
+; blancas con borde oscuro; las rayas de diluyente no llevan número (cada raya es un 5 %, corta en los 5 y larga en los 10) y son más finas si
+; están muy juntas. Todo va FUERA de la franja por donde se mira el nivel (las líneas): el vaso es transparente (Fede, 25 nov 2026).
 fuente_vaso = "res://ui/estilo/fuentes/barlow-condensed-latin-700-normal.woff2"
 alto_numero_vaso_m = 0.0105
-alto_rotulo_vaso_m = 0.0105
-alto_relacion_vaso_m = 0.015
+alto_relacion_vaso_m = 0.022
 ; Margen de la placa alrededor del texto y hueco mínimo entre dos placas (m).
 margen_placa_vaso_m = 0.0012
 hueco_rotulos_vaso_m = 0.0008
@@ -379,14 +377,14 @@ hueco_rotulos_vaso_m = 0.0008
 grosor_linea_vaso_m = 0.0011
 borde_linea_vaso_m = 0.00045
 grosor_guia_vaso_m = 0.0005
-; Largo de las líneas de pintura y endurecedor, de las rayas de diluyente (largas y cortas, alternas) y de la línea de partida de cada regla (m).
-largo_linea_vaso_m = 0.016
-largo_marca_larga_vaso_m = 0.008
-largo_marca_corta_vaso_m = 0.005
-largo_base_regla_vaso_m = 0.012
-; Sitio (a lo largo de la pared) que se deja para las líneas guía entre una raya y su número, y hueco entre columnas (m).
-tramo_guia_vaso_m = 0.012
-hueco_columnas_vaso_m = 0.004
+; Largo de las líneas de pintura y endurecedor, de las rayas de diluyente (largas en los 10 %, cortas en los 5 %) y de la línea de partida
+; de cada regla (m).
+largo_linea_vaso_m = 0.01
+largo_marca_larga_vaso_m = 0.006
+largo_marca_corta_vaso_m = 0.0035
+largo_base_regla_vaso_m = 0.008
+; Hueco entre columnas, y entre una línea y su número (m).
+hueco_columnas_vaso_m = 0.003
 ; Margen de los rótulos con el fondo y con la boca del vaso, y medio alto de la franja por donde se lee el nivel alrededor de cada línea (m).
 margen_vertical_vaso_m = 0.002
 media_franja_lectura_m = 0.0015

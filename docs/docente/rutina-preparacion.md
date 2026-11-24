@@ -130,61 +130,68 @@ En la mesa hay **un solo vaso**: el de la proporción **pintura : endurecedor** 
 no tenga proporción (o con una proporción sin vaso) **no abre la mesa** y lo dice; nunca sale un vaso cualquiera. Datos: `data/rutina/vasos/` (uno por vaso,
 «PENDIENTE VALIDAR»).
 
-**Cómo se leen** (de cara al alumno, como en tu dibujo):
+**Cómo se leen** (de frente, como en tu dibujo, con todo a la altura **real** de sus mililitros):
 
 - Cada **escalón** es una **tanda** de tamaño creciente: **1 a 4** en los vasos 2:1 y 3:1; **1 a 5** en los 4:1 y 5:1. **1 tanda = 100 ml de pintura**
   (tanda 3 = 300 ml). El alumno elige la tanda que quiera; si se queda corta para la pieza, tiene «Rellenar».
-- Columna **izquierda (PINTURA)**: hasta su línea se echa la **pintura** de esa tanda. El número de la tanda está a la izquierda, en una placa **ámbar**.
-- Columna **derecha (ENDURECEDOR)**, el escalón desplazado: hasta su línea sube el nivel al añadir el **endurecedor** (pintura + endurecedor). Su número, a la
-  derecha.
-- **DILUYENTE %**: se echa **al final**. Cada tanda tiene **su regla** en su propia columna **alrededor del vaso** (las tandas impares a la derecha, las pares
-  a la izquierda; hay que **girar el vaso**: con el ratón, Ctrl + rueda). La regla empieza en una línea a la **altura de la línea de endurecedor de su tanda**
-  (el nivel del líquido es horizontal: se lee igual en cualquier columna) y sube de **5 en 5 %** hasta el **25 %** (la de la tanda de arriba, hasta el
-  **30 %**). Encima de cada regla, su número de tanda (ámbar) y los %, **apilados al lado y unidos a su raya con una línea guía**.
-- **Por qué las líneas guía** (lo elegiste el 24 nov): las rayas están a la altura **real** de sus mililitros. En las tandas pequeñas un 5 % son **poco más
-  de 1 mm** (en el 5:1, tanda 1, 6 ml): no cabe un número legible en cada raya, así que los números van al lado, cada uno con su guía. En esas tandas
-  hay que contar rayas.
-- El vaso es **transparente**: solo las líneas, los números y los nombres son opacos (líneas blancas con borde oscuro; números blancos sobre placa oscura),
-  y ninguno tapa la franja por donde se mira el nivel.
+- Columna **izquierda**: hasta su línea se echa la **pintura** de esa tanda (su número, a la izquierda).
+- Columna **derecha** (el escalón desplazado): hasta su línea sube el nivel al añadir el **endurecedor** (su número, en su escalón).
+- **Diluyente**, al final: justo **encima de la línea de endurecedor** de cada tanda está su regla, **una raya por cada 5 %** (corta en los 5, larga en los
+  10), **sin números**: en las tandas pequeñas un 5 % es poco más de 1 mm y no cabe un número legible. Se cuentan rayas: la primera, 5 %; la segunda
+  (larga), 10 %… Las reglas llegan hasta lo que piden las fichas: **25 %** en el 3:1 y el 5:1, **40 %** en el 2:1 (esmalte, 25–40 %) y **60 %** en el 4:1
+  (wash primer, 40–60 %). Cuando una regla larga se metería en la de la tanda siguiente, las reglas van en **dos o tres columnas** (la línea de
+  endurecedor se alarga, fina, hasta su regla); el 3:1 cabe en una, como tu dibujo.
+- La **proporción** («3:1») va **en grande** a la izquierda. No hay más rótulos (lo decidiste el 25 nov): ni nombres de columna ni regla de ejemplo.
+- El vaso es **transparente**: solo las líneas y los números son opacos (líneas blancas con borde oscuro; números de tanda oscuros sobre placa ámbar; la
+  proporción, blanca sobre placa oscura) y ninguno tapa la franja por donde se mira el nivel. Los números miden 1,05 cm (la proporción, 2,2 cm): con
+  el vaso en la mesa (a unos 78 cm) se ven a 0,77°; el mínimo que fijé en `data/legibilidad/` es 0,75°.
 
-**Cuánto es cada línea** (con 1 tanda = 100 ml; diluyente = % × (pintura + endurecedor) de esa tanda):
+**Forma de cada vaso** (estrechos, para que las rayas de las tandas pequeñas se separen; altos lo justo para su raya más alta con un 10 % de margen):
 
-| Vaso | Tanda | Pintura (columna izquierda) | Endurecedor (columna derecha) | Diluyente (regla de esa tanda, encima de la línea derecha) |
+| Vaso | Forma | Columnas de reglas | Separación entre rayas de 5 % en la tanda 1 |
+|---|---|---|---|
+| 2:1 (reglas hasta 40 %) | Ø 7,6 → 8,6 cm, 18,5 cm de alto (~0,95 l) | 2 | 1,6 mm |
+| 3:1 (hasta 25 %) | Ø 7,6 → 8,6 cm, 14,5 cm (~0,75 l) | 1, como el dibujo | 1,4 mm |
+| 4:1 (hasta 60 %) | Ø 8,6 → 9,6 cm, 17,5 cm (~1,14 l) | 3 | 1 mm |
+| 5:1 (hasta 25 %) | Ø 7,6 → 8,6 cm, 16,5 cm (~0,85 l) | 2 (el 25 % de la tanda 4 cae justo en la línea de la 5) | 1,3 mm |
+| Graduado (sin endurecedor) | Ø 9,4 → 12 cm, 13 cm (~1,15 l) | — (rayas cada 50 ml, número cada 100, hasta 700 ml) | — |
+
+**Cuánto es cada línea** (1 tanda = 100 ml; diluyente = % × (pintura + endurecedor) de esa tanda):
+
+| Vaso | Tanda | Pintura (columna izquierda) | Endurecedor (columna derecha) | Diluyente (regla de esa tanda, justo encima de su línea de endurecedor) |
 |---|---|---|---|---|
-| 2:1 | 1 | 100 ml | 50 ml → línea a 150 ml | 7,5 ml por cada 5 %; hasta el 25 % (37,5 ml): marca más alta a 187,5 ml |
-| 2:1 | 2 | 200 ml | 100 ml → línea a 300 ml | 15 ml por cada 5 %; hasta el 25 % (75 ml): marca más alta a 375 ml |
-| 2:1 | 3 | 300 ml | 150 ml → línea a 450 ml | 22,5 ml por cada 5 %; hasta el 25 % (112,5 ml): marca más alta a 562,5 ml |
-| 2:1 | 4 | 400 ml | 200 ml → línea a 600 ml | 30 ml por cada 5 %; hasta el 30 % (180 ml): marca más alta a 780 ml |
-| 3:1 | 1 | 100 ml | 33,3 ml → línea a 133,3 ml | 6,7 ml por cada 5 %; hasta el 25 % (33,3 ml): marca más alta a 166,7 ml |
-| 3:1 | 2 | 200 ml | 66,7 ml → línea a 266,7 ml | 13,3 ml por cada 5 %; hasta el 25 % (66,7 ml): marca más alta a 333,3 ml |
-| 3:1 | 3 | 300 ml | 100 ml → línea a 400 ml | 20 ml por cada 5 %; hasta el 25 % (100 ml): marca más alta a 500 ml |
-| 3:1 | 4 | 400 ml | 133,3 ml → línea a 533,3 ml | 26,7 ml por cada 5 %; hasta el 30 % (160 ml): marca más alta a 693,3 ml |
-| 4:1 | 1 | 100 ml | 25 ml → línea a 125 ml | 6,25 ml por cada 5 %; hasta el 25 % (31,25 ml): marca más alta a 156,25 ml |
-| 4:1 | 2 | 200 ml | 50 ml → línea a 250 ml | 12,5 ml por cada 5 %; hasta el 25 % (62,5 ml): marca más alta a 312,5 ml |
-| 4:1 | 3 | 300 ml | 75 ml → línea a 375 ml | 18,75 ml por cada 5 %; hasta el 25 % (93,75 ml): marca más alta a 468,75 ml |
-| 4:1 | 4 | 400 ml | 100 ml → línea a 500 ml | 25 ml por cada 5 %; hasta el 25 % (125 ml): marca más alta a 625 ml |
-| 4:1 | 5 | 500 ml | 125 ml → línea a 625 ml | 31,25 ml por cada 5 %; hasta el 30 % (187,5 ml): marca más alta a 812,5 ml |
-| 5:1 | 1 | 100 ml | 20 ml → línea a 120 ml | 6 ml por cada 5 %; hasta el 25 % (30 ml): marca más alta a 150 ml |
-| 5:1 | 2 | 200 ml | 40 ml → línea a 240 ml | 12 ml por cada 5 %; hasta el 25 % (60 ml): marca más alta a 300 ml |
-| 5:1 | 3 | 300 ml | 60 ml → línea a 360 ml | 18 ml por cada 5 %; hasta el 25 % (90 ml): marca más alta a 450 ml |
-| 5:1 | 4 | 400 ml | 80 ml → línea a 480 ml | 24 ml por cada 5 %; hasta el 25 % (120 ml): marca más alta a 600 ml |
-| 5:1 | 5 | 500 ml | 100 ml → línea a 600 ml | 30 ml por cada 5 %; hasta el 30 % (180 ml): marca más alta a 780 ml |
+| 2:1 | 1 | 100 ml | 50 ml → línea a 150 ml | 7,5 ml por cada raya (5 %); hasta el 40 % (60 ml): raya más alta a 210 ml |
+| 2:1 | 2 | 200 ml | 100 ml → línea a 300 ml | 15 ml por cada raya (5 %); hasta el 40 % (120 ml): raya más alta a 420 ml |
+| 2:1 | 3 | 300 ml | 150 ml → línea a 450 ml | 22,5 ml por cada raya (5 %); hasta el 40 % (180 ml): raya más alta a 630 ml |
+| 2:1 | 4 | 400 ml | 200 ml → línea a 600 ml | 30 ml por cada raya (5 %); hasta el 40 % (240 ml): raya más alta a 840 ml |
+| 3:1 | 1 | 100 ml | 33,33 ml → línea a 133,33 ml | 6,67 ml por cada raya (5 %); hasta el 25 % (33,33 ml): raya más alta a 166,67 ml |
+| 3:1 | 2 | 200 ml | 66,67 ml → línea a 266,67 ml | 13,33 ml por cada raya (5 %); hasta el 25 % (66,67 ml): raya más alta a 333,33 ml |
+| 3:1 | 3 | 300 ml | 100 ml → línea a 400 ml | 20 ml por cada raya (5 %); hasta el 25 % (100 ml): raya más alta a 500 ml |
+| 3:1 | 4 | 400 ml | 133,33 ml → línea a 533,33 ml | 26,67 ml por cada raya (5 %); hasta el 25 % (133,33 ml): raya más alta a 666,67 ml |
+| 4:1 | 1 | 100 ml | 25 ml → línea a 125 ml | 6,25 ml por cada raya (5 %); hasta el 60 % (75 ml): raya más alta a 200 ml |
+| 4:1 | 2 | 200 ml | 50 ml → línea a 250 ml | 12,5 ml por cada raya (5 %); hasta el 60 % (150 ml): raya más alta a 400 ml |
+| 4:1 | 3 | 300 ml | 75 ml → línea a 375 ml | 18,75 ml por cada raya (5 %); hasta el 60 % (225 ml): raya más alta a 600 ml |
+| 4:1 | 4 | 400 ml | 100 ml → línea a 500 ml | 25 ml por cada raya (5 %); hasta el 60 % (300 ml): raya más alta a 800 ml |
+| 4:1 | 5 | 500 ml | 125 ml → línea a 625 ml | 31,25 ml por cada raya (5 %); hasta el 60 % (375 ml): raya más alta a 1000 ml |
+| 5:1 | 1 | 100 ml | 20 ml → línea a 120 ml | 6 ml por cada raya (5 %); hasta el 25 % (30 ml): raya más alta a 150 ml |
+| 5:1 | 2 | 200 ml | 40 ml → línea a 240 ml | 12 ml por cada raya (5 %); hasta el 25 % (60 ml): raya más alta a 300 ml |
+| 5:1 | 3 | 300 ml | 60 ml → línea a 360 ml | 18 ml por cada raya (5 %); hasta el 25 % (90 ml): raya más alta a 450 ml |
+| 5:1 | 4 | 400 ml | 80 ml → línea a 480 ml | 24 ml por cada raya (5 %); hasta el 25 % (120 ml): raya más alta a 600 ml |
+| 5:1 | 5 | 500 ml | 100 ml → línea a 600 ml | 30 ml por cada raya (5 %); hasta el 25 % (150 ml): raya más alta a 750 ml |
 
-El **vaso graduado** (sin endurecedor) lleva una raya cada 50 ml, con número cada 100 ml, hasta 700 ml: se echa la base que se quiera y el diluyente hasta
-la suma (con el 50 % de la base bicapa, 200 ml de base → hasta 300 ml).
+El **vaso graduado** lleva una raya cada 50 ml, con número cada 100 ml, hasta 700 ml, y «ml» en grande: se echa la base que se quiera y el diluyente
+hasta la suma (con el 50 % de la base bicapa, 200 ml de base → hasta 300 ml).
 
 **Qué se evalúa:** lo que el alumno vierte se **lee en la escala** (el nivel de cada paso frente a la línea de su tanda) y sale en el informe: *«Vaso 3:1,
 tanda 2: pintura hasta 201 ml (línea de pintura 200 ml): bien; endurecedor hasta 290 ml (línea de endurecedor 267 ml): te pasaste 23 ml; diluyente…»*. La
-tolerancia es el **4 %** de cada línea (y siempre 4 ml): `data/rutina/vasos/`. La viscosidad se calcula igual que antes.
+tolerancia es el **4 %** de cada línea (y siempre 4 ml): `data/rutina/vasos/`. La viscosidad se calcula igual que antes. En **Fácil**, las líneas de la
+tanda que se está echando y la raya del % de la ficha se colorean (amarillas; verdes al llegar).
 
-**Lo que hay que mirar tú** (`docs/pruebas-pendientes-gafas.md`): que los números se lean de un vistazo con el vaso en la mesa, que el nivel se vea a
-través de las marcas con pintura clara y oscura, y si es cómodo llenar hasta la raya. Si algo no te cuadra: **1 tanda = 100 ml** (`ml_por_tanda`), la
-**forma del vaso** (Ø 9,4 → 12 cm, 13 cm de alto, 1,15 l) y el **tamaño de los números** (1,05 cm, en `data/rutina/por_defecto.tres`) son datos.
+**Todos los productos se cubren con su vaso** (lo comprueba un test: el mínimo, el recomendado y el máximo de diluyente de cada ficha están en la regla de
+cada tanda de su vaso). El 33,3 % del esmalte queda **entre las rayas del 30 y del 35**; dime si quieres una raya propia para él.
 
-**Incoherencias del dibujo que he visto** (te las pregunté y ya están resueltas así): el bloque de arriba del 3:1 tenía 9 cajitas (queda 30 … 5); en el
-4:1 y el 5:1 la regla de la tanda 4 llegaba a 30 (queda en 25: con mililitros reales, su 30 % pasaría por encima de la línea de la tanda 5). En el
-esmalte (2:1, 33,3 % de diluyente) y el wash primer (4:1, 50 %) el % de la ficha **no está en ninguna regla** (llegan a 25–30 %): esos se miden por
-los ml que pide la ficha. Dime si quieres una marca para ellos.
+**Decisiones sobre tu dibujo:** el bloque de arriba del 3:1 tenía 9 cajitas; en el 5:1 sobraba un «20»; en el 2:1 los números de la derecha son 1–4; la
+regla de cajitas pegada al fondo no se dibuja; todas las reglas empiezan en el 5 y van de 5 en 5.
 
 ## Repetir con la misma mezcla (25 nov 2026)
 
