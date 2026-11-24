@@ -2,7 +2,7 @@ class_name ControladorRutina
 extends Node3D
 ## La mesa de preparación y los gestos de la rutina física (fase 3d: «Mezclar», «Medir la viscosidad con la copa», purgar, limpiar y
 ## probar la pistola, pasar el trapo antiestático). Dibuja la mesa con sus objetos (bote de pintura de 1 l, de endurecedor de 0,5 l, botella
-## de diluyente, vaso de mezcla con escalas, copa Ford 4 sobre su trípode con el vaso de recogida debajo y su cronómetro grande, cubo de
+## de diluyente, el vaso medidor de la proporción del producto (data/rutina/vasos/), copa Ford 4 sobre su trípode con el vaso de recogida debajo y su cronómetro grande, cubo de
 ## purga, cartón de pruebas con su pulsador «Cartón nuevo», trapo con disolvente, trapo antiestático, botella de disolvente de limpieza,
 ## pulsador «Empezar la mezcla de nuevo», el cuadro con el termómetro y la guía y el gancho de la pistola) y, cada fotograma, lee las
 ## manos y decide:
@@ -104,10 +104,6 @@ const VERDE_AYUDA := Color(0.3, 1.0, 0.45)
 const BOLA_DERECHA := 0
 const BOLA_IZQUIERDA := 1
 const HALO_PISTOLA := 2
-## Las variantes de la malla de las escalas del vaso: sin tira iluminada, con ella amarilla y con ella verde (Fácil).
-const ESCALAS_SIN := &"sin"
-const ESCALAS_AMARILLA := &"amarilla"
-const ESCALAS_VERDE := &"verde"
 
 @export var configuracion: ConfiguracionRutina
 
@@ -121,7 +117,12 @@ var ayuda_visual: bool = false
 ## Cuánta guía lleva el cuadro de la mesa en este nivel (ConfiguracionRutina.GUIA_*): al abrir, quien monta la escena (core/principal) lo pone según el nivel.
 var modo_guia: int = ConfiguracionRutina.GUIA_NINGUNA
 
+## El vaso medidor que pide la ficha del producto (FichaVasoMedidor.para_producto) y su forma (para el nivel). Los de data/rutina/vasos/ se cargan
+## una vez. Si la ficha no tiene vaso, la mesa no se abre y error_vaso() dice por qué.
 var _vaso: VasoMezcla = null
+var _ficha_vaso: FichaVasoMedidor = null
+var _vasos: Array[FichaVasoMedidor] = []
+var _error_vaso: String = ""
 var _recogida: VasoMezcla = null
 ## Lo que se ha vertido en el depósito de la pistola (en esta apertura de la mesa) y lo que ya llevaba al abrirla (al rellenar pintando).
 var _deposito: VasoMezcla = null
@@ -167,11 +168,9 @@ var _desde_textos_s: float = 0.0
 var _vibracion_ultima: Dictionary = {}
 var _producto_etiqueta: String = ""
 var _altura_vaso_dibujada: float = -1.0
-## Qué ve ahora el recipiente de cada parte (para tocarlas solo si cambian): variante de las escalas, estado de la copa y del depósito.
-var _escalas_dibujadas: StringName = &""
-var _clave_escalas: String = ""
-## El escalón del vaso que pide la ficha del producto (EscalasVaso.marca_de_ficha) con la ayuda de Fácil; {} sin ayuda o sin escalón.
-var _ficha_escalon: Dictionary = {}
+## Qué ve ahora el recipiente de cada parte (para tocarlas solo si cambian): las escalas del vaso (la clave de su resalte de Fácil; "" sin resalte),
+## estado de la copa y del depósito. Las mallas de las escalas de este vaso, por clave de resalte (se hacen la primera vez que hacen falta).
+var _escalas_dibujadas: String = "-"
 var _mallas_escalas: Dictionary = {}
 var _disco_normal: ArrayMesh = null
 var _disco_lleno: ArrayMesh = null
@@ -194,6 +193,7 @@ var _nodo_vaso: Node3D = null
 var _malla_liquido: MeshInstance3D = null
 var _malla_anillo_vaso: MeshInstance3D = null
 var _malla_escalas: MeshInstance3D = null
+var _malla_vidrio: MeshInstance3D = null
 var _malla_avisos_copa: MeshInstance3D = null
 var _multi_manos: MultiMeshInstance3D = null
 var _cartel_gancho: Label3D = null
@@ -228,7 +228,16 @@ func _ready() -> void:
 		return
 	for error in configuracion.validar():
 		push_error("ControladorRutina: data/rutina incorrecto: %s" % error)
-	_vaso = VasoMezcla.new(configuracion)
+	_vasos = FichaVasoMedidor.todos()
+	for vaso in _vasos:
+		for error in vaso.validar():
+			push_error("ControladorRutina: data/rutina/vasos incorrecto: %s" % error)
+	if _vasos.is_empty():
+		push_error("ControladorRutina: no hay vasos medidores en data/rutina/vasos/.")
+		return
+	# Hasta que se abra la mesa con un producto, la forma del primer vaso (solo para montar los nodos: no se ve hasta abrir, y abrir pone el del producto).
+	_ficha_vaso = _vasos[0]
+	_vaso = VasoMezcla.medidor(configuracion, _ficha_vaso)
 	_recogida = VasoMezcla.recogida(configuracion)
 	_deposito = VasoMezcla.deposito(configuracion)
 	_agarre = AgarreObjetos.new(configuracion)
@@ -303,6 +312,13 @@ func marco_puesto() -> Transform3D:
 func abrir(producto_: FichaProducto, temperatura: float, con_ayuda: bool, previa: Dictionary = {}) -> void:
 	if configuracion == null or producto_ == null:
 		return
+	# El vaso medidor de la proporción de la ficha (nunca uno por defecto): sin vaso para ella, la mesa no se abre y error_vaso() dice por qué.
+	var eleccion := FichaVasoMedidor.para_producto(producto_, _vasos)
+	_error_vaso = String(eleccion["error"])
+	if eleccion["vaso"] == null:
+		push_error("ControladorRutina: %s" % _error_vaso)
+		return
+	_poner_vaso(eleccion["vaso"])
 	producto = producto_
 	temperatura_c = temperatura
 	ayuda_visual = con_ayuda
@@ -504,7 +520,7 @@ func forma_recipiente(id: StringName) -> Vector2:
 		ID_LATA_DILUYENTE:
 			return Vector2(c.radio_boca_botella_m, c.tamano_botella_m.y + c.alto_cuello_botella_m)
 		ID_VASO:
-			return Vector2(c.radio_boca_vaso_m, c.alto_vaso_m)
+			return Vector2(_ficha_vaso.radio_boca_m, _ficha_vaso.alto_m)
 		ID_RECOGIDA:
 			return Vector2(c.radio_recogida_m, c.alto_recogida_m)
 	return Vector2(c.radio_lata_m, c.alto_lata_m)
@@ -548,6 +564,22 @@ func pose_objeto(id: StringName) -> Transform3D:
 ## El objeto de agarre (para quien necesite saber si lo lleva alguien: tests y xr/).
 func objeto(id: StringName) -> AgarreObjetos.Objeto:
 	return _agarre.objeto(id)
+
+
+## El vaso medidor de la mesa (el de la proporción del producto con que se abrió).
+func ficha_vaso() -> FichaVasoMedidor:
+	return _ficha_vaso
+
+
+## Por qué no se ha podido abrir la mesa con el último producto (la ficha no tiene vaso medidor); vacío si se abrió.
+func error_vaso() -> String:
+	return _error_vaso
+
+
+## Lo que se lee en el vaso con lo mezclado (vaso + depósito; ModeloMezcla.lectura_vaso): la tanda y, en cada paso, el nivel frente a su línea.
+func lectura_vaso() -> Dictionary:
+	var m := mezcla()
+	return ModeloMezcla.lectura_vaso(_ficha_vaso, _vaso, producto, m["base"], m["endurecedor"], m["diluyente"])
 
 
 ## Centro del fondo del vaso de mezcla (global), esté donde esté.
@@ -1275,14 +1307,13 @@ func _construir() -> void:
 	_nodo_vaso.name = "Vaso"
 	add_child(_nodo_vaso)
 	_nodo_vaso.top_level = true
-	_anadir_malla(_nodo_vaso, "Vidrio", MallasSimples.fusionar(ModelosMesa.vidrio_vaso(c)), vidrio)
-	_malla_liquido = _anadir_malla(_nodo_vaso, "Liquido", MallasSimples.cilindro(c.radio_fondo_vaso_m, c.radio_fondo_vaso_m, 1.0, 16, true, false),
-			_material_liquido_vaso)
+	# La forma (vidrio, líquido, escalas) la pone el vaso del producto al abrir (_poner_vaso).
+	_malla_vidrio = _anadir_malla(_nodo_vaso, "Vidrio", null, vidrio)
+	_malla_liquido = _anadir_malla(_nodo_vaso, "Liquido", null, _material_liquido_vaso)
 	_malla_anillo_vaso = _anadir_malla(_nodo_vaso, "AnilloNivel", ModelosMesa.anillo_de_nivel_vaso(c), _material_opaco)
 	_malla_anillo_vaso.visible = false
-	_malla_anillo_vaso.scale = Vector3(c.radio_fondo_vaso_m, 1.0, c.radio_fondo_vaso_m)
 	_malla_escalas = _anadir_malla(_nodo_vaso, "Escalas", null, _material_opaco)
-	_texto_cifras = _crear_texto(_nodo_vaso, "Cifras", Vector3(0.0, c.alto_vaso_m + 0.07, 0.0), 40, VERDE_AYUDA)
+	_texto_cifras = _crear_texto(_nodo_vaso, "Cifras", Vector3.ZERO, 40, VERDE_AYUDA)
 	_texto_cifras.visible = false
 	_mallas_objeto[ID_VASO] = _nodo_vaso
 
@@ -1435,8 +1466,8 @@ func _construir_decorado() -> void:
 	_decorado.mesh = MallasSimples.fusionar(partes)
 
 
-## Lo que depende del producto (al abrir): la etiqueta del bote de pintura (con su nombre y la muestra de su color, solo si cambia) y las escalas del
-## vaso con la tira iluminada de la columna de la ficha (Fácil). El líquido NO cambia de color con el producto (tono de contraste de data/rutina/).
+## Lo que depende del producto (al abrir): la etiqueta del bote de pintura (con su nombre y la muestra de su color, solo si cambia). El vaso medidor ya
+## lo ha puesto abrir() (_poner_vaso). El líquido NO cambia de color con el producto (tono de contraste de data/rutina/).
 func _preparar_producto() -> void:
 	var c := configuracion
 	var nombre := producto.nombre if producto != null else ""
@@ -1446,35 +1477,35 @@ func _preparar_producto() -> void:
 		(_mallas_objeto[ID_LATA_BASE] as MeshInstance3D).mesh = MallasSimples.fusionar(ModelosMesa.lata(c.radio_lata_m, c.alto_lata_m,
 				c.texto("lata_base", c.nombre_etiqueta(producto)), c.alto_letra_etiquetas_m, ModelosMesa.PAPEL,
 				producto.color if producto != null else Color(0, 0, 0, 0)))
-	_preparar_escalas()
+	_poner_escalas({})
 
 
-## Las escalas del vaso: tres mallas ya hechas (sin tira iluminada, con ella amarilla y con ella verde) que se cambian según vaya la mezcla. Se
-## rehacen solo si cambia el producto o la ayuda (con ayuda de Fácil y la ficha con escalón).
-func _preparar_escalas() -> void:
-	var ficha := EscalasVaso.marca_de_ficha(configuracion, producto) if ayuda_visual else {}
-	_ficha_escalon = ficha
-	var clave := "%s|%s" % [producto.id if producto != null else "", str(ficha)]
-	if clave == _clave_escalas and not _mallas_escalas.is_empty():
+## Pone el vaso medidor de esa ficha (solo si cambia): su forma para el nivel, el vidrio, el líquido, el punto de agarre y sus escalas (las mallas
+## de las escalas se hacen al hacer falta y se guardan por resalte).
+func _poner_vaso(vaso: FichaVasoMedidor) -> void:
+	if vaso == _ficha_vaso and _malla_vidrio.mesh != null:
 		return
-	_clave_escalas = clave
+	_ficha_vaso = vaso
+	_vaso = VasoMezcla.medidor(configuracion, vaso)
+	_malla_vidrio.mesh = MallasSimples.fusionar(ModelosMesa.vidrio_vaso(vaso))
+	_malla_liquido.mesh = MallasSimples.cilindro(vaso.radio_fondo_m, vaso.radio_fondo_m, 1.0, 16, true, false)
+	_malla_anillo_vaso.scale = Vector3(vaso.radio_fondo_m, 1.0, vaso.radio_fondo_m)
+	_texto_cifras.position = Vector3(0.0, vaso.alto_m + 0.07, 0.0)
+	_agarre.objeto(ID_VASO).punto_agarre = _punto_agarre(ID_VASO)
 	_mallas_escalas.clear()
-	_mallas_escalas[ESCALAS_SIN] = MallasSimples.fusionar(ModelosMesa.escalas_vaso(configuracion, _vaso))
-	if not ficha.is_empty():
-		var resalte := {"escalon": ficha["escalon"], "pct_ml": ficha["pct_ml"]}
-		resalte["color"] = AMARILLO_AYUDA
-		_mallas_escalas[ESCALAS_AMARILLA] = MallasSimples.fusionar(ModelosMesa.escalas_vaso(configuracion, _vaso, resalte))
-		resalte["color"] = VERDE_AYUDA
-		_mallas_escalas[ESCALAS_VERDE] = MallasSimples.fusionar(ModelosMesa.escalas_vaso(configuracion, _vaso, resalte))
-	_escalas_dibujadas = &""
-	_poner_escalas(ESCALAS_AMARILLA if _mallas_escalas.has(ESCALAS_AMARILLA) else ESCALAS_SIN)
+	_escalas_dibujadas = "-"
+	_altura_vaso_dibujada = -1.0
 
 
-func _poner_escalas(variante: StringName) -> void:
-	if variante == _escalas_dibujadas or not _mallas_escalas.has(variante):
+## Las escalas del vaso con ese resalte de Fácil ({} = sin resalte; ver EscalasVaso.disposicion). La malla de cada resalte se hace la primera vez y se guarda.
+func _poner_escalas(resalte: Dictionary) -> void:
+	var clave := "" if resalte.is_empty() else "%d|%s|%s" % [int(resalte["tanda"]), str(resalte["pct"]), (resalte["color"] as Color).to_html()]
+	if clave == _escalas_dibujadas:
 		return
-	_escalas_dibujadas = variante
-	_malla_escalas.mesh = _mallas_escalas[variante]
+	if not _mallas_escalas.has(clave):
+		_mallas_escalas[clave] = MallasSimples.fusionar(ModelosMesa.escalas_vaso(configuracion, _ficha_vaso, _vaso, resalte))
+	_escalas_dibujadas = clave
+	_malla_escalas.mesh = _mallas_escalas[clave]
 
 
 func _anadir_malla(padre: Node, nombre: String, malla: Mesh, material: Material) -> MeshInstance3D:
@@ -1575,7 +1606,7 @@ func _poner_visible(si: bool) -> void:
 # --- Lo que se ve ---------------------------------------------------------------------------
 
 ## Lo que se está dibujando de lo que avisa la mesa (para los tests y el diagnóstico): si la copa está llena (el anillo verde), la zona del orificio
-## iluminada, el exceso rebosado en el canal, el anillo del vaso, el depósito de la pistola lleno, la variante de las escalas del vaso (ESCALAS_*), el
+## iluminada, el exceso rebosado en el canal, el anillo del vaso, el depósito de la pistola lleno, el resalte de las escalas del vaso ("" sin resalte), el
 ## paso de la guía, el color de las bolas de las manos y de la zona de agarre de la pistola (alfa 0 = no se dibuja) y el texto del cartel del gancho.
 func estado_visual() -> Dictionary:
 	var oculta := func(i: int) -> bool: return (_poses_multi[i] as Transform3D).basis.get_scale().is_zero_approx()
@@ -1611,7 +1642,7 @@ func _actualizar_visuales() -> void:
 		_malla_liquido.visible = hay
 		_malla_liquido.scale = Vector3(1.0, maxf(altura, 0.0001), 1.0)
 		_malla_liquido.position = Vector3(0.0, altura * 0.5, 0.0)
-		_malla_liquido.set_instance_shader_parameter(&"ensanche", _vaso.radio_a(altura) / c.radio_fondo_vaso_m - 1.0)
+		_malla_liquido.set_instance_shader_parameter(&"ensanche", _vaso.radio_a(altura) / _ficha_vaso.radio_fondo_m - 1.0)
 		# El anillo de nivel: una banda de radio 1 que se ajusta al radio del líquido a esa altura (un poco por dentro del vidrio).
 		_malla_anillo_vaso.visible = hay
 		var r_anillo := _vaso.radio_a(altura) + 0.0003
@@ -1750,39 +1781,39 @@ func _actualizar_cronometro() -> void:
 	_poner_color(_texto_cronometro, color)
 
 
-## Ayuda visual de Fácil: el escalón del vaso con la relación de la ficha (y su marca de diluyente) se ilumina (verde al llegar a la marca que toca) y las cifras de cada
-## componente (lo mezclado: vaso + depósito); tras medir, el tiempo real y lo que hay que añadir; y lo que sobra en el vaso cuando ya hay pintura en
-## el depósito. En Medio, Difícil y examen, nada: solo las escalas impresas.
+## Ayuda visual de Fácil: en el vaso, las líneas de la tanda que se está echando (la de la línea de pintura más cercana por encima de lo echado; con el
+## endurecedor ya echado, la más cercana) se colorean (amarillo; verde al llegar el nivel a la que toca, con la tolerancia del vaso), con la marca
+## de diluyente de la ficha si está en su regla; las cifras de cada componente (lo mezclado: vaso + depósito); tras medir, el tiempo real y lo
+## que hay que añadir; y lo que sobra en el vaso cuando ya hay pintura en el depósito. En Medio, Difícil y examen, nada: solo lo impreso.
 func _actualizar_ayuda() -> void:
-	var con_ayuda := ayuda_visual and producto != null
+	var con_ayuda := ayuda_visual and producto != null and _ficha_vaso != null
 	_texto_cifras.visible = con_ayuda
-	var ficha := _ficha_escalon
 	if not con_ayuda:
-		_poner_escalas(ESCALAS_SIN)
+		_poner_escalas({})
 		return
 	var c := configuracion
-	var hecho := c.fraccion_marca_cumplida
 	var mezclado := mezcla()
-	var base_hecha: float = mezclado["base"]
-	var endurecedor_hecho: float = mezclado["endurecedor"]
-	var diluyente_hecho: float = mezclado["diluyente"]
-	var b := float(ficha["primera_ml"]) if not ficha.is_empty() \
-			else c.volumen_mezcla_sugerido_ml / ((1.0 + _razon_endurecedor()) * (1.0 + producto.diluyente_recomendado_pct / 100.0))
-	var base_referencia := base_hecha if base_hecha >= hecho * b else b
-	var objetivos := ModeloMezcla.objetivos_para_base(producto, base_referencia)
-	var e: float = objetivos["endurecedor"]
-	var d: float = objetivos["diluyente"]
-	var nivel_ml := base_referencia
-	if base_hecha >= hecho * b:
-		nivel_ml = base_referencia + e
-		if e <= 0.0 or endurecedor_hecho >= hecho * e:
-			nivel_ml = base_referencia + endurecedor_hecho + d
+	var base: float = mezclado["base"]
+	var endurecedor: float = mezclado["endurecedor"]
+	var diluyente: float = mezclado["diluyente"]
 	var lineas := PackedStringArray()
-	lineas.append("Base %d / %d ml" % [roundi(base_hecha), roundi(base_referencia)])
-	if e > 0.0:
-		lineas.append("Endurecedor %d / %d ml" % [roundi(endurecedor_hecho), roundi(e)])
-	if d > 0.0:
-		lineas.append("Diluyente %d / %d ml" % [roundi(diluyente_hecho), roundi(d)])
+	var resalte := {}
+	var objetivo := ModeloMezcla.objetivo_ayuda(_ficha_vaso, producto, c, base, endurecedor, diluyente)
+	if _ficha_vaso.graduado():
+		lineas.append("Base %d / %d ml" % [roundi(base), roundi(float(objetivo["pintura_ml"]))])
+		if float(objetivo["diluyente_ml"]) > 0.0:
+			lineas.append("Diluyente %d / %d ml" % [roundi(diluyente), roundi(float(objetivo["diluyente_ml"]))])
+	elif int(objetivo["tanda"]) > 0:
+		var tanda := int(objetivo["tanda"])
+		lineas.append("Tanda %d: pintura %d / %d ml" % [tanda, roundi(base), roundi(float(objetivo["pintura_ml"]))])
+		lineas.append("Endurecedor %d / %d ml" % [roundi(endurecedor), roundi(float(objetivo["endurecedor_ml"]))])
+		if float(objetivo["diluyente_ml"]) > 0.0:
+			lineas.append("Diluyente %s %%: %d / %d ml" % [EstadoRutina._razon(float(objetivo["pct"])), roundi(diluyente),
+					roundi(float(objetivo["diluyente_ml"]))])
+		var total := base + endurecedor + diluyente
+		var nivel := float(objetivo["nivel_ml"])
+		var acertado := absf(total - nivel) <= _ficha_vaso.tolerancia_ml(nivel)
+		resalte = {"tanda": tanda, "pct": float(objetivo["pct"]) if bool(objetivo["en_regla"]) else -1.0, "color": VERDE_AYUDA if acertado else AMARILLO_AYUDA}
 	if not _ultima_medida.is_empty():
 		var por_anadir := ModeloMezcla.diluyente_a_anadir_ml(producto, c, _vaso.base_ml, _vaso.endurecedor_ml, _vaso.diluyente_ml, temperatura_c)
 		lineas.append("Real %s s%s" % [String.num(float(_ultima_medida["real_s"]), 1).replace(".", ","),
@@ -1790,12 +1821,7 @@ func _actualizar_ayuda() -> void:
 	if _deposito.total_ml() > 0.0 and _vaso.total_ml() >= 1.0:
 		lineas.append(c.texto("sobrante").replace("{ml}", str(roundi(_vaso.total_ml()))))
 	_poner_texto(_texto_cifras, "\n".join(lineas))
-	if not ficha.is_empty():
-		# Las escalas con la tira del escalón de la ficha: verde al llegar a la marca que toca (lo mezclado, esté en el vaso o ya en el depósito).
-		var acertado := absf(_vaso.total_ml() + _deposito.total_ml() - nivel_ml) <= c.tolerancia_marca_ml
-		_poner_escalas(ESCALAS_VERDE if acertado else ESCALAS_AMARILLA)
-	else:
-		_poner_escalas(ESCALAS_SIN)
+	_poner_escalas(resalte)
 
 
 ## La guía del cuadro de la mesa: título y qué hacer del paso en que está el alumno (según el nivel: Fácil, los dos; Medio, solo el título; Difícil y examen,
@@ -1853,5 +1879,4 @@ func _actualizar_cartel_gancho() -> void:
 	_poner_color(_cartel_gancho, color)
 
 
-func _razon_endurecedor() -> float:
-	return producto.mezcla_endurecedor / producto.mezcla_base if producto.mezcla_base > 0.0 else 0.0
+

@@ -40,8 +40,8 @@ func test_una_ficha_incoherente_se_detecta() -> void:
 	cfg.alto_cilindro_copa_m *= 1.3
 	assert_gt(cfg.validar().size(), 0, "la forma de la copa tiene que dar sus 100 ml")
 	cfg = _cfg().duplicate() as ConfiguracionRutina
-	cfg.escalera_parte_ml = 0.0
-	assert_gt(cfg.validar().size(), 0, "la escalera del vaso necesita su parte")
+	cfg.alto_numero_vaso_m = 0.0
+	assert_gt(cfg.validar().size(), 0, "los números de los vasos necesitan su alto de letra")
 	cfg = _cfg().duplicate() as ConfiguracionRutina
 	cfg.textos = {}
 	assert_gt(cfg.validar().size(), 0, "los textos de las etiquetas están en data/")

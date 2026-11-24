@@ -82,53 +82,39 @@ func test_el_diluyente_a_anadir_lleva_la_mezcla_a_la_viscosidad_de_la_ficha() ->
 
 
 func test_el_vaso_cuenta_lo_que_entra_lo_que_se_derrama_y_lo_que_no_cabe() -> void:
-	var vaso := VasoMezcla.new(cfg)
+	var vaso := _vaso_medidor()
 	assert_eq(vaso.anadir(ModeloMezcla.BASE, 100.0), 100.0)
 	assert_eq(vaso.anadir(ModeloMezcla.ENDURECEDOR, 30.0), 30.0)
 	vaso.derramar(6.0)
 	assert_eq(vaso.total_ml(), 130.0)
 	assert_eq(vaso.derramado_ml, 6.0)
 	# Lo que no cabe se derrama.
-	var entra := vaso.anadir(ModeloMezcla.DILUYENTE, cfg.capacidad_vaso_ml)
-	assert_almost_eq(entra, cfg.capacidad_vaso_ml - 130.0, 0.001)
+	var entra := vaso.anadir(ModeloMezcla.DILUYENTE, vaso.capacidad_ml)
+	assert_almost_eq(entra, vaso.capacidad_ml - 130.0, 0.001)
 	assert_almost_eq(vaso.derramado_ml, 6.0 + 130.0, 0.001)
-	assert_almost_eq(vaso.total_ml(), cfg.capacidad_vaso_ml, 0.001)
+	assert_almost_eq(vaso.total_ml(), vaso.capacidad_ml, 0.001)
 
 
 func test_el_nivel_del_vaso_sale_de_los_ml_y_de_su_forma() -> void:
-	var vaso := VasoMezcla.new(cfg)
+	var vaso := _vaso_medidor()
 	vaso.anadir(ModeloMezcla.BASE, 100.0)
 	assert_almost_eq(vaso.altura_de_ml(100.0), vaso.altura_liquido_m(), 1e-9)
 	# El vaso es un tronco de cono: el volumen hasta la altura del líquido vuelve a dar los ml (la altura es la inversa exacta).
 	for ml: float in [50.0, 100.0, 250.0, 550.0, 750.0]:
 		var h := vaso.altura_de_ml(ml)
 		assert_almost_eq(vaso.volumen_hasta_ml(h), ml, 0.01, "%s ml" % ml)
-		assert_almost_eq(ConfiguracionRutina.volumen_tronco_cono_ml(cfg.radio_fondo_vaso_m, vaso.radio_a(h), h), ml, 0.01)
+		assert_almost_eq(ConfiguracionRutina.volumen_tronco_cono_ml(vaso.perfil[0].y, vaso.radio_a(h), h), ml, 0.01)
 	# Más ancho arriba: 100 ml más cerca del borde suben menos que cerca del fondo.
 	var abajo := vaso.altura_de_ml(100.0) - vaso.altura_de_ml(0.0)
 	var arriba := vaso.altura_de_ml(550.0) - vaso.altura_de_ml(450.0)
 	assert_lt(arriba, abajo, "las marcas se juntan hacia arriba, como en un vaso cónico de verdad")
-	assert_almost_eq(vaso.altura_de_ml(ConfiguracionRutina.volumen_tronco_cono_ml(cfg.radio_fondo_vaso_m, cfg.radio_boca_vaso_m, cfg.alto_vaso_m)),
-			cfg.alto_vaso_m, 1e-6, "lleno hasta el borde, el alto del vaso")
-
-
-func test_la_escalera_pone_la_base_en_n_partes_y_el_endurecedor_en_n_mas_1_y_sale_la_relacion() -> void:
-	var vaso := VasoMezcla.new(cfg)
-	assert_eq(cfg.escalera_razones.size(), 5, "1:1, 2:1, 3:1, 4:1 y 5:1")
-	var parte := cfg.escalera_parte_ml
-	for e: Dictionary in EscalasVaso.escalera(cfg):
-		var n: float = e["razon"]
-		var lineas := EscalasVaso.alturas_lineas(vaso, e)
-		assert_almost_eq(vaso.volumen_hasta_ml(lineas[0]), n * parte, 0.01, "%s:1, la base (n partes)" % n)
-		assert_almost_eq(vaso.volumen_hasta_ml(lineas[1]), (n + 1.0) * parte, 0.01, "%s:1, base + endurecedor (n + 1 partes)" % n)
-		# Vertiendo base hasta la primera línea y endurecedor hasta la segunda, sale la relación n : 1.
-		var endurecedor := vaso.volumen_hasta_ml(lineas[1]) - vaso.volumen_hasta_ml(lineas[0])
-		assert_almost_eq(vaso.volumen_hasta_ml(lineas[0]) / endurecedor, n, 0.001)
-		assert_lte((n + 1.0) * parte, cfg.escala_vaso_max_ml, "la segunda línea está dentro de la escala impresa")
+	var ficha := _ficha_vaso()
+	assert_almost_eq(vaso.altura_de_ml(ConfiguracionRutina.volumen_tronco_cono_ml(ficha.radio_fondo_m, ficha.radio_boca_m, ficha.alto_m)),
+			ficha.alto_m, 1e-6, "lleno hasta el borde, el alto del vaso")
 
 
 func test_mezcla_que_sale_de_un_vaso_mantiene_la_proporcion_y_lo_que_no_cabe_se_derrama() -> void:
-	var vaso := VasoMezcla.new(cfg)
+	var vaso := _vaso_medidor()
 	vaso.anadir(ModeloMezcla.BASE, 300.0)
 	vaso.anadir(ModeloMezcla.ENDURECEDOR, 100.0)
 	var fuera := vaso.sacar(100.0)
@@ -143,10 +129,19 @@ func test_mezcla_que_sale_de_un_vaso_mantiene_la_proporcion_y_lo_que_no_cabe_se_
 
 
 func test_el_vaso_solo_recibe_si_el_chorro_cae_dentro_y_por_encima_del_liquido() -> void:
-	var vaso := VasoMezcla.new(cfg)
+	var vaso := _vaso_medidor()
 	vaso.anadir(ModeloMezcla.BASE, 200.0)
 	var centro := Vector3(1.0, 0.9, 1.0)
 	var nivel := centro.y + vaso.altura_liquido_m()
 	assert_true(vaso.recibe(Vector3(1.0, nivel + 0.05, 1.0), centro))
 	assert_false(vaso.recibe(Vector3(1.0 + cfg.tolerancia_vertido_m + 0.02, nivel + 0.05, 1.0), centro), "fuera, en horizontal")
 	assert_false(vaso.recibe(Vector3(1.0, nivel - 0.01, 1.0), centro), "por debajo del líquido no es verter")
+
+
+## El vaso medidor 3:1 de data/rutina/vasos/ (el de la imprimación epoxi) y su forma.
+func _ficha_vaso() -> FichaVasoMedidor:
+	return Fichas.ficha(FichaVasoMedidor.CARPETA, "vaso_3_1") as FichaVasoMedidor
+
+
+func _vaso_medidor() -> VasoMezcla:
+	return VasoMezcla.medidor(cfg, _ficha_vaso())

@@ -57,6 +57,11 @@ extends Node
 ## (EstadoRutina.preparar_perfecta(): la mezcla de la ficha, la pistola llena, limpia y purgada, la boquilla limpia y la pieza limpia y
 ## antiestática). Las dos rellenan el MISMO EstadoRutina, y gun/, paint/ y evaluation/ lo leen sin distinguir de dónde viene.
 ##
+## Al terminar un intento preparado en la mesa (un producto suelto) se puede «Repetir con la misma mezcla» (repetir_misma_mezcla(): la pieza limpia,
+## la misma mezcla y la pistola llena, limpia y purgada; si no se purgó o no se limpió, se avisa y se da como ayuda) o «Rehacer la mezcla» (repetir():
+## a la mesa desde el principio). La vida útil de la mezcla (ficha del producto) se cuenta con el reloj de la sesión (_reloj_mezcla_s), también entre
+## intentos: pasada, solo queda rehacerla.
+##
 ## En EventBus emite sesion_iniciada (al acabar la cuenta atrás) y
 ## sesion_terminada; escucha pieza_seleccionada, preparacion_pintura y evaluacion_lista.
 ## Sus señales propias (abajo) son para ui/ y pieces/.
@@ -259,6 +264,13 @@ var azar_rutina := RandomNumberGenerator.new()
 var _productos_sistema: PackedStringArray = PackedStringArray()
 ## Pistola elegida en el asistente (id de data/pistolas/; vacío = la de data/sesion/).
 var _pistola_id: String = ""
+## Reloj de la sesión (s) con el que se mide la vida útil de la mezcla: cuenta siempre (también entre intentos y en resultados).
+var _reloj_mezcla_s: float = 0.0
+## Los vasos medidores de data/rutina/vasos/ (se cargan al iniciar) y su forma por id (para leer el nivel de la mezcla).
+var _vasos_medidores: Array[FichaVasoMedidor] = []
+var _formas_vaso: Dictionary = {}
+## Contador de mezclas de esta sesión (para su identificador).
+var _mezclas_hechas: int = 0
 
 
 func _ready() -> void:
@@ -295,6 +307,8 @@ func inicializar(config: ConfiguracionSesion) -> void:
 	if configuracion_rutina != null:
 		for error in configuracion_rutina.validar():
 			push_error("GestorSesion: data/rutina incorrecto: %s" % error)
+		_vasos_medidores = FichaVasoMedidor.todos()
+		_formas_vaso.clear()
 	azar_rutina.randomize()
 	_cargar_historial()
 	_pistola_id = ""
@@ -748,7 +762,8 @@ func practica_en_marcha() -> bool:
 	return estado == ESTADO_PINTANDO or estado == ESTADO_CUENTA_ATRAS
 
 
-## Otro intento con la misma pieza, producto y modo.
+## Otro intento con la misma pieza, producto y modo. Con la mesa es «Rehacer la mezcla» (vuelve a la mesa desde el principio); con la pintura «Ya
+## preparada», empieza otra vez con todo perfecto. Repetir con la mezcla ya hecha: repetir_misma_mezcla().
 func repetir() -> bool:
 	if estado != ESTADO_RESULTADOS:
 		return false
@@ -760,6 +775,54 @@ func repetir() -> bool:
 		establecer_vista_pieza(VISTA_ACABADO)
 		_cambiar_estado(ESTADO_MENU)
 		return true
+	return iniciar_sesion()
+
+
+## true si en resultados se ofrecen las dos formas de repetir («Repetir con la misma mezcla» y «Rehacer la mezcla»): solo con la preparación en la
+## mesa y un producto suelto (en «Ya preparada», en el modo feria y en los sistemas, «Repetir» como siempre).
+func ofrece_misma_mezcla() -> bool:
+	return estado == ESTADO_RESULTADOS and mesa_pedida() and sistema_efectivo() == null and _rutina_aplicada != null and _rutina_aplicada.pedida \
+			and _rutina_aplicada.preparacion == EstadoRutina.PREPARACION_MESA
+
+
+## true si ahora se puede repetir con la misma mezcla: hay mezcla del intento anterior y no ha pasado su vida útil. Que no se purgara o no se limpiara la
+## pistola NO lo impide (se avisa y se da limpia: aviso_misma_mezcla()).
+func puede_repetir_misma_mezcla() -> bool:
+	return ofrece_misma_mezcla() and _rutina_aplicada.total_ml() > 0.0 and not mezcla_caducada()
+
+
+## true si la mezcla del intento anterior ha pasado su vida útil (la de la ficha; sin dato, nunca).
+func mezcla_caducada() -> bool:
+	return _rutina_aplicada != null and _rutina_aplicada.mezcla_caducada(_reloj_mezcla_s)
+
+
+## Lo que se dice junto a «Repetir con la misma mezcla» (textos de data/rutina/): por qué no se puede (sin mezcla o caducada) o, si no se purgó o no
+## se limpió la pistola, que esta vez se da limpia; si no, que vuelve llena, limpia y purgada. Vacío si no se ofrece.
+func aviso_misma_mezcla() -> String:
+	if not ofrece_misma_mezcla() or configuracion_rutina == null:
+		return ""
+	var r := _rutina_aplicada
+	if r.total_ml() <= 0.0:
+		return configuracion_rutina.texto("sin_mezcla_para_repetir")
+	if mezcla_caducada():
+		return configuracion_rutina.texto("mezcla_caducada").replace("{min}", FormatoEs.num(r.vida_util_s / 60.0, 0))
+	var falta := r.falta_en_pistola()
+	if not falta.is_empty():
+		return configuracion_rutina.texto("aviso_ayuda_pistola").replace("{falta}", falta)
+	return configuracion_rutina.texto("misma_mezcla_lista")
+
+
+## «Repetir con la misma mezcla» (desde resultados): otro intento con la pieza limpia y la mezcla ya hecha (mismas proporciones, viscosidad, temperatura y
+## errores de mezcla), sin pasar por la mesa: la pistola vuelve llena, limpia y purgada (EstadoRutina.preparar_misma_mezcla; si no se purgó o no se limpió,
+## queda anotado como ayuda en el nuevo intento). Devuelve false si no se puede (puede_repetir_misma_mezcla()).
+func repetir_misma_mezcla() -> bool:
+	if not puede_repetir_misma_mezcla():
+		return false
+	var mezcla := _rutina_aplicada.duplicate(true) as EstadoRutina
+	mezcla.preparar_misma_mezcla(id_sesion)
+	_rutinas.clear()
+	_rutinas[-1] = mezcla
+	repitiendo_con_rutina = false
 	return iniciar_sesion()
 
 
@@ -821,6 +884,7 @@ func esperando_preparacion() -> bool:
 ## Avanza el reloj de la sesión. Lo llama _process(); los tests lo llaman a mano.
 ## En pausa no avanzan ni la cuenta atrás ni el tiempo pintando.
 func avanzar(delta: float) -> void:
+	_reloj_mezcla_s += maxf(delta, 0.0)
 	match estado:
 		ESTADO_CUENTA_ATRAS:
 			if en_pausa():
@@ -1085,7 +1149,27 @@ func registrar_mezcla(base_ml: float, endurecedor_ml: float, diluyente_ml: float
 	est.diluyente_ml = diluyente_ml
 	est.derramado_ml = derramado_ml
 	est.viscosidad_s = ModeloMezcla.viscosidad_s(prod, configuracion_rutina, base_ml, endurecedor_ml, diluyente_ml, est.temperatura_c)
+	# La mezcla empieza (para su vida útil) con lo primero que cae en el vaso.
+	if est.mezcla_hecha_en_s < 0.0 and base_ml + endurecedor_ml + diluyente_ml > 0.0:
+		_mezclas_hechas += 1
+		est.mezcla_hecha_en_s = _reloj_mezcla_s
+		est.mezcla_id = "%s-%d" % [alumno, _mezclas_hechas]
+		est.vida_util_s = prod.vida_util_mezcla_s
+	# Lo que se lee en el vaso medidor de la ficha (el nivel de cada paso frente a la línea de su tanda).
+	var eleccion := FichaVasoMedidor.para_producto(prod, _vasos_medidores)
+	var vaso := eleccion["vaso"] as FichaVasoMedidor
+	est.vaso_id = vaso.id if vaso != null else ""
+	est.lectura_vaso = ModeloMezcla.lectura_vaso(vaso, _forma_vaso(vaso), prod, base_ml, endurecedor_ml, diluyente_ml) if vaso != null else {}
 	rutina_cambiada.emit()
+
+
+## La forma de un vaso medidor (se hace una vez por vaso).
+func _forma_vaso(vaso: FichaVasoMedidor) -> VasoMezcla:
+	if vaso == null:
+		return null
+	if not _formas_vaso.has(vaso.id):
+		_formas_vaso[vaso.id] = VasoMezcla.medidor(configuracion_rutina, vaso)
+	return _formas_vaso[vaso.id]
 
 
 ## Lo que cuenta rutina/ del resto de la mesa (ControladorRutina.estado_mesa(): botes, copa, vaso de recogida, rebosado y devuelto). No avisa a
@@ -1371,6 +1455,8 @@ func _estado_para_pintar() -> EstadoRutina:
 	est.pintura_necesaria_ml = configuracion_rutina.pintura_necesaria_ml(pieza, producto, pistola)
 	est.rellenos = []
 	est.segundos_sin_pintura = 0.0
+	# La edad de la mezcla al empezar (para el informe; su vida útil se copió de la ficha al empezar a mezclar).
+	est.edad_mezcla_s = _reloj_mezcla_s - est.mezcla_hecha_en_s if est.mezcla_hecha_en_s >= 0.0 else 0.0
 	# Los sitios de motas de este intento: una semilla por intento (repetible: con la misma, los mismos sitios).
 	est.motas_semilla = azar_rutina.randi()
 	est.aplicar_configuracion(configuracion_rutina, pistola)

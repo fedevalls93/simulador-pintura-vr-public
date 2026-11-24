@@ -60,6 +60,7 @@ const MENUS := {
 	&"tutorial_pasos": "Tutorial: pasos",
 	&"tutorial_resultado": "Tutorial: resultado del paso",
 	&"resultados": "Resultados e informe",
+	&"resultados_mesa": "Resultados con la mesa («Repetir con la misma mezcla» y «Rehacer la mezcla»)",
 	&"editor_fichas": "Editor de fichas: productos",
 	&"editor_pistolas": "Editor de fichas: pistolas",
 	&"editor_sistemas": "Editor de fichas: sistemas de capas",
@@ -286,6 +287,8 @@ func mostrar(id: StringName) -> Dictionary:
 			interfaz.menu._poner(PantallaTutorialResultado.new(interfaz.menu, tutorial))
 		&"resultados":
 			await _resultados()
+		&"resultados_mesa":
+			await _resultados(true)
 		&"editor_fichas", &"editor_pistolas", &"editor_sistemas", &"editor_secado":
 			await _al_menu()
 			GestorSesion.establecer_alumno("Alumno de ejemplo")
@@ -446,8 +449,21 @@ func _pintando(modo: StringName) -> void:
 	await _frames(2)
 
 
-func _resultados() -> void:
-	await _pintando(GestorSesion.MODO_APRENDIZAJE)
+## con_mezcla: preparada en la mesa con una mezcla hecha (resultados ofrece «Repetir con la misma mezcla», activo, y «Rehacer la mezcla»).
+func _resultados(con_mezcla: bool = false) -> void:
+	if con_mezcla:
+		await _con_pieza()
+		GestorSesion.establecer_preparacion(GestorSesion.PREPARACION_MESA)
+		GestorSesion.pedir_mesa(true)
+		GestorSesion.registrar_mezcla(200.0, 66.7, 20.0, 0.0)
+		GestorSesion.registrar_recipientes({"vaso": {}, "deposito": {ModeloMezcla.BASE: 200.0, ModeloMezcla.ENDURECEDOR: 66.7,
+				ModeloMezcla.DILUYENTE: 20.0}, "deposito_previo_ml": 0.0})
+		GestorSesion.pedir_mesa(false)
+		GestorSesion.iniciar_sesion()
+		GestorSesion.avanzar(1.0)
+		await _frames(2)
+	else:
+		await _pintando(GestorSesion.MODO_APRENDIZAJE)
 	GestorSesion.terminar_sesion(GestorSesion.MOTIVO_COMPLETADA)
 	for k in 240:
 		if GestorSesion.estado == GestorSesion.ESTADO_RESULTADOS:

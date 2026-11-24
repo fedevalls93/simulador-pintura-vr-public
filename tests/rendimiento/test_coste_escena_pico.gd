@@ -92,8 +92,13 @@ func test_en_el_pc_sigue_la_iluminacion_completa() -> void:
 # --- Mesa de preparación (fase 3d, PR 3d-1) -----------------------------------------------------
 # docs/propuesta-fase-3d.md, apartado 3.7: durante la rutina, ≤ 18 mallas y ≤ 3.000 triángulos MÁS que el menú de hoy, material sin
 # sombreado, pocos materiales y ninguna luz, sombra ni partícula nuevas; y PINTANDO, 0 más (la mesa se oculta al empezar la cuenta atrás).
+## 24 nov 2026: 3000 → 7000 triángulos con los vasos medidores de una proporción cada uno (data/rutina/vasos/): sus números y nombres de columna van en
+## la letra de los menús (Barlow Condensed, ~50 triángulos por cifra; los de segmentos costaban ~10, pero Fede pidió que se lean con claridad a la
+## distancia de uso) sobre placas, y cada regla de diluyente con sus líneas guía. El peor vaso (4:1 y 5:1, 45 rótulos) cuesta ~5.300 triángulos; sin
+## material, luz ni transparencia nuevos (la misma malla de color por vértice). PENDIENTE VALIDAR (gafas): 72 FPS en la mesa con el vaso 5:1 a la
+## vista (docs/pruebas-pendientes-gafas.md).
 const MAX_MALLAS_MESA := 18
-const MAX_TRIANGULOS_MESA := 3000
+const MAX_TRIANGULOS_MESA := 7000
 ## Materiales de la mesa: de vértices (todo lo opaco, con las escalas, los niveles y las etiquetas de los botes como geometría), vidrio, líquido del
 ## vaso (shader que ensancha el tronco de cono), el chorro (del líquido y de la purga: un solo material que cambia de color), el cartón de pruebas
 ## (el material de pintura de paint/ en su cara y uno de cartón sin sombreado detrás; sustituye al papel de la probeta) y las bolas de las manos con la
@@ -193,7 +198,7 @@ func test_la_mesa_de_preparacion_cabe_en_el_presupuesto_de_las_pico() -> void:
 	gut.p("Con la mesa (peor caso): %s" % str(con_mesa))
 	gut.p("Solo la mesa: %s · etiquetas 3D visibles: %d" % [str(solo_mesa), _etiquetas_visibles(mesa)])
 	assert_lte(con_mesa.mallas - antes.mallas, MAX_MALLAS_MESA, "≤ 18 mallas más que el menú de hoy")
-	assert_lte(con_mesa.triangulos - antes.triangulos, MAX_TRIANGULOS_MESA, "≤ 3.000 triángulos más")
+	assert_lte(con_mesa.triangulos - antes.triangulos, MAX_TRIANGULOS_MESA, "≤ 7.000 triángulos más")
 	assert_lte(con_mesa.materiales - antes.materiales, MAX_MATERIALES_MESA, "pocos materiales nuevos")
 	assert_eq(con_mesa.luces, antes.luces, "ni una luz más")
 	assert_eq(con_mesa.luces_con_sombra, antes.luces_con_sombra, "ni una sombra más")

@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="FichaVasoMedidor" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_vaso_medidor.gd" id="1_vaso"]
+
+; Vaso medidor 4:1 (pintura : endurecedor) de la mesa de preparación. Lo explica core/tipos/ficha_vaso_medidor.gd y, en llano,
+; docs/docente/rutina-preparacion.md («Los vasos medidores»). Se edita con un editor de texto (si se guarda desde Godot, se borran
+; los comentarios).
+;
+; Sale del dibujo de Fede de las escalas (2:1, 3:1, 4:1, 5:1), con las erratas corregidas por Fede:
+; - la regla de cajitas que el dibujo pone pegada al fondo, bajo la tanda 1, sobra (no se dibuja); cada regla parte de la línea de
+;   endurecedor de su tanda («5 %» justo encima).
+; - tandas 1 a 5; la regla de la tanda 4 se dibujaba hasta 30: llega a 25 (solo la de arriba llega a 30; Fede, 24 nov 2026).
+; Las marcas se dibujan a la altura REAL de su volumen (la forma del vaso, abajo), no como en el dibujo (cajitas iguales); los números de
+; las reglas van al lado, unidos a su raya con una línea guía (decisión de Fede, 24 nov 2026).
+
+[resource]
+script = ExtResource("1_vaso")
+id = "vaso_4_1"
+relacion_pintura = 4.0
+relacion_endurecedor = 1.0
+; PENDIENTE VALIDAR (Fede): 1 unidad de tanda = 100 ml de pintura (a ajustar cuando esté todo modelado). Endurecedor de la tanda =
+; pintura ÷ 4 × 1. Diluyente = % × (pintura + endurecedor) de esa tanda.
+ml_por_tanda = 100.0
+; Una regla de diluyente por tanda (de la 1 a la última), de 5 en 5 hasta el 25 %; la de la tanda de arriba llega al 30 %.
+reglas_diluyente_pct = [PackedFloat32Array(5, 10, 15, 20, 25), PackedFloat32Array(5, 10, 15, 20, 25), PackedFloat32Array(5, 10, 15, 20, 25), PackedFloat32Array(5, 10, 15, 20, 25), PackedFloat32Array(5, 10, 15, 20, 25, 30)]
+; PENDIENTE VALIDAR (Fede): vaso de taller de unos 1,15 l, ancho y bajo (Ø 9,4 cm abajo, 12 cm en la boca, 13 cm de alto): caben las
+; tandas más grandes con su 30 % de diluyente (la más alta, la del 4:1, 812 ml) y se maneja con una mano.
+radio_fondo_m = 0.047
+radio_boca_m = 0.06
+alto_m = 0.13
+capacidad_ml = 1150.0
+; PENDIENTE VALIDAR (Fede): el nivel vale si se aparta de la línea menos del 4 % de su volumen (y siempre se admiten 4 ml).
+tolerancia_pct = 4.0
+tolerancia_minima_ml = 4.0
+rotulo_relacion = "4:1"
+rotulo_pintura = "PINTURA"
+rotulo_endurecedor = "ENDURECEDOR"
+rotulo_diluyente = "DILUYENTE %"

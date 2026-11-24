@@ -47,6 +47,9 @@ diluyente_recomendado_pct = 50.0
 diluyente_min_pct = 40.0
 diluyente_max_pct = 60.0
 tolerancia_endurecedor_pct = 0.0
+; PENDIENTE VALIDAR (Fede): vida útil de la mezcla (pot life) de la hoja técnica, en segundos. 0 = sin dato (la mezcla no caduca al
+; repetir con la misma mezcla).
+vida_util_mezcla_s = 0.0
 viscosidad_min_ford4_s = 18.0
 viscosidad_max_ford4_s = 22.0
 ; --- Poder cubriente (solo aspecto: cuánto deja ver el fondo una capa fina) ---

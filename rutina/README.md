@@ -45,13 +45,12 @@ La temperatura del taller (al azar entre 15 y 25 °C en cada intento) se ve en e
 | `controlador_rutina.gd` | `ControladorRutina` (Node3D): la mesa, sus objetos y el bucle de gestos. `abrir()` / `cerrar()` / `procesar()` (los tests le dan gestos sintéticos) |
 | `agarre_objetos.gd` | `AgarreObjetos`: coger y soltar sin física (umbral con histéresis, radio, desfase de la mano, vuelta al sitio) |
 | `vertido.gd` | `Vertido`: inclinación → caudal; punto por donde sale el líquido |
-| `vaso_mezcla.gd` | `VasoMezcla`: un recipiente con mezcla (vaso de mezcla, copa, vaso de recogida): ml de cada componente, derrame, y nivel a partir del volumen con su **forma real** (tramos de tronco de cono) |
-| `modelos_mesa.gd` | `ModelosMesa`: las formas (botes con tapa y asa, botellas, vaso con escalas (escalera de relaciones y regla de diluyente), copa Ford 4 con trípode, pulsador, soporte de la pistola, niveles con su anillo, avisos de la copa, nivel del depósito) y sus textos |
-| `escalas_vaso.gd` | `EscalasVaso`: la escalera del vaso (relaciones 1 : 1 a 5 : 1 con la base a n partes, el endurecedor a n + 1 y la regla de diluyente), sus alturas a partir de la forma real del vaso y qué escalón pide cada ficha |
-| `fuente_segmentos.gd` | `FuenteSegmentos`: letras de segmentos (como una calculadora) para rotular las escalas con 4–14 triángulos por cifra (con la fuente del sistema cuestan 20–30) |
+| `vaso_mezcla.gd` | `VasoMezcla`: un recipiente con mezcla (vaso medidor, copa, vaso de recogida, depósito): ml de cada componente, derrame, y nivel a partir del volumen con su **forma real** (tramos de tronco de cono) |
+| `modelos_mesa.gd` | `ModelosMesa`: las formas (botes con tapa y asa, botellas, el vaso medidor con lo impreso pegado a su pared, copa Ford 4 con trípode, pulsador, soporte de la pistola, niveles con su anillo, avisos de la copa, nivel del depósito) y sus textos |
+| `escalas_vaso.gd` | `EscalasVaso`: dónde va cada cosa impresa en un vaso medidor (líneas de cada tanda, reglas de diluyente, números con sus líneas guía, nombres de columna) y por dónde se lee el nivel; los tests miden con ello la legibilidad |
 | `guia_rutina.gd` | `GuiaRutina`: en qué paso está el alumno, deducido de lo que ya ha hecho (la guía del cuadro de la mesa) |
 | `liquido_vaso.gdshader` | El líquido del vaso cónico: ensancha el cilindro con el nivel (un parámetro por instancia, sin tocar el material) |
-| `modelo_mezcla.gd` | `ModeloMezcla`: de la mezcla a una **viscosidad** (ley de dilución, endurecedor y temperatura) |
+| `modelo_mezcla.gd` | `ModeloMezcla`: de la mezcla a una **viscosidad** (ley de dilución, endurecedor y temperatura), y lo que se **lee en el vaso** (la tanda y el nivel de cada paso frente a su línea) |
 | `copa_viscosidad.gd` | `CopaViscosidad`: máquina de estados de la copa sobre su trípode (orificio tapado, llenado hasta rebosar, al soltar llena el cronómetro arranca solo, se para solo al vaciarse; soltar a medias o volver a tapar avisan por `aviso_pedido`) |
 | `carton_pruebas.gd` | `CartonPruebas`: el cartón de la prueba de abanico (una `FichaPieza` de `data/rutina/carton_pruebas.tres`), pintado con `SuperficiePintable` de paint/; cuenta las pruebas (distancia, ángulo, ml) y si la mancha sale torcida |
 | `trapo_antiestatico.gd` | `TrapoAntiestatico`: lo que cubre el trapo antiestático de la cara de la pieza (puntos de su malla), con la misma regla de contacto que el trapo de la pistola |
@@ -88,7 +87,7 @@ En otros módulos (la interfaz pública de cada uno, no sus nodos):
   disponible**; lo que no cabe (600 ml) o cae fuera es **derrame**; lo que queda en el vaso se ve y se anota (*«te sobraron X ml en el vaso»*). Sin llenarlo,
   la pistola echa **solo aire**; si se llena de menos, se acaba antes → zonas sin cubrir con la causa *«te quedaste sin pintura: echaste X ml en el
   depósito y la pieza pedía unos Y ml»*. **«Rellenar»** abre la mesa pintando, con el reloj en marcha, y usa el mismo gesto (solo cabe lo que falta).
-- **Niveles:** Fácil con ayuda visual (marca de la relación en el vaso, cifras, zona verde del cronómetro) y sin restar nota; Medio sin ayuda y
+- **Niveles:** Fácil con ayuda visual (las líneas de la tanda coloreadas en el vaso, cifras, zona verde del cronómetro) y sin restar nota; Medio sin ayuda y
   con la nota suavizada por `data/dificultad/`; Difícil y examen, sin ayudas.
 - El modo feria y el tutorial **no piden la rutina**: el equipo sale como dice la ficha. La práctica rápida lleva el paso «Preparación» de su asistente.
 
@@ -107,21 +106,42 @@ Con pintura blanca no se veía hasta dónde llegaba el líquido. Ahora, **sea cu
 - en la copa, la **zona del orificio se ilumina** mientras una mano lo tapa y, **llena, se ve el exceso en el canal** y el hilo que cae a la bandeja con el
   mismo tono. Las mallas de cada estado están hechas de antes y solo se cambia de una a otra (nada se rehace en el fotograma).
 
-## El vaso medidor: la escalera de relaciones y la regla de diluyente
+## Los vasos medidores: uno por proporción (PR B, 25 nov 2026)
 
-Es el diseño de los vasos medidores de taller con escalera (Mafer, Würth, Novol). **Una parte fija** (70 ml: la del segundo componente, el endurecedor) y las
-relaciones **1 : 1 a 5 : 1**. Para la relación *n* : 1, la **base** (primer componente) se vierte hasta la línea de **n partes** (el número de la izquierda) y el
-**endurecedor** (segundo componente) hasta la de **n + 1 partes** (el número de la derecha); la línea del segundo componente de una relación es la del primero de
-la siguiente: los escalones de una escalera, así que se aprende **contando** (3 : 1 = base hasta el 3, endurecedor hasta el 3 de la derecha: 210 → 280 ml). A la
-derecha de cada relación, la **regla de diluyente** («medición para diluyente»): marcas cada 5 % (de 5 a 30 %) del volumen base + endurecedor desde la línea del
-segundo componente, con número en el 10 y el 20 y marcas **extra** para las fichas que piden otro %: 2 : 1 con el 33,3 % (el 2 : 1 : 1 del esmalte) y 4 : 1 con el
-50 % (el wash primer). Más la **escala de ml** (cada 50, números cada 100).
+Sustituyen al vaso alto con la escalera de todas las relaciones. **Uno por proporción** pintura : endurecedor de las fichas (2:1, 3:1, 4:1, 5:1; el dibujo
+de Fede) y uno **graduado en ml** para los productos sin endurecedor, en `data/rutina/vasos/` (`FichaVasoMedidor`, `core/tipos/`). En la mesa solo
+aparece **el de la ficha del producto** (`FichaVasoMedidor.para_producto`, al `abrir()`); sin proporción en la ficha, la mesa no se abre y `error_vaso()`
+dice por qué (nunca un vaso por defecto).
 
-Las alturas salen del volumen en función de la altura del vaso (`VasoMezcla.altura_de_ml`), no a ojo: la escalera vale para cualquier forma de vaso. Todo está
-en `data/rutina/` (`PENDIENTE VALIDAR (Fede)`) y va sobre tiras de papel claro (se lee con el líquido oscuro detrás). El vaso es **alto y estrecho** (Ø 5,4 → 7,2 cm,
-24 cm de alto, 700 ml) para que las marcas de 5 % queden a ≥ 3,5 mm (con el vaso de antes eran 2 mm y no se leían). Los números son de segmentos
-(`FuenteSegmentos`) para no gastar triángulos. **En Fácil** se ilumina el escalón de la ficha y su marca de diluyente (amarillo; verde al llegar a la marca que
-toca); en **Medio, Difícil y examen**, nada: solo lo impreso. Las bases sin endurecedor usan la escala de ml.
+- **Cómo se leen:** cada escalón es una **tanda** (1 tanda = 100 ml de pintura). Columna izquierda, la **pintura** de la tanda; columna derecha
+  (desplazada), el nivel con el **endurecedor**; el **diluyente**, al final, por la regla de esa tanda (5 a 25 %; la de arriba, hasta 30 %). Las marcas
+  están a la altura **real** de su volumen; cada regla va en **su propia columna alrededor del vaso** (impares a la derecha, pares a la izquierda; empieza
+  a la altura de la línea de endurecedor de su tanda) con sus números **apilados al lado y unidos a su raya con una línea guía** (en las tandas pequeñas
+  un 5 % es ~1 mm: no cabe un número en cada raya). Tabla de ml: `data/rutina/README.md`.
+- **Transparente y legible:** sin papel ni fondo: solo las líneas (blancas con borde oscuro), los números (Barlow Condensed blanca sobre placa oscura; los
+  de tanda, oscura sobre ámbar) y los nombres de columna son opacos, y ninguno tapa la franja por donde se lee el nivel (`EscalasVaso.disposicion`
+  devuelve las franjas; el test lo comprueba). Números de **1,05 cm**: **0,77°** a los 78 cm a que queda el vaso en la mesa (mínimo de
+  `data/legibilidad/`: 0,75°). Cada pieza se dobla con la pared del tronco de cono (`MallasSimples`, clave «mapa»): las letras no se deforman.
+- **Más ancho y más bajo** (Ø 9,4 → 12 cm, 13 cm, 1,15 l; antes Ø 5,4 → 7,2 × 24 cm): caben las tandas más grandes con su 30 % (812 ml en el 4:1), las
+  columnas de las reglas dan la vuelta al vaso sin pisarse y se coge con una mano. Con el ratón se gira con **Ctrl + rueda**.
+- **Lo vertido se mide en la escala:** `ModeloMezcla.lectura_vaso` lee el nivel alcanzado en cada paso (pintura → endurecedor → diluyente) con la forma
+  del vaso y lo compara con la línea de la tanda y el % de la ficha (tolerancia del vaso); `GestorSesion.registrar_mezcla` lo guarda en
+  `EstadoRutina.lectura_vaso` y sale en el informe. La viscosidad no cambia (sigue saliendo de los ml de cada componente).
+- **Fácil:** se colorean las líneas de la tanda que se echa (la de encima de lo echado; con el endurecedor, la más cercana) y la marca del % de la ficha si
+  está en su regla: amarillas, y verdes al llegar el nivel (`ModeloMezcla.objetivo_ayuda`). La malla de cada resalte se hace una vez y se guarda.
+- **Presupuesto:** el peor vaso (4:1 y 5:1, 45 rótulos) cuesta ~5.300 triángulos (los números en Barlow, ~50 por cifra): el tope de la mesa sube de
+  3.000 a 7.000 (`tests/rendimiento/test_coste_escena_pico.gd`), sin materiales, luces ni transparencias nuevos. Se ha borrado `fuente_segmentos.gd`.
+
+## Repetir con la misma mezcla (PR B, 25 nov 2026)
+
+En resultados, con la preparación en la mesa (un producto suelto), «Repetir» son dos botones: **«Repetir con la misma mezcla»**
+(`GestorSesion.repetir_misma_mezcla()`) y **«Rehacer la mezcla»** (`repetir()`, a la mesa desde el principio). La misma mezcla: una copia del
+`EstadoRutina` del intento (mismas proporciones, viscosidad, temperatura y errores) preparada con `EstadoRutina.preparar_misma_mezcla()`: el depósito
+**lleno** con ella y la pistola **limpia y purgada** (boquilla limpia). Si no se purgó o no se limpió, **no se impide**: se avisa (texto de data/rutina/,
+`aviso_misma_mezcla()`) y se anota en el nuevo intento como ayuda (`ayuda_sin_purgar` / `ayuda_sin_limpiar`); el fallo queda en el informe del
+original. La **vida útil** (`FichaProducto.vida_util_mezcla_s`, hoy 0 = sin dato) se cuenta con el reloj de la sesión desde que se empieza a mezclar,
+también entre intentos; pasada, solo «Rehacer la mezcla». En «Ya preparada», el modo feria y los sistemas, «Repetir» como siempre. El informe de cada
+intento lleva `mezcla_usada` (id de la mezcla, si es la misma de otro intento, edad, vida útil y si la pistola se dio limpia).
 
 ## Coger la pistola: que se vea y se entienda
 
@@ -197,7 +217,7 @@ se acerca a ella. Coger una lata (clic), inclinarla con la rueda sobre el vaso, 
 
 `tests/rutina/`: ficha y datos, vertido, mezcla y viscosidad, agarre, copa, controlador con gestos sintéticos (también con el adaptador del
 ratón), depósito de la pistola, consecuencias en pintura e informe, flujo de la sesión y escena principal; y, de los arreglos de la 2.ª tanda,
-`test_escalas_vaso.gd`, `test_nivel_legible.gd`, `test_coger_pistola.gd`, `test_deposito_fisico.gd` y `test_guia_rutina.gd`; de la preparación opcional,
+`test_vasos_medidores.gd` (los vasos de proporción), `test_misma_mezcla.gd`, `test_nivel_legible.gd`, `test_coger_pistola.gd`, `test_deposito_fisico.gd` y `test_guia_rutina.gd`; de la preparación opcional,
 `test_preparacion_opcional.gd` («ya preparada» = preparación perfecta, reposición, trapo antiestático, chorro vertical, cartón) y `tests/test_barra_nivel_deposito.gd` (con `gestos_mesa.gd`, los
 gestos sintéticos que usan). Presupuesto:
 `tests/rendimiento/test_coste_escena_pico.gd`. La feria sigue como hoy: `tests/feria/test_feria_sin_rutina.gd`.
