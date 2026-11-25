@@ -1386,3 +1386,17 @@ con una pistola real:
 - [ ] **Notas del alumno que se acerca mucho:** a 8–9 cm el simulador ya considera la distancia mala y el
   descuelgue llega antes (el abanico es más estrecho y llega más pintura). ¿Es lo que ocurre en la pieza real?
 - [ ] Comprobar con alumnos reales si Medio y Fácil se sienten distintos; si no, volver a separar los tres niveles.
+
+## Vasos medidores por proporción y «Repetir con la misma mezcla» (25 nov 2026) — probar en este orden
+
+1. **Números del vaso**: con el vaso en su sitio de la mesa (de pie donde se trabaja, ~78 cm), ¿se leen de un vistazo los números de tanda (ámbar,
+   1,05 cm) y la proporción en grande? (Mínimo calculado: 0,75°.)
+2. **Rayas de diluyente sin números**: ¿se cuentan bien (corta en los 5 %, larga en los 10 %)? En la tanda 1 están a ~1–1,6 mm: ¿se distinguen? En el 2:1,
+   el 4:1 y el 5:1 las reglas van en 2–3 columnas: ¿se entiende qué regla es de cada tanda?
+3. **El nivel a través del vaso**: con pintura clara y oscura (cambia `color_liquido` en `data/rutina/por_defecto.tres` para probar una clara), ¿se ve
+   hasta dónde llega el líquido a través de las líneas? ¿Las líneas (blancas con borde oscuro) se ven sobre cualquier color?
+4. **Llenar hasta la marca**: ¿es cómodo echar hasta una línea o una raya? ¿Los vasos (Ø ~8 cm, 14,5–18,5 cm) resultan creíbles y manejables?
+5. **Rendimiento**: 72 FPS en la mesa con el vaso 4:1 y vertiendo en Fácil.
+6. **Repetir con la misma mezcla**: termina un intento preparado en la mesa y pulsa «Repetir con la misma mezcla»: la pieza sale limpia, la barra de
+   nivel de la pistola a tope y la misma viscosidad. Repite **sin haber purgado** la pistola: tiene que salir el aviso «No purgaste la pistola: esta vez
+   te la damos limpia…» y dejarte repetir. «Rehacer la mezcla» vuelve a la mesa vacía. Con el rayo, que los dos botones se pulsan bien.

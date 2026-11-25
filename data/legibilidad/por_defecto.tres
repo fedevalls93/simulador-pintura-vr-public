@@ -18,3 +18,14 @@ boton_alto_min_grados = 2.5
 margen_texto_min_fraccion = 0.05
 ; PENDIENTE VALIDAR (gafas): distancia de los ojos al menú de mano (brazo flexionado).
 distancia_menu_mano_vr_m = 0.4
+
+; --- Marcas de los vasos medidores de la mesa de preparación (data/rutina/vasos/) ---
+; PENDIENTE VALIDAR (gafas): de pie en el puesto con los ojos a 1,6 m, el vaso en su sitio de la mesa queda a unos 77 cm (lo comprueba
+; tests/rutina/test_vasos_medidores.gd). Los números del vaso se leen de un vistazo, no como un texto de menú: mínimo 0,75° de mayúscula
+; (~15 píxeles en las Pico, 1 cm a 77 cm) con un trazo de al menos 0,1° (~2 píxeles). Contraste: números con su placa, WCAG AAA (7); líneas
+; con lo de detrás, 3 (la que menos se ve de las dos tintas, blanca o negra, ni cuenta: cuenta la que más contraste da).
+distancia_vaso_m = 0.78
+vaso_texto_min_grados = 0.75
+vaso_trazo_min_grados = 0.1
+vaso_contraste_texto_min = 7.0
+vaso_contraste_linea_min = 3.0

@@ -90,22 +90,8 @@ const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_dil
 @export var radio_boca_botella_m: float = 0.0
 @export var alto_cuello_botella_m: float = 0.0
 @export var volumen_botella_ml: float = 0.0
-## Vaso de mezcla con escalas (tronco de cono): radio interior del fondo y de la boca, alto y capacidad hasta el borde (ml; lo que no
-## cabe se derrama). Las marcas se calculan con esta forma (volumen en función de la altura), no a ojo.
-@export var radio_fondo_vaso_m: float = 0.0
-@export var radio_boca_vaso_m: float = 0.0
-@export var alto_vaso_m: float = 0.0
-@export var capacidad_vaso_ml: float = 0.0
-## Escala de volumen del vaso: hasta cuántos ml llega, una marca cada marca_vaso_ml y un número cada marca_larga_vaso_ml.
-@export var escala_vaso_max_ml: float = 0.0
-@export var marca_vaso_ml: float = 0.0
-@export var marca_larga_vaso_ml: float = 0.0
-## Dónde va cada escala alrededor del vaso (grados; 0 = de cara al alumno con el vaso en su sitio, + hacia la derecha): la de ml y la
-## escalera de relaciones (ver «Escalas del vaso: escalera de relaciones»).
-@export var angulo_escala_ml_grados: float = 0.0
-@export var angulo_escalera_grados: float = 0.0
-## Alto de los números de las escalas (m).
-@export var alto_numeros_vaso_m: float = 0.0
+## Los vasos medidores (su forma, sus tandas y sus reglas) están en data/rutina/vasos/ (FichaVasoMedidor); aquí, cómo se rotulan (grupo
+## «Rótulos de los vasos medidores»).
 ## A qué altura (m desde su fondo) se agarran el vaso de mezcla y el de recogida como mucho (en uno alto se agarra más abajo de la mitad, como en la mano).
 @export var altura_agarre_vasos_m: float = 0.0
 ## Copa de viscosidad Ford 4 (100 ml, sobre trípode): radio interior del cuerpo cilíndrico, alto de la parte cilíndrica y de la cónica
@@ -307,10 +293,9 @@ const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_dil
 @export var cambio_minimo_vibracion: float = 0.1
 
 @export_group("Ayuda visual de Fácil")
-## Volumen total de mezcla que sugiere la marca del vaso (ml): lo bastante para poder medir con la copa y pintar la pieza.
+## Con el vaso graduado (productos sin endurecedor), volumen total de mezcla que sugieren las cifras (ml): lo bastante para poder medir con la copa y
+## pintar la pieza. El margen para dar una línea por «acertada» (verde) es la tolerancia del vaso (data/rutina/vasos/).
 @export var volumen_mezcla_sugerido_ml: float = 0.0
-## Cuántos ml de margen se da por «acertado» al llegar a la marca (la marca se pone verde).
-@export var tolerancia_marca_ml: float = 0.0
 ## Fracción (0–1) de lo que pide la marca a partir de la cual el componente se da por echado y la marca pasa al siguiente.
 @export var fraccion_marca_cumplida: float = 0.0
 
@@ -330,23 +315,37 @@ const CLAVES_TEXTOS: Array[String] = ["lata_base", "lata_endurecedor", "lata_dil
 @export var grosor_borde_m: float = 0.0
 @export var ancho_anillo_relativo: float = 0.0
 
-@export_group("Escalas del vaso: escalera de relaciones (vaso medidor con la relación y el % de diluyente)")
-## La escalera: una PARTE de ml (la del segundo componente, el endurecedor) y las relaciones n : 1 que lleva. Para la relación n, el primer componente (la
-## base) llega a n partes y el segundo (el endurecedor) a n + 1 partes, medido desde el fondo: la línea del segundo componente de una relación es la
-## del primer componente de la siguiente (los escalones de una escalera). Las alturas salen de la forma del vaso (volumen en función de la altura).
-@export var escalera_razones: PackedFloat32Array = PackedFloat32Array()
-@export var escalera_parte_ml: float = 0.0
-## A la derecha de cada relación, una regla de diluyente en % del volumen base + endurecedor, empezando en su línea del segundo componente: las marcas
-## (una cada 5 %, por ejemplo) y cuáles llevan número.
-@export var escalera_porcentajes: PackedFloat32Array = PackedFloat32Array()
-@export var escalera_rotulados: PackedFloat32Array = PackedFloat32Array()
-## Marcas de diluyente extra de una relación (con su número), para las fichas que piden un % que la regla no trae: relación y % de cada una (2 : 1 con
-## el 33,3 % es el 2 : 1 : 1 del esmalte; 4 : 1 con el 50 %, el wash primer).
-@export var escalera_extras_razon: PackedFloat32Array = PackedFloat32Array()
-@export var escalera_extras_pct: PackedFloat32Array = PackedFloat32Array()
-## Alto de las letras de los porcentajes (m) y diferencia (puntos de %) con la que la ficha «encaja» en una marca de diluyente.
-@export var alto_letra_porcentajes_m: float = 0.0
-@export var tolerancia_porcentaje_pt: float = 0.0
+@export_group("Rótulos de los vasos medidores (data/rutina/vasos/)")
+## Letra de los números (la de los menús: Barlow Condensed) y altos de su mayúscula (m): números de tanda (y de ml del graduado) y la proporción
+## («5:1»), que va en grande.
+@export_file("*.woff2", "*.ttf", "*.otf") var fuente_vaso: String = ""
+@export var alto_numero_vaso_m: float = 0.0
+@export var alto_relacion_vaso_m: float = 0.0
+## Margen de la placa alrededor del texto y hueco mínimo entre dos placas (m).
+@export var margen_placa_vaso_m: float = 0.0
+@export var hueco_rotulos_vaso_m: float = 0.0
+## Líneas: grosor del núcleo claro, del borde oscuro a cada lado y de las líneas finas (la que une un número con su línea, y la línea de endurecedor
+## alargada hasta su regla) (m).
+@export var grosor_linea_vaso_m: float = 0.0
+@export var borde_linea_vaso_m: float = 0.0
+@export var grosor_guia_vaso_m: float = 0.0
+## Largo de las líneas de pintura y endurecedor, de las rayas de diluyente (largas en los 10 %, cortas en los 5 %) y de la línea de partida de cada regla
+## (m).
+@export var largo_linea_vaso_m: float = 0.0
+@export var largo_marca_larga_vaso_m: float = 0.0
+@export var largo_marca_corta_vaso_m: float = 0.0
+@export var largo_base_regla_vaso_m: float = 0.0
+## Hueco entre columnas (y entre una línea y su número), m a lo largo de la pared.
+@export var hueco_columnas_vaso_m: float = 0.0
+## Margen de los rótulos con el fondo y la boca del vaso, y medio alto de la franja de lectura del nivel alrededor de cada línea (m).
+@export var margen_vertical_vaso_m: float = 0.0
+@export var media_franja_lectura_m: float = 0.0
+## Colores: tinta clara de líneas y números, borde oscuro de las líneas, placa de los números y nombres, y placa y tinta de los números de tanda.
+@export var color_tinta_vaso: Color = Color.WHITE
+@export var color_borde_vaso: Color = Color.BLACK
+@export var color_placa_vaso: Color = Color.BLACK
+@export var color_placa_tanda: Color = Color.WHITE
+@export var color_tinta_tanda: Color = Color.BLACK
 
 @export_group("Coger la pistola: indicadores de mano, gancho y cartel")
 ## Hasta qué distancia (m) de su punto de agarre se coge la pistola del gancho (más generoso que el de los demás objetos) y cuántos grados
@@ -500,12 +499,6 @@ func validar() -> PackedStringArray:
 		errores.append("Botes: radios, altos y volúmenes mayores que 0.")
 	if altura_agarre_vasos_m <= 0.0:
 		errores.append("Vaso: la altura de agarre debe ser mayor que 0.")
-	if radio_fondo_vaso_m <= 0.0 or radio_boca_vaso_m < radio_fondo_vaso_m or alto_vaso_m <= 0.0:
-		errores.append("Vaso: radio del fondo mayor que 0, boca no menor que el fondo y alto mayor que 0.")
-	if capacidad_vaso_ml <= 0.0 or marca_vaso_ml <= 0.0 or marca_larga_vaso_ml < marca_vaso_ml or escala_vaso_max_ml > capacidad_vaso_ml:
-		errores.append("Vaso: capacidad y marcas mayores que 0 (la larga no menor que la corta) y la escala dentro de la capacidad.")
-	if capacidad_vaso_ml > volumen_tronco_cono_ml(radio_fondo_vaso_m, radio_boca_vaso_m, alto_vaso_m) + 1.0:
-		errores.append("La capacidad del vaso no cabe en su forma (radios y alto).")
 	if capacidad_copa_ml <= 0.0 or radio_copa_m <= 0.0 or alto_cilindro_copa_m <= 0.0 or alto_cono_copa_m <= 0.0 \
 			or diametro_orificio_copa_m <= 0.0 or radio_borde_copa_m <= radio_copa_m or altura_orificio_copa_m <= 0.0:
 		errores.append("Copa: capacidad, radios, altos, orificio y altura mayores que 0 (el borde, más ancho que el cuerpo).")
@@ -519,8 +512,8 @@ func validar() -> PackedStringArray:
 	for clave in CLAVES_TEXTOS:
 		if String(textos.get(clave, "")).strip_edges().is_empty():
 			errores.append("Falta el texto «%s» de la mesa." % clave)
-	if alto_letra_etiquetas_m <= 0.0 or alto_numeros_vaso_m <= 0.0:
-		errores.append("Los altos de letra de las etiquetas y de los números del vaso deben ser mayores que 0.")
+	if alto_letra_etiquetas_m <= 0.0:
+		errores.append("El alto de letra de las etiquetas debe ser mayor que 0.")
 	if periodo_avisos_mesa_s <= 0.0 or periodo_vibracion_s <= 0.0 or cambio_minimo_vibracion < 0.0:
 		errores.append("Rendimiento: periodos mayores que 0 y cambio mínimo de vibración no negativo.")
 	if volumen_lata_ml <= 0.0 or caudal_vertido_max_ml_s <= 0.0 or rango_inclinacion_grados <= 0.0 or tolerancia_vertido_m <= 0.0:
@@ -576,12 +569,12 @@ func validar() -> PackedStringArray:
 		errores.append("Motas: densidad y espesor mayores que 0 y rejilla de sitios de al menos 8.")
 	if escritorio_grados_giro_boquilla_por_muesca <= 0.0:
 		errores.append("Escritorio: los grados de giro de la boquilla por muesca deben ser mayores que 0.")
-	if volumen_mezcla_sugerido_ml <= 0.0 or tolerancia_marca_ml <= 0.0 or fraccion_marca_cumplida <= 0.0 or fraccion_marca_cumplida > 1.0:
-		errores.append("Ayuda de Fácil: volumen sugerido y tolerancia de la marca mayores que 0 y la fracción cumplida entre 0 y 1.")
+	if volumen_mezcla_sugerido_ml <= 0.0 or fraccion_marca_cumplida <= 0.0 or fraccion_marca_cumplida > 1.0:
+		errores.append("Ayuda de Fácil: volumen sugerido mayor que 0 y la fracción cumplida entre 0 y 1.")
 	if segundos_gotas < 0.0 or gotas_por_segundo <= 0.0 or grosor_chorro_m <= 0.0:
 		errores.append("Copa: gotas y grosor del chorro mayores que 0.")
 	errores.append_array(_validar_nivel_legible())
-	errores.append_array(_validar_escalas_y_pistola())
+	errores.append_array(_validar_vasos_y_pistola())
 	errores.append_array(_validar_deposito_y_guia())
 	return errores
 
@@ -597,35 +590,17 @@ func _validar_nivel_legible() -> PackedStringArray:
 	return errores
 
 
-func _validar_escalas_y_pistola() -> PackedStringArray:
+func _validar_vasos_y_pistola() -> PackedStringArray:
 	var errores := PackedStringArray()
-	if escalera_razones.is_empty() or escalera_parte_ml <= 0.0:
-		errores.append("Vaso: la escalera necesita al menos una relación y una parte mayor que 0.")
-	for p in escalera_porcentajes:
-		if p <= 0.0 or p > 100.0:
-			errores.append("Vaso: los porcentajes de diluyente deben estar entre 0 y 100.")
-			break
-	for p in escalera_rotulados:
-		if not escalera_porcentajes.has(p):
-			errores.append("Vaso: el porcentaje rotulado %s no es una marca de la regla." % p)
-	if escalera_extras_razon.size() != escalera_extras_pct.size():
-		errores.append("Vaso: cada marca extra necesita su relación y su porcentaje.")
-	var mayor := 0.0
-	for n in escalera_razones:
-		if n <= 0.0:
-			errores.append("Vaso: las relaciones de la escalera deben ser mayores que 0.")
-			break
-		var mas := 0.0
-		for p in escalera_porcentajes:
-			mas = maxf(mas, p)
-		for k in mini(escalera_extras_razon.size(), escalera_extras_pct.size()):
-			if absf(escalera_extras_razon[k] - n) < 0.01:
-				mas = maxf(mas, escalera_extras_pct[k])
-		mayor = maxf(mayor, (n + 1.0) * escalera_parte_ml * (1.0 + mas / 100.0))
-	if mayor > capacidad_vaso_ml:
-		errores.append("Vaso: la última marca de la escalera (%s ml) no cabe en el vaso (%s ml)." % [String.num(mayor, 0), String.num(capacidad_vaso_ml, 0)])
-	if alto_letra_porcentajes_m <= 0.0 or tolerancia_porcentaje_pt < 0.0:
-		errores.append("Vaso: el alto de letra de los porcentajes debe ser mayor que 0 (y la tolerancia, no negativa).")
+	if fuente_vaso.is_empty() or not ResourceLoader.exists(fuente_vaso):
+		errores.append("Vasos: no existe la letra de los rótulos «%s»." % fuente_vaso)
+	if alto_numero_vaso_m <= 0.0 or alto_relacion_vaso_m <= 0.0 or margen_placa_vaso_m < 0.0 or hueco_rotulos_vaso_m < 0.0:
+		errores.append("Vasos: altos de letra mayores que 0 y margen y hueco de las placas no negativos.")
+	if grosor_linea_vaso_m <= 0.0 or borde_linea_vaso_m < 0.0 or grosor_guia_vaso_m <= 0.0 or largo_linea_vaso_m <= 0.0 \
+			or largo_marca_corta_vaso_m <= 0.0 or largo_marca_larga_vaso_m < largo_marca_corta_vaso_m or largo_base_regla_vaso_m < largo_marca_larga_vaso_m:
+		errores.append("Vasos: grosores y largos de las líneas mayores que 0 (raya corta ≤ larga ≤ línea de partida de la regla).")
+	if hueco_columnas_vaso_m < 0.0 or margen_vertical_vaso_m < 0.0 or media_franja_lectura_m <= 0.0:
+		errores.append("Vasos: franja de lectura mayor que 0 (huecos y márgenes no negativos).")
 	if radio_agarre_pistola_m < radio_agarre_m:
 		errores.append("Pistola: el radio de agarre de la pistola no puede ser menor que el de los demás objetos.")
 	if radio_bola_mano_m <= 0.0 or ancho_cartel_m <= 0.0 or alto_letra_cartel_m <= 0.0 or segundos_aviso_mano <= 0.0:

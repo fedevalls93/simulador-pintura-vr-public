@@ -56,7 +56,7 @@ func test_el_pico_es_el_punto_mas_bajo_de_la_boca() -> void:
 func test_el_volumen_es_el_caudal_por_el_tiempo() -> void:
 	var inclinacion := cfg.inclinacion_lata_llena_grados + 20.0
 	var q := Vertido.caudal_ml_s(cfg, inclinacion, 1.0)
-	var vaso := VasoMezcla.new(cfg)
+	var vaso := VasoMezcla.medidor(cfg, Fichas.ficha(FichaVasoMedidor.CARPETA, "vaso_3_1") as FichaVasoMedidor)
 	for k in 72:
 		vaso.anadir(ModeloMezcla.BASE, q / 72.0)
 	assert_almost_eq(vaso.base_ml, q, 0.001, "un segundo a 72 fotogramas por segundo")

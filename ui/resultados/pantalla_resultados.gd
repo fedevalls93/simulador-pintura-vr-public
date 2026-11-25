@@ -10,6 +10,8 @@ extends MarcoMenu
 ##
 ## Navegación (MarcoMenu): Atrás cierra la repetición si hay una abierta; si no, vuelve
 ## a la preparación (pieza, producto y equipo siguen elegidos). Aceptar: Siguiente alumno.
+## Con la preparación en la mesa (un producto suelto), «Repetir» son dos botones: «Repetir con la misma mezcla» y «Rehacer la mezcla»
+## (GestorSesion.ofrece_misma_mezcla()); junto a la rutina, el aviso de lo que pasará con la pistola (o por qué no se puede).
 ## Arriba a la derecha, qué se ve en la pieza (Acabado / Espesor) y la Repetición.
 
 const MAX_RECOMENDACIONES := 3
@@ -28,6 +30,10 @@ var nota: Label = null
 var boton_acabado: Button = null
 var boton_espesor: Button = null
 var boton_repetir: Button = null
+## Con la mesa: «Repetir con la misma mezcla» y «Rehacer la mezcla» (en lugar de «Repetir»), y el aviso de la misma mezcla.
+var boton_misma_mezcla: Button = null
+var boton_rehacer_mezcla: Button = null
+var etiqueta_misma_mezcla: Label = null
 ## «Siguiente alumno»: lo más habitual en clase. Con práctica rápida el siguiente
 ## solo escribe su nombre (misma pieza, producto y modo).
 var boton_siguiente_alumno: Button = null
@@ -95,6 +101,7 @@ func mostrar(resultado: ResultadoEvaluacion) -> void:
 	_resultado = resultado
 	botones_defecto.clear()
 	boton_repeticion.disabled = _repeticion == null or not _repeticion.hay_grabacion_de(resultado)
+	_actualizar_botones_repetir()
 	if resultado == null:
 		_mostrar_sin_resultado()
 	else:
@@ -227,6 +234,21 @@ func _anadir_limpiar_pistola(contenedor: VBoxContainer) -> void:
 	_refrescar_limpiar_pistola()
 
 
+## «Repetir» o, con la mesa, «Repetir con la misma mezcla» (desactivado si no hay mezcla o ha caducado) y «Rehacer la mezcla».
+func _actualizar_botones_repetir() -> void:
+	var dos := GestorSesion.ofrece_misma_mezcla()
+	boton_repetir.visible = not dos
+	boton_misma_mezcla.visible = dos
+	boton_rehacer_mezcla.visible = dos
+	boton_misma_mezcla.disabled = not GestorSesion.puede_repetir_misma_mezcla()
+	if etiqueta_misma_mezcla != null and is_instance_valid(etiqueta_misma_mezcla):
+		etiqueta_misma_mezcla.text = GestorSesion.aviso_misma_mezcla()
+		etiqueta_misma_mezcla.visible = dos and not etiqueta_misma_mezcla.text.is_empty()
+		var aviso := not GestorSesion.puede_repetir_misma_mezcla() or not GestorSesion.estado_rutina_actual().falta_en_pistola().is_empty() \
+				if dos else false
+		etiqueta_misma_mezcla.add_theme_color_override("font_color", TemaIndustrial.AVISO if aviso else TemaIndustrial.TEXTO_SECUNDARIO)
+
+
 func _refrescar_limpiar_pistola() -> void:
 	if boton_limpiar_pistola == null or not is_instance_valid(boton_limpiar_pistola):
 		return
@@ -265,6 +287,10 @@ func _construir_perdidas(columna: VBoxContainer, r: ResultadoEvaluacion) -> void
 		etiqueta_rutina = ComponentesUI.etiqueta("\n".join(completo.rutina_lineas), "Secundario", true)
 		consejos.add_child(etiqueta_rutina)
 		_anadir_limpiar_pistola(consejos)
+		etiqueta_misma_mezcla = ComponentesUI.etiqueta("", "Secundario", true)
+		etiqueta_misma_mezcla.name = "AvisoMismaMezcla"
+		consejos.add_child(etiqueta_misma_mezcla)
+		_actualizar_botones_repetir()
 	if completo != null and not completo.ahorro.is_empty():
 		consejos.add_child(ComponentesUI.etiqueta("AHORRO FRENTE A PINTAR DE VERDAD", "Rotulo"))
 		etiqueta_ahorro = ComponentesUI.etiqueta(texto_ahorro(completo.ahorro), "Secundario", true)
@@ -454,8 +480,20 @@ func _crear_pie() -> void:
 	boton_repetir = ComponentesUI.boton("Repetir", "", MarcoMenu.ALTO_PIE)
 	boton_repetir.custom_minimum_size.x = 160.0
 	boton_repetir.pressed.connect(func() -> void: GestorSesion.repetir())
+	var textos := GestorSesion.configuracion_rutina
+	boton_misma_mezcla = ComponentesUI.boton(textos.texto("boton_misma_mezcla") if textos != null else "", "", MarcoMenu.ALTO_PIE)
+	boton_misma_mezcla.name = "RepetirMismaMezcla"
+	# En dos líneas: con «Cambiar pieza», «Rehacer la mezcla» y «Siguiente alumno», el pie cabe en el panel.
+	boton_misma_mezcla.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	boton_misma_mezcla.custom_minimum_size.x = 250.0
+	boton_misma_mezcla.pressed.connect(func() -> void: GestorSesion.repetir_misma_mezcla())
+	boton_rehacer_mezcla = ComponentesUI.boton(textos.texto("boton_rehacer_mezcla") if textos != null else "", "", MarcoMenu.ALTO_PIE)
+	boton_rehacer_mezcla.name = "RehacerMezcla"
+	boton_rehacer_mezcla.pressed.connect(func() -> void: GestorSesion.repetir())
 	pie_centro.add_child(cambiar)
 	pie_centro.add_child(boton_repetir)
+	pie_centro.add_child(boton_misma_mezcla)
+	pie_centro.add_child(boton_rehacer_mezcla)
 	poner_atras(_atras)
 	poner_aceptar(func() -> void: GestorSesion.siguiente_alumno(), "Siguiente alumno")
 	boton_siguiente_alumno = boton_aceptar

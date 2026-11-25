@@ -147,6 +147,29 @@ const PREPARACION_YA_PREPARADA := "preparada"
 @export var antiestatico_cobertura_minima: float = 0.0
 @export var polvo_sin_antiestatico: float = 0.0
 
+@export_group("Vaso medidor")
+## El vaso medidor de la mesa (id de data/rutina/vasos/: el de la proporción de la ficha) y lo que se leyó en él (ModeloMezcla.lectura_vaso: la
+## tanda y el nivel de cada paso frente a su línea).
+@export var vaso_id: String = ""
+@export var lectura_vaso: Dictionary = {}
+
+@export_group("La mezcla entre intentos («Repetir con la misma mezcla»)")
+## Identificador de la mezcla (el mismo en los intentos que la repiten), segundo del reloj de la sesión (GestorSesion) en que se empezó (−1 = aún sin
+## mezcla), segundos que tenía al empezar a pintar este intento y su vida útil (s, de la ficha del producto al empezar a mezclar; 0 = sin dato:
+## no caduca).
+@export var mezcla_id: String = ""
+@export var mezcla_hecha_en_s: float = -1.0
+@export var edad_mezcla_s: float = 0.0
+@export var vida_util_s: float = 0.0
+## Este intento repite la mezcla de otro (intento_origen: su id de sesión). La pistola se entrega entonces llena, limpia y purgada; si en la preparación no
+## se purgó o no se limpió, es una AYUDA (no se arrastra el fallo, que queda en el informe del intento original) y se anota aquí.
+@export var misma_mezcla: bool = false
+@export var intento_origen: String = ""
+@export var ayuda_sin_purgar: bool = false
+@export var ayuda_sin_limpiar: bool = false
+## Textos del informe (data/rutina/, «textos»): se copian con aplicar_configuracion() (la evaluación, en otro hilo, no carga fichas).
+@export var textos: Dictionary = {}
+
 @export_group("Motas")
 ## Sitios posibles de motas de este intento: semilla (repetible), densidad máxima por dm², espesor de cada mota (µm) y rejilla de
 ## referencia. Lo lee paint/ (SitiosDefectos).
@@ -188,6 +211,7 @@ func aplicar_configuracion(cfg: ConfiguracionRutina, pistola: FichaPistola) -> v
 	capacidad_deposito_ml = cfg.capacidad_deposito_ml
 	antiestatico_cobertura_minima = cfg.cobertura_antiestatico
 	polvo_sin_antiestatico = cfg.polvo_sin_antiestatico
+	textos = cfg.textos.duplicate()
 
 
 # --- «Ya preparada» y reponer el depósito ------------------------------------------------------
@@ -260,6 +284,71 @@ func reponer_deposito(restante_ml: float) -> float:
 		return 0.0
 	rellenos.append({"ml": faltan, "viscosidad_s": viscosidad_s, "sobrante_ml": 0.0})
 	return faltan
+
+
+# --- «Repetir con la misma mezcla» -------------------------------------------------------------
+
+## Lo que faltó hacer con la pistola en la preparación (texto de data/rutina/ para «No … la pistola»): "" si se purgó bien y se limpió lo que había que
+## limpiar (los restos de antes y la boquilla sucia).
+func falta_en_pistola() -> String:
+	var sin_purgar := not purga_buena()
+	var sin_limpiar := restos_pendientes() or (boquilla_sucia and not boquilla_limpiada)
+	if sin_purgar and sin_limpiar:
+		return texto("falta_limpiar_y_purgar")
+	if sin_purgar:
+		return texto("falta_purgar")
+	if sin_limpiar:
+		return texto("falta_limpiar")
+	return ""
+
+
+## true si la mezcla ha pasado su vida útil con el reloj de la sesión en `reloj_s` (sin vida útil en la ficha, nunca).
+func mezcla_caducada(reloj_s: float) -> bool:
+	return vida_util_s > 0.0 and mezcla_hecha_en_s >= 0.0 and reloj_s - mezcla_hecha_en_s >= vida_util_s
+
+
+## Deja este estado (una copia del del intento que se repite) listo para pintar otra vez con la MISMA mezcla: las mismas proporciones, viscosidad,
+## temperatura y errores de mezcla (todo lo de la mezcla y la copa se queda), el depósito LLENO con ella y la pistola limpia y purgada (con la boquilla
+## limpia). Si en la preparación no se purgó o no se limpió, se anota como ayuda (ayuda_sin_purgar / ayuda_sin_limpiar): no impide repetir ni empeora
+## este intento. origen: id de sesión del intento que se repite.
+func preparar_misma_mezcla(origen: String) -> void:
+	ayuda_sin_purgar = not purga_buena()
+	ayuda_sin_limpiar = restos_pendientes() or (boquilla_sucia and not boquilla_limpiada)
+	misma_mezcla = true
+	intento_origen = origen
+	# El depósito lleno con la misma mezcla (las proporciones de lo que se vertió; si no se vertió nada, las de lo mezclado).
+	var dep := deposito_mesa_ml()
+	var b := deposito_base_ml if dep > 0.0 else base_ml
+	var e := deposito_endurecedor_ml if dep > 0.0 else endurecedor_ml
+	var d := deposito_diluyente_ml if dep > 0.0 else diluyente_ml
+	var total := b + e + d
+	var f := capacidad_deposito_ml / total if total > 0.0 else 0.0
+	deposito_base_ml = b * f
+	deposito_endurecedor_ml = e * f
+	deposito_diluyente_ml = d * f
+	deposito_previo_ml = 0.0
+	vaso_ml = 0.0
+	rellenos = []
+	segundos_sin_pintura = 0.0
+	# La pistola, limpia y purgada.
+	residuo_inicial = 0.0
+	purga_ml = 0.0
+	purga_s = 0.0
+	purga_fuera_ml = 0.0
+	pistola_sin_limpiar = false
+	restos_de = ""
+	limpieza_trapo_hecha = false
+	frotado_m = 0.0
+	giro_boquilla_grados = 0.0
+	boquilla_limpiada = false
+	boquilla_sucia = false
+	boquilla_sembrada = false
+	boquilla_asimetria = 0.0
+
+
+## Un texto del informe (data/rutina/, «textos»).
+func texto(clave: String) -> String:
+	return String(textos.get(clave, ""))
 
 
 # --- Purgar y limpiar la pistola ---------------------------------------------------------------
@@ -487,6 +576,10 @@ func lineas_informe() -> PackedStringArray:
 		for aviso in avisos():
 			lineas.append(aviso)
 		return lineas
+	if misma_mezcla:
+		lineas.append(texto("informe_misma_mezcla").replace("{edad}", _texto_edad()).replace("{ml}", FormatoEs.num(deposito_mesa_ml(), 0)))
+		if not ayuda_falta().is_empty():
+			lineas.append(texto("informe_ayuda_pistola").replace("{falta}", ayuda_falta()))
 	if base_ml <= 0.0 and total_ml() <= 0.0:
 		lineas.append("Mezcla: no mezclaste nada.")
 	else:
@@ -510,17 +603,67 @@ func lineas_informe() -> PackedStringArray:
 		lineas.append("Medida con la copa no válida: %s." % medida_motivo)
 	else:
 		lineas.append("Viscosidad: no la mediste con la copa (la mezcla tenía %s s)." % FormatoEs.num(viscosidad_s, 1))
+	lineas.append_array(lineas_vaso())
 	lineas.append_array(lineas_copa())
-	lineas.append_array(lineas_deposito())
-	if reinicios > 0:
+	if not misma_mezcla:
+		lineas.append_array(lineas_deposito())
+	if reinicios > 0 and not misma_mezcla:
 		lineas.append("Empezaste la mezcla de nuevo %s: tiraste %s ml al reiniciar." % [
 				"1 vez" if reinicios == 1 else "%d veces" % reinicios, FormatoEs.num(tirado_reinicio_ml, 0)])
-	lineas.append_array(lineas_pistola())
+	if not misma_mezcla:
+		lineas.append_array(lineas_pistola())
 	lineas.append_array(lineas_antiestatico())
 	for aviso in avisos():
 		lineas.append(aviso)
 	if sin_descuento:
 		lineas.append("Los defectos de la rutina no restan nota en este nivel.")
+	return lineas
+
+
+## Lo que faltó en la pistola que se dio como ayuda al repetir con la misma mezcla (texto de data/rutina/), o "".
+func ayuda_falta() -> String:
+	if ayuda_sin_purgar and ayuda_sin_limpiar:
+		return texto("falta_limpiar_y_purgar")
+	if ayuda_sin_purgar:
+		return texto("falta_purgar")
+	if ayuda_sin_limpiar:
+		return texto("falta_limpiar")
+	return ""
+
+
+## «hace 12 min» (o «hace 40 s»): lo que tenía la mezcla al empezar este intento.
+func _texto_edad() -> String:
+	if edad_mezcla_s >= 60.0:
+		return "hecha hace %s min" % FormatoEs.num(edad_mezcla_s / 60.0, 0)
+	return "hecha hace %s s" % FormatoEs.num(edad_mezcla_s, 0)
+
+
+## Línea del informe del vaso medidor: la tanda y, en cada paso, hasta dónde llegó el nivel frente a su línea (textos de data/rutina/).
+func lineas_vaso() -> PackedStringArray:
+	var lineas := PackedStringArray()
+	var pasos: Array = lectura_vaso.get("pasos", [])
+	if not pedida or pasos.is_empty():
+		return lineas
+	var partes := PackedStringArray()
+	var graduado := bool(lectura_vaso.get("graduado", false))
+	for paso: Dictionary in pasos:
+		var clave := String(paso["paso"])
+		var objetivo := FormatoEs.num(float(paso["objetivo_ml"]), 0)
+		var linea := texto("linea_" + clave)
+		if clave == "diluyente":
+			linea = texto("linea_diluyente" if bool(paso["en_regla"]) else "linea_diluyente_fuera").replace("{pct}", _razon(float(paso["pct"])))
+		var juicio := texto("juicio_bien")
+		if not bool(paso["bien"]):
+			var error := float(paso["error_ml"])
+			juicio = texto("juicio_pasado" if error > 0.0 else "juicio_corto").replace("{ml}", FormatoEs.num(absf(error), 0))
+		if graduado and clave == "pintura":
+			partes.append("%s %s ml" % [texto("componente_pintura"), FormatoEs.num(float(paso["leido_ml"]), 0)])
+			continue
+		partes.append(texto("paso_vaso").replace("{componente}", texto("componente_" + clave)).replace("{leido}",
+				FormatoEs.num(float(paso["leido_ml"]), 0)).replace("{linea}", linea).replace("{objetivo}", objetivo).replace("{juicio}", juicio))
+	var plantilla := texto("informe_vaso_graduado" if graduado else "informe_vaso")
+	lineas.append(plantilla.replace("{relacion}", String(lectura_vaso.get("relacion", ""))).replace("{tanda}",
+			str(int(lectura_vaso.get("tanda", 0)))).replace("{pasos}", "; ".join(partes)))
 	return lineas
 
 
@@ -673,6 +816,18 @@ func a_diccionario() -> Dictionary:
 		return d
 	d["preparacion"] = preparacion
 	d["producto_id"] = producto_id
+	# Con qué mezcla se pintó este intento (la misma en los que la repiten) y si la pistola se entregó limpia como ayuda.
+	d["mezcla_usada"] = {
+		"id": mezcla_id,
+		"misma_mezcla": misma_mezcla,
+		"intento_origen": intento_origen,
+		"edad_s": edad_mezcla_s,
+		"vida_util_s": vida_util_s,
+		"pistola_dada_limpia": misma_mezcla,
+		"ayuda_sin_purgar": ayuda_sin_purgar,
+		"ayuda_sin_limpiar": ayuda_sin_limpiar,
+	}
+	d["vaso"] = {"id": vaso_id, "lectura": lectura_vaso.duplicate(true)}
 	d["pasos"] = {
 		"mezcla": {
 			"hecho": hay_mezcla(0.0),

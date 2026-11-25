@@ -1,6 +1,6 @@
 # data/rutina/ — la mesa de preparación (fase 3d)
 
-Aquí está **todo lo técnico** de la rutina física de preparación (la mesa con los botes, el vaso de mezcla con escalas, la copa
+Aquí está **todo lo técnico** de la rutina física de preparación (la mesa con los botes, los vasos medidores (`vasos/`), la copa
 Ford 4 sobre su trípode y el pulsador «Empezar la mezcla de nuevo»): cómo se coge y se suelta, dónde está la mesa, cómo se vierte, cómo la mezcla da una viscosidad, cómo se mide
 con la copa y qué ayuda y qué penalización lleva cada nivel. Nada de esto está en el código.
 
@@ -22,17 +22,17 @@ con la copa y qué ayuda y qué penalización lleva cada nivel. Nada de esto est
 |---|---|
 | Agarre | Con qué fuerza se aprieta el agarre para coger y para soltar (con histéresis), a qué distancia, cuánto tarda en volver un objeto soltado y desde qué fuerza de gatillo se pulsan los pulsadores de la mesa |
 | Puesto de preparación | Dónde está **respecto a la pared izquierda y al cartel** (distancia a la pared, desplazamiento a lo largo de ella), la tapa de la mesa, el gancho de la pistola (a 95 cm de altura, con la taza hacia arriba), el sitio reservado del filtro de aire, dónde está de pie el alumno, su alcance y el radio de la zona de juego (`docs/colocacion-cabina.md`) |
-| Mesa y objetos | El sitio de cada objeto sobre la tapa (para quien tiene la pistola en la derecha; con la izquierda se espeja), el cuadro de la guía, el termómetro y el cronómetro (30 × 28 cm); medidas de latas, vaso y copa |
+| Mesa y objetos | El sitio de cada objeto sobre la tapa (para quien tiene la pistola en la derecha; con la izquierda se espeja), el cuadro de la guía, el termómetro y el cronómetro (30 × 28 cm); medidas de latas y copa (los vasos medidores, en `vasos/`) |
 | Vertido | A qué inclinación empieza a caer una lata llena y una vacía, cuánto caudal da al inclinar más, tolerancia de puntería y vibración |
 | Mezcla y viscosidad | Coeficientes de la ley de la viscosidad (diluyente, endurecedor, temperatura), rango de la temperatura del taller (15–25 °C), base mínima, y cómo se estima la pintura que pide la pieza |
-| Objetos | Medidas de los botes (lata de 1 l, lata de 0,5 l, botella), del vaso de mezcla (tronco de cono), de sus escalas (ml y escalera de relaciones 1:1–5:1 con su parte), de la copa Ford 4 sobre trípode y del vaso de recogida; sitio del disolvente y del pulsador; textos de las etiquetas y nombres cortos de los productos |
+| Objetos | Medidas de los botes (lata de 1 l, lata de 0,5 l, botella), de la copa Ford 4 sobre trípode y del vaso de recogida; sitio del disolvente y del pulsador; textos de las etiquetas, de los botones y avisos de «Repetir con la misma mezcla» y de la lectura del vaso en el informe, y nombres cortos de los productos |
 | Copa de viscosidad | Distancia a la que la mano tapa el orificio, dónde está y qué alto tiene el **cronómetro grande** (va solo: arranca al soltar la copa llena y se para al vaciarse), segundos de sus avisos, gotas, y si los 100 ml vuelven solos a la mezcla (`devolver_copa_sola`) |
 | Rendimiento de la mesa | Cada cuánto se avisa de los cambios y se reescriben los textos (0,1 s) y cada cuánto se repite la vibración (no son valores de pintura) |
 | Escritorio | Altura de la mano del ratón sobre la mesa (hasta 55 cm: llega a la boca del depósito de la pistola), grados por muesca de la rueda (5°) y de Ctrl + rueda (15°, gira lo que se lleva) |
-| Ayuda visual de Fácil | Se ilumina el escalón del vaso con la relación de la ficha y su marca de diluyente; sin escalón, volumen de mezcla sugerido; tolerancia |
+| Ayuda visual de Fácil | Se colorean las líneas de la tanda que se echa (verdes al llegar, con la tolerancia del vaso); con el vaso graduado, volumen de mezcla sugerido; cuándo se da un componente por echado |
 | Niveles | Qué niveles llevan ayuda visual (`["facil"]`) y en cuáles no restan nota los defectos de la rutina (`["facil"]`; en examen restan siempre) |
 | Nivel legible | El tono oscuro del líquido de la rutina (sea cual sea el color del producto), el color del anillo de nivel (normal y de «lleno»), del borde de las bocas y de la zona del orificio iluminada, y su grosor |
-| Escalera de relaciones | La parte (70 ml), las relaciones (1 a 5), la regla de diluyente (5 a 30 %, con número en 10 y 20), las marcas extra de las fichas (2 : 1 con el 33,3 %, 4 : 1 con el 50 %), el alto de la letra y cuánto se aparta una ficha de una marca para «encajar» en ella |
+| Rótulos de los vasos medidores | La letra (Barlow Condensed, la de los menús), el alto de los números de tanda (1,05 cm) y de la proporción (2,2 cm), las placas, el grosor y el largo de las líneas y de las rayas de diluyente, los huecos, la franja de lectura y los colores |
 | Coger la pistola | Radio de agarre de la pistola (15 cm), giro al colgarla, bola de la mano (radio y colores), zona de agarre y su resalte, vibraciones, segundos del aviso, sitio y tamaño del cartel del gancho y dónde se pone la cámara sin gafas |
 | Depósito de la pistola | Capacidad (600 ml), forma de la taza, dónde está su boca respecto a la boquilla y al agarre, tolerancia del vertido y qué es «casi vacío» (la **barra de nivel** de la pistola, con sus umbrales verde / amarillo / rojo, está en `data/ajustes_pistola/`) |
 | Guía de la rutina | El orden de los pasos (el último, el trapo antiestático), el título y el texto de cada uno, y qué niveles llevan la guía completa (`facil`) o solo el título (`medio`) |
@@ -73,24 +73,47 @@ con más segundos que el máximo de la ficha, sale más piel de naranja. No hay 
 Los pesos de las motas (`penalizacion_defectos["mota"]` 0,2) y la agrupación por zona afectada (radio 3 cm, 1 por dm², al menos 2 motas) están en
 `data/evaluacion/por_defecto.tres`. La tecla de coger la pistola en escritorio (G, contexto `"rutina"`) está en `data/controles/por_defecto.tres`.
 
-## Escalas del vaso medidor: la escalera (2.ª tanda, con la foto de un vaso Mafer)
+## Los vasos medidores (`vasos/`, 25 nov 2026)
 
-El vaso es un tronco de cono **alto y estrecho** (5,4 cm de diámetro en el fondo, 7,2 en la boca, 24 de alto: 753 ml hasta el borde; se derrama a partir de 700).
-Las marcas no se ponen a ojo: la altura de cada una sale del volumen (`VasoMezcla.altura_de_ml`). La **escalera** usa una parte fija (`escalera_parte_ml`, 70 ml):
-relación n : 1 → base hasta **n partes**, endurecedor hasta **n + 1 partes**, y la regla de diluyente a la derecha (marcas de `escalera_porcentajes`, con número en
-`escalera_rotulados`, más las `escalera_extras_*`). Con los valores de hoy:
+Uno por proporción **pintura : endurecedor** de las fichas (`vaso_2_1`, `vaso_3_1`, `vaso_4_1`, `vaso_5_1`) y uno graduado en ml (`vaso_graduado`) para los
+productos sin endurecedor. En la mesa solo aparece el de la ficha del producto (`FichaVasoMedidor.para_producto`); sin proporción, o sin vaso para ella,
+la mesa no se abre y dice por qué. Cada fichero lleva su forma, la unidad de tanda (`ml_por_tanda`, 100 ml), una regla de diluyente por tanda
+(`reglas_diluyente_pct`, de 5 en 5 hasta lo que piden las fichas del vaso), la tolerancia de lectura (4 %, mínimo 4 ml) y la proporción que lleva impresa
+(`rotulo_relacion`). Las alturas de las líneas salen del volumen con la forma real (`VasoMezcla.altura_de_ml`). Cómo se rotulan (letra, tamaños,
+grosores, colores), en `por_defecto.tres`, «Rótulos de los vasos medidores»; el mínimo de legibilidad (0,75° a 78 cm), en `data/legibilidad/`.
 
-| Relación | Base (1.ª línea) | Base + endurecedor (2.ª línea) | Diluyente 5 % … 30 % |
+| Vaso | Forma | Columnas de reglas | Separación entre rayas de 5 % en la tanda 1 |
 |---|---|---|---|
-| 1 : 1 | 70 ml | 140 ml | 147 … 182 ml |
-| 2 : 1 | 140 ml | 210 ml | 220,5 … 273 ml (y el 33,3 % = 280 ml: el 2 : 1 : 1 del esmalte) |
-| 3 : 1 | 210 ml | 280 ml | 294 … 364 ml |
-| 4 : 1 | 280 ml | 350 ml | 367,5 … 455 ml (y el 50 % = 525 ml: el wash primer) |
-| 5 : 1 | 350 ml | 420 ml | 441 … 546 ml |
+| 2:1 (reglas hasta 40 %) | Ø 7,6 → 8,6 cm, 18,5 cm de alto (~0,95 l) | 2 | 1,6 mm |
+| 3:1 (hasta 25 %) | Ø 7,6 → 8,6 cm, 14,5 cm (~0,75 l) | 1, como el dibujo | 1,4 mm |
+| 4:1 (hasta 60 %) | Ø 8,6 → 9,6 cm, 17,5 cm (~1,14 l) | 3 | 1 mm |
+| 5:1 (hasta 25 %) | Ø 7,6 → 8,6 cm, 16,5 cm (~0,85 l) | 2 (el 25 % de la tanda 4 cae justo en la línea de la 5) | 1,3 mm |
+| Graduado (sin endurecedor) | Ø 9,4 → 12 cm, 13 cm (~1,15 l) | — (rayas cada 50 ml, número cada 100, hasta 700 ml) | — |
 
-Lo comprueban `tests/rutina/test_mezcla.gd` (el volumen hasta cada línea y que base ÷ endurecedor dé n) y `tests/rutina/test_escalas_vaso.gd` (los
-escalones, la regla de diluyente, las marcas extra, que el volumen hasta cada marca sea el del rótulo, qué escalón pide cada ficha y que las marcas de 5 % queden a ≥ 3,5 mm).
-Si se cambia la forma del vaso o la parte, las marcas se mueven solas (la última marca tiene que caber: `validar()` lo comprueba).
+| Vaso | Tanda | Pintura (columna izquierda) | Endurecedor (columna derecha) | Diluyente (regla de esa tanda, justo encima de su línea de endurecedor) |
+|---|---|---|---|---|
+| 2:1 | 1 | 100 ml | 50 ml → línea a 150 ml | 7,5 ml por cada raya (5 %); hasta el 40 % (60 ml): raya más alta a 210 ml |
+| 2:1 | 2 | 200 ml | 100 ml → línea a 300 ml | 15 ml por cada raya (5 %); hasta el 40 % (120 ml): raya más alta a 420 ml |
+| 2:1 | 3 | 300 ml | 150 ml → línea a 450 ml | 22,5 ml por cada raya (5 %); hasta el 40 % (180 ml): raya más alta a 630 ml |
+| 2:1 | 4 | 400 ml | 200 ml → línea a 600 ml | 30 ml por cada raya (5 %); hasta el 40 % (240 ml): raya más alta a 840 ml |
+| 3:1 | 1 | 100 ml | 33,33 ml → línea a 133,33 ml | 6,67 ml por cada raya (5 %); hasta el 25 % (33,33 ml): raya más alta a 166,67 ml |
+| 3:1 | 2 | 200 ml | 66,67 ml → línea a 266,67 ml | 13,33 ml por cada raya (5 %); hasta el 25 % (66,67 ml): raya más alta a 333,33 ml |
+| 3:1 | 3 | 300 ml | 100 ml → línea a 400 ml | 20 ml por cada raya (5 %); hasta el 25 % (100 ml): raya más alta a 500 ml |
+| 3:1 | 4 | 400 ml | 133,33 ml → línea a 533,33 ml | 26,67 ml por cada raya (5 %); hasta el 25 % (133,33 ml): raya más alta a 666,67 ml |
+| 4:1 | 1 | 100 ml | 25 ml → línea a 125 ml | 6,25 ml por cada raya (5 %); hasta el 60 % (75 ml): raya más alta a 200 ml |
+| 4:1 | 2 | 200 ml | 50 ml → línea a 250 ml | 12,5 ml por cada raya (5 %); hasta el 60 % (150 ml): raya más alta a 400 ml |
+| 4:1 | 3 | 300 ml | 75 ml → línea a 375 ml | 18,75 ml por cada raya (5 %); hasta el 60 % (225 ml): raya más alta a 600 ml |
+| 4:1 | 4 | 400 ml | 100 ml → línea a 500 ml | 25 ml por cada raya (5 %); hasta el 60 % (300 ml): raya más alta a 800 ml |
+| 4:1 | 5 | 500 ml | 125 ml → línea a 625 ml | 31,25 ml por cada raya (5 %); hasta el 60 % (375 ml): raya más alta a 1000 ml |
+| 5:1 | 1 | 100 ml | 20 ml → línea a 120 ml | 6 ml por cada raya (5 %); hasta el 25 % (30 ml): raya más alta a 150 ml |
+| 5:1 | 2 | 200 ml | 40 ml → línea a 240 ml | 12 ml por cada raya (5 %); hasta el 25 % (60 ml): raya más alta a 300 ml |
+| 5:1 | 3 | 300 ml | 60 ml → línea a 360 ml | 18 ml por cada raya (5 %); hasta el 25 % (90 ml): raya más alta a 450 ml |
+| 5:1 | 4 | 400 ml | 80 ml → línea a 480 ml | 24 ml por cada raya (5 %); hasta el 25 % (120 ml): raya más alta a 600 ml |
+| 5:1 | 5 | 500 ml | 100 ml → línea a 600 ml | 30 ml por cada raya (5 %); hasta el 25 % (150 ml): raya más alta a 750 ml |
+
+Lo comprueban `tests/rutina/test_vasos_medidores.gd` (los datos frente al dibujo, que todas las fichas caben en la regla de su vaso, cada línea a la
+altura de su volumen, que las reglas no se metan en la de la tanda siguiente, verter y leer el nivel, el vaso de cada ficha, la legibilidad, que nada
+tape el nivel ni se pise, que lo que se lee quede de frente y la ayuda de Fácil) y `tests/rutina/test_misma_mezcla.gd`.
 
 ## Depósito de la pistola y guía (arreglos de la mezcla, 2.ª tanda)
 

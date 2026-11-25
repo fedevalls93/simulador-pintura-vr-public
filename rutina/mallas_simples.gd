@@ -8,7 +8,8 @@ extends RefCounted
 
 
 ## Una pieza para fusionar. envolver_radio > 0: la pieza (centrada en x = 0, cara hacia +Z) se enrolla sobre un cilindro vertical de
-## ese radio (su x pasa a ser el arco), antes de aplicar la pose.
+## ese radio (su x pasa a ser el arco), antes de aplicar la pose. Con la clave «mapa» (un Callable de Vector3 a Vector3), cada vértice se
+## lleva a donde diga el mapa en vez de enrollarlo y aplicar la pose (las marcas del vaso medidor, pegadas a su pared de tronco de cono).
 static func parte(malla: PrimitiveMesh, pose: Transform3D, color: Color, envolver_radio: float = 0.0) -> Dictionary:
 	return {"malla": malla, "pose": pose, "color": color, "envolver": envolver_radio}
 
@@ -81,10 +82,15 @@ static func fusionar(partes: Array) -> ArrayMesh:
 		var malla: PrimitiveMesh = p["malla"]
 		var pose: Transform3D = p["pose"]
 		var radio := float(p.get("envolver", 0.0))
+		var mapa: Callable = p.get("mapa", Callable())
 		var arrays := malla.get_mesh_arrays()
 		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var base := vertices.size()
 		for punto in v:
+			if mapa.is_valid():
+				vertices.append(mapa.call(punto))
+				colores.append(p["color"])
+				continue
 			if radio > 0.0:
 				var angulo := punto.x / radio
 				punto = Vector3(sin(angulo) * (radio + punto.z), punto.y, cos(angulo) * (radio + punto.z))

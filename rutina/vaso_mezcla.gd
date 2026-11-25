@@ -1,9 +1,9 @@
 class_name VasoMezcla
 extends RefCounted
 ## Un recipiente con mezcla: cuántos ml de cada componente lleva, cuántos se han derramado y hasta dónde sube el líquido. Solo
-## cuentas (sin nodos). Lo usan el vaso de mezcla con escalas, la copa Ford 4 y el vaso de recogida: cada uno con su forma, un
-## «perfil» de tramos de tronco de cono (altura y radio interior de cada punto, de abajo arriba), con el que se calcula la altura del
-## líquido a partir del volumen (y al revés), no a ojo. Por defecto, el vaso de mezcla de data/rutina/.
+## cuentas (sin nodos). Lo usan el vaso medidor (data/rutina/vasos/), la copa Ford 4, el vaso de recogida y el depósito de la pistola: cada
+## uno con su forma, un «perfil» de tramos de tronco de cono (altura y radio interior de cada punto, de abajo arriba), con el que se calcula
+## la altura del líquido a partir del volumen (y al revés), no a ojo.
 
 var base_ml: float = 0.0
 var endurecedor_ml: float = 0.0
@@ -18,15 +18,18 @@ var perfil: PackedVector2Array = PackedVector2Array()
 var _cfg: ConfiguracionRutina = null
 
 
-## Sin perfil, el del vaso de mezcla (tronco de cono de data/rutina/) con su capacidad.
-func _init(cfg: ConfiguracionRutina, perfil_: PackedVector2Array = PackedVector2Array(), capacidad: float = -1.0) -> void:
+## Un recipiente con esa forma (puntos (altura, radio) de abajo arriba) y esa capacidad (sin ella, hasta el borde).
+func _init(cfg: ConfiguracionRutina, perfil_: PackedVector2Array, capacidad: float = -1.0) -> void:
 	_cfg = cfg
-	if perfil_.is_empty():
-		perfil = PackedVector2Array([Vector2(0.0, cfg.radio_fondo_vaso_m), Vector2(cfg.alto_vaso_m, cfg.radio_boca_vaso_m)])
-		capacidad_ml = cfg.capacidad_vaso_ml if capacidad < 0.0 else capacidad
-	else:
-		perfil = perfil_
-		capacidad_ml = capacidad if capacidad >= 0.0 else volumen_hasta_ml(perfil[perfil.size() - 1].x)
+	perfil = perfil_
+	if perfil.is_empty():
+		push_error("VasoMezcla: un recipiente necesita su forma (perfil).")
+	capacidad_ml = capacidad if capacidad >= 0.0 else (volumen_hasta_ml(perfil[perfil.size() - 1].x) if not perfil.is_empty() else 0.0)
+
+
+## El vaso medidor de una ficha de data/rutina/vasos/ (tronco de cono) con su capacidad.
+static func medidor(cfg: ConfiguracionRutina, vaso: FichaVasoMedidor) -> VasoMezcla:
+	return VasoMezcla.new(cfg, vaso.perfil(), vaso.capacidad_ml)
 
 
 ## La copa Ford 4: el cono del orificio al cuerpo y el cuerpo cilíndrico (data/rutina/). El origen es el orificio.

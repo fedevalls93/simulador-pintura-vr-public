@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FichaVasoMedidor" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/tipos/ficha_vaso_medidor.gd" id="1_vaso"]
+
+; Vaso graduado en ml de la mesa de preparación: el de los productos SIN endurecedor (base bicapa, capa intermedia perlada: «2 : 1 en volumen
+; base : diluyente»). No está en el dibujo de Fede: lo pidió él (24 nov 2026) en lugar de usar el vaso 2:1. Se echa la base hasta los ml que
+; se quiera y el diluyente (% de la ficha) hasta su suma. Lo explica core/tipos/ficha_vaso_medidor.gd. Se edita con un editor de texto.
+
+[resource]
+script = ExtResource("1_vaso")
+id = "vaso_graduado"
+relacion_pintura = 1.0
+relacion_endurecedor = 0.0
+; PENDIENTE VALIDAR (Fede): una marca cada 50 ml con número cada 100 ml, hasta 700 ml (con 800 o 900 los números, legibles con gafas,
+; no caben en los 13 cm del vaso).
+marca_ml = 50.0
+numero_cada_ml = 100.0
+escala_max_ml = 700.0
+; La misma forma que los vasos de proporción.
+radio_fondo_m = 0.047
+radio_boca_m = 0.06
+alto_m = 0.13
+capacidad_ml = 1150.0
+tolerancia_pct = 4.0
+tolerancia_minima_ml = 4.0
+rotulo_relacion = "ml"

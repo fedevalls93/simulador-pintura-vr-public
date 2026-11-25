@@ -126,181 +126,110 @@ static func botella(cfg: ConfiguracionRutina, color_cuerpo: Color) -> Array:
 	return partes
 
 
-## El vidrio del vaso de mezcla (tronco de cono abierto por arriba), en su sistema (origen en el centro del fondo).
-static func vidrio_vaso(cfg: ConfiguracionRutina) -> Array:
-	var grosor := 0.0012
-	return [MallasSimples.parte(MallasSimples.cilindro(cfg.radio_boca_vaso_m + grosor, cfg.radio_fondo_vaso_m + grosor, cfg.alto_vaso_m, 18, false, true),
-			Transform3D(Basis.IDENTITY, Vector3(0.0, cfg.alto_vaso_m * 0.5, 0.0)), Color.WHITE)]
+## El vidrio de un vaso medidor (tronco de cono abierto por arriba, de su ficha), en su sistema (origen en el centro del fondo).
+static func vidrio_vaso(vaso: FichaVasoMedidor) -> Array:
+	var grosor := EscalasVaso.GROSOR_VIDRIO
+	return [MallasSimples.parte(MallasSimples.cilindro(vaso.radio_boca_m + grosor, vaso.radio_fondo_m + grosor, vaso.alto_m, 18, false, true),
+			Transform3D(Basis.IDENTITY, Vector3(0.0, vaso.alto_m * 0.5, 0.0)), Color.WHITE)]
 
 
-## Las escalas impresas del vaso medidor, sobre tiras de papel claro (así se leen con el líquido oscuro de detrás): la de volumen (una marca cada
-## marca_vaso_ml, más larga y con número cada marca_larga_vaso_ml, hasta escala_vaso_max_ml) y la ESCALERA de relaciones de EscalasVaso. Para cada
-## relación n : 1: a la izquierda el número n con su línea del PRIMER componente (n partes), en el centro un escalón y la línea del SEGUNDO componente
-## (n + 1 partes) con su número a la derecha, y más a la derecha la regla de DILUYENTE (marcas cada 5 % desde la línea del segundo componente, con número en
-## las que dice data/ y en las extra de las fichas; son % del volumen: cuesta menos dibujar el signo «%» que repetirlo en cada regla). Las relaciones pares llevan su regla desplazada a un lado para que no se pisen con las de arriba y abajo. Las alturas
-## salen de la forma del vaso (vaso.altura_de_ml), no a ojo. Los números son rectángulos de la fuente de segmentos (FuenteSegmentos): pocos triángulos.
-## También el borde marcado de la boca. resalte: {} (nada) o {"escalon": i, "pct_ml": ml (0 = sin marca de diluyente), "color": Color}: la tira iluminada de
-## Fácil detrás del escalón de esa relación y de su marca de diluyente.
-static func escalas_vaso(cfg: ConfiguracionRutina, vaso: VasoMezcla, resalte: Dictionary = {}) -> Array:
+## Lo impreso en un vaso medidor, de la disposición de EscalasVaso: cada línea (núcleo claro con borde oscuro), cada línea guía y cada rótulo (texto en
+## la letra de los menús sobre su placa), pegados a la cara de fuera del vidrio y doblados con ella (sin deformar las letras). Sin papel ni fondo: el
+## vaso es transparente y el nivel se ve a través. Más el borde marcado de la boca. resalte: el de EscalasVaso.disposicion (la ayuda de Fácil).
+static func escalas_vaso(cfg: ConfiguracionRutina, vaso: FichaVasoMedidor, forma: VasoMezcla, resalte: Dictionary = {}) -> Array:
 	var partes: Array = []
-	var alfa := _pendiente_vaso(vaso)
-	# --- La escala de ml: marcas a la derecha de una tira y números a su izquierda.
-	var angulo_ml := deg_to_rad(cfg.angulo_escala_ml_grados)
-	var h_primera := vaso.altura_de_ml(cfg.marca_vaso_ml)
-	var h_ultima := vaso.altura_de_ml(cfg.escala_vaso_max_ml)
-	partes.append_array(_tiras(vaso, alfa, angulo_ml, h_primera - 0.007, h_ultima + 0.009, -0.0155, 0.0155))
-	var ml := cfg.marca_vaso_ml
-	while ml <= cfg.escala_vaso_max_ml + 0.001:
-		var larga := absf(fmod(ml + 0.001, cfg.marca_larga_vaso_ml)) < 0.01
-		var h := vaso.altura_de_ml(ml)
-		var ancho_marca := 0.012 if larga else 0.007
-		var r := vaso.radio_a(h)
-		partes.append(_en_pared(alfa, r, h, angulo_ml, 0.0075, 0.0, ancho_marca, 0.0016, TINTA, CAPA_TINTA))
-		if larga:
-			partes.append_array(_texto_pared("%d" % roundi(ml), cfg.alto_numeros_vaso_m, alfa, r, h, angulo_ml, -0.0005, ALINEA_DERECHA))
-		ml += cfg.marca_vaso_ml
-	# --- La escalera de relaciones.
-	var angulo := deg_to_rad(cfg.angulo_escalera_grados)
-	var escalones := EscalasVaso.escalera(cfg)
-	var h_bajo := INF
-	var h_alto := 0.0
-	for e: Dictionary in escalones:
-		h_bajo = minf(h_bajo, vaso.altura_de_ml(float(e["primera_ml"])))
-		for marca: Dictionary in e["marcas_pct"]:
-			h_alto = maxf(h_alto, vaso.altura_de_ml(float(marca["ml"])))
-		h_alto = maxf(h_alto, vaso.altura_de_ml(float(e["segunda_ml"])))
-	partes.append_array(_tiras(vaso, alfa, angulo, h_bajo - 0.008, h_alto + 0.008, X_BANDA_IZQ, X_BANDA_DER))
-	var alto_cifra_der := cfg.alto_numeros_vaso_m * 0.85
-	for e: Dictionary in escalones:
-		var i := int(e["indice"])
-		var lineas := EscalasVaso.alturas_lineas(vaso, e)
-		var h1 := lineas[0]
-		var h2 := lineas[1]
-		var r1 := vaso.radio_a(h1)
-		var r2 := vaso.radio_a(h2)
-		var x0 := X_REGLA + (DESPLAZAMIENTO_REGLA_PAR if i % 2 == 1 else 0.0)
-		var marcas: Array = e["marcas_pct"]
-		var h_regla := h2
-		if not marcas.is_empty():
-			h_regla = vaso.altura_de_ml(float((marcas[marcas.size() - 1] as Dictionary)["ml"]))
-		# La tira iluminada de Fácil: el escalón de esta relación y la marca de diluyente que pide la ficha.
-		if not resalte.is_empty() and int(resalte["escalon"]) == i:
-			partes.append_array(_tiras(vaso, alfa, angulo, h1 - 0.0045, h2 + 0.0045, X_BANDA_IZQ + 0.0015, X_CIFRA_DER + 0.0035, CAPA_RESALTE, resalte["color"]))
-			if float(resalte["pct_ml"]) > 0.0:
-				var hp := vaso.altura_de_ml(float(resalte["pct_ml"]))
-				partes.append_array(_tiras(vaso, alfa, angulo, hp - 0.0032, hp + 0.0032, x0 - 0.0015, x0 + 0.0135, CAPA_RESALTE, resalte["color"]))
-		# Las dos líneas, el escalón que las une y los números de la relación.
-		partes.append(_en_pared(alfa, r1, h1, angulo, -0.005, 0.0, 0.012, 0.0016, TINTA, CAPA_TINTA))
-		partes.append(_en_pared(alfa, r2, h2, angulo, 0.005, 0.0, 0.012, 0.0016, TINTA, CAPA_TINTA))
-		partes.append(_en_pared(alfa, vaso.radio_a((h1 + h2) * 0.5), (h1 + h2) * 0.5, angulo, 0.0, 0.0, 0.0012, (h2 - h1) / cos(alfa), TINTA, CAPA_TINTA))
-		partes.append_array(_texto_pared(EscalasVaso.texto_numero(float(e["razon"])), cfg.alto_numeros_vaso_m, alfa, r1, h1, angulo, X_CIFRA_IZQ, ALINEA_CENTRO))
-		partes.append_array(_texto_pared(EscalasVaso.texto_numero(float(e["razon"])), alto_cifra_der, alfa, r2, h2, angulo, X_CIFRA_DER, ALINEA_CENTRO))
-		# La regla de diluyente: su origen (0 %, una raya más larga) y las marcas de 5 en 5.
-		partes.append(_en_pared(alfa, r2, h2, angulo, x0 + 0.003, 0.0, 0.006, 0.0016, TINTA, CAPA_TINTA))
-		# Los números: primero los de las marcas extra y después, de arriba abajo, los de la regla que no se pisen con otro (en las relaciones bajas las marcas
-		# quedan casi pegadas y solo cabe uno de cada dos).
-		var rotulos: Array = []
-		for marca: Dictionary in marcas:
-			if bool(marca["extra"]):
-				rotulos.append(marca)
-		for k in range(marcas.size() - 1, -1, -1):
-			var marca: Dictionary = marcas[k]
-			if not bool(marca["rotulada"]) or bool(marca["extra"]):
-				continue
-			var h_m := vaso.altura_de_ml(float(marca["ml"]))
-			var libre := true
-			for otro: Dictionary in rotulos:
-				if absf(vaso.altura_de_ml(float(otro["ml"])) - h_m) < cfg.alto_letra_porcentajes_m * 1.2:
-					libre = false
-			if libre:
-				rotulos.append(marca)
-		for marca: Dictionary in marcas:
-			var h_m := vaso.altura_de_ml(float(marca["ml"]))
-			var r_m := vaso.radio_a(h_m)
-			partes.append(_en_pared(alfa, r_m, h_m, angulo, x0 + 0.0023, 0.0, 0.0046, 0.0011, TINTA, CAPA_TINTA))
-			if rotulos.has(marca):
-				partes.append_array(_texto_pared(EscalasVaso.texto_numero(roundf(float(marca["pct"]))), cfg.alto_letra_porcentajes_m, alfa, r_m, h_m, angulo,
-						x0 + 0.0062, ALINEA_IZQUIERDA))
+	var d := EscalasVaso.disposicion(vaso, forma, cfg, resalte)
+	var alfa := atan2(vaso.radio_boca_m - vaso.radio_fondo_m, vaso.alto_m)
+	for s: Dictionary in d["segmentos"]:
+		var desde: Vector2 = s["desde"]
+		var hasta: Vector2 = s["hasta"]
+		var grosor := float(s["grosor"])
+		var borde := float(s["borde"])
+		if borde > 0.0:
+			partes.append(_segmento_en_pared(forma, alfa, desde, hasta, grosor + 2.0 * borde, borde, cfg.color_borde_vaso, CAPA_FONDO))
+		partes.append(_segmento_en_pared(forma, alfa, desde, hasta, grosor, 0.0, s["color"], CAPA_TINTA))
+	var fuente := EscalasVaso.fuente_de(cfg)
+	for r: Dictionary in d["rotulos"]:
+		var angulo := float(r["angulo"])
+		var h := float(r["h"])
+		partes.append(_en_pared(forma, alfa, angulo, h, _rectangulo(float(r["ancho"]), float(r["alto"])), 0.0, r["color_placa"], CAPA_FONDO))
+		var malla := MallasSimples.texto(String(r["texto"]), float(r["alto_letra"]), fuente)
+		# Centrada por su tinta (la caja de línea de TextMesh no está centrada en la mayúscula).
+		var caja := malla.get_aabb()
+		partes.append(_en_pared(forma, alfa, angulo, h, malla, 0.0, r["color_texto"], CAPA_TINTA, -caja.get_center()))
 	# Borde marcado de la boca.
-	partes.append(MallasSimples.parte(MallasSimples.cilindro(cfg.radio_boca_vaso_m + 0.0014, cfg.radio_boca_vaso_m + 0.0014, cfg.grosor_borde_m, 14, false, false),
-			Transform3D(Basis.IDENTITY, Vector3(0.0, cfg.alto_vaso_m - cfg.grosor_borde_m * 0.5, 0.0)), cfg.color_borde_recipientes))
+	partes.append(MallasSimples.parte(MallasSimples.cilindro(vaso.radio_boca_m + 0.0014, vaso.radio_boca_m + 0.0014, cfg.grosor_borde_m, 18, false, false),
+			Transform3D(Basis.IDENTITY, Vector3(0.0, vaso.alto_m - cfg.grosor_borde_m * 0.5, 0.0)), cfg.color_borde_recipientes))
 	return partes
 
 
-## Dónde va cada cosa de la escalera, a lo largo de la pared del vaso (m desde su ángulo): los números de la relación, la regla de diluyente (y cuánto se
-## corre la de las relaciones pares) y los bordes de la tira de papel.
-const X_CIFRA_IZQ := -0.0145
-const X_CIFRA_DER := 0.0145
-const X_REGLA := 0.019
-const DESPLAZAMIENTO_REGLA_PAR := 0.0145
-const X_BANDA_IZQ := -0.019
-const X_BANDA_DER := 0.0505
-
-
-const PAPEL_ESCALA := Color(0.96, 0.96, 0.92)
-const ALINEA_IZQUIERDA := 0
-const ALINEA_CENTRO := 1
-const ALINEA_DERECHA := 2
-## Cuánto sobresalen de la pared del vidrio (m): la tira de papel, la tira iluminada de Fácil y la tinta.
-const CAPA_TIRA := 0.0014
-const CAPA_RESALTE := 0.0016
-const CAPA_TINTA := 0.0019
-static var _unidad: QuadMesh = null
-
-
-## Inclinación de la pared del vaso (radianes): lo que se abre hacia arriba. Los rectángulos pegados a la pared se inclinan lo mismo.
-static func _pendiente_vaso(vaso: VasoMezcla) -> float:
-	var a := vaso.perfil[0]
-	var b := vaso.perfil[vaso.perfil.size() - 1]
-	return atan2(b.y - a.y, b.x - a.x)
-
-
-static func _rect_unidad() -> QuadMesh:
-	if _unidad == null:
-		_unidad = MallasSimples.rectangulo(Vector2.ONE)
-	return _unidad
-
-
-## Un rectángulo pegado a la pared del vaso: en el ángulo `angulo` (0 = de cara a +Z), desplazado `x_arco` (m a lo largo de la pared) y `y_pared`
-## (m hacia arriba por la pared) de su punto a la altura h, de `ancho` × `alto`, girado `giro` en su plano, `capa` m por fuera del vidrio.
-static func _en_pared(alfa: float, radio: float, h: float, angulo: float, x_arco: float, y_pared: float, ancho: float, alto: float,
-		color: Color, capa: float, giro: float = 0.0) -> Dictionary:
-	var a := angulo + x_arco / radio
-	var b := Basis(Vector3.UP, a)
-	var pos := Vector3(0.0, h + y_pared * cos(alfa), radio + 0.0012 + y_pared * sin(alfa) + capa)
-	var base := b * Basis(Vector3.RIGHT, alfa) * Basis(Vector3.BACK, giro) * Basis.from_scale(Vector3(ancho, alto, 1.0))
-	return MallasSimples.parte(_rect_unidad(), Transform3D(base, b * pos), color)
-
-
-## Una tira rectangular pegada a la pared del vaso entre las alturas h0 y h1 y desde x0 hasta x1 (m a lo largo de la pared, desde el ángulo `angulo`). Como la
-## pared es curva, se parte en trozos de ≤ 1,1 cm (un rectángulo plano de ancho se separaría milímetros de ella). Por defecto, el papel claro de una escala.
-static func _tiras(vaso: VasoMezcla, alfa: float, angulo: float, h0: float, h1: float, x0: float, x1: float, capa: float = CAPA_TIRA,
-		color: Color = PAPEL_ESCALA) -> Array:
-	var trozos := maxi(ceili((x1 - x0) / 0.011), 1)
-	var ancho := (x1 - x0) / trozos
-	var h := (h0 + h1) * 0.5
-	var r := vaso.radio_a(h)
+## Solo las líneas que colorea la ayuda de Fácil (el resalte de EscalasVaso.disposicion), un poco por encima de las impresas: es una malla pequeña que se
+## pone encima de las escalas sin rehacerlas (así cambiar de color al verter no cuesta nada).
+static func resalte_vaso(cfg: ConfiguracionRutina, vaso: FichaVasoMedidor, forma: VasoMezcla, resalte: Dictionary) -> Array:
 	var partes: Array = []
-	for k in trozos:
-		partes.append(_en_pared(alfa, r, h, angulo, x0 + ancho * (k + 0.5), 0.0, ancho * 1.25, (h1 - h0) / cos(alfa), color, capa))
+	if resalte.is_empty():
+		return partes
+	var color: Color = resalte["color"]
+	var alfa := atan2(vaso.radio_boca_m - vaso.radio_fondo_m, vaso.alto_m)
+	for s: Dictionary in EscalasVaso.disposicion(vaso, forma, cfg, resalte)["segmentos"]:
+		if (s["color"] as Color).is_equal_approx(color) and not color.is_equal_approx(cfg.color_tinta_vaso):
+			partes.append(_segmento_en_pared(forma, alfa, s["desde"], s["hasta"], float(s["grosor"]), 0.0, color, CAPA_RESALTE))
 	return partes
 
 
-## Un texto de segmentos pegado a la pared. x_inicio: dónde está el ancla (m a lo largo de la pared desde el ángulo `angulo`); alineacion: si el
-## ancla es el borde izquierdo, el centro o el borde derecho del texto. Devuelve las partes (un rectángulo por trazo).
-static func _texto_pared(cadena: String, alto: float, alfa: float, radio: float, h: float, angulo: float, x_inicio: float, alineacion: int) -> Array:
-	var texto := FuenteSegmentos.componer(cadena, alto)
-	var ancho_texto: float = texto["ancho"]
-	var x0 := x_inicio
-	if alineacion == ALINEA_CENTRO:
-		x0 -= ancho_texto * 0.5
-	elif alineacion == ALINEA_DERECHA:
-		x0 -= ancho_texto
-	var partes: Array = []
-	for r: Dictionary in texto["rectangulos"]:
-		partes.append(_en_pared(alfa, radio, h, angulo, x0 + float(r["x"]), float(r["y"]), float(r["ancho"]), float(r["alto"]), TINTA, CAPA_TINTA,
-				float(r["giro"])))
-	return partes
+## El material de lo impreso en el vaso: el de color por vértice de la mesa, pero solo por su cara de fuera (lo impreso del otro lado no se ve del revés a
+## través del vidrio: no hay números «fantasma»).
+static func material_impreso() -> StandardMaterial3D:
+	var m := MallasSimples.material_opaco()
+	m.cull_mode = BaseMaterial3D.CULL_BACK
+	return m
+
+
+## Cuánto sobresalen de la cara de fuera del vidrio (m): las placas y los bordes oscuros de las líneas, encima la tinta y encima el resalte de Fácil.
+const CAPA_FONDO := 0.0003
+const CAPA_TINTA := 0.0006
+const CAPA_RESALTE := 0.0009
+## Largo máximo de cada trozo de un rectángulo (m): se dobla con la pared sin separarse de ella.
+const TROZO_PARED_M := 0.008
+
+
+## Un rectángulo de ancho × alto (en el plano X-Y, centrado), partido a lo ancho para poder doblarse con la pared.
+static func _rectangulo(ancho: float, alto: float) -> QuadMesh:
+	var m := MallasSimples.rectangulo(Vector2(ancho, alto))
+	m.subdivide_width = maxi(ceili(ancho / TROZO_PARED_M) - 1, 0)
+	return m
+
+
+## Un segmento de línea de `desde` a `hasta` (Vector2(ángulo, h)) de ese grosor (m), pegado a la pared. alargar: lo que se alarga por cada punta (el
+## borde oscuro rodea también las puntas).
+static func _segmento_en_pared(forma: VasoMezcla, alfa: float, desde: Vector2, hasta: Vector2, grosor: float, alargar: float, color: Color,
+		capa: float) -> Dictionary:
+	var medio := (desde + hasta) * 0.5
+	var r := EscalasVaso.radio_exterior(forma, medio.y)
+	var dx := (hasta.x - desde.x) * r
+	var dy := (hasta.y - desde.y) / cos(alfa)
+	var largo := sqrt(dx * dx + dy * dy) + 2.0 * alargar
+	return _en_pared(forma, alfa, medio.x, medio.y, _rectangulo(largo, grosor), atan2(dy, dx), color, capa)
+
+
+## Una malla plana (en el plano X-Y, centrada) pegada a la cara de fuera del vidrio con su centro en ese ángulo y esa altura, girada `giro` en su plano:
+## cada vértice se lleva a la pared (su x, a lo largo de la circunferencia; su y, hacia arriba por la pared inclinada), así se dobla con el tronco
+## de cono sin deformarse. desplazamiento: lo que se mueve la malla antes (para centrarla).
+static func _en_pared(forma: VasoMezcla, alfa: float, angulo: float, h: float, malla: PrimitiveMesh, giro: float, color: Color, capa: float,
+		desplazamiento: Vector3 = Vector3.ZERO) -> Dictionary:
+	var c := cos(giro)
+	var s := sin(giro)
+	var mapa := func(p: Vector3) -> Vector3:
+		var q := p + desplazamiento
+		var x := q.x * c - q.y * s
+		var y := q.x * s + q.y * c
+		var altura := h + y * cos(alfa)
+		var radio := EscalasVaso.radio_exterior(forma, altura) + capa
+		var a := angulo + x / radio
+		return Vector3(sin(a) * radio, altura, cos(a) * radio)
+	var parte := MallasSimples.parte(malla, Transform3D.IDENTITY, color)
+	parte["mapa"] = mapa
+	return parte
 
 
 ## La copa Ford 4 sobre su trípode, con la bandeja debajo, en el sistema de su sitio (origen en la tapa, bajo el orificio). Cuerpo de

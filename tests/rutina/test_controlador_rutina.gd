@@ -43,7 +43,7 @@ func _sobre_el_vaso(id: StringName, grados: float, desplazamiento := Vector3.ZER
 	var base := Basis(Vector3.BACK, -deg_to_rad(grados))
 	var forma := mesa.forma_recipiente(id)
 	var pico_local := Vertido.punto_pico(Transform3D(base, Vector3.ZERO), forma.x, forma.y)
-	var objetivo_pico := mesa.centro_vaso() + Vector3(0.0, cfg.alto_vaso_m + 0.04, 0.0) + desplazamiento
+	var objetivo_pico := mesa.centro_vaso() + Vector3(0.0, mesa.ficha_vaso().alto_m + 0.04, 0.0) + desplazamiento
 	return Transform3D(base, objetivo_pico - pico_local)
 
 
@@ -64,8 +64,9 @@ func test_cerrada_no_dibuja_nada_y_abierta_cabe_en_el_presupuesto() -> void:
 	gut.p("Mesa abierta: %s" % str(abierta))
 	assert_gt(abierta.mallas, 0)
 	assert_lte(abierta.mallas, 18, "≤ 18 mallas (presupuesto de la propuesta)")
-	assert_lte(abierta.triangulos, 3000, "≤ 3.000 triángulos")
-	assert_lte(abierta.materiales, 7, "pocos materiales")
+	# El tope de la mesa es el de tests/rendimiento/test_coste_escena_pico.gd (los vasos medidores con sus números legibles, 25 nov 2026).
+	assert_lte(abierta.triangulos, 4000, "≤ 4.000 triángulos")
+	assert_lte(abierta.materiales, 8, "pocos materiales")
 	assert_eq(abierta.luces, 0, "sin luces")
 	assert_eq(abierta.particulas, 0, "sin partículas")
 	assert_eq(abierta.materiales_por_pixel, 0, "todo sin sombreado")
@@ -136,11 +137,11 @@ func test_una_lata_se_vacia_y_deja_de_echar() -> void:
 	var mano := _mano_para(id, mano0, _sobre_el_vaso(id, 150.0))
 	for k in roundi(120.0 / DT):
 		mesa.procesar(DT, [EntradaMano.crear(&"derecha", mano, 1.0)])
-	# El vaso tiene capacidad limitada: lo que no cabe se derrama; la lata acaba vacía.
+	# El vaso tiene capacidad limitada: lo que no cabe se derrama (el vaso medidor, de 1,15 l, se llena con algo más de una lata); la lata acaba vacía.
 	assert_lte(mesa.restante_ml(id), 0.001, "la lata se vacía")
 	var m := mesa.mezcla()
 	assert_almost_eq(float(m["base"]) + float(m["derramado"]), cfg.volumen_lata_ml, 0.5, "todo lo que salió está en el vaso o derramado")
-	assert_almost_eq(float(m["base"]), cfg.capacidad_vaso_ml, 0.5, "el vaso, lleno hasta su capacidad")
+	assert_almost_eq(float(m["base"]), minf(mesa.vaso().capacidad_ml, cfg.volumen_lata_ml), 0.5, "en el vaso, lo que cabe")
 
 
 func test_al_soltar_la_lata_vuelve_a_su_sitio() -> void:
@@ -279,7 +280,7 @@ func test_volcar_el_vaso_de_recogida_devuelve_la_copa_a_la_mezcla() -> void:
 	var forma := mesa.forma_recipiente(id)
 	var base := Basis(Vector3.BACK, -deg_to_rad(130.0))
 	var pico := Vertido.punto_pico(Transform3D(base, Vector3.ZERO), forma.x, forma.y)
-	var mano := _mano_para(id, mano0, Transform3D(base, mesa.centro_vaso() + Vector3(0.0, cfg.alto_vaso_m + 0.03, 0.0) - pico))
+	var mano := _mano_para(id, mano0, Transform3D(base, mesa.centro_vaso() + Vector3(0.0, mesa.ficha_vaso().alto_m + 0.03, 0.0) - pico))
 	for n in roundi(10.0 / DT):
 		mesa.procesar(DT, [EntradaMano.crear(&"derecha", mano, 1.0)])
 	assert_almost_eq(mesa.recogida().total_ml(), 0.0, 0.01, "el vaso de recogida queda vacío")

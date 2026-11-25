@@ -83,7 +83,7 @@ func test_el_liquido_no_lleva_el_color_del_producto_ni_siquiera_el_blanco() -> v
 func test_el_chorro_de_lo_que_se_vierte_lleva_el_tono_de_contraste() -> void:
 	_abrir(_blanca())
 	var lata := ControladorRutina.ID_LATA_BASE
-	var pico := mesa.centro_vaso() + Vector3(0.0, cfg.alto_vaso_m + 0.04, 0.0)
+	var pico := mesa.centro_vaso() + Vector3(0.0, mesa.ficha_vaso().alto_m + 0.04, 0.0)
 	GestosMesa.verter(mesa, lata, 90.0, pico, 1.0)
 	var chorro := mesa.get_node("Chorro") as MeshInstance3D
 	assert_true(chorro.visible)
@@ -151,10 +151,10 @@ func test_las_bocas_de_los_recipientes_llevan_un_borde_marcado() -> void:
 			if _igual(p["color"] as Color, borde):
 				n += 1
 		return n
-	var vaso := VasoMezcla.new(cfg)
 	assert_eq(con_borde.call(ModelosMesa.copa(cfg, "Ford Cup")), 2, "la copa: la boca y el canal del rebosadero")
 	assert_eq(con_borde.call(ModelosMesa.recogida(cfg)), 1, "el vaso de recogida")
-	assert_eq(con_borde.call(ModelosMesa.escalas_vaso(cfg, vaso)), 1, "el vaso de mezcla")
+	for ficha in FichaVasoMedidor.todos():
+		assert_eq(con_borde.call(ModelosMesa.escalas_vaso(cfg, ficha, VasoMezcla.medidor(cfg, ficha))), 1, "el vaso medidor %s" % ficha.id)
 
 
 ## El nivel del depósito ya no lo dibuja la mesa en la boca de la taza (el anillo que quedaba «junto a la pistola»): lo cuenta por

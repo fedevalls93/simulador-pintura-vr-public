@@ -75,6 +75,7 @@ static func desbordes(raiz: Control) -> Array[Dictionary]:
 ## Si una de ellas pasa a caber, el comprobador falla hasta que se quite de aquí.
 const NO_CABEN := {
 	&"resultados": "nota con 5 apartados, 8 cifras con semáforo, los 3 consejos con su motivo, los descuentos de la nota (hasta 5), los defectos (hasta 4) con su causa y el resumen de ahorro: unos 1.500 px de alto de letra legible donde el panel da unos 620.",
+	&"resultados_mesa": "lo mismo que «resultados» más las líneas de la rutina de la mesa (mezcla, vaso, copa, depósito, purga, prueba de abanico, trapo antiestático) y el aviso de repetir con la misma mezcla.",
 	&"editor_fichas": "17 campos de un producto, cada uno con su nombre, su valor, − / + y el valor original de data/, más la lista de productos.",
 	&"editor_pistolas": "campos de una pistola (caudal, abanico, sigma…) con su valor y − / +, más la lista de pistolas.",
 	&"editor_sistemas": "4 campos del sistema y 5 por cada capa (el aeronáutico lleva varias), cada uno con su valor y − / +.",

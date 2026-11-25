@@ -55,6 +55,9 @@ extends Resource
 @export var diluyente_max_pct: float = 0.0
 ## Cuánto se puede apartar el endurecedor de la relación de la ficha sin que se avise (± %).
 @export var tolerancia_endurecedor_pct: float = 0.0
+## Vida útil de la mezcla (pot life, s): pasado este tiempo desde que se mezcla, no se puede reutilizar para «Repetir con la misma mezcla» (el
+## tiempo sigue contando entre intentos). 0 = la ficha no da el dato: no caduca.
+@export var vida_util_mezcla_s: float = 0.0
 ## Rango de viscosidad de pulverización en copa Ford 4 (s). Con una mezcla fuera de él, descuelga antes (por debajo)
 ## o sale piel de naranja (por encima). 0 = la ficha no da el rango.
 @export var viscosidad_min_ford4_s: float = 0.0
@@ -226,6 +229,8 @@ func validar() -> PackedStringArray:
 		errores.append("La viscosidad (copa Ford 4) debe ser mayor que 0.")
 	if mezcla_base < 0.0 or mezcla_endurecedor < 0.0 or tolerancia_endurecedor_pct < 0.0:
 		errores.append("La relación de mezcla y la tolerancia del endurecedor no pueden ser negativas.")
+	if vida_util_mezcla_s < 0.0:
+		errores.append("La vida útil de la mezcla no puede ser negativa (0 = sin dato).")
 	if mezcla_endurecedor > 0.0 and mezcla_base <= 0.0:
 		errores.append("Con endurecedor, la base de la relación de mezcla debe ser mayor que 0.")
 	if diluyente_min_pct < 0.0 or diluyente_recomendado_pct < 0.0 or diluyente_max_pct < diluyente_min_pct:

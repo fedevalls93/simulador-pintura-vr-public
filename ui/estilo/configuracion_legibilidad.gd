@@ -22,6 +22,18 @@ const RUTA_POR_DEFECTO := "res://data/legibilidad/por_defecto.tres"
 ## PENDIENTE VALIDAR (gafas): comodidad real.
 @export var distancia_menu_mano_vr_m: float = 0.0
 
+@export_group("Marcas de los vasos medidores (mesa de preparación)")
+## Distancia de los ojos al vaso medidor en su sitio de la mesa, de pie donde se trabaja (m): a ella se miden sus números. Tiene que ser al
+## menos la real del puesto (la comprueba tests/rutina/test_vasos_medidores.gd). PENDIENTE VALIDAR (gafas).
+@export var distancia_vaso_m: float = 0.0
+## Ángulo visual mínimo de la altura (mayúscula) de los números y nombres impresos en el vaso (°) y del grosor de su trazo (°).
+@export var vaso_texto_min_grados: float = 0.0
+@export var vaso_trazo_min_grados: float = 0.0
+## Contraste mínimo (relación de luminancias WCAG) de los números con su placa, y de las líneas (su núcleo claro o su borde oscuro, el que más
+## contraste dé) con lo que haya detrás (cualquier color de pintura de data/colores/, el líquido de la mesa, blanco y negro).
+@export var vaso_contraste_texto_min: float = 0.0
+@export var vaso_contraste_linea_min: float = 0.0
+
 
 static func por_defecto() -> ConfiguracionLegibilidad:
 	if not ResourceLoader.exists(RUTA_POR_DEFECTO):
@@ -38,6 +50,9 @@ func validar() -> PackedStringArray:
 		errores.append("El margen mínimo debe estar entre 0 y 0,5 (fracción del lado menor del cuadro).")
 	if distancia_menu_mano_vr_m <= 0.0:
 		errores.append("Falta la distancia del menú de mano a los ojos.")
+	if distancia_vaso_m <= 0.0 or vaso_texto_min_grados <= 0.0 or vaso_trazo_min_grados <= 0.0 or vaso_contraste_texto_min < 1.0 \
+			or vaso_contraste_linea_min < 1.0:
+		errores.append("Vasos medidores: distancia y ángulos mayores que 0 y contrastes de al menos 1.")
 	return errores
 
 
