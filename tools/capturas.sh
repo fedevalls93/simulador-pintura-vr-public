@@ -10,6 +10,7 @@
 #       tools/capturas.sh menus    portada, menú de pausa, menú de mano y "Repetir sesiones"
 #       tools/capturas.sh navegacion   un panel por menú (docs/capturas/menus/), con Atrás y Aceptar
 #       tools/capturas.sh vasos        los vasos medidores de la mesa (docs/capturas/vasos/), vacíos y con líquido claro y oscuro
+#       tools/capturas.sh pistola      la pistola de perfil y en tres cuartos (docs/capturas/pistola-*.png)
 
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/comun.sh"
@@ -25,6 +26,8 @@ elif [[ "${1:-}" == "navegacion" ]]; then
 	GUION=res://tests/capturas/arranque_capturas_navegacion.gd
 elif [[ "${1:-}" == "vasos" ]]; then
 	GUION=res://tests/capturas/arranque_capturas_vasos.gd
+elif [[ "${1:-}" == "pistola" ]]; then
+	GUION=res://tests/capturas/arranque_capturas_pistola.gd
 fi
 ARGUMENTOS=(--path "$RAIZ" --xr-mode off --resolution 1600x900 -s "$GUION")
 

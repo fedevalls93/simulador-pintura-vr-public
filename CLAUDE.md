@@ -21,7 +21,7 @@ Simulador de pintura con pistola aerográfica en realidad virtual para la formac
 - **Motor:** Godot 4.7 (4.7.2; versión fijada en `tools/comun.sh`). GDScript. Escenas `.tscn` y recursos `.tres` en texto, editables sin abrir el editor.
 - **VR:** OpenXR nativo de Godot + plugin oficial *Godot OpenXR Vendors* (para Pico en Android).
 - **Renderizado:** Forward+ en PC; Mobile en Android (usar los overrides por plataforma de `rendering/renderer/rendering_method`).
-- **Modelado:** Blender (controlado por Claude vía MCP) y Autodesk Fusion para la pistola (vía MCP). Formato de intercambio: glTF 2.0 (`.glb`).
+- **Modelado:** Blender (controlado por Claude vía MCP) para la cabina; la pistola se genera por código (`tools/generar_pistola.py`). Formato de intercambio: glTF 2.0 (`.glb`). Solo modelos propios o con licencia que permita redistribuirlos (el repositorio es público).
 - **Pintura:** sistema propio en espacio UV. Evaluar antes el addon MIT *GPU Texture Painter* (github.com/maantho/gpu-texture-painter) como base o referencia.
 - **Tests:** GUT 9.7.1, ejecutables en headless (`godot --headless`, `tools/check.sh`).
 

@@ -190,22 +190,14 @@ tests (`tests/xr/test_ciclo_sesion_xr.gd`).
   cantidad pintada depende de la resolución de su cámara. Detalles en `paint/README.md`.
   El sistema de pintura es propio y no añade dependencias.
 
-## Modelo 3D de la pistola (Cults3D)
+## Modelo 3D de la pistola (obra propia)
 
-- **Para qué:** la pistola del simulador (`assets/pistola/`). Sustituye a la geometría provisional.
-- **Origen:** Cults3D, pistola de pintura de gravedad en STL (`assets/pistola/fuente/pistola_cults3d.stl`).
-- **Licencia:** **de uso personal**, comprada por Fede. **No se redistribuye**: ni el STL ni los `.glb`
-  que salen de él (`pistola_pc.glb`, `pistola_pico.glb`) pueden salir del repositorio, que es **privado**.
-  No hacer público el repositorio, no subir el modelo a otro sitio y no incluirlo en descargas públicas.
-  Los APK y la versión Windows exportados con el modelo dentro tampoco se publican: son para uso en el instituto.
-- **Si algún día hace falta publicar o repartir el simulador:** quitar `assets/pistola/` y pedir al
-  autor una licencia que lo permita, o sustituir el modelo (`gun/README.md`, «Cambiar el modelo»).
-- **Conversión STL → `.glb`:** `tools/blender/convertir_pistola.py`, con **Blender 5.2** (gratuito, licencia
-  GPL; blender.org → Download, versión para Mac con Apple Silicon). Usa solo lo que trae Blender (su Python con
-  numpy, Cycles para hornear y el exportador de glTF): no hay que instalar nada más. Solo hace falta para
-  regenerar los `.glb`: para jugar o exportar basta con los `.glb` ya generados. Cómo lanzarlo:
-  `gun/README.md`, «Cambiar el modelo de la pistola». (Sustituye a la versión anterior en Python con
-  trimesh y fast-simplification, que no horneaba el detalle y dejaba facetas.)
+- **Para qué:** la pistola del simulador (`assets/pistola/`: `pistola_pc.glb` y `pistola_pico.glb`).
+- **Origen y licencia:** construida por código con `tools/generar_pistola.py` (pistola HVLP de gravedad
+  genérica, a partir de piezas sencillas). Obra propia del proyecto, sin modelos ni texturas de terceros;
+  misma licencia que el resto del proyecto (MIT, `LICENSE`).
+- **Para regenerarla:** Python 3 con `numpy` (`pip install numpy`). No hace falta Blender. Solo para volver a
+  generar los ficheros: para jugar o exportar basta con los `.glb` ya generados. Cómo lanzarlo: `gun/README.md`.
 
 ## Modelo 3D de la cabina (obra propia)
 
@@ -214,6 +206,6 @@ tests (`tests/xr/test_ciclo_sesion_xr.gd`).
 - **Origen y licencia:** modelada por código en Blender (`tools/blender/crear_cabina.py`, a partir de
   `data/cabina/por_defecto.tres`). Obra propia del proyecto, sin modelos ni texturas de terceros. Las capturas
   de SketchUp que se usaron de referencia no se copian.
-- **Para regenerarla:** **Blender 5.2** (el mismo que la pistola; Cycles para hornear y el exportador de glTF,
+- **Para regenerarla:** **Blender 5.2** (gratuito, licencia GPL; blender.org → Download; Cycles para hornear y el exportador de glTF,
   que vienen con Blender). Solo hace falta para volver a generar los ficheros: para jugar o exportar basta con
   los ya generados. Cómo lanzarlo: `booth/README.md`, «Cambiar la cabina».

@@ -1,6 +1,6 @@
 extends GutTest
-## El modelo 3D de la pistola (assets/pistola/*.glb, generado con Blender por
-## tools/blender/convertir_pistola.py): carga, presupuesto de triángulos, escala en metros, ejes,
+## El modelo 3D de la pistola (assets/pistola/*.glb, generado por código con
+## tools/generar_pistola.py): carga, presupuesto de triángulos, escala en metros, ejes,
 ## mapas horneados y punta de la boquilla.
 
 const ESCENA_PISTOLA := preload("res://gun/pistola.tscn")
@@ -71,12 +71,11 @@ func _caja(vertices: PackedVector3Array) -> AABB:
 
 func test_la_ficha_del_modelo_carga_y_tiene_sentido() -> void:
 	assert_not_null(_ficha, "data/modelo_pistola/por_defecto.tres debe ser una FichaModeloPistola")
-	assert_gt(_ficha.factor_escala_m_por_unidad, 0.0)
 	assert_gt(_ficha.triangulos_max_pc, _ficha.triangulos_max_pico, "PC con más detalle que Pico")
 	assert_lte(_ficha.triangulos_max_pc, 50000, "CLAUDE.md/PR: PC ≤ 50.000 triángulos")
 	assert_lte(_ficha.triangulos_max_pico, 10000, "Pico ≤ 10.000 triángulos")
 	for ruta: String in [_ficha.ruta_glb_pc, _ficha.ruta_glb_pico]:
-		assert_true(ResourceLoader.exists(ruta), "%s debe existir (tools/blender/convertir_pistola.py)" % ruta)
+		assert_true(ResourceLoader.exists(ruta), "%s debe existir (python3 tools/generar_pistola.py)" % ruta)
 
 
 func test_cada_preset_de_calidad_elige_su_modelo() -> void:
@@ -115,8 +114,8 @@ func test_los_glb_cargan_y_cumplen_el_presupuesto_de_triangulos() -> void:
 func test_la_escala_esta_en_metros_y_los_ejes_son_los_de_godot() -> void:
 	for ruta: String in [_ficha.ruta_glb_pc, _ficha.ruta_glb_pico]:
 		var caja := _caja(_vertices(_instanciar(ruta)))
-		# Proporciones corregidas (gun/README.md): unos 17 cm de largo sin taza y ~37 cm de alto con
-		# taza y racor. Si sale de aquí, la escala de la ficha no tiene sentido (¿cm por m?).
+		# Proporciones de una pistola de gravedad real (gun/README.md): unos 19 cm de largo y ~39 cm de
+		# alto con taza, asa y racor. Si sale de aquí, algo está en otra unidad (¿cm por m?).
 		assert_between(caja.size.y, 0.30, 0.42, "%s: alto con taza y racor (m)" % ruta)
 		assert_between(caja.size.z, 0.15, 0.25, "%s: largo de la boquilla a lo más atrasado (m)" % ruta)
 		assert_between(caja.size.x, 0.05, 0.11, "%s: ancho (la taza es lo más ancho, m)" % ruta)
@@ -139,7 +138,7 @@ func test_cuerpo_y_taza_tienen_materiales_pbr_distintos() -> void:
 		if m != null:
 			assert_null(m.albedo_texture, "sin texturas de color, textos ni marcas")
 			assert_true(m.normal_enabled and m.normal_texture != null,
-					"%s: mapa de normales horneado (el detalle del STL sin gastar triángulos)" % malla.name)
+					"%s: mapa de normales (rugosidad fina del metal sin gastar triángulos)" % malla.name)
 			materiales.append(m)
 	assert_eq(materiales.size(), 2, "cuerpo y taza")
 	if materiales.size() == 2:
@@ -166,7 +165,7 @@ func test_la_ficha_y_la_escena_dicen_lo_mismo_de_la_punta() -> void:
 	add_child_autofree(pistola)
 	var punta := (pistola.get_node("PuntaBoquilla") as Node3D).position
 	assert_lt(punta.distance_to(_ficha.punta_boquilla_m), 0.001,
-			"pistola.tscn y data/modelo_pistola/ deben coincidir (tools/blender/convertir_pistola.py los sincroniza)")
+			"pistola.tscn y data/modelo_pistola/ deben coincidir (tools/generar_pistola.py construye la boquilla en la punta de la ficha)")
 	assert_eq(pistola.posicion_boquilla_local(), punta)
 	assert_lt(punta.z, -0.05, "la boquilla está delante del agarre")
 

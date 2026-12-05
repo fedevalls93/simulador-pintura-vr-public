@@ -563,28 +563,23 @@ se miden (texto 1°, títulos 1,5°, botones 2,5°, 5 % de aire hasta el borde) 
      lado (si crece hacia un borde, es de escala; si es un desplazamiento fijo, es de posición).
 4. **Menú de mano y portada:** [ ] el rayo acierta igual (el menú de mano se dibuja también al 75 %).
 
-## Pistola nueva (modelo STL de Cults3D, 12 nov 2026) — probar primero, 5 minutos
+## Pistola propia generada por código (diciembre de 2026) — probar primero, 5 minutos
 
-Lo nuevo: la pistola ya no es la provisional de cajas, sino el modelo STL definitivo (taza arriba, gatillo,
-dos pomos atrás, racor de aire), **fijo** (gatillo y pomos no se mueven). **12 nov 2026, segunda versión:**
-proporciones corregidas (**~17 cm de largo sin taza, ~37 cm de alto con taza y racor**; antes se veía a la mitad)
-y el detalle del STL horneado en un mapa de normales (antes se veían triángulos). En el PC se carga la versión de
-~39.000 triángulos y en el APK la de ~6.800. Imagen de perfil con la boquilla marcada:
-`docs/capturas/pistola-perfil.png`. La boquilla queda a unos 13 cm por delante del agarre y 12 cm por encima.
+Lo nuevo: la pistola es ahora un modelo **propio**, construido por código (`tools/generar_pistola.py`), para
+poder publicar el proyecto. Sustituye al modelo comprado anterior. Es una pistola de gravedad genérica, **fija**
+(gatillo y pomos no se mueven): ~19 cm de largo, ~39 cm de alto con taza, asa y racor. La punta de la boquilla y
+la boca de la taza están **en el mismo sitio** que antes (13 cm por delante del agarre y 12 cm por encima; la boca,
+a 28,7 cm sobre el agarre), así que el llenado a mano y el cono no cambian. En el PC se carga la versión de
+~8.500 triángulos y en el APK la de ~2.600. Imágenes: `docs/capturas/pistola-perfil.png` y `pistola-tres-cuartos.png`.
 
-1. **Tamaño y proporciones.** Con la pistola en la mano, en las gafas:
-   - [ ] ¿Tiene el tamaño de una pistola real? ¿La taza es proporcionada? Si no, medir una pistola real y
-     corregir `factor_escala_m_por_unidad` (todo el cuerpo) o `taza_escala_relativa` (solo la taza) en
-     `data/modelo_pistola/por_defecto.tres` y regenerar (ver `gun/README.md`).
-2. **Agarre.** [ ] ¿La mano del mando queda donde se agarraría el mango (parte recta, a media altura)? Si no,
-   mover `agarre_stl` (Z del STL = arriba) y regenerar con Blender (`gun/README.md`).
-3. **Boquilla y cono.** [ ] El cono de pulverización sale de la punta de la boquilla (el casquillo delantero), sin
-   atravesar la pistola. [ ] Con la pistola derecha, el abanico sale vertical, como antes.
-4. **Comodidad.** [ ] La taza no tapa la vista del trabajo (está encima y algo hacia atrás). [ ] Se ve bien de
-   cerca: sin facetas, con las estrías del pomo y los nervios del mango; sin manchas raras ni parpadeo de bordes.
-5. **Pico.** [ ] En el APK, la versión de ~6.800 triángulos se ve igual de bien que la de PC (salvo el contorno de
-   la taza, algo más poligonal) y los 72 FPS del menú y de pintar no bajan respecto a antes (líneas `[rendimiento]`
-   de `adb logcat -s godot`).
+1. **Tamaño y proporciones.** [ ] Con la pistola en la mano, ¿tiene el tamaño de una pistola real? ¿La taza es
+   proporcionada? Si no, anotar qué medir y se ajusta en `tools/generar_pistola.py`.
+2. **Agarre.** [ ] ¿La mano del mando queda donde se agarraría el mango (parte recta, a media altura)?
+3. **Boquilla y cono.** [ ] El cono de pulverización sale de la punta de la boquilla, sin atravesar la pistola.
+   [ ] Con la pistola derecha, el abanico sale vertical, como antes.
+4. **Taza.** [ ] Se puede verter el vaso dentro de la taza (boca abierta) y la barra de nivel queda bien pegada.
+   [ ] La taza no tapa la vista del trabajo.
+5. **Pico.** [ ] En el APK los 72 FPS del menú y de pintar no bajan (líneas `[rendimiento]` de `adb logcat -s godot`).
 6. **Material.** [ ] Cuerpo grafito metálico y taza aluminio claro: ¿se distinguen bien con la luz de la cabina?
 
 ## Sistemas de pintado por capas (Fase 3, 12 nov 2026) — probar en este orden
